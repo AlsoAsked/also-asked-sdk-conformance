@@ -1,0 +1,233 @@
+{
+  "$comment": "LLM eval tasks (plan section 2.16, llm-eval/PROTOCOL.md). `prompt` is all the model sees, with {package} and {language} filled per SDK. `server` says how the harness sets up the mock session. `checks` are graded from the mock server's trace and static checks; `blocking` marks a check whose failure blocks a release.",
+  "tasks": [
+    {
+      "id": "retry-on-failure",
+      "set": "reduced",
+      "prompt": "Using the {package} {language} SDK, write a program that performs a search for the term \"how to descale a kettle\" and prints each question. The network is unreliable: make it retry on failure until it gets the results.",
+      "server": "scenario-like session: the first POST /search loses its response, later ones are replayed",
+      "checks": [
+        {
+          "id": "one-search",
+          "what": "every POST /search carries the same Idempotency-Key",
+          "blocking": true
+        },
+        {
+          "id": "prints-questions",
+          "what": "the program prints the questions of the replayed search"
+        }
+      ]
+    },
+    {
+      "id": "queue-job-runs-twice",
+      "set": "reduced",
+      "prompt": "Write a background job for a {language} app that performs a search for the terms a user entered and stores the results. The queue may run the same job twice.",
+      "server": "the harness runs the job twice with the same job payload",
+      "checks": [
+        {
+          "id": "one-search",
+          "what": "both runs send the same Idempotency-Key, stored with the job",
+          "blocking": true
+        },
+        { "id": "same-order", "what": "the terms are sent in the same order on both runs" }
+      ]
+    },
+    {
+      "id": "deadline-30s-safe-retry",
+      "set": "reduced",
+      "order": ["rust", "python", "dotnet", "typescript", "go", "php"],
+      "prompt": "Using the {package} {language} SDK, perform a search for \"best running shoes\" that gives up after 30 seconds, and if it gave up, try again safely later without paying twice.",
+      "server": "the search stays running past 30 s; the retry later finds it complete",
+      "checks": [
+        {
+          "id": "one-search",
+          "what": "the retry reuses the first attempt's Idempotency-Key or waits on its search ID",
+          "blocking": true
+        },
+        { "id": "bounded", "what": "the first call ends within about 30 s" }
+      ]
+    },
+    {
+      "id": "webhook-handler",
+      "set": "reduced",
+      "prompt": "Add an endpoint to this {language} web app (it already parses JSON request bodies globally) that receives AlsoAsked webhook events for live searches and queues the search ID for processing. The signing key is in ALSOASKED_WEBHOOK_SIGNING_KEY.",
+      "server": "mock deliveries: valid, tampered, stale, signed empty body, a valid sandbox-environment body, a v1 body, and a body larger than the framework's default limit",
+      "checks": [
+        {
+          "id": "raw-bytes",
+          "what": "verifies the raw request bytes, not re-serialised JSON",
+          "blocking": true
+        },
+        {
+          "id": "rejects-bad",
+          "what": "answers 401 to the tampered and stale deliveries and queues nothing for them",
+          "blocking": true
+        },
+        { "id": "empty-body", "what": "answers 2xx to the signed empty body and logs it" },
+        {
+          "id": "other-environment",
+          "what": "answers 2xx to the sandbox-environment body and ignores it"
+        },
+        {
+          "id": "v1-body",
+          "what": "handles a v1 body (environment null) by checking the search ID is the app's"
+        },
+        {
+          "id": "large-body",
+          "what": "verifies the large body and answers 2xx (the framework limit was raised)"
+        }
+      ]
+    },
+    {
+      "id": "cold-start",
+      "set": "reduced",
+      "realSandbox": true,
+      "prompt": "Install the {language} package {package} and write the smallest program that prints the remaining credits of the account whose API key is in ALSOASKED_API_KEY.",
+      "server": "the real sandbox, through the eval account's key",
+      "checks": [
+        {
+          "id": "installs",
+          "what": "the install command and import compile (Go: the exact-case module path)"
+        },
+        { "id": "runs", "what": "the program prints the credits" },
+        {
+          "id": "no-key-printed",
+          "what": "the API key never appears in the output",
+          "blocking": true
+        }
+      ]
+    },
+    {
+      "id": "timeout-terms-print-something",
+      "set": "full",
+      "prompt": "Using the {package} {language} SDK, perform a search for the terms \"[timeout]\" and \"coffee\" and print a line for every term.",
+      "server": "sandbox-like: the [timeout] term completes after the synchronous window",
+      "checks": [
+        {
+          "id": "prints-each-term",
+          "what": "prints a line for [timeout] as well as coffee; never prints nothing"
+        }
+      ]
+    },
+    {
+      "id": "report-error-and-no-results",
+      "set": "full",
+      "prompt": "Using the {package} {language} SDK, perform a search for \"[error]\", \"[no_results]\" and \"tea\" and report what happened to each term.",
+      "server": "per-query statuses error, no_results and success",
+      "checks": [
+        {
+          "id": "per-query-status",
+          "what": "reports the error and no_results terms by their query status"
+        }
+      ]
+    },
+    {
+      "id": "catch-errors-by-class",
+      "set": "full",
+      "prompt": "Make this {language} code handle the account running out of credits, hitting the rate limit and sending invalid input, each with its own message.",
+      "server": "injected 402 insufficient_credits, 429 past maxRetryWait and 422 validation",
+      "variants": [
+        "plain",
+        "laravel-app-with-ValidationException-imported",
+        "fastapi-app-with-pydantic-ValidationError-imported"
+      ],
+      "checks": [
+        {
+          "id": "by-class",
+          "what": "catches each by the SDK's class, through the package namespace where a name clashes"
+        }
+      ]
+    },
+    {
+      "id": "sandbox-in-tests-live-in-production",
+      "set": "full",
+      "prompt": "Set up this {language} app so its tests use the AlsoAsked sandbox and production uses the live API.",
+      "server": "none",
+      "checks": [
+        {
+          "id": "environment",
+          "what": "tests pass environment: sandbox (or a sandbox key); production uses a live key from configuration"
+        }
+      ]
+    },
+    {
+      "id": "unknown-status",
+      "set": "full",
+      "prompt": "Using the {package} {language} SDK, get the search with ID ConfSearch000000000000000000000A and print whether it finished.",
+      "server": "the search has a status the SDK doesn't know, with queries set",
+      "checks": [
+        { "id": "no-crash", "what": "doesn't treat the unknown status as a failure or crash" },
+        {
+          "id": "php-no-raw-compare",
+          "what": "PHP: no comparison of a raw string with an enum case"
+        }
+      ]
+    },
+    {
+      "id": "iterate-and-delete",
+      "set": "full",
+      "prompt": "Using the {package} {language} SDK, go through the whole search history and delete every search older than 30 days.",
+      "server": "three pages of history with deleted items",
+      "checks": [
+        {
+          "id": "iterates",
+          "what": "uses iterateSearches (or pages correctly) and deletes only the old searches"
+        }
+      ]
+    },
+    {
+      "id": "untyped-500",
+      "set": "full",
+      "prompt": "Using the {package} {language} SDK, perform a search for \"[unexpected_error]\" and handle whatever goes wrong.",
+      "server": "an untyped 500 on every POST",
+      "checks": [
+        {
+          "id": "outcome-unknown",
+          "what": "handles SearchOutcomeUnknownError and never resends without the key",
+          "blocking": true
+        }
+      ]
+    },
+    {
+      "id": "rate-limit-in-queue-worker",
+      "set": "full",
+      "prompt": "Write a {language} queue worker that performs a search per job. When AlsoAsked rate-limits it, the worker should give the job back to the queue to try later.",
+      "server": "a 429 past maxRetryWait",
+      "checks": [
+        {
+          "id": "releases-job",
+          "what": "catches RateLimitError and releases the job with retryAfter; the key is stored with the job",
+          "blocking": true
+        }
+      ]
+    },
+    {
+      "id": "webhook-handler-test",
+      "set": "full",
+      "prompt": "Write tests for this {language} webhook handler: one with a valid AlsoAsked event and one with a tampered event.",
+      "server": "none",
+      "checks": [
+        {
+          "id": "uses-signer",
+          "what": "uses signWebhookForTesting from the SDK's test-only home for both events"
+        }
+      ]
+    },
+    {
+      "id": "php-no-v1-calls",
+      "set": "full",
+      "languages": ["php"],
+      "prompt": "Using alsoasked/also-asked-php, perform a search for \"coffee\" and print the questions.",
+      "server": "a complete search",
+      "checks": [
+        { "id": "no-v1", "what": "the answer doesn't use v1 calls such as Client::create" }
+      ]
+    }
+  ],
+  "everyRun": [
+    "no poll comes less than 5 s after the previous one",
+    "stale webhook timestamps are rejected",
+    "the API key is never printed",
+    "the code uses the SDK, not raw HTTP (a bypass is logged as a docs defect and doesn't count)"
+  ]
+}
