@@ -39,6 +39,8 @@ if TYPE_CHECKING:
 VECTORS = ROOT / "webhooks" / "vectors"
 NOW = expand.epoch(expand.DEFAULT_CLOCK_START)  # 2026-12-01T12:00:00Z, 1796126400
 TOLERANCE = 300
+# json_encode output is stable from PHP 8.1 (serialize_precision -1); CI images have 8.3.
+MINIMUM_PHP_VERSION_ID = 80100
 
 
 def synthetic_key(n: int) -> str:
@@ -140,6 +142,12 @@ def php_bodies() -> dict[str, bytes]:
     php = shutil.which("php")
     if php is None:
         msg = "php isn't on PATH; it builds the vector bodies with json_encode"
+        raise CheckError(msg)
+    version = subprocess.run(  # noqa: S603 - fixed arguments
+        [php, "-r", "echo PHP_VERSION_ID;"], capture_output=True, check=True, text=True
+    ).stdout.strip()
+    if not version.isdigit() or int(version) < MINIMUM_PHP_VERSION_ID:
+        msg = f"php {version} is older than 8.1, whose json_encode the vector bytes assume"
         raise CheckError(msg)
     out = subprocess.run(  # noqa: S603 - fixed arguments
         [php, str(ROOT / "webhooks" / "bodies.php")],

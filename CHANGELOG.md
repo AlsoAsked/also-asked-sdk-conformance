@@ -26,5 +26,5 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - The weekly SDK health workflow fails when an SDK repo has a release workflow but no `health:memory` task, and reports zizmor's online audits as advisory; the lint task runs zizmor with an empty `GH_TOKEN` unset.
 - The weekly SDK health workflow and its checks, and the sandbox replay and mismatch tests.
 - The LLM eval protocol and tasks, the per-SDK and cross-SDK review checklists, and the README's contract-pin table, inventory and sandbox credit budgets.
-- Cleanups: the overlay allow-list check is a set difference, `wire/request-headers` requires the literal User-Agent suffix, `faults/bad-encoding` drops a no-op `onlyFor`, the mock records a reset-before-write request as unchecked, and the release and health scripts drop the `__all__` lines that kept unused imports.
+- Cleanups: the overlay allow-list check is a set difference, `wire/request-headers` requires the literal User-Agent suffix, `faults/bad-encoding` drops a no-op `onlyFor`, the mock records a reset-before-write request as unchecked, the release and health scripts drop the `__all__` lines that kept unused imports, and the vector check refuses a PHP older than 8.1.
 - CI runs `mise run lint` and `mise run test`, and CodeQL also analyses the Python.
