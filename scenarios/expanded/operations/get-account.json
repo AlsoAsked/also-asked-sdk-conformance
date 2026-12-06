@@ -7,8 +7,9 @@
   "contract": ["2.4", "2.10"],
   "tags": ["sandbox-verifiable"],
   "provenance": {
-    "kind": "synthetic",
-    "source": "spec #/components/schemas/Account; docs/account.md"
+    "kind": "server-test",
+    "commit": "160cb66ba9ab5023e3e65bbff8371a602a8f1857",
+    "test": "Tests\\Feature\\PublicApi\\Sandbox\\ConformanceFixtureReplayTest"
   },
   "client": {
     "apiKey": "$sandboxKey",
