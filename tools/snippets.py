@@ -133,11 +133,18 @@ def required_concepts(language: str) -> list[str]:
     ]
 
 
-def check_or_write(repo: Path, language: str, *, write: bool) -> list[str]:
+def check_or_write(
+    repo: Path,
+    language: str,
+    *,
+    write: bool,
+    targets: tuple[str, ...] = ("README.md", "llms.txt"),
+    coverage: bool = True,
+) -> list[str]:
     """Check (or rewrite) README.md and llms.txt, and the concept coverage."""
     regions = find_regions(repo / "examples")
     problems: list[str] = []
-    for target in ("README.md", "llms.txt"):
+    for target in targets:
         path = repo / target
         if not path.exists():
             problems.append(f"{target} doesn't exist")
@@ -153,6 +160,8 @@ def check_or_write(repo: Path, language: str, *, write: bool) -> list[str]:
                     f"{target}: a snippet differs from its example region; run `snippets.py write`"
                 )
     covered = {concept for region in regions.values() for concept in region.concepts}
+    if not coverage:
+        return problems
     problems.extend(
         f"no example region covers {concept}; list it after the region name in a snippet:start line"
         for concept in required_concepts(language)
@@ -228,10 +237,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tag")
     parser.add_argument("--pages", type=Path)
     parser.add_argument("--record", type=Path)
+    parser.add_argument(
+        "--target",
+        action="append",
+        help="check or write only these files (default README.md and llms.txt)",
+    )
+    parser.add_argument(
+        "--no-coverage",
+        action="store_true",
+        help="skip the concept coverage check (the stub step's README drafts have three regions)",
+    )
     args = parser.parse_args(argv)
     try:
         if args.command in {"check", "write"}:
-            problems = check_or_write(args.repo, args.language, write=args.command == "write")
+            problems = check_or_write(
+                args.repo,
+                args.language,
+                write=args.command == "write",
+                targets=tuple(args.target or ("README.md", "llms.txt")),
+                coverage=not args.no_coverage,
+            )
         elif args.command == "docs":
             repo_name = f"AlsoAsked/also-asked-{args.language}"
             problems = docs(args.language, args.sdk, args.tag, args.pages, args.record, repo_name)
