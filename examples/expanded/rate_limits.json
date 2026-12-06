@@ -20,6 +20,7 @@
               "message": "The rate limit has been exceeded. Wait until the time in the Retry-After header, then send the request again."
             }
           },
+          "outsideSpec": "The seconds form of Retry-After, which SDKs accept (CONTRACT.md, \"Rate limits\") although the spec documents only the HTTP date. Examples have no clock to date it against.",
           "headers": [
             ["Content-Type", "application/json"],
             ["X-Request-Id", "req_00000000000000000000000000000001"],

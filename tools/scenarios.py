@@ -17,6 +17,7 @@ import argparse
 import base64
 import copy
 import gzip
+import re
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -24,7 +25,7 @@ from typing import TYPE_CHECKING, Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools import expand
+from tools import expand, references
 from tools.common import ROOT, load_json, sha256_file, write_json
 
 if TYPE_CHECKING:
@@ -54,6 +55,11 @@ STANDARD_HEADERS = {
     "cache-control",
 }
 TYPED_OUTSIDE_SPEC = {"unknown_endpoint": 404, "method_not_allowed": 405}
+CONNECTION_FAULTS = {"reset-before-write", "reset-after-write", "timeout"}
+IMF_FIXDATE = re.compile(
+    r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [0-9]{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) "
+    r"[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT"
+)
 
 
 def scenario_files() -> Iterator[Path]:
@@ -135,8 +141,11 @@ def reply_body_json(reply: dict[str, Any]) -> object | None:
     return None
 
 
-class _Checker:
+class Checker:
+    """Checks expanded scenarios and examples against the schema, the spec and their scripts."""
+
     def __init__(self) -> None:
+        """Load the schema, the strict spec overlay and the contract files."""
         import jsonschema  # noqa: PLC0415 - a locked dev dependency, only needed by `check`
         import referencing  # noqa: PLC0415
         import referencing.jsonschema  # noqa: PLC0415
@@ -162,11 +171,14 @@ class _Checker:
             entry["name"] for entry in load_json(ROOT / "contract" / "errors.json")["classes"]
         }
         self.concepts = {row["id"] for row in load_json(ROOT / "contract" / "names.json")["rows"]}
+        self.contract = references.Contract()
 
     def problem(self, where: str, text: str) -> None:
+        """Record a problem."""
         self.problems.append(f"{where}: {text}")
 
     def check_file(self, path: Path) -> None:
+        """Check one expanded scenario file."""
         where = path.relative_to(ROOT).as_posix()
         scenario = load_json(path)
         errors = sorted(self.validator.iter_errors(scenario), key=lambda e: list(e.absolute_path))
@@ -180,12 +192,13 @@ class _Checker:
         if scenario["id"] != expected_id:
             self.problem(where, f"id must be {expected_id}, the file's path")
         self._check_references(where, scenario)
+        self.problems.extend(references.check(scenario, where, self.contract))
         for exchanges in [
             scenario["exchanges"],
             *(c.get("exchanges", []) for c in scenario.get("cases", {}).values()),
         ]:
             for exchange in exchanges:
-                self._check_reply(where, scenario["id"], exchange)
+                self.check_exchange(where, scenario["id"], exchange)
 
     def _check_references(self, where: str, scenario: dict[str, Any]) -> None:  # noqa: C901, PLR0912 - one branch per contract rule
         step_ids: list[str] = []
@@ -230,37 +243,71 @@ class _Checker:
             if exchange_id not in seen:
                 self.problem(where, f"distinctIdempotencyKeys names unknown exchange {exchange_id}")
 
-    def _check_reply(self, where: str, scenario_id: str, exchange: dict[str, Any]) -> None:  # noqa: C901, PLR0912 - one branch per contract rule
-        reply = exchange["reply"]
+    def check_exchange(self, where: str, scenario_id: str, exchange: dict[str, Any]) -> None:
+        """Check one exchange's request expectation and reply against the spec."""
         request = exchange["request"]
         label = f"{where} exchange {exchange['id']}"
+        self.check_request(label, request)
+        self.check_reply(
+            label,
+            (scenario_id, exchange["id"]),
+            request["method"],
+            request["path"],
+            exchange["reply"],
+        )
+
+    def check_request(self, label: str, request: dict[str, Any]) -> None:
+        """Validate an expected JSON request body against the operation's request body schema."""
+        body = request.get("body")
+        if not isinstance(body, dict) or "json" not in body or "outsideSpec" in request:
+            return
+        found = expand.spec_operation(self.spec, request["method"], request["path"])
+        content = (found[1] if found else {}).get("requestBody", {})
+        if "$ref" in content:
+            content = expand.pointer_get(self.spec, content["$ref"])
+        schema = content.get("content", {}).get("application/json", {}).get("schema")
+        if schema is None:
+            self.problems.append(
+                f"{label}: the spec has no JSON request body for "
+                f"{request['method']} {request['path']}"
+            )
+            return
+        failures = self.overlay_failures(schema, body["json"])
+        if failures:
+            self.problems.append(
+                f"{label}: request body breaks the strict spec overlay: {failures[0]}"
+            )
+
+    def check_reply(  # noqa: C901, PLR0912 - one branch per contract rule
+        self, label: str, key: tuple[str, str], method: str, path: str, reply: dict[str, Any]
+    ) -> None:
+        """Check a reply's files, status, headers (both ways, with values) and JSON body."""
         for name in ("body", "encoding"):
             ref = reply.get(name) or {}
             file = ref.get("file") if isinstance(ref, dict) else None
             if file and not (SCENARIOS / file).is_file():
                 self.problems.append(f"{label}: missing {file}")
         if "status" not in reply:
-            if "fault" not in reply or reply["fault"] not in {
-                "reset-before-write",
-                "reset-after-write",
-                "timeout",
-            }:
+            if reply.get("fault") not in CONNECTION_FAULTS:
                 self.problems.append(
                     f"{label}: a reply without a status must be a connection fault"
                 )
             return
         status = reply["status"]
-        response = expand.spec_response(self.spec, request["method"], request["path"], status)
+        response = expand.spec_response(self.spec, method, path, status)
+        if response is None:
+            if "outsideSpec" not in reply:
+                self.problems.append(
+                    f"{label}: {method} {path} {status} isn't in the spec; "
+                    "give the reply an outsideSpec reason"
+                )
+        else:
+            departures = self.check_reply_headers(
+                label, reply, response, f"{method} {path} {status}"
+            )
+            if "outsideSpec" in reply and not departures:
+                self.problems.append(f"{label}: outsideSpec is set, but the reply follows the spec")
         body = reply_body_json(reply)
-        key = (scenario_id, exchange["id"])
-        if response is not None:
-            declared = {name.lower() for name in response.get("headers", {})}
-            for name, _ in reply.get("headers", []):
-                if name.lower() not in declared | STANDARD_HEADERS and key not in self.allowed:
-                    self.problems.append(
-                        f"{label}: header {name} isn't declared for "
-                        f"{request['method']} {request['path']} {status}"
-                    )
         if body is None:
             return
         schema = None
@@ -270,24 +317,96 @@ class _Checker:
             schema = {"$ref": "#/components/schemas/Error"}
         if schema is None:
             return
-        validator = self.jsonschema.Draft202012Validator(
-            {"$ref": "urn:overlay" + schema["$ref"]} if "$ref" in schema else schema,
-            registry=self.registry,
-        )
-        failures = list(validator.iter_errors(body))
+        failures = self.overlay_failures(schema, body)
         if failures and key in self.allowed:
             self.allow_used.add(key)
         elif failures:
-            first = failures[0]
             self.problems.append(
-                f"{label}: body breaks the strict spec overlay at "
-                f"/{'/'.join(map(str, first.absolute_path))}: {first.message[:160]}; "
+                f"{label}: body breaks the strict spec overlay at {failures[0]}; "
                 "add it to scenarios/overlay-allow.json with a reason if that is the point"
             )
         elif key in self.allowed:
             self.problems.append(
                 f"{label}: allow-listed in overlay-allow.json but the body passes the overlay"
             )
+
+    def check_reply_headers(
+        self, label: str, reply: dict[str, Any], response: dict[str, Any], operation: str
+    ) -> list[str]:
+        """Check a reply's headers against the spec both ways; return the deliberate departures."""
+        declared = {}
+        for name, header in response.get("headers", {}).items():
+            resolved = expand.pointer_get(self.spec, header["$ref"]) if "$ref" in header else header
+            declared[name.lower()] = (name, resolved.get("schema", {}))
+        sent = {name.lower(): value for name, value in reply.get("headers", [])}
+        omitted = {name.lower() for name in reply.get("omitHeaders", [])}
+        departures = []
+        for name, _ in reply.get("headers", []):
+            if name.lower() not in declared and name.lower() not in STANDARD_HEADERS:
+                self.problems.append(f"{label}: header {name} isn't declared for {operation}")
+        for lower, (name, schema) in declared.items():
+            if lower in sent:
+                problem = header_value_problem(sent[lower], schema)
+                if problem is None:
+                    continue
+                departures.append(name)
+                if "outsideSpec" not in reply:
+                    self.problems.append(
+                        f"{label}: {name} {sent[lower]!r} {problem}; "
+                        "give the reply an outsideSpec reason"
+                    )
+            elif lower in omitted:
+                departures.append(name)
+            elif lower not in expand.ABSENT_UNLESS_GIVEN:
+                self.problems.append(
+                    f"{label}: the spec declares {name} for {operation}; "
+                    "send it or list it in omitHeaders"
+                )
+        return departures
+
+    def overlay_failures(self, schema: dict[str, Any], value: object) -> list[str]:
+        """Return where a value breaks a spec schema under the strict overlay."""
+        validator = self.jsonschema.Draft202012Validator(
+            {"$ref": "urn:overlay" + schema["$ref"]} if "$ref" in schema else schema,
+            registry=self.registry,
+            format_checker=self.jsonschema.FormatChecker(),
+        )
+        return [
+            f"/{'/'.join(map(str, failure.absolute_path))}: {failure.message[:160]}"
+            for failure in validator.iter_errors(value)
+        ]
+
+    def check_example(self, path: Path) -> None:
+        """Check every reply of an expanded example against the spec."""
+        example = load_json(path)
+        where = path.relative_to(ROOT).as_posix()
+        n = 0
+        for route in example["routes"]:
+            for reply in route["replies"]:
+                n += 1
+                self.check_reply(
+                    f"{where} {route['method']} {route['path']} reply {n}",
+                    (f"examples/{example['name']}", str(n)),
+                    route["method"],
+                    route["path"],
+                    reply,
+                )
+
+
+def header_value_problem(value: str, schema: dict[str, Any]) -> str | None:
+    """Return why a header value breaks its declared schema, or None when it fits."""
+    if schema.get("type") == "integer":
+        if not re.fullmatch(r"[0-9]+", value):
+            return "isn't an integer"
+        if "minimum" in schema and int(value) < schema["minimum"]:
+            return f"is below {schema['minimum']}"
+    if "enum" in schema and value not in schema["enum"]:
+        return f"isn't one of {schema['enum']}"
+    if "pattern" in schema and not re.search(schema["pattern"], value):
+        return f"doesn't match {schema['pattern']}"
+    if schema.get("format") == "rfc1123-date-time" and not IMF_FIXDATE.fullmatch(value):
+        return "isn't an RFC 1123 date"
+    return None
 
 
 def _decoders() -> dict[str, Callable[[bytes], bytes]]:
@@ -368,9 +487,11 @@ def check() -> list[str]:
         problems.extend(expand.drift())
     except expand.ExpandError as error:
         return [*problems, str(error)]
-    checker = _Checker()
+    checker = Checker()
     for path in scenario_files():
         checker.check_file(path)
+    for path in sorted(expand.EXAMPLE_EXPANDED.glob("*.json")):
+        checker.check_example(path)
     problems.extend(checker.problems)
     for key in sorted(checker.allowed - checker.allow_used):
         if not any(p.endswith("but the body passes the overlay") for p in problems):

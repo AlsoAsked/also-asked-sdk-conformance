@@ -41,7 +41,9 @@
           "class": "ApiConnectionError",
           "retryable": true,
           "attempts": 1,
-          "secretsAbsent": true
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
       }
     },

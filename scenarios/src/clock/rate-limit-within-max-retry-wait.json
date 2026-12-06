@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "clock/rate-limit-within-max-retry-wait",
   "title": "A 429 whose Retry-After is within maxRetryWait is slept out, then retried",
-  "description": "Seconds-form Retry-After; jitter 0 with random 0.",
+  "description": "Seconds-form Retry-After (the other scenarios use the spec's HTTP date); jitter 0 with random 0.",
   "contract": ["2.10", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
@@ -31,7 +31,8 @@
         "body": {
           "fixture": "rate-limit-exceeded"
         },
-        "headers": [["Retry-After", "3"]]
+        "headers": [["Retry-After", "3"]],
+        "outsideSpec": "The seconds form of Retry-After, which SDKs accept (CONTRACT.md, \"Rate limits\") although the spec documents only the HTTP date."
       }
     },
     {

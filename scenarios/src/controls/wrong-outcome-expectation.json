@@ -37,7 +37,9 @@
       "s1": {
         "error": {
           "class": "AuthenticationError",
-          "retryable": false
+          "retryable": false,
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
         }
       }
     },

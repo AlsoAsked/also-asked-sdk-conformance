@@ -132,7 +132,10 @@
             "3 attempts",
             "2026-12-02T12:00:00"
           ],
-          "secretsAbsent": true
+          "secretsAbsent": true,
+          "present": ["rayId"],
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+          "retryBefore": "2026-12-02T12:00:00Z"
         }
       }
     },
