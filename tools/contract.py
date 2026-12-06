@@ -50,7 +50,17 @@ NAME_GROUPS = (
         "Operations and helpers",
         ("op.", "helper.waitForSearch", "helper.iterateSearches", "helper.newIdempotencyKey"),
     ),
-    ("Search inputs and call options", ("input.", "call.", "type.SearchOptions")),
+    (
+        "Search inputs and call options",
+        (
+            "input.",
+            "call.",
+            "type.SearchOptions",
+            "type.PerformSearchRequest",
+            "type.StartSearchRequest",
+            "type.WaitForSearchRequest",
+        ),
+    ),
     (
         "Webhooks and testing",
         (
@@ -58,6 +68,7 @@ NAME_GROUPS = (
             "helper.signWebhook",
             "option.maxBodyBytes",
             "type.Webhooks",
+            "type.WebhookRequest",
             "module.",
         ),
     ),
@@ -67,8 +78,8 @@ NAME_GROUPS = (
         "Model helpers",
         ("helper.Search.", "helper.SearchSummary.", "helper.Query.", "helper.Result."),
     ),
-    ("Enums and constants", ("enum.", "const.")),
-    ("Errors", ("error.",)),
+    ("Enums and constants", ("enum.", "const.", "valueObject.", "valueObjectMember.")),
+    ("Errors", ("error.", "type.ErrorKind")),
     ("Error fields", ("errorField.",)),
     (
         "Per-language allow-list (plan section 2.13)",
@@ -91,19 +102,6 @@ def cell(value: object) -> str:
     return str(value).replace("|", "\\|").replace("\n", " ")
 
 
-def code(value: str) -> str:
-    """Render a name as inline code, keeping explanatory parentheses outside it."""
-    if not value:
-        return ""
-    match = re.fullmatch(r"(.*?)( \(.*\))?", value)
-    if match is None:  # pragma: no cover - the pattern always matches
-        return cell(value)
-    head, tail = match.group(1), match.group(2) or ""
-    if not head or head.startswith("("):
-        return cell(value)
-    return f"`{head}`{cell(tail)}".replace("|", "\\|") if "`" not in head else cell(value)
-
-
 def table(headers: list[str], rows: list[list[str]]) -> str:
     """Render a Markdown table."""
     lines = ["| " + " | ".join(headers) + " |", "|" + "|".join("---" for _ in headers) + "|"]
@@ -119,30 +117,53 @@ def _group_of(row_id: str) -> str:
     raise CheckError(msg)
 
 
+def name_cell(row: dict[str, Any], lang: str) -> str:
+    """Render one names.json cell: the symbol, then its kind and owner where they differ."""
+    entry = row["cells"].get(lang)
+    if entry is None:
+        return ""
+    if "symbol" not in entry:
+        text = cell(entry["note"])
+    else:
+        parts = [f"`{entry['symbol']}`"]
+        if "kind" in entry:
+            parts.append(f"({cell(entry['kind'])})")
+        if "owner" in entry:
+            parts.append(f"on `{entry['owner']}`" if entry["owner"] else "top level")
+        if "overloads" in entry:
+            parts.append(f"overloads `{entry['overloads']}`")
+        text = " ".join(parts) + (f"; {cell(entry['note'])}" if "note" in entry else "")
+    return text + (" (p)" if lang in row.get("proposed", []) else "")
+
+
 def render_names(names: dict[str, Any]) -> str:
-    """Render the names tables, one per group, then the carriers and the clash column."""
+    """Render the names tables, one per group, then signatures, carriers, clashes and notes."""
     languages: list[str] = names["languages"]
-    headers = ["ID", "Kind", *(LANGUAGE_TITLES[lang] for lang in languages)]
+    headers = ["ID", "Kind", "Owner", *(LANGUAGE_TITLES[lang] for lang in languages)]
     grouped: dict[str, list[list[str]]] = {title: [] for title, _ in NAME_GROUPS}
     for row in names["rows"]:
-        proposed = set(row.get("proposed", []))
-        cells = [f"`{row['id']}`", cell(row["kind"])]
-        for lang in languages:
-            value = row["names"].get(lang)
-            if value is None:
-                cells.append("")
-                continue
-            cells.append(code(value) + (" (p)" if lang in proposed else ""))
+        owner = row.get("owner")
+        cells = [f"`{row['id']}`", cell(row["kind"]), f"`{owner}`" if owner else ""]
+        cells.extend(name_cell(row, lang) for lang in languages)
         grouped[_group_of(row["id"])].append(cells)
     parts = [
         (
             "`(p)` marks a cell that is a recommendation awaiting the owner's review. "
-            "An empty cell means the member doesn't exist in that language."
+            "An empty cell means the member doesn't exist in that language. A symbol is a member "
+            "name when the row or cell has an owner, otherwise the fully qualified name; a kind or "
+            "owner after the symbol overrides the row's for that language."
         ),
     ]
     for title, _ in NAME_GROUPS:
         if grouped[title]:
             parts.append(f"#### {title}\n\n" + table(headers, grouped[title]))
+    signatures = [
+        [f"`{row['id']}`", LANGUAGE_TITLES[lang], f"`{cell(entry['signature'])}`"]
+        for row in names["rows"]
+        for lang, entry in row["cells"].items()
+        if "signature" in entry
+    ]
+    parts.append("#### Signatures\n\n" + table(["ID", "Language", "Signature"], signatures))
     carrier_keys = list(names["carriers"][languages[0]])
     carrier_rows = [
         [cell(key), *(cell(names["carriers"][lang][key]) for lang in languages)]
@@ -152,14 +173,15 @@ def render_names(names: dict[str, Any]) -> str:
         "#### Constructors and option carriers\n\n"
         + table(["Form", *(LANGUAGE_TITLES[lang] for lang in languages)], carrier_rows)
     )
-    clash_rows = []
-    for row in names["rows"]:
-        for lang, others in row.get("alsoDefinedBy", {}).items():
-            clash_rows.append([f"`{row['id']}`", LANGUAGE_TITLES[lang], cell(others)])
+    clash_rows = [
+        [f"`{row['id']}`", LANGUAGE_TITLES[lang], cell(others)]
+        for row in names["rows"]
+        for lang, others in row.get("alsoDefinedBy", {}).items()
+    ]
     parts.append(
         "#### Also defined by\n\n" + table(["ID", "Language", "Also defined by"], clash_rows)
     )
-    notes = [[f"`{row['id']}`", cell(row["notes"])] for row in names["rows"] if row.get("notes")]
+    notes = [[f"`{row['id']}`", cell(row["note"])] for row in names["rows"] if row.get("note")]
     parts.append("#### Notes on rows\n\n" + table(["ID", "Note"], notes))
     return "\n\n".join(parts)
 

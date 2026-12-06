@@ -51,7 +51,7 @@ def check_file(path: Path, template: Path, required: set[str]) -> list[str]:
     expected = blocks(template.read_text(encoding="utf-8"))
     actual = blocks(path.read_text(encoding="utf-8"))
     for name in sorted(required - set(actual)):
-        problems.append(f"{path}: missing the `{name}` block of {template.name}")  # noqa: PERF401 - a loop reads clearer here
+        problems.append(f"{path}: missing the `{name}` block of {template.name}")
     for name, body in actual.items():
         if name.endswith("#conflict"):
             problems.append(f"{path}: two `{name.removesuffix('#conflict')}` blocks differ")

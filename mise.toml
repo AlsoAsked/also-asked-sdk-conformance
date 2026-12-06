@@ -24,6 +24,7 @@ NEWEST_PYTHON = "3.15"
 description = "Format Python, JSON and TOML, and regenerate the generated files"
 run = [
   "uv run --locked python tools/spec.py derive",
+  "uv run --locked python tools/names.py write",
   "uv run --locked python tools/contract.py write",
   "uv run --locked python tools/scenarios.py manifest",
   "uv export --locked --only-group yamllint --format requirements.txt --no-header --output-file shared/yamllint-requirements.txt",

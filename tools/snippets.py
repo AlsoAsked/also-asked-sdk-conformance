@@ -129,7 +129,7 @@ def required_concepts(language: str) -> list[str]:
     return [
         row["id"]
         for row in names["rows"]
-        if row["id"].startswith(("op.", "helper.")) and language in row["names"]
+        if row["id"].startswith(("op.", "helper.")) and "symbol" in row["cells"].get(language, {})
     ]
 
 

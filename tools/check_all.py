@@ -15,7 +15,7 @@ from pathlib import Path
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools import contract, duties, examples, fixtures, scenarios, spec, vectors
+from tools import contract, duties, examples, fixtures, names, scenarios, spec, vectors
 from tools.common import ROOT
 
 sys.path.insert(0, str(ROOT / "ci" / "release"))
@@ -70,6 +70,7 @@ def shared_blocks() -> list[str]:
 
 CHECKS: dict[str, Callable[[], list[str]]] = {
     "spec pin and derived files": spec.check,
+    "names.json rows and rules": names.check,
     "CONTRACT.md generated tables": contract.check,
     "scenarios, manifest and backlog": scenarios.check,
     "example scenarios": examples.check,
