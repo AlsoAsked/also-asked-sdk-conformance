@@ -15,8 +15,8 @@ extend-exclude = [
 
 [default]
 extend-ignore-re = [
-  # Synthetic IDs, request IDs and Ray IDs in fixtures.
-  "Conf[A-Za-z]+0{10,}[A-Z]",
+  # Search, account and event IDs (32 letters and digits, as in the spec's examples), request IDs and Ray IDs.
+  "\\b[A-Za-z0-9]{32}\\b",
   "req_[0-9a-f]{32}",
   # Hex digests and signatures.
   "[0-9a-fA-F]{40,}",

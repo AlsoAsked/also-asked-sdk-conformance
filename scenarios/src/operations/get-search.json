@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "0.1",
+  "id": "operations/get-search",
+  "title": "getSearch returns a complete search with each query's status and its results tree",
+  "contract": ["2.4", "2.1"],
+  "tags": ["sandbox-verifiable"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "spec #/components/schemas/SearchRequestResults; docs/search-results.md"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "isDeleted": false,
+          "coordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          },
+          "createdAt": "2023-01-01T00:00:00Z",
+          "queries": [
+            {
+              "term": "When to plant out broad beans?",
+              "status": "success",
+              "isSuccess": true,
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            },
+            {
+              "term": "How to grow broad beans?",
+              "status": "no_results",
+              "isSuccess": false,
+              "resultsDepthFirst": []
+            },
+            {
+              "term": "When to harvest broad beans?",
+              "status": "error",
+              "isSuccess": false,
+              "resultsDepthFirst": []
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "absent": ["idempotencyKey"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

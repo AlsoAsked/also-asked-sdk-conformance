@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "0.1",
+  "id": "operations/list-searches",
+  "title": "listSearches with no arguments sends no query string and returns one page",
+  "contract": ["2.9"],
+  "tags": ["sandbox-verifiable"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "spec #/components/schemas/PaginatedSearchRequests; docs/search-history.md"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.listSearches"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "total": 32,
+          "page": 1,
+          "results": [
+            {
+              "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba",
+              "isDeleted": true,
+              "terms": [],
+              "status": null
+            },
+            {
+              "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+              "isDeleted": false,
+              "terms": ["What are the best pasta recipes?"]
+            },
+            {
+              "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL",
+              "isDeleted": false,
+              "terms": [
+                "Wie kann man Energie sparen?",
+                "Was sind die besten Tipps zum Energiesparen?",
+                "Wie senke ich meinen Energieverbrauch?"
+              ]
+            },
+            {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "isDeleted": false,
+              "terms": [
+                "When to plant out broad beans?",
+                "How to grow broad beans?",
+                "When to harvest broad beans?"
+              ]
+            }
+          ]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

@@ -149,7 +149,7 @@ class Repository:
         if not re.fullmatch(r"[a-z0-9_]+", name):
             msg = f"bad example name {name}"
             raise KeyError(msg)
-        path = self.root / "examples" / f"{name}.json"
+        path = self.root / "examples" / "expanded" / f"{name}.json"
         if not path.is_file():
             msg = f"unknown example {name}"
             raise KeyError(msg)
@@ -502,7 +502,7 @@ def generated_search(terms: int, depth: int) -> list[bytes]:
         }
 
     head = {
-        "id": "ConfSearch000000000000000000000A",
+        "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "language": "en",
         "region": "us",
         "latitude": None,
@@ -1297,7 +1297,7 @@ class ScriptedClient:
                 lower.get("content-encoding") == encoding["contentEncoding"],
                 f"{where}: wrong Content-Encoding",
             )
-            plain = self.server.repo.body("bodies/search-small.json")
+            plain = self.server.repo.body("bodies/search.json")
             if fault == "bad-encoding":
                 with contextlib.suppress(OSError, EOFError, zlib.error):
                     _check(gzip.decompress(data) != plain, f"{where}: the corrupt body decoded")
@@ -1419,7 +1419,7 @@ def self_test(root: Path) -> int:
                 )
         for test_name, test in _feature_tests(server, client).items():
             attempt(test_name, test)
-        for example in sorted((root / "examples").glob("*.json")):
+        for example in sorted((root / "examples" / "expanded").glob("*.json")):
             if example.name.endswith(".schema.json"):
                 continue
             attempt(
@@ -1531,17 +1531,15 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
         raise SelfTestFailure(msg)
 
     def encodings_match() -> None:
-        plain = repo.body("bodies/search-small.json")
+        plain = repo.body("bodies/search.json")
         _check(
-            gzip.decompress(repo.body("bodies/encoded/search-small.json.gz.b64")) == plain,
+            gzip.decompress(repo.body("bodies/encoded/search.json.gz.b64")) == plain,
             "gzip body",
         )
         zstd = _zstd()
         if zstd is not None:
-            _check(
-                zstd(repo.body("bodies/encoded/search-small.json.zst.b64")) == plain, "zstd body"
-            )
-        _check(repo.body("bodies/encoded/search-small.json.br.b64")[:1] != b"", "br body")
+            _check(zstd(repo.body("bodies/encoded/search.json.zst.b64")) == plain, "zstd body")
+        _check(repo.body("bodies/encoded/search.json.br.b64")[:1] != b"", "br body")
 
     def webhook_delivery() -> None:
         key = "f" * 96
@@ -1614,7 +1612,7 @@ def _example_test(server: MockServer, client: ScriptedClient, name: str) -> None
     example = server.repo.example(name)
     session = client.control("POST", "/_mock/sessions", {"example": name, "timeScale": 0.01})
     for route in example["routes"]:
-        path = route["path"].replace("{id}", "ConfSearch000000000000000000000A")
+        path = route["path"].replace("{id}", "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba")
         body = b'{"terms":["coffee"]}' if route["method"] == "POST" else b""
         headers = [("Accept", "application/json"), ("X-Api-Key", SANDBOX_KEY)]
         if body:

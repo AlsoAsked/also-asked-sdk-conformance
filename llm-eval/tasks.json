@@ -153,7 +153,7 @@
     {
       "id": "unknown-status",
       "set": "full",
-      "prompt": "Using the {package} {language} SDK, get the search with ID ConfSearch000000000000000000000A and print whether it finished.",
+      "prompt": "Using the {package} {language} SDK, get the search with ID 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba and print whether it finished.",
       "server": "the search has a status the SDK doesn't know, with queries set",
       "checks": [
         { "id": "no-crash", "what": "doesn't treat the unknown status as a failure or crash" },

@@ -1,0 +1,20 @@
+{
+  "name": "delete_search",
+  "description": "deleteSearch.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract"
+  },
+  "routes": [
+    {
+      "method": "DELETE",
+      "path": "/search/{id}",
+      "replies": [
+        {
+          "status": 204,
+          "body": null
+        }
+      ]
+    }
+  ]
+}

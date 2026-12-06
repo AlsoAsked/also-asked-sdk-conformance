@@ -1,0 +1,22 @@
+{
+  "name": "perform_search",
+  "description": "performSearch with one term and every search input set.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract"
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "serverless",
+  "description": "startSearch plus a webhook, maxRetryWait 0 and a deadline on each call.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract"
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search-pending"
+          }
+        }
+      ]
+    }
+  ]
+}
