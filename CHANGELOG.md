@@ -12,3 +12,4 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - The pinned spec (also-asked-api-specification 6e806b8) as JSON with its source commit, termbase and Vale styles, the model manifest derived from it, the SDK variant of the Vale style, and the reviewed English names of the language and region codes. `locales.json` follows once the spec drops `cu` and `kp`.
 - CONTRACT.md, with its names, errors, defaults, decoding and blocking-time tables generated from `contract/names.json`, `errors.json`, `defaults.json`, `packages.json` and the model manifest.
 - The scenario schema (version 0.1), the first scenarios and wire cases with their manifest, byte-exact and pre-encoded bodies with provenance, the strict spec overlay and header-set checks, and the backlog of scenarios to write before the freeze.
+- The webhook vectors: bodies from PHP `json_encode`, signatures from openssl, re-checked with hmac.
