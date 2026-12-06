@@ -1,0 +1,8 @@
+# Shared zizmor config (plan section 4.7). Pass it with --config. Narrower than the org allow-list on purpose: no SDK
+# workflow uses a docker, AWS or RunsOn action, so a disallowed action fails in lint, not as a startup failure.
+rules:
+  forbidden-uses:
+    config:
+      allow:
+        - actions/*
+        - github/codeql-action/*

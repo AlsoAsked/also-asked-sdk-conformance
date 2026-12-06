@@ -1,0 +1,8 @@
+[tools]
+actionlint = "1.7.12"
+gh = "2.106.0"
+rumdl = "0.3.9"
+shellcheck = "0.11.0"
+typos = "1.52.2"
+vale = "3.28.1"
+zizmor = "1.33.1"

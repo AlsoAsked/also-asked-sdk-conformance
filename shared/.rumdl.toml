@@ -1,0 +1,6 @@
+# Shared rumdl config (plan section 4.1): MD040 (fenced code languages) on, MD013 (line length) off.
+[global]
+disable = ["MD013"]
+
+[MD024]
+siblings_only = true

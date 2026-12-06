@@ -1,0 +1,24 @@
+# Shared yamllint config (plan section 4.7). Runs on YAML outside .github/workflows, which actionlint and zizmor check.
+extends: default
+
+ignore: |
+  .github/workflows/
+  **/node_modules/
+  spec/
+  shared/vale/
+  conformance/
+  .vale/
+  .venv/
+  # Fragments of workflows, not whole YAML documents; check_template.py compares them.
+  ci/ci-template.yml
+  ci/release/template.yml
+
+rules:
+  document-start: disable
+  line-length:
+    max: 120
+  truthy:
+    allowed-values: ["true", "false"]
+    check-keys: false
+  comments:
+    min-spaces-from-content: 1

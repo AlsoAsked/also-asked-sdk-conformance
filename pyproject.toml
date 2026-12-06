@@ -1,0 +1,89 @@
+[project]
+name = "also-asked-sdk-conformance"
+version = "0.0.0"
+description = "Contract, scenarios and mock server for the AlsoAsked SDKs"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "jsonschema==4.26.0",
+  "mypy==2.4.1",
+  "pyyaml==6.0.4",
+  "ruff==0.17.6",
+  "types-jsonschema==4.26.0.20261006",
+  "types-pyyaml==6.0.12.20261122",
+]
+yamllint = ["yamllint==1.38.0"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+warn_unreachable = true
+enable_error_code = [
+  "ignore-without-code",
+  "redundant-expr",
+  "truthy-bool",
+  "truthy-iterable",
+  "possibly-undefined",
+  "unused-awaitable",
+  "explicit-override",
+  "mutable-override",
+  "deprecated",
+  "exhaustive-match",
+]
+files = ["mock", "tools", "ci", "tests", "sandbox"]
+mypy_path = ["ci/release"]
+explicit_package_bases = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [".cache"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  # Rules that conflict with the formatter.
+  "W191",
+  "E111",
+  "E114",
+  "E117",
+  "D206",
+  "D300",
+  "Q000",
+  "Q001",
+  "Q002",
+  "Q003",
+  "Q004",
+  "COM812",
+  "COM819",
+  # No per-file licence headers (plan section 4.7).
+  "CPY001",
+  # Google docstring convention.
+  "D203",
+  "D213",
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.pylint]
+max-args = 12
+
+[tool.ruff.lint.per-file-ignores]
+# PT009 and PT027: the tests use the standard library's unittest, so SDK repos and CI need no pytest to run them.
+"tests/**" = ["S101", "PLR2004", "D", "INP001", "FBT", "PT009", "PT027"]
+"sandbox/**" = ["INP001", "PT009", "PT027"]
+# Scripts run directly (python3 mock/server.py, python3 conformance/ci/release/release.py), not as packages.
+"mock/**" = ["INP001"]
+"ci/**" = ["INP001"]
+
+[tool.uv]
+package = false
+exclude-newer = "7 days"
+default-groups = ["dev", "yamllint"]

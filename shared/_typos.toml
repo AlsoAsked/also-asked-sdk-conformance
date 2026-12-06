@@ -1,0 +1,31 @@
+# Shared typos word list (plan sections 4.7 and R3 Q89). Run `typos --config <submodule>/shared/_typos.toml`; typos
+# layers the repo's own _typos.toml on top, which adds only that repo's extend-words.
+[files]
+extend-exclude = [
+  "*.b64",
+  "**/bodies/**",
+  "**/vectors/**",
+  "*.lock",
+  # Copied from the spec repo or generated from it, with regular expressions typos misreads.
+  "spec/",
+  "shared/vale/AlsoAskedSDK/",
+  # The conformance submodule in SDK repos is checked here.
+  "conformance/",
+]
+
+[default]
+extend-ignore-re = [
+  # Synthetic IDs, request IDs and Ray IDs in fixtures.
+  "Conf[A-Za-z]+0{10,}[A-Z]",
+  "req_[0-9a-f]{32}",
+  # Hex digests and signatures.
+  "[0-9a-fA-F]{40,}",
+  # Regular expressions with a partial word before a group, as in Vale swap lists.
+  "'[a-z]+\\(\\?:[^']*'",
+]
+
+[default.extend-words]
+# API language and region codes.
+iw = "iw"
+
+[default.extend-identifiers]

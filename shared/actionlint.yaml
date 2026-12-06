@@ -1,0 +1,5 @@
+# Shared actionlint config (plan section 4.7). Run actionlint with -config-file pointing here and
+# -shellcheck="$(mise which shellcheck)", because actionlint silently skips shellcheck when none is on PATH.
+# RunsOn labels are expressions (runs-on=${{ github.run_id }}/...), which actionlint doesn't check.
+self-hosted-runner:
+  labels: []

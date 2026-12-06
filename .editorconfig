@@ -15,3 +15,8 @@ indent_size = 4
 [*.go]
 indent_style = tab
 # END shared
+
+# Byte-exact reply bodies keep their bytes: no final newline added, no whitespace trimmed.
+[scenarios/bodies/**]
+insert_final_newline = unset
+trim_trailing_whitespace = unset
