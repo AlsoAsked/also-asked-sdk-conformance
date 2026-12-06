@@ -593,9 +593,9 @@ every request, and timeouts and no-redirect per request where the stack allows i
 - Locale constants come from `spec/locales.json`, named from the code in each language's form (`caseRules` in
   `names.json`, with the `const.Language.*` and `const.Region.*` rows as examples), each with the English name in its
   doc comment. `cu` and `kp` have no constants. Each SDK commits its generated constants with the ecosystem's
-  generated-file marker, and CI fails on drift. `spec/locales.json` doesn't exist yet: `tools/spec.py` writes it from
-  the pinned spec's codes and the reviewed names in `spec/locale-names.json` once the pinned spec drops `cu` and `kp`
-  (plan section 7 (i)), and its check fails if the file appears before then.
+  generated-file marker, and CI fails on drift. `tools/spec.py` writes `spec/locales.json` from the pinned spec's
+  codes and the reviewed names in `spec/locale-names.json`; the pinned spec dropped `cu` and `kp` (plan section 7 (i)),
+  and the check fails if a pinned spec lists them again.
 - `meta: ResponseMeta` sits on every top-level object a call returns (Account, SearchPage, Search) and is excluded
   from equality and serialisation, and absent on objects parsed from webhooks. For `performSearch` and
   `waitForSearch` it is the last response's, with `idempotencyKey` and `replayed` carried over from the POST.

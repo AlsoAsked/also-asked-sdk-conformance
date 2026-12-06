@@ -215,7 +215,7 @@
         "operationId": "deleteSearch",
         "tags": ["Search"],
         "summary": "Delete a search",
-        "description": "Delete a search from your search history. The API returns `204 No Content` with no body.\n\nA deleted search stays in the `GET /v1.1/search` list and in the `GET /v1.1/search/{searchId}` response. The\n`deleted` field is `true`. The `id` and `created_at` fields keep their values, the `updated_at` field has the time\nof the deletion, and the other fields are `null`.\n\nDeleting a search doesn't stop it. If the search is still running, its terms keep running, and AlsoAsked refunds\nthe terms that fail or have no results. A term that succeeds after the deletion isn't refunded. AlsoAsked creates no\nnew webhook events for a deleted search, but a webhook event that AlsoAsked created before the deletion can still\narrive. In its body, the `deleted` field is `true`.\n",
+        "description": "Delete a search from your search history. The API returns `204 No Content` with no body. If you already deleted\nthe search, the API returns `404 Not Found` with the error type `not_found`.\n\nA deleted search stays in the `GET /v1.1/search` list and in the `GET /v1.1/search/{searchId}` response. The\n`deleted` field is `true`. The `id` and `created_at` fields keep their values, the `updated_at` field has the time\nof the deletion, and the other fields are `null`.\n\nDeleting a search doesn't stop it. If the search is still running, its terms keep running, and AlsoAsked refunds\nthe terms that fail or have no results. A term that succeeds after the deletion isn't refunded. AlsoAsked creates no\nnew webhook events for a deleted search, but a webhook event that AlsoAsked created before the deletion can still\narrive. In its body, the `deleted` field is `true`.\n",
         "security": [
           {
             "apiKey": []
@@ -771,7 +771,6 @@
                   "cr",
                   "ci",
                   "hr",
-                  "cu",
                   "cy",
                   "cz",
                   "dk",
@@ -827,7 +826,6 @@
                   "kz",
                   "ke",
                   "ki",
-                  "kp",
                   "kr",
                   "kw",
                   "kg",
@@ -1471,7 +1469,6 @@
               "cr",
               "ci",
               "hr",
-              "cu",
               "cy",
               "cz",
               "dk",
@@ -1527,7 +1524,6 @@
               "kz",
               "ke",
               "ki",
-              "kp",
               "kr",
               "kw",
               "kg",
@@ -2004,22 +2000,22 @@
           "status": {
             "type": "string",
             "enum": ["success", "no_results", "error"],
-            "description": "The status of the term: `success` if the term has results, `no_results` if Google has no results for the term,\nor `error` if the term failed. Each term of a search has its own status, so a search with the status `success`\ncan have terms with the status `no_results` or `error`. AlsoAsked refunds the credits of a term with the status\n`no_results` or `error`.\n",
+            "description": "The status of the term: `success` if the term succeeded, `no_results` if Google has no results for the term, or\n`error` if the term failed. Each term of a search has its own status, so a search with the status `success` can\nhave terms with the status `no_results` or `error`. AlsoAsked refunds the credits of a term with the status\n`no_results` or `error`. The status doesn't tell you whether the `results` field has results: read the `results`\nfield itself. See [Search results](../docs/search-results.md#query-fields).\n",
             "example": "success"
           },
           "language_fallback": {
             "type": ["boolean", "null"],
-            "description": "`true` if AlsoAsked found no results in the language of the search, and searched in the default language of the\nregion instead. The value of the `language_fallback` field is `null` if the term has no results.\n",
+            "description": "`true` if AlsoAsked found no results in the language of the search, and searched in the default language of the\nregion instead. The value of the `language_fallback` field is `null` if the term has no stored results.\n",
             "example": false
           },
           "region_fallback": {
             "type": ["boolean", "null"],
-            "description": "`true` if AlsoAsked found no results in the region of the search, and searched in the default region of the\nlanguage instead. The value of the `region_fallback` field is `null` if the term has no results.\n",
+            "description": "`true` if AlsoAsked found no results in the region of the search, and searched in the default region of the\nlanguage instead. The value of the `region_fallback` field is `null` if the term has no stored results.\n",
             "example": false
           },
           "results": {
             "type": ["array", "null"],
-            "description": "The results for the term. The value of the `results` field is `null` if the status of the term is `no_results`\nor `error`. In\nthe default `tree` results format, the `results` field of the query has the top-level results, and each child\nresult is in the `results` field of its parent result. In the `flat` results format of the\n`GET /v1.1/search/{searchId}` endpoint, the `results` field of the query has all the results for the term in one\nlist, in depth-first order.\n",
+            "description": "The results for the term. The value of the `results` field is `null` if the term has no stored results: always\nfor the status `no_results`, and usually for the status `error`. A term of an older search with the status\n`success` can also have the value `null`, and a term with the status `error` can have results. In the default\n`tree` results format, the `results` field of the query has the top-level results, and each child\nresult is in the `results` field of its parent result. In the `flat` results format of the\n`GET /v1.1/search/{searchId}` endpoint, the `results` field of the query has all the results for the term in one\nlist, in depth-first order.\n",
             "items": {
               "$ref": "#/components/schemas/SearchResult"
             },
@@ -2375,7 +2371,6 @@
                   "cr",
                   "ci",
                   "hr",
-                  "cu",
                   "cy",
                   "cz",
                   "dk",
@@ -2431,7 +2426,6 @@
                   "kz",
                   "ke",
                   "ki",
-                  "kp",
                   "kr",
                   "kw",
                   "kg",
@@ -3352,7 +3346,7 @@
         }
       },
       "InternalServerError": {
-        "description": "An error happened in AlsoAsked. The error type is `internal_server`. If the `POST /v1.1/search` endpoint returns\nthis error, AlsoAsked refunds the credits of every term that isn't complete, so you can send the request again. If\nAlsoAsked already recorded the search, those terms get the status `error`. If the check of the rate limit itself\nfails, the response has no rate limit headers and no `X-AlsoAsked-Credits` header.\n",
+        "description": "An error happened in AlsoAsked. The error type is `internal_server`. If the `POST /v1.1/search` endpoint returns\nthis error, AlsoAsked refunds the credits of every term that isn't complete, so you can send the request again. If\nAlsoAsked already recorded the search, those terms get the status `error`. If the check of the rate limit itself\nfails, the response has no rate limit headers and no `X-AlsoAsked-Credits` header.\nAn unexpected error returns a body without the `status` field instead: a JSON body such as\n`{\"message\": \"Server Error\"}`, or an HTML page. After such an error, AlsoAsked may already have recorded and charged\nthe search, so send the request again with the same idempotency key. See\n[Internal server errors](../docs/errors.md#internal-server-errors).\n",
         "headers": {
           "X-Request-Id": {
             "$ref": "#/components/headers/X-Request-Id"
@@ -3746,7 +3740,7 @@
                 "description": "An `invalid_body` error. The request body isn't valid JSON.\n",
                 "value": {
                   "status": "invalid_body",
-                  "message": "JSON parsing failed with \"Syntax error\" for Request [post /search]."
+                  "message": "JSON parsing failed with \"Syntax error\"."
                 }
               }
             }

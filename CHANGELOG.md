@@ -6,6 +6,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+### Added
+
+- `spec/locales.json`, the 46 language and 234 region codes with their reviewed English names, which the SDKs generate their locale constants from. The spec is pinned to also-asked-api-specification e5b11fb, which drops the regions `cu` and `kp` (plan section 7 (i)); a stored search with either still decodes, as a raw string.
+
 ### Changed
 
 - The weekly lookalike watch knows our registry accounts: PyPI `AlsoAsked`, npm `alsoasked`, crates.io `AlsoAskedDevs` (crates.io uses the GitHub login) and NuGet `AlsoAsked`. The tag-ruleset probe repo is gone, so both duties are done.
