@@ -1,0 +1,25 @@
+{
+  "$comment": "Names the weekly lookalike watch looks up (plan sections 1 and 4.2). `owners` lists our account names on each registry; a name that exists under anyone else fails the run. Fill an empty owners list once the account's user name is known (the owner's step), or the run fails as soon as our first upload exists.",
+  "registries": {
+    "pypi": {
+      "owners": [],
+      "ours": ["alsoasked"],
+      "lookalikes": ["also-asked", "alsoasked-sdk", "also-asked-sdk"]
+    },
+    "npm": {
+      "owners": ["alsoasked"],
+      "ours": ["alsoasked"],
+      "lookalikes": ["also-asked", "also_asked", "also.asked", "alsoasked-sdk", "@alsoasked/sdk"]
+    },
+    "crates": {
+      "owners": [],
+      "ours": ["alsoasked"],
+      "lookalikes": ["also-asked", "alsoasked-sdk"]
+    },
+    "nuget": {
+      "owners": [],
+      "ours": ["AlsoAsked"],
+      "lookalikes": ["AlsoAsked.Sdk", "AlsoAskedSdk", "Also.Asked"]
+    }
+  }
+}

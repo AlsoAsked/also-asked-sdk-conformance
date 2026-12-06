@@ -1,0 +1,224 @@
+name: SDK health
+
+# The one central weekly schedule (plan section 4.2). It fails only for: a known vulnerability in a runtime dependency,
+# a sandbox smoke failure, spec or contract drift, a lookalike name under another owner, a duty past its date, and the
+# 50-day reminder (and, after each SDK's 1.0, a new mutation survivor in a gated file). Everything else goes to the job
+# summary. The sandbox replay and mismatch tests are sandbox.yml, on its own weekly schedule. SDK repos that are
+# still private are skipped and the summary says so; this workflow never uses a stored token to read a private repo.
+#
+# Each SDK repo defines these mise tasks, which the SDK jobs run when they exist: health:smoke (the sandbox smoke
+# suite, on this repo's sandbox key), health:newest (the newest-dependency legs; PHP's highest legs), health:memory
+# (the memory budget on one cell), health:examples (all examples with their lockfiles upgraded, advisory) and
+# health:audit (the dependency audit of runtime dependencies).
+
+on:
+  schedule:
+    # GitHub sends scheduled-workflow notifications to whoever last edited this line. Only the owner (jackwakefield)
+    # pushes to this repo, so the owner is always that person.
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-health
+  cancel-in-progress: false
+
+jobs:
+  visibility:
+    name: visibility
+    runs-on: runs-on=${{ github.run_id }}/cpu=2/ram=8/family=m7a+m7i+c7a+c7i
+    timeout-minutes: 5
+    outputs:
+      public: ${{ steps.repos.outputs.public }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the public SDK repos
+        id: repos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result="$(python3 ci/health/health.py visibility)"
+          echo "public=$(jq -c .public <<< "$result")" >> "$GITHUB_OUTPUT"
+          {
+            echo "## SDK repos"
+            echo
+            echo "Public, checked: $(jq -r '.public | join(", ")' <<< "$result")"
+            echo
+            echo "Private, skipped: $(jq -r '.skipped | join(", ")' <<< "$result")"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  repo:
+    name: repo checks
+    runs-on: runs-on=${{ github.run_id }}/cpu=2/ram=8/family=m7a+m7i+c7a+c7i
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: 3.15.2
+      - name: Install mise
+        env:
+          MISE_VERSION: v2026.11.14
+          MISE_SHA256: 6fa596291e9758106f761fea4f8e7fac6c3e7ff4714d5c0b9a76e16068db14f6
+        run: |
+          bin="$RUNNER_TEMP/mise-bin"
+          mkdir -p "$bin"
+          curl -fsSL --proto '=https' -m 120 -o "$bin/mise" \
+            "https://github.com/jdx/mise/releases/download/${MISE_VERSION}/mise-${MISE_VERSION}-linux-x64"
+          echo "${MISE_SHA256}  $bin/mise" | sha256sum -c -
+          chmod 0755 "$bin/mise"
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Install tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MISE_LOCKED_VERIFY_PROVENANCE: "true"
+          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+        run: mise install --locked
+      - name: Run the checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          failed=""
+          run() {
+            local name="$1"
+            shift
+            if ! "$@" >> "$GITHUB_STEP_SUMMARY" 2>&1; then
+              failed="$failed $name"
+            fi
+          }
+          run contract mise exec -- uv run --locked python tools/check_all.py
+          run spec-drift python3 ci/health/health.py spec-drift
+          run lookalikes python3 ci/health/health.py lookalikes
+          run packagist python3 ci/health/health.py packagist
+          run reminder python3 ci/health/health.py reminder
+          run duties mise exec -- uv run --locked python tools/duties.py report
+          python3 ci/health/health.py sdk-table >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+          python3 ci/health/health.py pin-report >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+          if [ -n "$failed" ]; then
+            echo "::error::Failed:$failed (details in the job summary)"
+            exit 1
+          fi
+      - name: zizmor online audits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --config shared/zizmor.yml . >> "$GITHUB_STEP_SUMMARY" 2>&1
+
+  sdk:
+    name: sdk (${{ matrix.sdk }})
+    needs: visibility
+    if: ${{ needs.visibility.outputs.public != '[]' }}
+    runs-on: runs-on=${{ github.run_id }}/cpu=4/ram=16/family=m7a+m7i+c7a+c7i
+    timeout-minutes: 30
+    environment: sandbox
+    strategy:
+      fail-fast: false
+      # The six smoke suites share this repo's sandbox key, so they run one after another (plan section 4.6).
+      max-parallel: 1
+      matrix:
+        sdk: ${{ fromJSON(needs.visibility.outputs.public) }}
+    steps:
+      - name: Check out the SDK
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AlsoAsked/also-asked-${{ matrix.sdk }}
+          persist-credentials: false
+          submodules: true
+      - name: Install mise
+        env:
+          MISE_VERSION: v2026.11.14
+          MISE_SHA256: 6fa596291e9758106f761fea4f8e7fac6c3e7ff4714d5c0b9a76e16068db14f6
+        run: |
+          bin="$RUNNER_TEMP/mise-bin"
+          mkdir -p "$bin"
+          curl -fsSL --proto '=https' -m 120 -o "$bin/mise" \
+            "https://github.com/jdx/mise/releases/download/${MISE_VERSION}/mise-${MISE_VERSION}-linux-x64"
+          echo "${MISE_SHA256}  $bin/mise" | sha256sum -c -
+          chmod 0755 "$bin/mise"
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Install tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MISE_LOCKED_VERIFY_PROVENANCE: "true"
+          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+        run: mise install --locked
+      - name: Run the SDK's health tasks
+        env:
+          ALSOASKED_API_KEY: ${{ secrets.ALSOASKED_API_KEY }}
+          SDK: ${{ matrix.sdk }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tasks="$(mise tasks ls --no-header 2>/dev/null | awk '{print $1}')"
+          failed=""
+          echo "## also-asked-$SDK" >> "$GITHUB_STEP_SUMMARY"
+          for task in health:audit health:smoke health:newest health:examples; do
+            if ! grep -qx "$task" <<< "$tasks"; then
+              echo "- \`$task\`: not defined in this repo yet" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            if mise run "$task"; then
+              echo "- \`$task\`: passed" >> "$GITHUB_STEP_SUMMARY"
+            elif [ "$task" = health:smoke ] || [ "$task" = health:audit ]; then
+              echo "- \`$task\`: **failed**" >> "$GITHUB_STEP_SUMMARY"
+              failed="$failed $task"
+            else
+              echo "- \`$task\`: failed (advisory)" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::$SDK:$failed"
+            exit 1
+          fi
+
+  memory-budget:
+    name: memory-budget (${{ matrix.sdk }})
+    needs: visibility
+    if: ${{ needs.visibility.outputs.public != '[]' }}
+    runs-on: runs-on=${{ github.run_id }}/cpu=4/ram=16/family=m7a+m7i+c7a+c7i
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ${{ fromJSON(needs.visibility.outputs.public) }}
+    steps:
+      - name: Check out the SDK
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AlsoAsked/also-asked-${{ matrix.sdk }}
+          persist-credentials: false
+          submodules: true
+      - name: Install mise
+        env:
+          MISE_VERSION: v2026.11.14
+          MISE_SHA256: 6fa596291e9758106f761fea4f8e7fac6c3e7ff4714d5c0b9a76e16068db14f6
+        run: |
+          bin="$RUNNER_TEMP/mise-bin"
+          mkdir -p "$bin"
+          curl -fsSL --proto '=https' -m 120 -o "$bin/mise" \
+            "https://github.com/jdx/mise/releases/download/${MISE_VERSION}/mise-${MISE_VERSION}-linux-x64"
+          echo "${MISE_SHA256}  $bin/mise" | sha256sum -c -
+          chmod 0755 "$bin/mise"
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Install tools
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MISE_LOCKED_VERIFY_PROVENANCE: "true"
+          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+        run: mise install --locked
+      - name: Decode a 1,000-term depth-3 body and record the figure
+        env:
+          SDK: ${{ matrix.sdk }}
+        run: |
+          if ! mise tasks ls --no-header 2>/dev/null | awk '{print $1}' | grep -qx health:memory; then
+            echo "- \`health:memory\` isn't defined in also-asked-$SDK yet; nothing measured." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          mise run health:memory | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,46 @@
+name: Sandbox
+
+# The sandbox tests that run only in this repo (plan section 4.6): the real replay and the mismatch. About 2 sandbox
+# credits and 10 requests a run, against this repo's daily budget of 200 credits (README). They run on pushes that
+# change them, by hand, and weekly beside the SDK health workflow (plan section 4.2).
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - sandbox/**
+      - .github/workflows/sandbox.yml
+  schedule:
+    # GitHub sends scheduled-workflow notifications to whoever last edited this line. Only the owner (jackwakefield)
+    # pushes to this repo, so the owner is always that person.
+    - cron: '47 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sandbox
+  cancel-in-progress: false
+
+jobs:
+  sandbox:
+    name: sandbox
+    runs-on: runs-on=${{ github.run_id }}/cpu=2/ram=8/family=m7a+m7i+c7a+c7i
+    timeout-minutes: 15
+    environment: sandbox
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: 3.11.18
+      - name: Run the sandbox tests
+        env:
+          ALSOASKED_API_KEY: ${{ secrets.ALSOASKED_API_KEY }}
+          SANDBOX_MODE: ${{ github.event_name == 'push' && 'push' || 'weekly' }}
+        run: python3 -m unittest -v sandbox/test_sandbox.py
