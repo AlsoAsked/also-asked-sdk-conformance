@@ -23,6 +23,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - The fixture check, the README check, the snippet script, the results check for SDK runners, `duties.yaml` with its check, and `tools/check_all.py`.
 - The results check keys cases as `id#case` with a case-level `onlyFor`, accepts `not-applicable` only for a case with a runtime `requires`, requires the passes each scenario needs (`--socket-pass` for the socket-pass cell), and compares the results' contract with the pinned tag (`--contract`); the manifest lists each case with its `onlyFor` and `requires`.
 - The CI and release workflow templates with their check, and the release scripts `release.py`, `ci_green.py`, `notes.py`, `same_bytes.py`, `publish_draft.py` and `retire_betas.py`.
+- The weekly SDK health workflow fails when an SDK repo has a release workflow but no `health:memory` task, and reports zizmor's online audits as advisory; the lint task runs zizmor with an empty `GH_TOKEN` unset.
 - The weekly SDK health workflow and its checks, and the sandbox replay and mismatch tests.
 - The LLM eval protocol and tasks, the per-SDK and cross-SDK review checklists, and the README's contract-pin table, inventory and sandbox credit budgets.
 - CI runs `mise run lint` and `mise run test`, and CodeQL also analyses the Python.
