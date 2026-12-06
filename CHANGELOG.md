@@ -10,3 +10,4 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 - The shared lint configs, Vale config and shared blocks of `mise.toml`, `.editorconfig` and `.gitattributes` in `shared/`, with `tools/sync_shared.py` to copy and check them.
 - The pinned spec (also-asked-api-specification 6e806b8) as JSON with its source commit, termbase and Vale styles, the model manifest derived from it, the SDK variant of the Vale style, and the reviewed English names of the language and region codes. `locales.json` follows once the spec drops `cu` and `kp`.
+- CONTRACT.md, with its names, errors, defaults, decoding and blocking-time tables generated from `contract/names.json`, `errors.json`, `defaults.json`, `packages.json` and the model manifest.
