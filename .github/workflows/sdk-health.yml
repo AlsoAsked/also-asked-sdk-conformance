@@ -2,7 +2,8 @@ name: SDK health
 
 # The one central weekly schedule (plan section 4.2). It fails only for: a known vulnerability in a runtime dependency,
 # a sandbox smoke failure, spec or contract drift, a lookalike name under another owner, a duty past its date, and the
-# 50-day reminder (and, after each SDK's 1.0, a new mutation survivor in a gated file). Everything else goes to the job
+# 50-day reminder (and, after each SDK's 1.0, a new mutation survivor in a gated file), and for an SDK repo that has a
+# release workflow but no health:memory task. Everything else, zizmor's online audits included, goes to the job
 # summary. The sandbox replay and mismatch tests are sandbox.yml, on its own weekly schedule. SDK repos that are
 # still private are skipped and the summary says so; this workflow never uses a stored token to read a private repo.
 #
@@ -107,10 +108,14 @@ jobs:
             echo "::error::Failed:$failed (details in the job summary)"
             exit 1
           fi
-      - name: zizmor online audits
+      - name: zizmor online audits (advisory)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: mise exec -- zizmor --config shared/zizmor.yml . >> "$GITHUB_STEP_SUMMARY" 2>&1
+        run: |
+          echo "### zizmor online audits (advisory)" >> "$GITHUB_STEP_SUMMARY"
+          if ! mise exec -- zizmor --config shared/zizmor.yml . >> "$GITHUB_STEP_SUMMARY" 2>&1; then
+            echo "::warning::zizmor's online audits reported findings; see the job summary"
+          fi
 
   sdk:
     name: sdk (${{ matrix.sdk }})
@@ -218,6 +223,10 @@ jobs:
           SDK: ${{ matrix.sdk }}
         run: |
           if ! mise tasks ls --no-header 2>/dev/null | awk '{print $1}' | grep -qx health:memory; then
+            if [ -f .github/workflows/release.yml ]; then
+              echo "::error::also-asked-$SDK has a release workflow but no health:memory task"
+              exit 1
+            fi
             echo "- \`health:memory\` isn't defined in also-asked-$SDK yet; nothing measured." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi

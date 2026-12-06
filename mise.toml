@@ -38,7 +38,8 @@ run = [
 description = "Formatters in check mode, linters, type checks and generated-file drift"
 run = [
   'actionlint -config-file shared/actionlint.yaml -shellcheck="$(mise which shellcheck)"',
-  "zizmor --offline --config shared/zizmor.yml .",
+  # An empty GH_TOKEN makes zizmor try (and fail) to authenticate even offline.
+  '[ -n "${GH_TOKEN:-}" ] || unset GH_TOKEN; [ -n "${GITHUB_TOKEN:-}" ] || unset GITHUB_TOKEN; zizmor --offline --config shared/zizmor.yml .',
   "typos --config shared/_typos.toml",
   "rumdl check --config shared/.rumdl.toml .",
   "uv run --locked yamllint --strict -c shared/.yamllint .",
