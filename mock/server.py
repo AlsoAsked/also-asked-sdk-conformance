@@ -1412,16 +1412,14 @@ def self_test(root: Path) -> int:
             if {"local", "in-process"} & set(entry["tags"]):
                 continue
             scenario = server.repo.scenario(entry["id"])
-            for case in entry["cases"] or [None]:
+            for case in [c["name"] for c in entry["cases"]] or [None]:
                 attempt(
-                    f"{entry['id']} {case or ''}".strip(),
+                    f"{entry['id']}#{case}" if case else entry["id"],
                     lambda s=scenario, c=case: _scenario_test(client, s, c),
                 )
         for test_name, test in _feature_tests(server, client).items():
             attempt(test_name, test)
         for example in sorted((root / "examples" / "expanded").glob("*.json")):
-            if example.name.endswith(".schema.json"):
-                continue
             attempt(
                 f"example {example.stem}", lambda n=example.stem: _example_test(server, client, n)
             )

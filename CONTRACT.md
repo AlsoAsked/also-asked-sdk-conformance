@@ -1187,16 +1187,23 @@ file:
   "runtime": "CPython 3.15.2",
   "results": {
     "operations/get-account": { "status": "passed", "pass": ["in-process", "socket"] },
-    "controls/wrong-outcome-expectation": { "status": "failed", "pass": ["in-process"], "reason": "expected AuthenticationError" }
+    "controls/wrong-outcome-expectation": { "status": "failed", "pass": ["in-process"], "reason": "expected AuthenticationError" },
+    "wire/compressed-body#gzip": { "status": "passed", "pass": ["socket"] },
+    "wire/compressed-body#zstd": { "status": "not-applicable", "reason": "Python 3.11 has no compression.zstd" }
   }
 }
 ```
 
-`python tools/check_results.py <results.json> --skips <skips.json> --sdk-version <v>` compares it with the manifest:
-every scenario for that language must be reported; a negative control must be `failed`; any other `failed` fails; a
-`skipped` scenario must be in the SDK's committed skips file with a reason; and no skip is allowed from 1.0.0. Outside
-CI, scenario tests skip with a message saying to run `git submodule update --init`; in CI a test of each SDK's own
-fails when the conformance directory is empty or holds fewer scenarios than the manifest.
+`python tools/check_results.py <results.json> --skips <skips.json> --sdk-version <v> --contract <tag>
+[--socket-pass]` compares it with the manifest. A scenario with cases is reported once per case, as `id#case`;
+a case's `onlyFor` narrows its languages. Every scenario or case for that language must be reported; a negative
+control must be `failed`; any other `failed` fails; each result lists the passes it ran, and needs `in-process`
+unless the scenario is `wire-only`, `socket` for `wire-only` ones, and, in the cell that runs the socket pass
+(`--socket-pass`), `socket` for every scenario that isn't `in-process` or `local`; a `skipped` result must be in the
+SDK's committed skips file with a reason, and no skip is allowed from 1.0.0; `not-applicable`, with a reason, is
+only for a case whose `requires` names a runtime condition that doesn't hold; and `contract` must be the tag the
+SDK pins. Outside CI, scenario tests skip with a message saying to run `git submodule update --init`; in CI a test
+of each SDK's own fails when the conformance directory is empty or holds fewer scenarios than the manifest.
 
 ### Fixtures
 

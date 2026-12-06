@@ -1,60 +1,106 @@
-"""tools/check_results.py: silent skips fail, and a negative control must be reported as failed."""
+"""tools/check_results.py: silent skips, negative controls, cases, passes and the contract tag."""
 
 from __future__ import annotations
 
 import unittest
+from typing import Any
 
 from tools.check_results import check, is_release
 
-MANIFEST = {
+MANIFEST: dict[str, Any] = {
     "scenarios": [
-        {"id": "operations/get-account", "tags": ["synthetic"]},
-        {"id": "controls/wrong-outcome-expectation", "tags": ["synthetic", "negative-control"]},
-        {"id": "edge/rust-only", "tags": ["synthetic"], "onlyFor": ["rust"]},
+        {"id": "operations/get-account", "tags": ["synthetic"], "cases": []},
+        {
+            "id": "controls/wrong-outcome-expectation",
+            "tags": ["synthetic", "negative-control"],
+            "cases": [],
+        },
+        {"id": "edge/rust-only", "tags": ["synthetic"], "onlyFor": ["rust"], "cases": []},
+        {
+            "id": "wire/compressed-body",
+            "tags": ["synthetic", "wire-only"],
+            "cases": [
+                {"name": "gzip"},
+                {"name": "zstd", "onlyFor": ["python"], "requires": "Python 3.14 or later"},
+            ],
+        },
     ]
 }
+PASSED = {"status": "passed", "pass": ["in-process", "socket"]}
+WIRE = {"status": "passed", "pass": ["socket"]}
 
 
-def results(**statuses: str) -> dict[str, object]:
-    return {
-        "results": {
-            key.replace("__", "/").replace("_", "-"): {"status": value}
-            for key, value in statuses.items()
-        }
+def results(**overrides: dict[str, Any]) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "operations/get-account": PASSED,
+        "controls/wrong-outcome-expectation": {"status": "failed", "pass": ["in-process"]},
+        "wire/compressed-body#gzip": WIRE,
+        "wire/compressed-body#zstd": WIRE,
     }
+    base.update(overrides)
+    return {"contract": "contract-v1.0.0", "results": base}
 
 
 class CheckResultsTest(unittest.TestCase):
     def test_all_good(self) -> None:
-        good = results(
-            operations__get_account="passed", controls__wrong_outcome_expectation="failed"
-        )
-        self.assertEqual(check(MANIFEST, good, [], "python", "1.0.0"), [])
+        self.assertEqual(check(MANIFEST, results(), [], "python", "1.0.0"), [])
 
     def test_negative_control_reported_passed_fails(self) -> None:
-        bad = results(
-            operations__get_account="passed", controls__wrong_outcome_expectation="passed"
-        )
+        bad = results(**{"controls/wrong-outcome-expectation": PASSED})
         problems = check(MANIFEST, bad, [], "python", "1.0.0")
         self.assertEqual(len(problems), 1)
         self.assertIn("negative control must be reported as failed", problems[0])
 
     def test_silent_skip_fails(self) -> None:
-        problems = check(
-            MANIFEST, results(controls__wrong_outcome_expectation="failed"), [], "python", "1.0.0b1"
-        )
+        document = results()
+        del document["results"]["operations/get-account"]
+        problems = check(MANIFEST, document, [], "python", "1.0.0b1")
         self.assertIn("operations/get-account: not reported (a silent skip)", problems)
 
-    def test_only_for_other_language_is_not_expected(self) -> None:
-        problems = check(
-            MANIFEST, results(controls__wrong_outcome_expectation="failed"), [], "rust", "1.0.0b1"
+    def test_an_only_for_scenario_is_expected_for_its_language_only(self) -> None:
+        rust = check(MANIFEST, results(), [], "rust", "1.0.0b1")
+        self.assertIn("edge/rust-only: not reported (a silent skip)", rust)
+        python = check(MANIFEST, results(), [], "python", "1.0.0b1")
+        self.assertFalse(any("edge/rust-only" in p for p in python))
+
+    def test_cases_are_reported_one_by_one_with_their_only_for(self) -> None:
+        document = results()
+        del document["results"]["wire/compressed-body#gzip"]
+        self.assertIn(
+            "wire/compressed-body#gzip: not reported (a silent skip)",
+            check(MANIFEST, document, [], "python", "1.0.0"),
         )
-        self.assertIn("edge/rust-only: not reported (a silent skip)", problems)
+        go = check(MANIFEST, results(), [], "go", "1.0.0")
+        self.assertIn(
+            "wire/compressed-body#zstd: reported, but it isn't a scenario or case for go", go
+        )
+
+    def test_not_applicable_needs_a_runtime_requirement(self) -> None:
+        unsupported = {"status": "not-applicable", "reason": "Python 3.11 has no zstd"}
+        ok = results(**{"wire/compressed-body#zstd": unsupported})
+        self.assertEqual(check(MANIFEST, ok, [], "python", "1.0.0"), [])
+        bad = results(**{"wire/compressed-body#gzip": unsupported})
+        self.assertTrue(check(MANIFEST, bad, [], "python", "1.0.0"))
+
+    def test_a_result_needs_its_passes(self) -> None:
+        in_process_only = results(
+            **{"operations/get-account": {"status": "passed", "pass": ["in-process"]}}
+        )
+        self.assertEqual(check(MANIFEST, in_process_only, [], "python", "1.0.0"), [])
+        problems = check(MANIFEST, in_process_only, [], "python", "1.0.0", socket_pass=True)
+        self.assertIn("operations/get-account: the result lacks the socket pass", problems)
+        no_socket = results(**{"wire/compressed-body#gzip": {"status": "passed", "pass": []}})
+        self.assertIn(
+            "wire/compressed-body#gzip: the result lacks the socket pass",
+            check(MANIFEST, no_socket, [], "python", "1.0.0"),
+        )
+
+    def test_the_contract_must_be_the_pinned_one(self) -> None:
+        problems = check(MANIFEST, results(), [], "python", "1.0.0", contract="contract-v1.1.0")
+        self.assertIn("but the SDK pins contract-v1.1.0", problems[0])
 
     def test_skips_need_a_reason_and_are_forbidden_at_1_0(self) -> None:
-        skipped = results(
-            operations__get_account="skipped", controls__wrong_outcome_expectation="failed"
-        )
+        skipped = results(**{"operations/get-account": {"status": "skipped"}})
         skips = [{"id": "operations/get-account", "reason": "not implemented yet"}]
         self.assertEqual(check(MANIFEST, skipped, skips, "python", "1.0.0b1"), [])
         self.assertTrue(check(MANIFEST, skipped, [], "python", "1.0.0b1"))

@@ -86,7 +86,7 @@
       "description": "Every SDK."
     },
     "br": {
-      "description": "Python when brotli is importable.",
+      "description": "Python with brotli importable.",
       "exchanges": [
         {
           "id": "x1",
@@ -125,7 +125,9 @@
             ]
           }
         }
-      ]
+      ],
+      "onlyFor": ["python"],
+      "requires": "brotli is importable"
     },
     "zstd": {
       "description": "Python 3.14 and later.",
@@ -167,7 +169,9 @@
             ]
           }
         }
-      ]
+      ],
+      "onlyFor": ["python"],
+      "requires": "Python 3.14 or later (compression.zstd)"
     }
   }
 }
