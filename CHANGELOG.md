@@ -13,3 +13,4 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - CONTRACT.md, with its names, errors, defaults, decoding and blocking-time tables generated from `contract/names.json`, `errors.json`, `defaults.json`, `packages.json` and the model manifest.
 - The scenario schema (version 0.1), the first scenarios and wire cases with their manifest, byte-exact and pre-encoded bodies with provenance, the strict spec overlay and header-set checks, and the backlog of scenarios to write before the freeze.
 - The webhook vectors: bodies from PHP `json_encode`, signatures from openssl, re-checked with hmac.
+- The mock server (`mock/server.py`, standard library only) with sessions, faults, wire cases, the proxy case, pre-encoded bodies, example mode and webhook delivery, its self-test, and one example scenario per runnable example.
