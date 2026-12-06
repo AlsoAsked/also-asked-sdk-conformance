@@ -10,23 +10,58 @@
     },
     "search-one-term": {
       "fixture": "search",
-      "patch": [{ "op": "remove", "path": "/queries/2" }, { "op": "remove", "path": "/queries/1" }],
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/queries/2"
+        },
+        {
+          "op": "remove",
+          "path": "/queries/1"
+        }
+      ],
       "note": "The success query only: the search a one-term performSearch returns."
     },
     "search-pending": {
       "fixture": "search",
       "patch": [
-        { "op": "replace", "path": "/status", "value": "pending" },
-        { "op": "replace", "path": "/cached", "value": false },
-        { "op": "replace", "path": "/cached_at", "value": null },
-        { "op": "replace", "path": "/updated_at", "value": "2023-01-01T00:00:00+00:00" },
-        { "op": "replace", "path": "/queries", "value": null }
+        {
+          "op": "replace",
+          "path": "/status",
+          "value": "pending"
+        },
+        {
+          "op": "replace",
+          "path": "/cached",
+          "value": false
+        },
+        {
+          "op": "replace",
+          "path": "/cached_at",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/updated_at",
+          "value": "2023-01-01T00:00:00+00:00"
+        },
+        {
+          "op": "replace",
+          "path": "/queries",
+          "value": null
+        }
       ],
       "note": "What POST /search with async true returns before the search runs: queries is null."
     },
     "search-running": {
       "fixture": "search-pending",
-      "patch": [{ "op": "replace", "path": "/status", "value": "running" }]
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/status",
+          "value": "running"
+        }
+      ]
     },
     "search-list": {
       "spec": "#/components/responses/ListSearches/content/application~1json/examples/default/value",
@@ -51,6 +86,130 @@
     "webhook-event": {
       "spec": "#/components/requestBodies/StatusChangedWebhook/content/application~1json/examples/default/value",
       "note": "A v1.1 search_succeeded event for the search fixture."
+    },
+    "webhook-event-accented": {
+      "fixture": "webhook-event",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/queries/0/results/0/answer_excerpt",
+          "value": "Broad beans (fèves) can be planted out from mid-April to mid-May. If you are growing them in a greenhouse, you can plant them out from mid-March."
+        }
+      ],
+      "note": "Non-ASCII text, so json_encode's \\u escapes and the unescaped-UTF-8 vector differ."
+    },
+    "webhook-event-sandbox": {
+      "fixture": "webhook-event-accented",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/environment",
+          "value": "sandbox"
+        }
+      ]
+    },
+    "webhook-event-started": {
+      "fixture": "webhook-event",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/event_type",
+          "value": "search_started"
+        },
+        {
+          "op": "replace",
+          "path": "/status",
+          "value": "running"
+        },
+        {
+          "op": "replace",
+          "path": "/cached",
+          "value": false
+        },
+        {
+          "op": "replace",
+          "path": "/cached_at",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/queries",
+          "value": null
+        }
+      ],
+      "note": "queries is null while the search runs."
+    },
+    "webhook-event-deleted": {
+      "fixture": "webhook-event",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/language",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/region",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/latitude",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/longitude",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/status",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/depth",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/cached",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/cached_at",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/queries",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/deleted",
+          "value": true
+        },
+        {
+          "op": "replace",
+          "path": "/updated_at",
+          "value": "2023-01-02T00:00:00+00:00"
+        }
+      ],
+      "note": "A deleted search: every option and queries are null."
+    },
+    "webhook-v1-unnormalisable": {
+      "fixture": "search",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/queries",
+          "value": "not a list of queries"
+        }
+      ],
+      "note": "A v1 body (no event_id) whose queries can't be normalised."
     }
   }
 }
