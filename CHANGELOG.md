@@ -6,6 +6,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v0.2.0] - 2026-12-06
+
+The spec without `cu` and `kp`, `locales.json`, and the first `server-test` provenance, which the web repo's replay test selects its scenarios by. Not frozen: `contract-v1.0.0` is the freeze.
+
 ### Added
 
 - `webhooks/bodies/server-test/`: the v1 and v1.1 webhook bodies of the same searches (full success at depth 3, a partly failed, a failed and a no-results search) and a website search's v1.1 body, recorded byte for byte by the web repo's `ConformanceWebhookBodiesTest`, with their provenance. The vectors that decode them are still in the backlog.
