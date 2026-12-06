@@ -5,7 +5,7 @@
   "contract": ["2.11"],
   "provenance": {
     "kind": "synthetic",
-    "source": "webhooks/bodies.php body non-object; plan section 2.15"
+    "source": "tools/vectors.py body non-object; plan section 2.15"
   },
   "body": {
     "base64": "WzEsMiwzXQ==",
@@ -20,19 +20,23 @@
     ["X-Alsoasked-Environment", "live"],
     [
       "X-Alsoasked-Signature",
-      "0ee77bcca37f8f0cfb7ca528a7453945a08260ae88c22bc662dbf8f936908c91df1f52db7b4782d623ece4bf6c31cc4b"
+      "9e55153ef6c6c14f16e0f6306d5871e3c0e7b4b64934dce8283aaecd128569dfa0b2c535c1899acd47b3c8bd09c530ce"
     ],
-    ["X-Alsoasked-Timestamp", "1764590400"],
+    ["X-Alsoasked-Timestamp", "1796126400"],
     ["X-Alsoasked-Webhook-Event", "search_succeeded"]
   ],
-  "now": 1764590400,
+  "now": 1796126400,
   "tolerance": 300,
   "forms": ["raw", "stream", "request"],
   "maxBodyBytes": null,
   "signedWith": {
     "tool": "openssl mac -digest SHA384 -macopt key:<signing key> HMAC",
-    "message": "body + '.' + timestamp",
-    "signedTimestamp": "1764590400"
+    "keyId": "synthetic-1",
+    "hexKey": false,
+    "join": "body.timestamp",
+    "signedTimestamp": "1796126400",
+    "signature": "9e55153ef6c6c14f16e0f6306d5871e3c0e7b4b64934dce8283aaecd128569dfa0b2c535c1899acd47b3c8bd09c530ce",
+    "signatureHeaderEdited": false
   },
   "expect": {
     "error": {

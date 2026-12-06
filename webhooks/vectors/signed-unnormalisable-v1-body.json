@@ -5,10 +5,10 @@
   "contract": ["2.11"],
   "provenance": {
     "kind": "synthetic",
-    "source": "webhooks/bodies.php body v1-unnormalisable; plan section 2.15"
+    "source": "scenarios/fixtures.json webhook-v1-unnormalisable; plan section 2.15"
   },
   "body": {
-    "base64": "eyJpZCI6IkNvbmZTZWFyY2gwMDAwMDAwMDAwMDAwMDAwMDAwMDBBIiwibGFuZ3VhZ2UiOiJlbiIsInJlZ2lvbiI6InVzIiwibGF0aXR1ZGUiOm51bGwsImxvbmdpdHVkZSI6bnVsbCwic3RhdHVzIjoic3VjY2VzcyIsImRlbGV0ZWQiOmZhbHNlLCJkZXB0aCI6MiwiY2FjaGVkIjpmYWxzZSwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMDFUMTI6MDA6MDArMDA6MDAiLCJ1cGRhdGVkX2F0IjoiMjAyNi0xMi0wMVQxMjowMDowOSswMDowMCIsImNhY2hlZF9hdCI6bnVsbCwicXVlcmllcyI6Im5vdCBhIGxpc3Qgb2YgcXVlcmllcyJ9",
+    "base64": "eyJpZCI6IjlKMVZyc04wa3UyRTZ4VzhNNVhoM3p5bHBmWmdJY2JhIiwibGFuZ3VhZ2UiOiJlbiIsInJlZ2lvbiI6ImdiIiwibGF0aXR1ZGUiOjUxLjUwNzIsImxvbmdpdHVkZSI6LTAuMTI3Niwic3RhdHVzIjoic3VjY2VzcyIsImRlbGV0ZWQiOmZhbHNlLCJkZXB0aCI6MywiY2FjaGVkIjp0cnVlLCJjcmVhdGVkX2F0IjoiMjAyMy0wMS0wMVQwMDowMDowMCswMDowMCIsInVwZGF0ZWRfYXQiOiIyMDIzLTAxLTAxVDAwOjAwOjEwKzAwOjAwIiwiY2FjaGVkX2F0IjoiMjAyMi0xMi0zMVQwMDowMDowMCswMDowMCIsInF1ZXJpZXMiOiJub3QgYSBsaXN0IG9mIHF1ZXJpZXMifQ==",
     "source": "v1-unnormalisable"
   },
   "signingKey": "a4eada62142bd9a915beed71244e83bb7651c34e0d1d29f30c40ed07480134d41b3844904db156b903ec130d1cb0a5cf",
@@ -20,19 +20,23 @@
     ["X-Alsoasked-Environment", "live"],
     [
       "X-Alsoasked-Signature",
-      "4a5343c53d9506399b57c61ebcc72982f9ef2db26c6ce2485532a212eb2746dc2874fad11c74323d8fe6d144847a645f"
+      "374487612fdd9aba60b39427fa2001e4c0de27bd12d458e21404a70bc18e2bef5555acebbdc8dbb2b8998fbce21c3214"
     ],
-    ["X-Alsoasked-Timestamp", "1764590400"],
+    ["X-Alsoasked-Timestamp", "1796126400"],
     ["X-Alsoasked-Webhook-Event", "search_succeeded"]
   ],
-  "now": 1764590400,
+  "now": 1796126400,
   "tolerance": 300,
   "forms": ["raw", "stream", "request"],
   "maxBodyBytes": null,
   "signedWith": {
     "tool": "openssl mac -digest SHA384 -macopt key:<signing key> HMAC",
-    "message": "body + '.' + timestamp",
-    "signedTimestamp": "1764590400"
+    "keyId": "synthetic-1",
+    "hexKey": false,
+    "join": "body.timestamp",
+    "signedTimestamp": "1796126400",
+    "signature": "374487612fdd9aba60b39427fa2001e4c0de27bd12d458e21404a70bc18e2bef5555acebbdc8dbb2b8998fbce21c3214",
+    "signatureHeaderEdited": false
   },
   "expect": {
     "error": {

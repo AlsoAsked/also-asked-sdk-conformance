@@ -4,10 +4,13 @@ Usage:
     python tools/vectors.py build   # needs php and openssl: rewrites webhooks/vectors/*.json
     python tools/vectors.py check   # rebuilds in memory and compares; re-checks signatures
 
-Bodies come from `php webhooks/bodies.php` (json_encode, so the bytes match production). Signatures
-come from `openssl mac`, an independent tool, never from an SDK. The check recomputes each signature
-with Python's hmac as a second opinion; the server's own signer is compared in the web repo's replay
-test (prompt 3).
+Bodies are fixtures of scenarios/fixtures.json (the spec's webhook example and patches of it),
+encoded by `php webhooks/bodies.php` (json_encode, so the bytes match production). Signatures come
+from `openssl mac`, an independent tool, never from an SDK. Each vector records how it was signed
+(`signedWith`: key ID, hex-decoded or not, join order, signed timestamp, the signature, and whether
+a recipe then edited the signature header); the check recomputes every signature from that record
+with Python's hmac and validates each verifiable body against the strict spec overlay. The
+server's own signer is compared in the web repo's replay test (prompt 3).
 """
 
 from __future__ import annotations
@@ -27,13 +30,14 @@ from typing import TYPE_CHECKING, Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools import expand
 from tools.common import ROOT, CheckError, load_json, write_json
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 VECTORS = ROOT / "webhooks" / "vectors"
-NOW = 1764590400  # 2026-12-01T12:00:00Z
+NOW = expand.epoch(expand.DEFAULT_CLOCK_START)  # 2026-12-01T12:00:00Z, 1796126400
 TOLERANCE = 300
 
 
@@ -47,27 +51,55 @@ def synthetic_key(n: int) -> str:
 KEY = synthetic_key(1)
 OTHER_KEY = synthetic_key(2)
 API_KEY_LOOKALIKE = "aa-sandbox-ConformanceKeyThatIsNotASigningKey0000"
-SYNTHETIC_KEYS = (KEY, OTHER_KEY)
+SYNTHETIC_KEYS = {"synthetic-1": KEY, "synthetic-2": OTHER_KEY}
+# Each body: a fixture encoded with json_encode's flags and a suffix, or raw bytes.
+BODIES: dict[str, dict[str, Any]] = {
+    "v1.1-success": {"fixture": "webhook-event-accented"},
+    "v1.1-sandbox": {"fixture": "webhook-event-sandbox"},
+    "v1.1-deleted": {"fixture": "webhook-event-deleted"},
+    "v1.1-queries-null": {"fixture": "webhook-event-started"},
+    "v1.1-unescaped-utf8": {"fixture": "webhook-event-accented", "flags": "unescaped"},
+    "v1.1-trailing-newline": {"fixture": "webhook-event-accented", "suffix": "\n"},
+    "non-object": {"json": [1, 2, 3]},
+    "empty": {"raw": ""},
+    "v1-unnormalisable": {"fixture": "webhook-v1-unnormalisable"},
+}
 
+SEARCH_ID = "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+RESULTS_DEPTH_FIRST = [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
 EVENT = {
-    "eventId": "ConfEvent0000000000000000000000A",
+    "eventId": "4Jk2mQ9xVb7NzR1cT8yHp3LdWs6FgE0a",
     "format": "v1.1",
     "type": "search_succeeded",
     "environment": "live",
     "search": {
-        "id": "ConfSearch000000000000000000000A",
+        "id": SEARCH_ID,
         "status": "success",
         "isComplete": True,
         "isDeleted": False,
         "queries": [
             {
-                "term": "café au lait",
+                "term": "When to plant out broad beans?",
                 "isSuccess": True,
-                "resultsDepthFirst": [[1], [1, 1], [1, 2], [2]],
-            }
+                "resultsDepthFirst": RESULTS_DEPTH_FIRST,
+            },
+            {"term": "How to grow broad beans?", "isSuccess": False, "resultsDepthFirst": []},
+            {"term": "When to harvest broad beans?", "isSuccess": False, "resultsDepthFirst": []},
         ],
     },
 }
+
+
+def hmac_signature(key: str, message: bytes, *, hex_key: bool = False) -> str:
+    """Return the lowercase hex HMAC-SHA384 of a message, as Python's hmac computes it."""
+    key_bytes = bytes.fromhex(key) if hex_key else key.encode("utf-8")
+    return hmac.new(key_bytes, message, hashlib.sha384).hexdigest()
+
+
+def signed_message(body: bytes, timestamp: str, join: str) -> bytes:
+    """Return the bytes a signature covers: `body.timestamp` (the spec's) or `timestamp.body`."""
+    stamp = timestamp.encode("utf-8")
+    return body + b"." + stamp if join == "body.timestamp" else stamp + b"." + body
 
 
 def openssl_signature(key: str, message: bytes, *, hex_key: bool = False) -> str:
@@ -86,14 +118,34 @@ def openssl_signature(key: str, message: bytes, *, hex_key: bool = False) -> str
     return out.decode("ascii").strip().lower()
 
 
+def body_inputs() -> dict[str, dict[str, Any]]:
+    """Resolve each vector body's fixture into the input webhooks/bodies.php encodes."""
+    fixtures = expand.expander().fixtures
+    inputs: dict[str, dict[str, Any]] = {}
+    for name, body in BODIES.items():
+        if "raw" in body:
+            inputs[name] = {"raw": body["raw"]}
+            continue
+        value = fixtures.get(body["fixture"]) if "fixture" in body else body["json"]
+        inputs[name] = {
+            "json": value,
+            "flags": body.get("flags", "default"),
+            "suffix": body.get("suffix", ""),
+        }
+    return inputs
+
+
 def php_bodies() -> dict[str, bytes]:
-    """Run webhooks/bodies.php and return each body's bytes."""
+    """Encode each body with webhooks/bodies.php and return its bytes."""
     php = shutil.which("php")
     if php is None:
         msg = "php isn't on PATH; it builds the vector bodies with json_encode"
         raise CheckError(msg)
     out = subprocess.run(  # noqa: S603 - fixed arguments
-        [php, str(ROOT / "webhooks" / "bodies.php")], capture_output=True, check=True
+        [php, str(ROOT / "webhooks" / "bodies.php")],
+        input=json.dumps(body_inputs(), ensure_ascii=False).encode("utf-8"),
+        capture_output=True,
+        check=True,
     ).stdout
     return {name: base64.b64decode(value) for name, value in json.loads(out).items()}
 
@@ -124,17 +176,15 @@ class Recipe:
     expect: dict[str, Any]
     timestamp: str = str(NOW)
     signed_timestamp: str | None = None
-    sign: Callable[[bytes, str], str] | None = None
+    key_id: str = "synthetic-1"
+    hex_key: bool = False
+    join: str = "body.timestamp"
     verify_key: str = KEY
     edit_headers: Callable[[list[list[str]]], list[list[str]]] | None = None
     tamper: Callable[[bytes], bytes] | None = None
     forms: list[str] = field(default_factory=lambda: ["raw", "stream", "request"])
     max_body_bytes: int | None = None
     environment: str = "live"
-
-
-def _default_sign(body: bytes, timestamp: str) -> str:
-    return openssl_signature(KEY, body + b"." + timestamp.encode("utf-8"))
 
 
 def _error(
@@ -259,21 +309,21 @@ RECIPES = [
         "A body signed with another key fails",
         "v1.1-success",
         _error("WebhookVerificationError", "signature_mismatch"),
-        sign=lambda b, t: openssl_signature(OTHER_KEY, b + b"." + t.encode()),
+        key_id="synthetic-2",
     ),
     Recipe(
         "hex-decoded-key",
         "A signature made with the hex-decoded key fails: the key's characters are the key bytes",
         "v1.1-success",
         _error("WebhookVerificationError", "signature_mismatch"),
-        sign=lambda b, t: openssl_signature(KEY, b + b"." + t.encode(), hex_key=True),
+        hex_key=True,
     ),
     Recipe(
         "timestamp-first-join",
         "A signature over timestamp.body fails",
         "v1.1-success",
         _error("WebhookVerificationError", "signature_mismatch"),
-        sign=lambda b, t: openssl_signature(KEY, t.encode() + b"." + b),
+        join="timestamp.body",
     ),
     Recipe(
         "uppercase-signature",
@@ -401,7 +451,7 @@ RECIPES = [
             "event": {
                 **EVENT,
                 "search": {
-                    "id": "ConfSearch000000000000000000000A",
+                    "id": SEARCH_ID,
                     "isDeleted": True,
                     "status": None,
                     "queries": [],
@@ -482,7 +532,7 @@ RECIPES = [
         "v1.1-success",
         _error("WebhookVerificationError", "signature_mismatch"),
         timestamp=str(NOW - 1000),
-        sign=lambda b, t: openssl_signature(OTHER_KEY, b + b"." + t.encode()),
+        key_id="synthetic-2",
     ),
     Recipe(
         "missing-timestamp-header",
@@ -502,24 +552,48 @@ RECIPES = [
 ]
 
 
+def _signature_header(headers: list[list[str]]) -> str | None:
+    return next((v for n, v in headers if n.lower() == "x-alsoasked-signature"), None)
+
+
 def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
     """Make one vector from its recipe."""
     body = bodies[recipe.body]
     signed_ts = recipe.signed_timestamp or recipe.timestamp
-    sign = recipe.sign or _default_sign
-    signature = sign(body, signed_ts)
+    signature = openssl_signature(
+        SYNTHETIC_KEYS[recipe.key_id],
+        signed_message(body, signed_ts, recipe.join),
+        hex_key=recipe.hex_key,
+    )
     headers = canonical_headers(signature, recipe.timestamp, environment=recipe.environment)
     if recipe.edit_headers is not None:
         headers = recipe.edit_headers(headers)
     sent = recipe.tamper(body) if recipe.tamper else body
-    vector: dict[str, Any] = {
+    signed_with: dict[str, Any] = {
+        "tool": "openssl mac -digest SHA384 -macopt key:<signing key> HMAC",
+        "keyId": recipe.key_id,
+        "hexKey": recipe.hex_key,
+        "join": recipe.join,
+        "signedTimestamp": signed_ts,
+        "signature": signature,
+        "signatureHeaderEdited": _signature_header(headers) != signature,
+    }
+    if sent != body:
+        signed_with["signedBodyBase64"] = base64.b64encode(body).decode("ascii")
+    fixture = BODIES[recipe.body].get("fixture")
+    return {
         "$comment": "Generated by tools/vectors.py. Do not edit.",
         "id": recipe.id,
         "title": recipe.title,
         "contract": ["2.11"],
         "provenance": {
             "kind": "synthetic",
-            "source": f"webhooks/bodies.php body {recipe.body}; plan section 2.15",
+            "source": (
+                f"scenarios/fixtures.json {fixture}"
+                if fixture
+                else f"tools/vectors.py body {recipe.body}"
+            )
+            + "; plan section 2.15",
         },
         "body": {"base64": base64.b64encode(sent).decode("ascii"), "source": recipe.body},
         "signingKey": recipe.verify_key,
@@ -528,14 +602,9 @@ def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
         "tolerance": TOLERANCE,
         "forms": recipe.forms,
         "maxBodyBytes": recipe.max_body_bytes,
-        "signedWith": {
-            "tool": "openssl mac -digest SHA384 -macopt key:<signing key> HMAC",
-            "message": "body + '.' + timestamp",
-            "signedTimestamp": signed_ts,
-        },
+        "signedWith": signed_with,
         "expect": recipe.expect,
     }
-    return vector
 
 
 def build_all() -> dict[str, dict[str, Any]]:
@@ -544,8 +613,43 @@ def build_all() -> dict[str, dict[str, Any]]:
     return {recipe.id: build_vector(recipe, bodies) for recipe in RECIPES}
 
 
+def check_signatures(name: str, vector: dict[str, Any]) -> list[str]:
+    """Recompute a vector's signature from its signedWith record with hmac."""
+    where = f"webhooks/vectors/{name}.json"
+    signed = vector["signedWith"]
+    key = SYNTHETIC_KEYS.get(signed["keyId"])
+    if key is None:
+        return [f"{where}: signedWith.keyId {signed['keyId']} isn't a synthetic key"]
+    body = base64.b64decode(signed.get("signedBodyBase64", vector["body"]["base64"]))
+    message = signed_message(body, signed["signedTimestamp"], signed["join"])
+    problems = []
+    if hmac_signature(key, message, hex_key=signed["hexKey"]) != signed["signature"]:
+        problems.append(f"{where}: hmac disagrees with the openssl signature in signedWith")
+    header = _signature_header(vector["headers"])
+    if (header != signed["signature"]) != signed["signatureHeaderEdited"]:
+        problems.append(f"{where}: signatureHeaderEdited doesn't match the signature header")
+    return problems
+
+
+def check_bodies(name: str, vector: dict[str, Any], checker: Any) -> list[str]:  # noqa: ANN401
+    """Validate the body of a vector that verifies against the strict spec overlay."""
+    if "event" not in vector["expect"]:
+        return []
+    body = json.loads(base64.b64decode(vector["body"]["base64"]))
+    schema = {
+        "$ref": "#/components/requestBodies/StatusChangedWebhook/content/application~1json/schema"
+    }
+    failures = checker.overlay_failures(expand.pointer_get(checker.spec, schema["$ref"]), body)
+    return [
+        f"webhooks/vectors/{name}.json: body breaks the strict spec overlay at {f}"
+        for f in failures[:1]
+    ]
+
+
 def check() -> list[str]:
     """Return every problem with the committed vectors."""
+    from tools import scenarios  # noqa: PLC0415 - jsonschema is a dev dependency of the check only
+
     problems: list[str] = []
     try:
         built = build_all()
@@ -554,21 +658,14 @@ def check() -> list[str]:
     committed = {p.stem: load_json(p) for p in VECTORS.glob("*.json")}
     for name in sorted(set(committed) - set(built)):
         problems.append(f"webhooks/vectors/{name}.json has no recipe in tools/vectors.py")
+    checker = scenarios.Checker()
     for name, vector in built.items():
         if committed.get(name) != vector:
             problems.append(
                 f"webhooks/vectors/{name}.json is out of date; run `python tools/vectors.py build`"
             )
-        signed = vector["signedWith"]["signedTimestamp"].encode("utf-8")
-        body = base64.b64decode(vector["body"]["base64"])
-        recipe = next(r for r in RECIPES if r.id == name)
-        if recipe.sign is None and recipe.tamper is None:
-            header = next(
-                (v for n, v in vector["headers"] if n.lower() == "x-alsoasked-signature"), None
-            )
-            expected = hmac.new(KEY.encode(), body + b"." + signed, hashlib.sha384).hexdigest()
-            if header is not None and header.lower()[:96] != expected and "signature" not in name:
-                problems.append(f"webhooks/vectors/{name}.json: hmac disagrees with openssl")
+        problems.extend(check_signatures(name, vector))
+        problems.extend(check_bodies(name, vector, checker))
     return problems
 
 

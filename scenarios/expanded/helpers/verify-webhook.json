@@ -36,7 +36,7 @@
     "steps": {
       "s1": {
         "value": {
-          "eventId": "ConfEvent0000000000000000000000A",
+          "eventId": "4Jk2mQ9xVb7NzR1cT8yHp3LdWs6FgE0a",
           "format": "v1.1",
           "type": "search_succeeded",
           "environment": "live",

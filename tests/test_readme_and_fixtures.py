@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import base64
+import gzip
+import hashlib
+import hmac
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -90,6 +95,33 @@ class FixturesTest(unittest.TestCase):
         bad = '{"k": "aa-' + 'live-x", "e": "a@alsoasked.com", "s": "' + "ab" * 48 + '"}'
         problems = fixtures.scan_text("x.json", bad, fixtures.synthetic_keys())
         self.assertEqual(len(problems), 3)
+
+    def _vector_file(self, signature: str) -> list[str]:
+        document = {
+            "headers": [
+                ["X-Alsoasked-Signature", signature],
+                ["X-Alsoasked-Timestamp", "1796126400"],
+            ],
+            "body": {"base64": base64.b64encode(b'{"event_id":"x"}').decode()},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "vector.json"
+            path.write_text(json.dumps(document), encoding="utf-8")
+            return fixtures.scan_file(path)
+
+    def test_a_signature_needs_a_synthetic_key(self) -> None:
+        key = min(fixtures.synthetic_keys()).encode()
+        good = hmac.new(key, b'{"event_id":"x"}.1796126400', hashlib.sha384).hexdigest()
+        self.assertEqual(self._vector_file(good), [])
+        real_looking = hashlib.sha384(b"not a synthetic key").hexdigest()
+        self.assertEqual(len(self._vector_file(real_looking)), 1)
+
+    def test_gzipped_b64_files_are_scanned_decoded(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "body.json.gz.b64"
+            payload = gzip.compress(b'{"email": "someone@alsoasked.com"}')
+            path.write_bytes(base64.b64encode(payload))
+            self.assertEqual(len(fixtures.scan_file(path)), 1)
 
 
 if __name__ == "__main__":

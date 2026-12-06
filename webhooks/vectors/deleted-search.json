@@ -5,10 +5,10 @@
   "contract": ["2.11"],
   "provenance": {
     "kind": "synthetic",
-    "source": "webhooks/bodies.php body v1.1-deleted; plan section 2.15"
+    "source": "scenarios/fixtures.json webhook-event-deleted; plan section 2.15"
   },
   "body": {
-    "base64": "eyJldmVudF9pZCI6IkNvbmZFdmVudDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBBIiwiZXZlbnRfdHlwZSI6InNlYXJjaF9zdWNjZWVkZWQiLCJlbnZpcm9ubWVudCI6ImxpdmUiLCJpZCI6IkNvbmZTZWFyY2gwMDAwMDAwMDAwMDAwMDAwMDAwMDBBIiwibGFuZ3VhZ2UiOm51bGwsInJlZ2lvbiI6bnVsbCwibGF0aXR1ZGUiOm51bGwsImxvbmdpdHVkZSI6bnVsbCwic3RhdHVzIjpudWxsLCJkZWxldGVkIjp0cnVlLCJkZXB0aCI6bnVsbCwiY2FjaGVkIjpudWxsLCJjcmVhdGVkX2F0IjoiMjAyNi0xMi0wMVQxMjowMDowMCswMDowMCIsInVwZGF0ZWRfYXQiOiIyMDI2LTEyLTAxVDEyOjMwOjAwKzAwOjAwIiwiY2FjaGVkX2F0IjpudWxsLCJxdWVyaWVzIjpudWxsfQ==",
+    "base64": "eyJldmVudF9pZCI6IjRKazJtUTl4VmI3TnpSMWNUOHlIcDNMZFdzNkZnRTBhIiwiZXZlbnRfdHlwZSI6InNlYXJjaF9zdWNjZWVkZWQiLCJlbnZpcm9ubWVudCI6ImxpdmUiLCJpZCI6IjlKMVZyc04wa3UyRTZ4VzhNNVhoM3p5bHBmWmdJY2JhIiwibGFuZ3VhZ2UiOm51bGwsInJlZ2lvbiI6bnVsbCwibGF0aXR1ZGUiOm51bGwsImxvbmdpdHVkZSI6bnVsbCwic3RhdHVzIjpudWxsLCJkZWxldGVkIjp0cnVlLCJkZXB0aCI6bnVsbCwiY2FjaGVkIjpudWxsLCJjcmVhdGVkX2F0IjoiMjAyMy0wMS0wMVQwMDowMDowMCswMDowMCIsInVwZGF0ZWRfYXQiOiIyMDIzLTAxLTAyVDAwOjAwOjAwKzAwOjAwIiwiY2FjaGVkX2F0IjpudWxsLCJxdWVyaWVzIjpudWxsfQ==",
     "source": "v1.1-deleted"
   },
   "signingKey": "a4eada62142bd9a915beed71244e83bb7651c34e0d1d29f30c40ed07480134d41b3844904db156b903ec130d1cb0a5cf",
@@ -20,28 +20,32 @@
     ["X-Alsoasked-Environment", "live"],
     [
       "X-Alsoasked-Signature",
-      "c89ccbc988a6652c55810021adf13da92e16eaba64ba2a72beb9881309f81471e0dcebd0be9ff341886eb71de6213e02"
+      "84aa36adbec7bcff28f03af78c425108e83acc5be3a6d38f2261061569f35129c804b2e59abbe8f17745b7e208d69c50"
     ],
-    ["X-Alsoasked-Timestamp", "1764590400"],
+    ["X-Alsoasked-Timestamp", "1796126400"],
     ["X-Alsoasked-Webhook-Event", "search_succeeded"]
   ],
-  "now": 1764590400,
+  "now": 1796126400,
   "tolerance": 300,
   "forms": ["raw", "stream", "request"],
   "maxBodyBytes": null,
   "signedWith": {
     "tool": "openssl mac -digest SHA384 -macopt key:<signing key> HMAC",
-    "message": "body + '.' + timestamp",
-    "signedTimestamp": "1764590400"
+    "keyId": "synthetic-1",
+    "hexKey": false,
+    "join": "body.timestamp",
+    "signedTimestamp": "1796126400",
+    "signature": "84aa36adbec7bcff28f03af78c425108e83acc5be3a6d38f2261061569f35129c804b2e59abbe8f17745b7e208d69c50",
+    "signatureHeaderEdited": false
   },
   "expect": {
     "event": {
-      "eventId": "ConfEvent0000000000000000000000A",
+      "eventId": "4Jk2mQ9xVb7NzR1cT8yHp3LdWs6FgE0a",
       "format": "v1.1",
       "type": "search_succeeded",
       "environment": "live",
       "search": {
-        "id": "ConfSearch000000000000000000000A",
+        "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "isDeleted": true,
         "status": null,
         "queries": []

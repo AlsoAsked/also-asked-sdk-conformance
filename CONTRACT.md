@@ -1220,7 +1220,9 @@ fails when the conformance directory is empty or holds fewer scenarios than the 
   `spec/SOURCE.json`, when a `serverDefaults` pointer in `defaults.json` doesn't resolve to its value, and when the
   error types in `errors.json` (`types` plus `unmapped`, each with its reason) differ from the spec's `Error` enum.
 - `python tools/fixtures.py` fails on `aa-live-`, an email address outside `example.com`, `example.org`,
-  `example.net` or `.test`, and a 96-hex string that isn't a synthetic signing key or a signature.
+  `example.net` or `.test`, and a 96-hex string that isn't a synthetic signing key, one repeated character or an
+  HMAC under a synthetic key of a body and timestamp in the same document. It scans decoded base64 bodies and
+  `.b64` files too, gunzipping `.gz.b64`.
 - The model manifest `spec/models.json`, derived from the pinned spec, lists per model each wire field with its type,
   nullability, an always-present flag, the concept name and what a missing field decodes to. Each SDK's contract test
   compares its models with it in both directions and never parses OpenAPI itself.
@@ -1229,9 +1231,13 @@ fails when the conformance directory is empty or holds fewer scenarios than the 
 
 `webhooks/vectors/*.json` hold the raw body as base64, the signing key, the headers as ordered pairs, `now`, the
 tolerance, the forms that run it (`raw`, `stream`, `request`), the body cap, and the expected event or error with its
-`reason`. Signatures come from `openssl mac` and are re-checked with Python's hmac; bodies come from PHP
-`json_encode` (`webhooks/bodies.php`), so the bytes match production. `python tools/vectors.py build` rewrites them.
-The v1 and v1.1 bodies recorded from a web server test arrive with the server batch.
+`reason`. `now` is the scenario clock's start, 1796126400. Bodies are fixtures (the spec's webhook example and
+patches of it) encoded by PHP `json_encode` (`webhooks/bodies.php`), so the bytes match production. Signatures come
+from `openssl mac`; `signedWith` records the synthetic key ID, whether the key was hex-decoded, the join order, the
+signed timestamp, the signature, whether a vector then edited the signature header, and for a tampered body the
+signed bytes, and the check recomputes every signature from that record with Python's hmac. Bodies of vectors that
+verify are validated against the strict spec overlay. `python tools/vectors.py build` rewrites them. The v1 and v1.1
+bodies recorded from a web server test arrive with the server batch.
 
 ### What the mock server can't reach
 

@@ -9,8 +9,12 @@ repos pass their own fixture directories. It fails on:
 - `aa-live-` anywhere, including inside base64 bodies;
 - an email address outside example.com, example.org, example.net and the .test, .example and
   .invalid names;
-- a 96-hex-character string that isn't one of the synthetic signing keys or a value of a signature
-  header.
+- a 96-hex-character string that isn't one of the synthetic signing keys, a single repeated
+  character, or an HMAC-SHA384 under a synthetic key (its characters or its hex-decoded bytes) of a
+  body and timestamp in the same document, joined either way. A real signature can't pass.
+
+Decoded `base64` fields and `.b64` files (gunzipped when they end in `.gz.b64`) are scanned like
+text.
 
 Standard library only, so SDK repos run it from the submodule.
 """
@@ -20,7 +24,9 @@ from __future__ import annotations
 import argparse
 import base64
 import binascii
+import gzip
 import hashlib
+import hmac
 import json
 import re
 import sys
@@ -38,6 +44,7 @@ HEX96 = re.compile(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{96}(?![0-9A-Fa-f])")
 ALLOWED_DOMAINS = {"example.com", "example.org", "example.net"}
 ALLOWED_SUFFIXES = (".test", ".example", ".invalid", ".example.com", ".example.org", ".example.net")
 SIGNATURE_HEADER = "x-alsoasked-signature"
+TIMESTAMP_HEADER = "x-alsoasked-timestamp"
 TEXT_SUFFIXES = {".json", ".md", ".txt", ".php", ".py", ".yml", ".yaml", ".toml", ".b64", ""}
 
 
@@ -51,19 +58,67 @@ def synthetic_keys() -> set[str]:
     }
 
 
-def _signature_values(value: object) -> Iterator[str]:
-    """Yield every value of a signature header in a parsed JSON document."""
+def _header_values(headers: object, name: str) -> list[str]:
+    if isinstance(headers, dict):
+        return [v for k, v in headers.items() if k.lower() == name and isinstance(v, str)]
+    if isinstance(headers, list):
+        return [
+            pair[1]
+            for pair in headers
+            if isinstance(pair, list)
+            and len(pair) == 2  # noqa: PLR2004 - a [name, value] pair
+            and isinstance(pair[0], str)
+            and pair[0].lower() == name
+            and isinstance(pair[1], str)
+        ]
+    return []
+
+
+def _decode(value: object) -> bytes | None:
+    if isinstance(value, dict) and isinstance(value.get("base64"), str):
+        try:
+            return base64.b64decode(value["base64"], validate=True)
+        except binascii.Error:
+            return None
+    if isinstance(value, str):
+        try:
+            return base64.b64decode(value, validate=True)
+        except binascii.Error:
+            return value.encode("utf-8")
+    return None
+
+
+def _pairs_of(value: dict[str, object]) -> Iterator[tuple[bytes, str]]:
+    bodies = [_decode(value["body"])]
+    stamps = [t.strip(" \t") for t in _header_values(value["headers"], TIMESTAMP_HEADER)]
+    signed = value.get("signedWith")
+    if isinstance(signed, dict):
+        bodies.append(_decode(signed.get("signedBodyBase64")))
+        if isinstance(signed.get("signedTimestamp"), str):
+            stamps.append(signed["signedTimestamp"])
+    yield from ((body, stamp) for body in bodies if body is not None for stamp in stamps)
+
+
+def _signed_pairs(value: object) -> Iterator[tuple[bytes, str]]:
+    """Yield (body, timestamp) pairs of each object with headers and a body, and its signedWith."""
     if isinstance(value, dict):
-        for key, item in value.items():
-            if key.lower() == SIGNATURE_HEADER and isinstance(item, str):
-                yield item
-            yield from _signature_values(item)
+        if "headers" in value and "body" in value:
+            yield from _pairs_of(value)
+        for item in value.values():
+            yield from _signed_pairs(item)
     elif isinstance(value, list):
-        if len(value) == 2 and isinstance(value[0], str) and value[0].lower() == SIGNATURE_HEADER:  # noqa: PLR2004, SIM102
-            if isinstance(value[1], str):
-                yield value[1]
         for item in value:
-            yield from _signature_values(item)
+            yield from _signed_pairs(item)
+
+
+def synthetic_signatures(document: object) -> set[str]:
+    """Return the HMACs under the synthetic keys of every body and timestamp in a document."""
+    keys = [k.encode() for k in synthetic_keys()] + [bytes.fromhex(k) for k in synthetic_keys()]
+    out: set[str] = set()
+    for body, stamp in _signed_pairs(document):
+        for message in (body + b"." + stamp.encode(), stamp.encode() + b"." + body):
+            out.update(hmac.new(key, message, hashlib.sha384).hexdigest() for key in keys)
+    return out
 
 
 def _base64_payloads(value: object) -> Iterator[bytes]:
@@ -94,7 +149,8 @@ def scan_text(where: str, text: str, allowed_hex: set[str]) -> list[str]:
         if domain not in ALLOWED_DOMAINS and not domain.endswith(ALLOWED_SUFFIXES):
             problems.append(f"{where}: email address at {domain}; use example.com")
     for match in HEX96.finditer(text):
-        if match.group(0).lower() not in allowed_hex:
+        value = match.group(0).lower()
+        if value not in allowed_hex and len(set(value)) > 1:
             problems.append(
                 f"{where}: a 96-hex string that isn't a synthetic signing key or a signature"
             )
@@ -115,18 +171,16 @@ def scan_file(path: Path) -> list[str]:
             document = json.loads(text)
         except json.JSONDecodeError:
             document = None
-        allowed |= {value.lower() for value in _signature_values(document)}
+        allowed |= synthetic_signatures(document)
         payloads = list(_base64_payloads(document))
     if path.suffix == ".b64":
-        payloads = [base64.b64decode(raw)]
+        payload = base64.b64decode(raw)
+        payloads = [gzip.decompress(payload) if path.name.endswith(".gz.b64") else payload]
     problems = scan_text(where, text, allowed)
     for payload in payloads:
-        if LIVE_PREFIX.encode() in payload:
-            problems.append(f"{where}: a base64 body contains a live API key prefix")
-        if b"@" in payload:
-            problems.extend(
-                scan_text(where + " (base64 body)", payload.decode("utf-8", "replace"), allowed)
-            )
+        problems.extend(
+            scan_text(where + " (decoded body)", payload.decode("utf-8", "replace"), allowed)
+        )
     return problems
 
 
