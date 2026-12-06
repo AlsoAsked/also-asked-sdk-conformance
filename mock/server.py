@@ -55,6 +55,7 @@ else:
 
 ROOT = Path(__file__).resolve().parent.parent
 VERSION_PATH = "/v1.1"
+DEFAULT_CLOCK_START = "2026-12-01T12:00:00Z"
 SANDBOX_KEY = "aa-sandbox-conformance0000000000000000000000000000"
 LIVE_KEY = "aa-" + "live-conformance0000000000000000000000000000"
 MAX_HEADER_BYTES = 64 * 1024
@@ -289,7 +290,8 @@ class Session:
             self.document = server.repo.example(self.example_name)
             self.client: dict[str, Any] = self.document.get("client", {})
             self.exchanges: list[Exchange] = []
-            self.clock_start = time.time()
+            # The clock the expanded examples' X-RateLimit-Reset values assume, so Date agrees.
+            self.clock_start = parse_rfc3339(DEFAULT_CLOCK_START)
             self.clock_offset = 0.0
             return
         if self.scenario_id is None:
@@ -1094,7 +1096,7 @@ class MockServer(socketserver.ThreadingTCPServer):
         if path == "/_mock/deliver" and method == "POST":
             try:
                 return 200, self.deliver(json.loads(request.body or b"{}"))
-            except OSError as exc:
+            except (OSError, http.client.HTTPException) as exc:
                 return 502, {"error": f"delivery failed: {exc}"}
         return 404, {"error": f"no control route {method} {path}"}
 

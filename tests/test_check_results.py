@@ -33,34 +33,50 @@ WIRE = {"status": "passed", "pass": ["socket"]}
 def results(**overrides: dict[str, Any]) -> dict[str, Any]:
     base: dict[str, Any] = {
         "operations/get-account": PASSED,
-        "controls/wrong-outcome-expectation": {"status": "failed", "pass": ["in-process"]},
+        "controls/wrong-outcome-expectation": {
+            "status": "failed",
+            "pass": ["in-process"],
+            "reason": "expected AuthenticationError, got a value",
+        },
         "wire/compressed-body#gzip": WIRE,
         "wire/compressed-body#zstd": WIRE,
     }
     base.update(overrides)
-    return {"contract": "contract-v1.0.0", "results": base}
+    return {"sdk": "python", "sdkVersion": "1.0.0", "contract": "contract-v1.0.0", "results": base}
+
+
+def run(
+    document: dict[str, Any],
+    language: str = "python",
+    version: str = "1.0.0",
+    skips: list[dict[str, Any]] | None = None,
+    **options: Any,  # noqa: ANN401 - check's keyword options
+) -> list[str]:
+    document = {**document, "sdk": language, "sdkVersion": version}
+    options.setdefault("contract", "contract-v1.0.0")
+    return check(MANIFEST, document, skips or [], language, version, **options)
 
 
 class CheckResultsTest(unittest.TestCase):
     def test_all_good(self) -> None:
-        self.assertEqual(check(MANIFEST, results(), [], "python", "1.0.0"), [])
+        self.assertEqual(run(results(), "python", "1.0.0"), [])
 
     def test_negative_control_reported_passed_fails(self) -> None:
         bad = results(**{"controls/wrong-outcome-expectation": PASSED})
-        problems = check(MANIFEST, bad, [], "python", "1.0.0")
+        problems = run(bad, "python", "1.0.0")
         self.assertEqual(len(problems), 1)
         self.assertIn("negative control must be reported as failed", problems[0])
 
     def test_silent_skip_fails(self) -> None:
         document = results()
         del document["results"]["operations/get-account"]
-        problems = check(MANIFEST, document, [], "python", "1.0.0b1")
+        problems = run(document, "python", "1.0.0b1")
         self.assertIn("operations/get-account: not reported (a silent skip)", problems)
 
     def test_an_only_for_scenario_is_expected_for_its_language_only(self) -> None:
-        rust = check(MANIFEST, results(), [], "rust", "1.0.0b1")
+        rust = run(results(), "rust", "1.0.0b1")
         self.assertIn("edge/rust-only: not reported (a silent skip)", rust)
-        python = check(MANIFEST, results(), [], "python", "1.0.0b1")
+        python = run(results(), "python", "1.0.0b1")
         self.assertFalse(any("edge/rust-only" in p for p in python))
 
     def test_cases_are_reported_one_by_one_with_their_only_for(self) -> None:
@@ -68,9 +84,9 @@ class CheckResultsTest(unittest.TestCase):
         del document["results"]["wire/compressed-body#gzip"]
         self.assertIn(
             "wire/compressed-body#gzip: not reported (a silent skip)",
-            check(MANIFEST, document, [], "python", "1.0.0"),
+            run(document, "python", "1.0.0"),
         )
-        go = check(MANIFEST, results(), [], "go", "1.0.0")
+        go = run(results(), "go", "1.0.0")
         self.assertIn(
             "wire/compressed-body#zstd: reported, but it isn't a scenario or case for go", go
         )
@@ -78,33 +94,48 @@ class CheckResultsTest(unittest.TestCase):
     def test_not_applicable_needs_a_runtime_requirement(self) -> None:
         unsupported = {"status": "not-applicable", "reason": "Python 3.11 has no zstd"}
         ok = results(**{"wire/compressed-body#zstd": unsupported})
-        self.assertEqual(check(MANIFEST, ok, [], "python", "1.0.0"), [])
+        self.assertEqual(run(ok, "python", "1.0.0"), [])
         bad = results(**{"wire/compressed-body#gzip": unsupported})
-        self.assertTrue(check(MANIFEST, bad, [], "python", "1.0.0"))
+        self.assertTrue(run(bad, "python", "1.0.0"))
 
     def test_a_result_needs_its_passes(self) -> None:
         in_process_only = results(
             **{"operations/get-account": {"status": "passed", "pass": ["in-process"]}}
         )
-        self.assertEqual(check(MANIFEST, in_process_only, [], "python", "1.0.0"), [])
-        problems = check(MANIFEST, in_process_only, [], "python", "1.0.0", socket_pass=True)
+        self.assertEqual(run(in_process_only, "python", "1.0.0"), [])
+        problems = run(in_process_only, "python", "1.0.0", socket_pass=True)
         self.assertIn("operations/get-account: the result lacks the socket pass", problems)
         no_socket = results(**{"wire/compressed-body#gzip": {"status": "passed", "pass": []}})
         self.assertIn(
             "wire/compressed-body#gzip: the result lacks the socket pass",
-            check(MANIFEST, no_socket, [], "python", "1.0.0"),
+            run(no_socket, "python", "1.0.0"),
         )
 
     def test_the_contract_must_be_the_pinned_one(self) -> None:
-        problems = check(MANIFEST, results(), [], "python", "1.0.0", contract="contract-v1.1.0")
-        self.assertIn("but the SDK pins contract-v1.1.0", problems[0])
+        problems = run(results(), "python", "1.0.0", contract="contract-v1.1.0")
+        self.assertIn("contract is 'contract-v1.0.0', expected 'contract-v1.1.0'", problems[0])
+
+    def test_the_results_must_be_this_sdks(self) -> None:
+        document = results()
+        problems = check(MANIFEST, document, [], "go", "1.0.0", contract="contract-v1.0.0")
+        self.assertIn("the results' sdk is 'python', expected 'go'", problems)
+
+    def test_a_negative_control_needs_its_reason(self) -> None:
+        bad = results(
+            **{"controls/wrong-outcome-expectation": {"status": "failed", "pass": ["in-process"]}}
+        )
+        self.assertIn(
+            "controls/wrong-outcome-expectation: "
+            "a failed negative control must give the reason it failed",
+            run(bad),
+        )
 
     def test_skips_need_a_reason_and_are_forbidden_at_1_0(self) -> None:
         skipped = results(**{"operations/get-account": {"status": "skipped"}})
         skips = [{"id": "operations/get-account", "reason": "not implemented yet"}]
-        self.assertEqual(check(MANIFEST, skipped, skips, "python", "1.0.0b1"), [])
-        self.assertTrue(check(MANIFEST, skipped, [], "python", "1.0.0b1"))
-        self.assertTrue(check(MANIFEST, skipped, skips, "python", "1.0.0"))
+        self.assertEqual(run(skipped, "python", "1.0.0b1", skips), [])
+        self.assertTrue(run(skipped, "python", "1.0.0b1"))
+        self.assertTrue(run(skipped, "python", "1.0.0", skips))
 
     def test_is_release(self) -> None:
         self.assertTrue(is_release("1.0.0"))

@@ -47,8 +47,8 @@
           "class": "ApiConnectionError",
           "retryable": true,
           "attempts": 1,
-          "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
         }
       }
     },

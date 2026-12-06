@@ -57,8 +57,8 @@
           "retryable": true,
           "attempts": 1,
           "secretsAbsent": true,
-          "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
         }
       }
     },

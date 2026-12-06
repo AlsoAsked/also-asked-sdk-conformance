@@ -31,7 +31,16 @@
       "parent": null,
       "chosenWhen": "Base of every SDK error, except in Go and Rust",
       "retryable": "see the subclass",
-      "fields": ["message", "retryable"]
+      "fields": [
+        "message",
+        "retryable",
+        "requestId",
+        "rayId",
+        "credits",
+        "rateLimit",
+        "retryAfter",
+        "searchId"
+      ]
     },
     {
       "name": "ConfigurationError",
@@ -56,14 +65,9 @@
         "type",
         "statusCode",
         "message",
-        "requestId",
-        "rayId",
         "requestIds",
         "rayIds",
         "attempts",
-        "retryAfter",
-        "rateLimit",
-        "credits",
         "idempotencyKey",
         "retryable",
         "contentType",
@@ -138,7 +142,7 @@
       "parent": "ApiError",
       "chosenWhen": "`internal_server` (500)",
       "retryable": true,
-      "fields": ["searchId"]
+      "fields": null
     },
     {
       "name": "UnexpectedResponseError",
@@ -148,8 +152,6 @@
       "fields": [
         "statusCode",
         "message",
-        "requestId",
-        "rayId",
         "requestIds",
         "rayIds",
         "attempts",
@@ -193,8 +195,6 @@
         "firstSentAt",
         "retryBefore",
         "attempts",
-        "requestId",
-        "rayId",
         "requestIds",
         "rayIds",
         "retryable",
@@ -206,14 +206,14 @@
       "parent": "AlsoAskedError",
       "chosenWhen": "`waitTimeout` or the deadline passed while the search was still running",
       "retryable": false,
-      "fields": ["message", "searchId", "lastSearch", "idempotencyKey", "retryable"]
+      "fields": ["message", "lastSearch", "idempotencyKey", "retryable"]
     },
     {
       "name": "SearchDeletedError",
       "parent": "AlsoAskedError",
       "chosenWhen": "The wait helper saw `deleted: true`",
       "retryable": false,
-      "fields": ["message", "searchId", "idempotencyKey", "retryable"]
+      "fields": ["message", "idempotencyKey", "retryable"]
     },
     {
       "name": "WebhookVerificationError",
@@ -265,13 +265,13 @@
     {
       "name": "requestId",
       "type": "string, optional",
-      "on": "response and search errors",
+      "on": "every error (plan section 2.4); absent when no response had one",
       "meaning": "The last `X-Request-Id` that had a value"
     },
     {
       "name": "rayId",
       "type": "string, optional",
-      "on": "response and search errors",
+      "on": "every error (plan section 2.4); absent when no response had one",
       "meaning": "The last `CF-Ray` header, or the Cloudflare JSON `ray_id`"
     },
     {
@@ -295,19 +295,19 @@
     {
       "name": "retryAfter",
       "type": "duration, optional",
-      "on": "ApiError",
+      "on": "every error (plan section 2.4), from the last response; absent when it lacks the header",
       "meaning": "The parsed `Retry-After`, skew-free"
     },
     {
       "name": "rateLimit",
       "type": "RateLimit, optional",
-      "on": "ApiError",
+      "on": "every error (plan section 2.4), from the last response; absent when it lacks the header",
       "meaning": "From the `X-RateLimit-*` headers; absent when any is missing"
     },
     {
       "name": "credits",
       "type": "integer, optional",
-      "on": "ApiError",
+      "on": "every error (plan section 2.4), from the last response; absent when it lacks the header",
       "meaning": "From `X-AlsoAsked-Credits`"
     },
     {
@@ -343,7 +343,7 @@
     {
       "name": "searchId",
       "type": "string, optional",
-      "on": "errors raised while waiting on a known search",
+      "on": "every error; set by performSearch and waitForSearch when the search ID is known (plan section 2.8)",
       "meaning": "The search ID"
     },
     {

@@ -67,7 +67,7 @@
         "headers": [
           ["Content-Type", "application/json"],
           ["X-Request-Id", "req_00000000000000000000000000000001"],
-          ["X-AlsoAsked-Credits", "995"],
+          ["X-AlsoAsked-Credits", "110"],
           ["X-RateLimit-Limit", "200"],
           ["X-RateLimit-Remaining", "199"],
           ["X-RateLimit-Reset", "1796126700"],
@@ -91,7 +91,7 @@
         "meta": {
           "requestId": "req_00000000000000000000000000000001",
           "rayId": "8f00000000000001-LHR",
-          "credits": 995,
+          "credits": 110,
           "rateLimit": {
             "limit": 200,
             "remaining": 199,

@@ -710,10 +710,10 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 
 | Class | Parent | Chosen when | `retryable` | Fields |
 |---|---|---|---|---|
-| `AlsoAskedError` |  | Base of every SDK error, except in Go and Rust | see the subclass | message, retryable |
+| `AlsoAskedError` |  | Base of every SDK error, except in Go and Rust | see the subclass | message, retryable, requestId, rayId, credits, rateLimit, retryAfter, searchId |
 | `ConfigurationError` | `AlsoAskedError` | Bad key, unknown prefix, environment mismatch, blank webhook signing key, an option the stack can't honour | `false` | message, retryable |
 | `InvalidArgumentError` | `AlsoAskedError` | A call argument fails a local check; nothing sent | `false` | message, retryable, argument |
-| `ApiError` | `AlsoAskedError` | Any other response: no type, unknown type, nginx, ALB or Cloudflare bodies, untyped 404 or 405, 413; also a non-2xx body that fails to decompress | true for 5xx except 525 and 526, else false | type, statusCode, message, requestId, rayId, requestIds, rayIds, attempts, retryAfter, rateLimit, credits, idempotencyKey, retryable, contentType, bodyExcerpt |
+| `ApiError` | `AlsoAskedError` | Any other response: no type, unknown type, nginx, ALB or Cloudflare bodies, untyped 404 or 405, 413; also a non-2xx body that fails to decompress | true for 5xx except 525 and 526, else false | type, statusCode, message, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt |
 | `AuthenticationError` | `ApiError` | `missing_api_key`, `api_access_disabled` (401), `invalid_api_key` (403) | `false` | as its parent |
 | `InsufficientPlanError` | `ApiError` | `insufficient_plan` (402) | `false` | as its parent |
 | `InsufficientCreditsError` | `ApiError` | `insufficient_credits` (402) | `false` | as its parent |
@@ -724,13 +724,13 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `ValidationError` | `ApiError` | `validation` (422), with `fieldErrors` holding wire field names | `false` | fieldErrors |
 | `IdempotencyKeyMismatchError` | `ApiError` | `idempotency_key_mismatch` (422; has no `errors` field) | `false` | as its parent |
 | `RateLimitError` | `ApiError` | `rate_limit_exceeded` or any 429 | `true` | page |
-| `ServerError` | `ApiError` | `internal_server` (500) | `true` | searchId |
-| `UnexpectedResponseError` | `AlsoAskedError` | A 3xx, or a complete 2xx body that isn't JSON or doesn't decode | `false` | statusCode, message, requestId, rayId, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt, location |
+| `ServerError` | `ApiError` | `internal_server` (500) | `true` | as its parent |
+| `UnexpectedResponseError` | `AlsoAskedError` | A 3xx, or a complete 2xx body that isn't JSON or doesn't decode | `false` | statusCode, message, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt, location |
 | `ApiConnectionError` | `AlsoAskedError` | No response (connect, reset, TLS) after retries, or a 2xx body cut off or failing to decompress mid-transfer | `true` | message, requestIds, rayIds, attempts, idempotencyKey, retryable, cause |
 | `ApiTimeoutError` | `ApiConnectionError` | `requestTimeout`, the body inactivity limit or the deadline expired with no response | `true` | as its parent |
-| `SearchOutcomeUnknownError` | `AlsoAskedError` | POST /search ended without a 2xx after an ambiguous attempt, including when its 409 budget ran out | `false` | message, idempotencyKey, searchInputs, firstSentAt, retryBefore, attempts, requestId, rayId, requestIds, rayIds, retryable, cause |
-| `SearchWaitTimeoutError` | `AlsoAskedError` | `waitTimeout` or the deadline passed while the search was still running | `false` | message, searchId, lastSearch, idempotencyKey, retryable |
-| `SearchDeletedError` | `AlsoAskedError` | The wait helper saw `deleted: true` | `false` | message, searchId, idempotencyKey, retryable |
+| `SearchOutcomeUnknownError` | `AlsoAskedError` | POST /search ended without a 2xx after an ambiguous attempt, including when its 409 budget ran out | `false` | message, idempotencyKey, searchInputs, firstSentAt, retryBefore, attempts, requestIds, rayIds, retryable, cause |
+| `SearchWaitTimeoutError` | `AlsoAskedError` | `waitTimeout` or the deadline passed while the search was still running | `false` | message, lastSearch, idempotencyKey, retryable |
+| `SearchDeletedError` | `AlsoAskedError` | The wait helper saw `deleted: true` | `false` | message, idempotencyKey, retryable |
 | `WebhookVerificationError` | `AlsoAskedError` | Plan section 2.11, with a `reason` | `false` | message, reason, retryable |
 | `WebhookMalformedBodyError` | `AlsoAskedError` | Authentic body that is empty, not a JSON object, or undecodable | `false` | message, retryable |
 | `WebhookBodyTooLargeError` | `AlsoAskedError` | A webhook stream or request overload read more than its body cap | `false` | message, maxBodyBytes, retryable |
@@ -763,20 +763,20 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `statusCode` | integer | ApiError, UnexpectedResponseError | HTTP status of the last response |
 | `message` | string | every error | Message per the templates and untyped shapes below; never contains the API key or the signing key |
 | `fieldErrors` | list of FieldError | ValidationError | The body's `errors`, wire field names unchanged; empty when absent |
-| `requestId` | string, optional | response and search errors | The last `X-Request-Id` that had a value |
-| `rayId` | string, optional | response and search errors | The last `CF-Ray` header, or the Cloudflare JSON `ray_id` |
+| `requestId` | string, optional | every error (plan section 2.4); absent when no response had one | The last `X-Request-Id` that had a value |
+| `rayId` | string, optional | every error (plan section 2.4); absent when no response had one | The last `CF-Ray` header, or the Cloudflare JSON `ray_id` |
 | `requestIds` | list of string | response, connection and search errors | Every request ID seen, in order |
 | `rayIds` | list of string | response, connection and search errors | Every Ray ID seen, in order |
 | `attempts` | integer | response, connection and search errors | Number of attempts sent |
-| `retryAfter` | duration, optional | ApiError | The parsed `Retry-After`, skew-free |
-| `rateLimit` | RateLimit, optional | ApiError | From the `X-RateLimit-*` headers; absent when any is missing |
-| `credits` | integer, optional | ApiError | From `X-AlsoAsked-Credits` |
+| `retryAfter` | duration, optional | every error (plan section 2.4), from the last response; absent when it lacks the header | The parsed `Retry-After`, skew-free |
+| `rateLimit` | RateLimit, optional | every error (plan section 2.4), from the last response; absent when it lacks the header | From the `X-RateLimit-*` headers; absent when any is missing |
+| `credits` | integer, optional | every error (plan section 2.4), from the last response; absent when it lacks the header | From `X-AlsoAsked-Credits` |
 | `idempotencyKey` | string, optional | every error from POST /search and the wait calls | The key the call sent |
 | `retryable` | boolean | every error | Sending this exact call again is safe |
 | `contentType` | string, optional | ApiError for untyped responses, UnexpectedResponseError | The response's `Content-Type` |
 | `bodyExcerpt` | string, optional | ApiError for untyped responses, UnexpectedResponseError | The first `bodyExcerptLength` code points of the body (defaults.json), decoded as UTF-8 with replacement |
 | `page` | integer, optional | RateLimitError from iterateSearches | The page to resume from |
-| `searchId` | string, optional | errors raised while waiting on a known search | The search ID |
+| `searchId` | string, optional | every error; set by performSearch and waitForSearch when the search ID is known (plan section 2.8) | The search ID |
 | `searchInputs` | terms and options as sent | SearchOutcomeUnknownError | Never headers |
 | `firstSentAt` | timestamp | SearchOutcomeUnknownError | When the first attempt was sent |
 | `retryBefore` | timestamp | SearchOutcomeUnknownError | `firstSentAt` plus 24 hours |
@@ -930,8 +930,8 @@ The retry rule is by response class, not a closed status list.
 | `language` | `en` | `#/components/schemas/SearchRequestOptions/properties/language/default` |
 | `region` | `us` | `#/components/schemas/SearchRequestOptions/properties/region/default` |
 | `depth` | `2` | `#/components/schemas/SearchRequestOptions/properties/depth/default` |
-| `fresh` | ``false`` | `#/components/schemas/SearchRequestOptions/properties/fresh/default` |
-| `notifyWebhooks` | ``true`` | `#/components/schemas/SearchRequestOptions/properties/notify_webhooks/default` |
+| `fresh` | `false` | `#/components/schemas/SearchRequestOptions/properties/fresh/default` |
+| `notifyWebhooks` | `true` | `#/components/schemas/SearchRequestOptions/properties/notify_webhooks/default` |
 | `listSearches.page` | `1` | `#/components/parameters/page/schema/default` |
 | `listSearches.count` | `10` | `#/components/parameters/count/schema/default` |
 | `listSearches.count.minimum` | `1` | `#/components/parameters/count/schema/minimum` |
@@ -1106,8 +1106,9 @@ A source is an expanded scenario with the parts the spec or the contract already
   `outsideSpec` with the reason, and `defaultHeaders: false` sends exactly the listed headers.
 - Request expectations: each method's default headers are merged in: `Accept`, `User-Agent` (the form in
   "Requests"), `X-Api-Key`, and for POST a JSON `Content-Type`, with `Content-Encoding` and `X-Request-Id`
-  forbidden, and `Idempotency-Key` sent exactly once on POST or forbidden on GET and DELETE. A GET or DELETE expects
-  no body. A deliberately wrong request expectation (a negative control) carries `outsideSpec`.
+  forbidden, and `Idempotency-Key` sent exactly once on POST; GET and DELETE also forbid `Idempotency-Key` and
+  `Content-Type`, and expect no body. A deliberately wrong request expectation (a negative control) carries
+  `outsideSpec`.
 - A scenario without `client` uses the sandbox key on the mock base URL; one without `clock` starts at
   `2026-12-01T12:00:00Z` (epoch 1796126400) with no server offset.
 
@@ -1184,7 +1185,9 @@ the newest runtime), except `in-process` scenarios; `wire-only` scenarios and th
 server, in every matrix cell. In the socket pass the SDK keeps its virtual clock and sleep seams; the server checks
 order, method, path, headers and body, sends `Date` from the scenario's start plus the server offset plus the
 exchange's window start (for an exchange without a window, the last earlier exchange's), and doesn't check windows
-or time-to-headers. In-process runners synthesise `Date` by the same rule.
+or time-to-headers. In-process runners synthesise `Date` by the same rule. `Date` is therefore the time the request
+was due, not when the reply left: after a timeout fault or `delayHeaders` it is earlier than a real server's would be,
+which no scenario depends on.
 
 A runner fails on an unknown field or step kind, an unconsumed reply or an unexpected request. It writes a results
 file:
@@ -1204,16 +1207,17 @@ file:
 }
 ```
 
-`python tools/check_results.py <results.json> --skips <skips.json> --sdk-version <v> --contract <tag>
-[--socket-pass]` compares it with the manifest. A scenario with cases is reported once per case, as `id#case`;
-a case's `onlyFor` narrows its languages. Every scenario or case for that language must be reported; a negative
-control must be `failed`; any other `failed` fails; each result lists the passes it ran, and needs `in-process`
-unless the scenario is `wire-only`, `socket` for `wire-only` ones, and, in the cell that runs the socket pass
-(`--socket-pass`), `socket` for every scenario that isn't `in-process` or `local`; a `skipped` result must be in the
-SDK's committed skips file with a reason, and no skip is allowed from 1.0.0; `not-applicable`, with a reason, is
-only for a case whose `requires` names a runtime condition that doesn't hold; and `contract` must be the tag the
-SDK pins. Outside CI, scenario tests skip with a message saying to run `git submodule update --init`; in CI a test
-of each SDK's own fails when the conformance directory is empty or holds fewer scenarios than the manifest.
+`python tools/check_results.py <results.json> --skips <skips.json> --sdk-version <v> --contract <tag> [--socket-pass]`
+compares it with the manifest. A scenario with cases is reported once per case, as `id#case`; a case's `onlyFor` narrows
+its languages. The file's `sdk`, `sdkVersion` and `contract` must equal `--language`, `--sdk-version` and `--contract`.
+Every scenario or case for that language must be reported; a negative control must be `failed` with a `reason` naming
+what differed; any other `failed` fails; each result lists the passes it ran, and needs `in-process` unless the scenario
+is `wire-only`, `socket` for `wire-only` ones, and, in the cell that runs the socket pass (`--socket-pass`), `socket`
+for every scenario that isn't `in-process` or `local`; a `skipped` result must be in the SDK's committed skips file with
+a reason, and no skip is allowed from 1.0.0; `not-applicable`, with a reason, is only for a case whose `requires` names
+a runtime condition that doesn't hold. Outside CI, scenario tests skip with a message saying to run
+`git submodule update --init`; in CI a test of each SDK's own fails when the conformance directory is empty or holds
+fewer scenarios than the manifest.
 
 ### Fixtures
 
@@ -1237,7 +1241,7 @@ of each SDK's own fails when the conformance directory is empty or holds fewer s
   `spec/SOURCE.json`, when a `serverDefaults` pointer in `defaults.json` doesn't resolve to its value, and when the
   error types in `errors.json` (`types` plus `unmapped`, each with its reason) differ from the spec's `Error` enum.
 - `python tools/fixtures.py` fails on `aa-live-`, an email address outside `example.com`, `example.org`,
-  `example.net` or `.test`, and a 96-hex string that isn't a synthetic signing key, one repeated character or an
+  `example.net`, their subdomains, and the `.test`, `.example` and `.invalid` names, and a 96-hex string that isn't a synthetic signing key, one repeated character or an
   HMAC under a synthetic key of a body and timestamp in the same document. It scans decoded base64 bodies and
   `.b64` files too, gunzipping `.gz.b64`.
 - The model manifest `spec/models.json`, derived from the pinned spec, lists per model each wire field with its type,
@@ -1280,8 +1284,9 @@ response carries `Connection: close`, so request counts and bodies are exact in 
 
 Deliveries copy production: the webhook headers the spec declares, with Go-canonical names, `Content-Length` always
 set and never chunked, no `Content-Encoding`, and `Expect: 100-Continue` on bodies of 1 MiB or more. Example sessions
-are permissive: routes answer by method and path in any order, each route's replies in turn (the last repeats), with
-no clock.
+are permissive: routes answer by method and path in any order, each route's replies in turn (the last repeats). Their
+`Date` is the fixed clock start, `2026-12-01T12:00:00Z`, which their `X-RateLimit-Reset` values assume, so pacing
+code and expected stdout don't depend on the day the example runs.
 
 ## Examples
 

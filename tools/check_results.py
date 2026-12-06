@@ -11,7 +11,8 @@ reported as passed; when any other one failed; when a result lacks a pass it nee
 unless the scenario is wire-only, `socket` for wire-only ones, and with `--socket-pass` for every
 scenario that isn't in-process or local); when a skip isn't in the committed skips file with a
 reason, or any skip remains from 1.0.0; when `not-applicable` is reported for a case without a
-runtime requirement; and when the results name another contract than `--contract`. Standard
+runtime requirement; when a failed negative control gives no reason; and when the results' `sdk`,
+`sdkVersion` or `contract` differ from `--language`, `--sdk-version` and `--contract`. Standard
 library only.
 """
 
@@ -61,7 +62,7 @@ def required_passes(tags: list[str], *, socket_pass: bool) -> list[str]:
     return ["in-process", "socket"]
 
 
-def _check_one(  # noqa: PLR0911 - one return per outcome
+def _check_one(  # noqa: C901, PLR0911 - one return per outcome
     key: str,
     result: dict[str, Any],
     expected: dict[str, Any],
@@ -88,6 +89,8 @@ def _check_one(  # noqa: PLR0911 - one return per outcome
     problems = []
     if negative and status != "failed":
         problems.append(f"{key}: a negative control must be reported as failed, got {status}")
+    elif negative and not result.get("reason"):
+        problems.append(f"{key}: a failed negative control must give the reason it failed")
     elif not negative and status != "passed":
         problems.append(f"{key}: {status}: {result.get('reason', 'no reason given')}")
     missing = [
@@ -107,15 +110,15 @@ def check(
     language: str,
     sdk_version: str,
     *,
-    contract: str | None = None,
+    contract: str,
     socket_pass: bool = False,
 ) -> list[str]:
     """Return every problem with a results file."""
     problems: list[str] = []
-    if contract is not None and results.get("contract") != contract:
-        problems.append(
-            f"results are for contract {results.get('contract')!r}, but the SDK pins {contract}"
-        )
+    identity = {"contract": contract, "sdk": language, "sdkVersion": sdk_version}
+    for key, value in identity.items():
+        if results.get(key) != value:
+            problems.append(f"the results' {key} is {results.get(key)!r}, expected {value!r}")
     reported: dict[str, Any] = results.get("results", {})
     expected = expected_results(manifest, language)
     known = set(expected_results_all(manifest))
@@ -154,7 +157,9 @@ def main(argv: list[str] | None = None) -> int:
         "--skips", type=Path, help="the SDK's committed skips file (a JSON list of {id, reason})"
     )
     parser.add_argument("--sdk-version", required=True)
-    parser.add_argument("--contract", help="the contract tag the SDK pins, e.g. contract-v1.0.0")
+    parser.add_argument(
+        "--contract", required=True, help="the contract tag the SDK pins, e.g. contract-v1.0.0"
+    )
     parser.add_argument(
         "--socket-pass", action="store_true", help="this matrix cell ran the socket pass"
     )

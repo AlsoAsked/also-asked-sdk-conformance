@@ -61,10 +61,40 @@ class ReferencesTest(unittest.TestCase):
 
     def test_a_present_name_the_class_lacks_fails(self) -> None:
         scenario = _scenario("safety/conflict-until-wait-timeout")
-        error = scenario["expect"]["steps"]["s1"]["error"]
-        error["absent"].remove("credits")
-        error["present"].append("credits")
-        self.assertIn("SearchOutcomeUnknownError doesn't have", _problems(scenario))
+        contract = references.Contract()
+        contract.fields["SearchOutcomeUnknownError"].discard("credits")
+        problems = "\n".join(references.check(scenario, "test", contract))
+        self.assertIn("SearchOutcomeUnknownError doesn't have", problems)
+
+    def test_a_past_retry_after_date_is_zero_and_a_malformed_one_unusable(self) -> None:
+        self.assertEqual(
+            references.retry_after_seconds("Tue, 01 Dec 2026 11:59:00 GMT", 1796126400), 0
+        )
+        self.assertEqual(references.retry_after_seconds("30", 0), 30)
+        self.assertIsNone(references.retry_after_seconds("1 Dec 2026 12:00:30 GMT", 1796126400))
+        self.assertIsNone(references.retry_after_seconds("\u0663\u0660", 0))
+        self.assertIsNone(references.retry_after_seconds("soon", 0))
+
+    def test_a_429_without_a_usable_retry_after_backs_off(self) -> None:
+        scenario = _scenario("clock/rate-limit-within-max-retry-wait")
+        reply = scenario["exchanges"][0]["reply"]
+        reply["headers"] = [[n, "soon" if n == "Retry-After" else v] for n, v in reply["headers"]]
+        self.assertIn("timing model gives 0.5", _problems(scenario))
+
+    def test_a_poll_failure_counts_only_its_own_attempts(self) -> None:
+        scenario = _scenario("operations/perform-search-multi-term")
+        last = scenario["exchanges"][-1]
+        last["reply"] = {"status": 500, "headers": [], "body": None}
+        scenario["expect"]["steps"]["s1"] = {
+            "error": {
+                "class": "ServerError",
+                "retryable": True,
+                "attempts": 1,
+                "present": [],
+                "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+            }
+        }
+        self.assertNotIn("error.attempts", _problems(scenario))
 
     def test_retry_before_is_the_first_attempt_plus_a_day(self) -> None:
         scenario = _scenario("safety/outcome-unknown-after-ambiguous-post")
