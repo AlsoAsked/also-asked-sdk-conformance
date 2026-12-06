@@ -1,0 +1,22 @@
+{
+  "name": "list_searches",
+  "description": "One page of the search history, paced by meta.rateLimit.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search-list"
+          }
+        }
+      ]
+    }
+  ]
+}

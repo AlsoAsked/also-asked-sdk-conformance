@@ -1,0 +1,56 @@
+{
+  "$comment": "Named reply bodies for scenario and example sources (CONTRACT.md, \"Scenario sources\"). Each fixture is a spec example (`spec`: a JSON pointer into spec/openapi.json) or another fixture (`fixture`), then an optional RFC 6902 `patch` of add, replace and remove operations. Patch a fixture only for what a scenario needs; everything else stays the spec's example.",
+  "fixtures": {
+    "account": {
+      "spec": "#/components/responses/GetAccount/content/application~1json/examples/default/value"
+    },
+    "search": {
+      "spec": "#/components/responses/GetSearch/content/application~1json/examples/default/value",
+      "note": "Complete, depth 3, three queries: success with six results, no_results and error."
+    },
+    "search-one-term": {
+      "fixture": "search",
+      "patch": [{ "op": "remove", "path": "/queries/2" }, { "op": "remove", "path": "/queries/1" }],
+      "note": "The success query only: the search a one-term performSearch returns."
+    },
+    "search-pending": {
+      "fixture": "search",
+      "patch": [
+        { "op": "replace", "path": "/status", "value": "pending" },
+        { "op": "replace", "path": "/cached", "value": false },
+        { "op": "replace", "path": "/cached_at", "value": null },
+        { "op": "replace", "path": "/updated_at", "value": "2023-01-01T00:00:00+00:00" },
+        { "op": "replace", "path": "/queries", "value": null }
+      ],
+      "note": "What POST /search with async true returns before the search runs: queries is null."
+    },
+    "search-running": {
+      "fixture": "search-pending",
+      "patch": [{ "op": "replace", "path": "/status", "value": "running" }]
+    },
+    "search-list": {
+      "spec": "#/components/responses/ListSearches/content/application~1json/examples/default/value",
+      "note": "Page 1 of 32: a deleted search first, then three complete ones."
+    },
+    "rate-limit-exceeded": {
+      "spec": "#/components/responses/RateLimitExceededError/content/application~1json/examples/default/value"
+    },
+    "validation-count": {
+      "spec": "#/components/responses/ValidationError/content/application~1json/examples/default/value",
+      "note": "GET /search with count 101."
+    },
+    "validation-terms": {
+      "spec": "#/components/responses/PerformSearchUnprocessableError/content/application~1json/examples/ValidationError/value"
+    },
+    "idempotency-key-in-progress": {
+      "spec": "#/components/responses/IdempotencyKeyInProgressError/content/application~1json/examples/default/value"
+    },
+    "internal-server": {
+      "spec": "#/components/responses/InternalServerError/content/application~1json/examples/default/value"
+    },
+    "webhook-event": {
+      "spec": "#/components/requestBodies/StatusChangedWebhook/content/application~1json/examples/default/value",
+      "note": "A v1.1 search_succeeded event for the search fixture."
+    }
+  }
+}

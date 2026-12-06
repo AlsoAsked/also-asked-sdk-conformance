@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "0.1",
+  "id": "clock/rate-limit-beyond-max-retry-wait",
+  "title": "A 429 whose Retry-After is beyond maxRetryWait raises RateLimitError at once",
+  "contract": ["2.10", "2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.10"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetryWait": {
+        "seconds": 10
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "30"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "RateLimitError",
+          "type": "rate_limit_exceeded",
+          "statusCode": 429,
+          "retryable": true,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "retryAfter": 30,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 0,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+          "absent": ["credits"],
+          "messageContains": ["30 seconds"],
+          "messageNotContains": ["12:05"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.01
+    }
+  }
+}

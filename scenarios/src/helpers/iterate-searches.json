@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "0.1",
+  "id": "helpers/iterate-searches",
+  "title": "iterateSearches requests count=100, yields deleted items and stops on a short page",
+  "description": "total (32) is larger than the items; iteration stops on the page shorter than count (4 of 100), never on total.",
+  "contract": ["2.9"],
+  "tags": ["sandbox-verifiable"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.9"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.iterateSearches"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "100",
+          "page": "1"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": [
+          {
+            "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba",
+            "isDeleted": true
+          },
+          {
+            "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+            "isDeleted": false
+          },
+          {
+            "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL",
+            "isDeleted": false
+          },
+          {
+            "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "isDeleted": false
+          }
+        ]
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

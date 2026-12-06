@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "0.1",
+  "id": "controls/wrong-outcome-expectation",
+  "title": "Negative control: the outcome expects an AuthenticationError on a 200",
+  "contract": ["2.15"],
+  "tags": ["synthetic", "negative-control"],
+  "negativeControl": "The expected outcome is wrong (an error where the call succeeds), so the runner must report a failure.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.15"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "AuthenticationError",
+          "retryable": false
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

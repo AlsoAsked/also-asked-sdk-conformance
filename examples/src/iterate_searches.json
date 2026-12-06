@@ -1,0 +1,74 @@
+{
+  "name": "iterate_searches",
+  "description": "The whole history with count 2 and maxRetryWait 0: page 2 gets a 429, and iteration resumes from the error's page.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search-list",
+            "patch": [
+              {
+                "op": "remove",
+                "path": "/results/3"
+              },
+              {
+                "op": "remove",
+                "path": "/results/2"
+              },
+              {
+                "op": "replace",
+                "path": "/total",
+                "value": 3
+              }
+            ]
+          }
+        },
+        {
+          "status": 429,
+          "headers": [["Retry-After", "1"]],
+          "body": {
+            "fixture": "rate-limit-exceeded"
+          }
+        },
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search-list",
+            "patch": [
+              {
+                "op": "remove",
+                "path": "/results/3"
+              },
+              {
+                "op": "remove",
+                "path": "/results/1"
+              },
+              {
+                "op": "remove",
+                "path": "/results/0"
+              },
+              {
+                "op": "replace",
+                "path": "/total",
+                "value": 3
+              },
+              {
+                "op": "replace",
+                "path": "/page",
+                "value": 2
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

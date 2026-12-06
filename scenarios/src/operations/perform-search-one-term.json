@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "0.1",
+  "id": "operations/perform-search-one-term",
+  "title": "performSearch with one term sends one synchronous keyed POST",
+  "contract": ["2.8", "2.7", "2.3"],
+  "tags": ["sandbox-verifiable"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "docs/perform-a-search.md; plan section 2.8"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "isDeleted": false,
+          "coordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          },
+          "createdAt": "2023-01-01T00:00:00Z",
+          "queries": [
+            {
+              "term": "When to plant out broad beans?",
+              "status": "success",
+              "isSuccess": true,
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "replayed": false
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

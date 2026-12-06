@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "0.1",
+  "id": "clock/retry-after-date-with-server-offset",
+  "title": "An HTTP-date Retry-After is measured against the response's Date, not the local clock",
+  "description": "The server clock is 120 s ahead: Date is 12:02:00 and Retry-After 12:02:04, so the wait is 4 s. Using the local clock would wait 124 s, beyond maxRetryWait.",
+  "contract": ["2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.10"
+  },
+  "clock": {
+    "start": "2026-12-01T12:00:00Z",
+    "serverOffset": 120
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:02:04 GMT"]]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [4, 4.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 4,
+      "max": 4.05
+    }
+  }
+}

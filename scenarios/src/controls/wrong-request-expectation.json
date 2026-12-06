@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "0.1",
+  "id": "controls/wrong-request-expectation",
+  "title": "Negative control: the script expects DELETE where getAccount sends GET",
+  "contract": ["2.15"],
+  "tags": ["synthetic", "negative-control"],
+  "negativeControl": "The request expectation is wrong (DELETE instead of GET), so the server's verdict and the runner must report a failure.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.15"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "DELETE",
+        "path": "/account",
+        "outsideSpec": "Negative control: getAccount never sends DELETE /account."
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        },
+        "outsideSpec": "Answers the control's deliberately wrong request expectation."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

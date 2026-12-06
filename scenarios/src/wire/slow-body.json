@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "0.1",
+  "id": "wire/slow-body",
+  "title": "A body gap longer than the inactivity limit gives ApiTimeoutError",
+  "description": "The body inactivity limit is set to 1 s through the internal seam; the server pauses 2 s halfway through the body.",
+  "contract": ["2.6", "2.15"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0
+    },
+    "seams": {
+      "bodyInactivityLimit": {
+        "seconds": 1
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/search.json"
+        },
+        "bodyGap": 2
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiTimeoutError",
+          "retryable": true,
+          "attempts": 1,
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

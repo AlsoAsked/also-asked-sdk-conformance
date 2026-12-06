@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "0.1",
+  "id": "clock/rate-limit-within-max-retry-wait",
+  "title": "A 429 whose Retry-After is within maxRetryWait is slept out, then retried",
+  "description": "Seconds-form Retry-After; jitter 0 with random 0.",
+  "contract": ["2.10", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.10"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "3"]]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [3, 3.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002"
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 3,
+      "max": 3.05
+    }
+  }
+}

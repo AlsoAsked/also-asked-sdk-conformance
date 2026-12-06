@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "0.1",
+  "id": "operations/start-search",
+  "title": "startSearch sends async: true and returns at once",
+  "contract": ["2.8"],
+  "tags": ["sandbox-verifiable"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "docs/searches.md; plan section 2.8"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.startSearch",
+      "args": {
+        "terms": [
+          "When to plant out broad beans?",
+          "How to grow broad beans?",
+          "When to harvest broad beans?"
+        ]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": [
+              "When to plant out broad beans?",
+              "How to grow broad beans?",
+              "When to harvest broad beans?"
+            ],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "pending",
+          "isComplete": false,
+          "queries": []
+        },
+        "meta": {
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "replayed": false
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.01
+    }
+  }
+}

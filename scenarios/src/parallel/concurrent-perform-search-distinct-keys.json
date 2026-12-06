@@ -1,0 +1,164 @@
+{
+  "schemaVersion": "0.1",
+  "id": "parallel/concurrent-perform-search-distinct-keys",
+  "title": "Concurrent performSearch calls on one client send distinct keys",
+  "description": "No key seam: the real generator. Requests are matched to lanes by Idempotency-Key.",
+  "contract": ["2.7", "2.2", "2.15"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.7"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "parallel": [
+        {
+          "id": "p1",
+          "call": "op.performSearch",
+          "args": {
+            "terms": ["When to plant out broad beans?"]
+          }
+        },
+        {
+          "id": "p2",
+          "call": "op.performSearch",
+          "args": {
+            "terms": ["When to plant out broad beans?"]
+          }
+        },
+        {
+          "id": "p3",
+          "call": "op.performSearch",
+          "args": {
+            "terms": ["When to plant out broad beans?"]
+          }
+        }
+      ]
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "lane": 1,
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "headers": {
+          "required": {
+            "Idempotency-Key": "$uuid4"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "lane": 2,
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "headers": {
+          "required": {
+            "Idempotency-Key": "$uuid4"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/id",
+              "value": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "lane": 3,
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "headers": {
+          "required": {
+            "Idempotency-Key": "$uuid4"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/id",
+              "value": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "p1": {
+        "value": {
+          "isComplete": true
+        },
+        "meta": {
+          "idempotencyKey": "$uuid4"
+        }
+      },
+      "p2": {
+        "value": {
+          "isComplete": true
+        },
+        "meta": {
+          "idempotencyKey": "$uuid4"
+        }
+      },
+      "p3": {
+        "value": {
+          "isComplete": true
+        },
+        "meta": {
+          "idempotencyKey": "$uuid4"
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "distinctIdempotencyKeys": ["x1", "x2", "x3"]
+  }
+}

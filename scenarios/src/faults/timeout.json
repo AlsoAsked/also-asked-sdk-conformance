@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "0.1",
+  "id": "faults/timeout",
+  "title": "A GET that times out before the headers is retried with the same limit",
+  "description": "In process, the runner's transport seam advances the virtual clock by the attempt's limit (1 s). The wire cases cover real timeouts.",
+  "contract": ["2.6", "2.15"],
+  "tags": ["synthetic", "in-process"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "requestTimeout": {
+        "seconds": 1
+      }
+    }
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "timeToHeaders": 1
+      },
+      "reply": {
+        "fault": "timeout"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [1.5, 1.51],
+        "timeToHeaders": 1
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 1.5,
+      "max": 1.55
+    }
+  }
+}

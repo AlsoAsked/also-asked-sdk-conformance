@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "0.1",
+  "id": "wire/refused-connection",
+  "title": "A refused connection gives ApiConnectionError",
+  "description": "The base URL points at a closed loopback port from GET /_mock/closed-port.",
+  "contract": ["2.5", "2.15"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.5"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$closedPortBaseUrl",
+      "maxRetries": 0
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiConnectionError",
+          "retryable": true,
+          "attempts": 1,
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

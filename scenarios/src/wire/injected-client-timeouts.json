@@ -1,0 +1,134 @@
+{
+  "schemaVersion": "0.1",
+  "id": "wire/injected-client-timeouts",
+  "title": "Timeouts hold on an injected default client",
+  "contract": ["2.3", "2.15"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.3"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0,
+      "requestTimeout": {
+        "seconds": 1
+      },
+      "httpClient": "default"
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        },
+        "delayHeaders": 2
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiTimeoutError",
+          "retryable": true,
+          "attempts": 1
+        }
+      }
+    },
+    "noFurtherRequests": true
+  },
+  "cases": {
+    "request-timeout": {
+      "description": "requestTimeout 1 s, headers at 2 s: ApiTimeoutError at about 1 s."
+    },
+    "stack-default-shorter": {
+      "description": "Where the stack's own default is under 30 s (httpx2: 5 s): headers at 6 s under the default requestTimeout succeed.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "maxRetries": 0,
+          "httpClient": "default"
+        }
+      },
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "delayHeaders": 6
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            }
+          }
+        },
+        "noFurtherRequests": true
+      }
+    },
+    "dotnet-httpclient-timeout": {
+      "description": ".NET only: HttpClient.Timeout 2 s on the injected client, requestTimeout at its default, headers at 6 s: ApiTimeoutError at about 2 s.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "maxRetries": 0,
+          "httpClient": "default-timeout-2s"
+        }
+      },
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "delayHeaders": 6
+          }
+        }
+      ]
+    }
+  }
+}

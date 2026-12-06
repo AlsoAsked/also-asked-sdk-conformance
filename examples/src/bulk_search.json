@@ -1,0 +1,34 @@
+{
+  "name": "bulk_search",
+  "description": "About 1,000 terms in batches, paced by meta.rateLimit, results by waitForSearch.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search-pending"
+          }
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/search/{id}",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search"
+          }
+        }
+      ]
+    }
+  ]
+}

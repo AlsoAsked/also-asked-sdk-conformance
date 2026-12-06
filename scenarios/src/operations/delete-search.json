@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "0.1",
+  "id": "operations/delete-search",
+  "title": "deleteSearch returns the DELETE's ResponseMeta",
+  "contract": ["2.4"],
+  "tags": ["sandbox-verifiable"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "spec #/paths/~1search~1{searchId}/delete; plan section 2.4"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 204,
+        "body": null
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "requestId": "req_00000000000000000000000000000001",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          }
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

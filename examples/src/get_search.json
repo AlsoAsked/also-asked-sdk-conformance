@@ -1,0 +1,22 @@
+{
+  "name": "get_search",
+  "description": "getSearch, then resultsDepthFirst() to print every question.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/search/{id}",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search"
+          }
+        }
+      ]
+    }
+  ]
+}

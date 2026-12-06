@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "0.1",
+  "id": "wire/truncated-json",
+  "title": "A 200 whose JSON stops early gives ApiConnectionError",
+  "contract": ["2.5"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.5"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        },
+        "fault": "truncated-body"
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiConnectionError",
+          "retryable": true,
+          "attempts": 1
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

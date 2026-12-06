@@ -1,0 +1,22 @@
+{
+  "name": "custom_http_client",
+  "description": "The one injection form, with redirects off.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/account",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "account"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "0.1",
+  "id": "faults/bad-encoding",
+  "title": "A 2xx gzip body that fails to decompress is an ApiConnectionError and is retried",
+  "description": "Below the transport seam, so it runs only through the server. Clients that don't advertise gzip are sent the corrupt bytes anyway with Content-Encoding: gzip.",
+  "contract": ["2.5", "2.6", "2.4"],
+  "tags": ["synthetic", "wire-only"],
+  "onlyFor": ["php", "typescript", "dotnet", "python", "go", "rust"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.5"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "encoding": {
+          "contentEncoding": "gzip",
+          "file": "bodies/encoded/search.json.gz.b64"
+        },
+        "fault": "bad-encoding"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/search.json"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isComplete": true
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

@@ -12,11 +12,13 @@ Status: v0, before the contract freeze. Nothing here is a released contract unti
 - [spec/](spec/): the pinned bundled OpenAPI spec as JSON with its source commit, the model manifest, the reviewed
   English names of every language and region code, and the spec repo's termbase and Vale styles from the same commit.
   `locales.json` follows once the spec drops `cu` and `kp`.
-- [scenarios/](scenarios/): the scenario schema, the scenarios, their manifest, the byte-exact reply bodies and the
-  backlog of scenarios still to write before the freeze.
+- [scenarios/](scenarios/): the scenario schema, the authored scenario sources (`src/`), the expanded files runners
+  read (`expanded/`), the fixture library of spec examples, the manifest, the byte-exact reply bodies and the backlog
+  of scenarios still to write before the freeze.
 - [webhooks/](webhooks/): the webhook vectors, with bodies from PHP `json_encode` and signatures from openssl.
 - [mock/server.py](mock/server.py): the mock server, one standard-library Python file.
-- [examples/](examples/): one example scenario per runnable SDK example.
+- [examples/](examples/): one example scenario per runnable SDK example, as a source (`src/`) and expanded
+  (`expanded/`).
 - [shared/](shared/): the shared lint configs, the Vale SDK variant and the shared blocks of `mise.toml`,
   `.editorconfig` and `.gitattributes`.
 - [ci/](ci/): the CI and release templates, the release scripts and the weekly health checks.

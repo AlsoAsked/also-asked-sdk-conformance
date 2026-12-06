@@ -26,7 +26,7 @@ run = [
   "uv run --locked python tools/spec.py derive",
   "uv run --locked python tools/names.py write",
   "uv run --locked python tools/contract.py write",
-  "uv run --locked python tools/scenarios.py manifest",
+  "uv run --locked python tools/scenarios.py expand",
   "uv export --locked --only-group yamllint --format requirements.txt --no-header --output-file shared/yamllint-requirements.txt",
   "uv run --locked ruff format",
   "uv run --locked ruff check --fix",

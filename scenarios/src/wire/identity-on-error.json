@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "0.1",
+  "id": "wire/identity-on-error",
+  "title": "An identity body on a non-200 is decoded although gzip was accepted",
+  "contract": ["2.4", "8a"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.listSearches",
+      "args": {
+        "count": 101
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "101"
+        }
+      },
+      "reply": {
+        "status": 422,
+        "body": {
+          "fixture": "validation-count"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ValidationError",
+          "type": "validation",
+          "statusCode": 422,
+          "retryable": false,
+          "fieldErrors": [
+            {
+              "field": "count",
+              "message": "value 101 must be less or equal to 100."
+            }
+          ]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

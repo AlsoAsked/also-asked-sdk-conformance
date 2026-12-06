@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "0.1",
+  "id": "wire/large-streamed-body",
+  "title": "A 50 MB chunked search body is decoded",
+  "description": "The server generates about 50 MB (750 terms at about 67 KB each) and sends it chunked.",
+  "contract": ["2.12", "2.15"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.12"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "generated": {
+            "kind": "search",
+            "terms": 750,
+            "depth": 2,
+            "chunked": true
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isComplete": true
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

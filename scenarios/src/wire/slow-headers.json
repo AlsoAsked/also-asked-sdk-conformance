@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "0.1",
+  "id": "wire/slow-headers",
+  "title": "Headers later than requestTimeout give ApiTimeoutError near the limit",
+  "description": "Real time: the call must end within about 1 s, never hang until the headers arrive. PHP runs it for Guzzle 7 and 8 with allow_url_fopen on and off, and Symfony curl and native.",
+  "contract": ["2.6", "2.15"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0,
+      "requestTimeout": {
+        "seconds": 1
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        },
+        "delayHeaders": 2
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiTimeoutError",
+          "retryable": true,
+          "attempts": 1,
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

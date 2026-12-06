@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "0.1",
+  "id": "helpers/new-idempotency-key",
+  "title": "newIdempotencyKey returns a fresh UUID v4 each call",
+  "description": "The two values must differ (runners compare them). No seam: the real generator.",
+  "contract": ["2.7", "2.1"],
+  "tags": ["local", "synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.7"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.newIdempotencyKey"
+    },
+    {
+      "id": "s2",
+      "call": "helper.newIdempotencyKey"
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": "$uuid4"
+      },
+      "s2": {
+        "value": "$uuid4"
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

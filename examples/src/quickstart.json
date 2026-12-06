@@ -1,0 +1,34 @@
+{
+  "name": "quickstart",
+  "description": "The README quick start: one search, then each query's term and questions or status, and the credits left.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search-pending"
+          }
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/search/{id}",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search"
+          }
+        }
+      ]
+    }
+  ]
+}

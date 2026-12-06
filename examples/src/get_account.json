@@ -1,0 +1,22 @@
+{
+  "name": "get_account",
+  "description": "getAccount: credits, planCredits, payAsYouGoCredits and meta.rateLimit.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/account",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "account"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "rate_limits",
+  "description": "A 429 within maxRetryWait is waited out; then RateLimitError.retryAfter and meta.rateLimit.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/account",
+      "replies": [
+        {
+          "status": 429,
+          "headers": [["Retry-After", "1"]],
+          "body": {
+            "fixture": "rate-limit-exceeded"
+          }
+        },
+        {
+          "status": 200,
+          "body": {
+            "fixture": "account"
+          }
+        }
+      ]
+    }
+  ]
+}

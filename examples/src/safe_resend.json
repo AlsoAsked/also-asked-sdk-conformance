@@ -1,0 +1,38 @@
+{
+  "name": "safe_resend",
+  "description": "SearchOutcomeUnknownError with maxRetries 0 (production: the default), then the resend with error.idempotencyKey gets the search replayed.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 500,
+          "headers": [["Content-Type", "text/html"]],
+          "body": {
+            "text": "<html><body><h1>500 Internal Server Error</h1></body></html>"
+          },
+          "omitHeaders": [
+            "X-Request-Id",
+            "X-AlsoAsked-Credits",
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining",
+            "X-RateLimit-Reset",
+            "CF-Ray"
+          ]
+        },
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search"
+          },
+          "headers": [["Idempotent-Replayed", "true"]]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "timeouts_and_cancellation",
+  "description": "requestTimeout 1 s against headers at 2 s (production: the default), and the generated key still known after a cancel.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/account",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "account"
+          },
+          "delayHeaders": 2
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search"
+          },
+          "delayHeaders": 2
+        }
+      ]
+    }
+  ]
+}

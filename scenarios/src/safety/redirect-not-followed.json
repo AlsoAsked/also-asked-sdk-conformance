@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "0.1",
+  "id": "safety/redirect-not-followed",
+  "title": "A 3xx is an UnexpectedResponseError naming the Location, with no second request",
+  "contract": ["2.3"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.3"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 302,
+        "body": null,
+        "outsideSpec": "A 3xx from an intermediary: the API itself never redirects (plan section 2.3).",
+        "headers": [["Location", "https://elsewhere.example/v1.1/account"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "UnexpectedResponseError",
+          "statusCode": 302,
+          "retryable": false,
+          "attempts": 1,
+          "location": "https://elsewhere.example/v1.1/account",
+          "messageContains": ["https://elsewhere.example/v1.1/account"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

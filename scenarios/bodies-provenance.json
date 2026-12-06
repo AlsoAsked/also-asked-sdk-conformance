@@ -1,28 +1,25 @@
 {
-  "$comment": "Provenance of the byte-exact reply bodies (plan section 2.15). Each file is sent unchanged by the mock server.",
+  "$comment": "Provenance of the byte-exact reply bodies (plan section 2.15). Each file is sent unchanged by the mock server. A body with `fixture` parses to that fixture of scenarios/fixtures.json; an encoded body with `of` decodes to that file.",
   "files": {
-    "search-small.json": {
-      "provenance": {
-        "kind": "synthetic",
-        "source": "spec #/components/schemas/SearchRequestResults"
-      },
-      "made": "PHP 8.5.13 json_encode with default flags (escaped slashes), no trailing newline",
-      "sha256": "2ab7d635bde2cacf4428d8e4835430ef0c50ba6138c29e669c9b8af74d58107c"
+    "search.json": {
+      "fixture": "search",
+      "made": "PHP 8.5.13 json_encode with default flags (escaped slashes) of the fixture, no trailing newline",
+      "sha256": "041ac93329abb0939db80d5add7125fcdbe991a940314311515eedb88667e021"
     },
-    "encoded/search-small.json.gz.b64": {
-      "of": "search-small.json",
+    "encoded/search.json.gz.b64": {
+      "of": "search.json",
       "made": "gzip 1.15: gzip -9 -n, then base64 -w 76",
-      "sha256": "1735b6679a863940bdde2d94bff6aec6b298c2730cb8644a5dc00f1bddab78e3"
+      "sha256": "c4c570e3a0f036f3b9803bd337bf0d5d44ed816df4bfaa1417194b7bc49fdf6f"
     },
-    "encoded/search-small.json.br.b64": {
-      "of": "search-small.json",
+    "encoded/search.json.br.b64": {
+      "of": "search.json",
       "made": "brotli 1.2.1: brotli -q 11, then base64 -w 76",
-      "sha256": "9ca8c22eda87b196a171d0a508a7dbe7892136c62ba59d88b278f431d4c016bd"
+      "sha256": "8edf0b6e9572790b696c8d0876ca54b2f5c95a04f430e0adc048984b980808ad"
     },
-    "encoded/search-small.json.zst.b64": {
-      "of": "search-small.json",
+    "encoded/search.json.zst.b64": {
+      "of": "search.json",
       "made": "zstd 1.6.0: zstd -19, then base64 -w 76",
-      "sha256": "46480e60a2a9e585a549a3c3df270f7d2fe74cbc667f6a187da394dfa5349cc7"
+      "sha256": "f6ccddab800cc719c9cf9fa850e3386dcfe08723ad40f86e18e23da13802e0c4"
     }
   }
 }

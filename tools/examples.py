@@ -1,4 +1,8 @@
-"""Validate the example scenarios in examples/ (plan sections 2.15 and 2.17)."""
+"""Validate the expanded example scenarios in examples/expanded/ (plan sections 2.15 and 2.17).
+
+The sources are examples/src/<name>.json; `python tools/scenarios.py expand` writes the expanded
+files, and the scenarios check fails when they drift.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +16,7 @@ if __package__ in {None, ""}:
 from tools.common import ROOT, load_json
 
 EXAMPLES = ROOT / "examples"
+EXPANDED = EXAMPLES / "expanded"
 # Every example of plan section 2.17 that calls the API. verify_webhook and testing don't: they run
 # without a server.
 RUNNABLE = (
@@ -60,21 +65,21 @@ def check() -> list[str]:
     jsonschema.Draft202012Validator.check_schema(example_schema)
     validator = jsonschema.Draft202012Validator(example_schema, registry=registry)
     names = set()
-    for path in sorted(EXAMPLES.glob("*.json")):
-        if path.name.endswith(".schema.json"):
-            continue
+    for path in sorted(EXPANDED.glob("*.json")):
         document = load_json(path)
         for error in validator.iter_errors(document):
             problems.append(
-                f"examples/{path.name}: {'/'.join(map(str, error.absolute_path))}: "
+                f"examples/expanded/{path.name}: {'/'.join(map(str, error.absolute_path))}: "
                 f"{error.message[:200]}"
             )
         if document.get("name") != path.stem:
-            problems.append(f"examples/{path.name}: name must be {path.stem}")
+            problems.append(f"examples/expanded/{path.name}: name must be {path.stem}")
         names.add(path.stem)
-    problems.extend(f"examples/{name}.json is missing" for name in RUNNABLE if name not in names)
     problems.extend(
-        f"examples/{name}.json isn't a runnable example of plan section 2.17"
+        f"examples/src/{name}.json is missing" for name in RUNNABLE if name not in names
+    )
+    problems.extend(
+        f"examples/src/{name}.json isn't a runnable example of plan section 2.17"
         for name in sorted(names - set(RUNNABLE))
     )
     return problems

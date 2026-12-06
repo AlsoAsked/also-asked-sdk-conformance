@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "0.1",
+  "id": "helpers/sign-webhook-for-testing",
+  "title": "signWebhookForTesting returns the headers openssl computes",
+  "description": "The runner signs the vector's body with its key and timestamp and compares both headers with the vector's (lowercase names).",
+  "contract": ["2.11"],
+  "tags": ["local", "synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.11"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.signWebhookForTesting",
+      "args": {
+        "vector": "valid-v1-1"
+      }
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "x-alsoasked-timestamp": "$any",
+          "x-alsoasked-signature": "$any"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

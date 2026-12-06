@@ -1,0 +1,34 @@
+{
+  "name": "wait_timeout",
+  "description": "waitTimeout of 3 s (production: the default 20 minutes) raises SearchWaitTimeoutError before the first poll; waitForSearch(id) then gets it.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search-pending"
+          }
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/search/{id}",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search"
+          }
+        }
+      ]
+    }
+  ]
+}

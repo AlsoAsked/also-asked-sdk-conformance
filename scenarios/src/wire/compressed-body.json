@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "0.1",
+  "id": "wire/compressed-body",
+  "title": "A compressed 200 body is decoded once",
+  "description": "The server fails the session when the request's Accept-Encoding doesn't list the case's encoding. Run each case the runtime advertises; PHP and .NET advertise gzip only.",
+  "contract": ["2.4", "8a"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "encoding": {
+          "contentEncoding": "gzip",
+          "file": "bodies/encoded/search.json.gz.b64"
+        },
+        "headers": [["Vary", "Accept-Encoding"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isComplete": true
+        }
+      }
+    },
+    "noFurtherRequests": true
+  },
+  "cases": {
+    "gzip": {
+      "description": "Every SDK."
+    },
+    "br": {
+      "description": "Python when brotli is importable.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "encoding": {
+              "contentEncoding": "br",
+              "file": "bodies/encoded/search.json.br.b64"
+            },
+            "headers": [["Vary", "Accept-Encoding"]]
+          }
+        }
+      ]
+    },
+    "zstd": {
+      "description": "Python 3.14 and later.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "encoding": {
+              "contentEncoding": "zstd",
+              "file": "bodies/encoded/search.json.zst.b64"
+            },
+            "headers": [["Vary", "Accept-Encoding"]]
+          }
+        }
+      ]
+    }
+  }
+}

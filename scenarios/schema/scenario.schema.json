@@ -20,6 +20,10 @@
     "$schema": {
       "type": "string"
     },
+    "$comment": {
+      "type": "string",
+      "description": "Says the file is generated from its source under scenarios/src/."
+    },
     "schemaVersion": {
       "const": "0.1"
     },
@@ -531,6 +535,15 @@
         "timeToHeaders": {
           "description": "The time-to-headers limit, in seconds, the SDK gave this attempt (from its transport seam).",
           "$ref": "#/$defs/seconds"
+        },
+        "outsideSpec": {
+          "description": "Why this request expectation departs from the spec on purpose (negative controls).",
+          "type": "string",
+          "minLength": 1
+        },
+        "defaultHeaders": {
+          "description": "false: the header expectations are exactly as listed, with no method defaults.",
+          "const": false
         }
       }
     },
@@ -670,6 +683,23 @@
         "overlay": {
           "description": "Why this body breaks the strict spec overlay; it must also be in scenarios/overlay-allow.json.",
           "type": "string"
+        },
+        "omitHeaders": {
+          "description": "Default headers this reply leaves out on purpose (tools/expand.py).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "outsideSpec": {
+          "description": "Why this reply departs from the spec: a status it doesn't declare, or a header value outside the declared schema.",
+          "type": "string",
+          "minLength": 1
+        },
+        "defaultHeaders": {
+          "description": "false: the headers are exactly as listed, with no defaults filled.",
+          "const": false
         }
       }
     },

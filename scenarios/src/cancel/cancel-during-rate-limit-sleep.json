@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "0.1",
+  "id": "cancel/cancel-during-rate-limit-sleep",
+  "title": "Cancelling during a 429 sleep sends no further requests",
+  "description": "The sleep honours cancellation: native cancellation, or for PHP and sync Python the runner's cancel seam.",
+  "contract": ["2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "c1",
+      "cancel": "s1",
+      "at": 5
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "20"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "cancelled": true
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 5,
+      "max": 5.05
+    }
+  }
+}

@@ -1073,10 +1073,37 @@ difference and on an operation or helper without a region.
 
 ## Scenarios
 
-Scenarios are the normative artefact: one JSON file each under `scenarios/`, validated against
-`scenarios/schema/scenario.schema.json` (JSON Schema 2020-12, `additionalProperties: false` throughout).
-`scenarios/manifest.json` lists them all, generated from the files. `scenarios/backlog.json` lists the scenarios still
-to write before the freeze, which needs it empty.
+Scenarios are the normative artefact. Each is authored once as a compact source, `scenarios/src/<id>.json`, and
+`python tools/scenarios.py expand` writes the file runners and the mock server read, `scenarios/expanded/<id>.json`,
+validated against `scenarios/schema/scenario.schema.json` (JSON Schema 2020-12, `additionalProperties: false`
+throughout). `scenarios/manifest.json` lists the expanded files. The check fails when an expanded file differs from
+its source; never edit one by hand. `scenarios/backlog.json` lists the scenarios still to write before the freeze,
+which needs it empty. The runnable examples follow the same layout under `examples/src/` and `examples/expanded/`.
+
+### Scenario sources
+
+A source is an expanded scenario with the parts the spec or the contract already fixes left out (`tools/expand.py`):
+
+- Bodies: a reply body may be `{"fixture": name, "patch": [...]}`. `scenarios/fixtures.json` names each fixture as a
+  spec example (a JSON pointer into `spec/openapi.json`, such as the `GetSearch` response example) or another
+  fixture, plus a patch. Patches are RFC 6902 `add`, `replace` and `remove` operations (not JSON Merge Patch, which
+  can't set `null`). Expectations therefore describe the spec's examples: the search `9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba`
+  (region `gb`, depth 3, three queries: `success` with six results, `no_results` and `error`) and the account
+  `6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb`. Byte-exact bodies under `scenarios/bodies/` record the fixture they encode.
+- Reply headers: the source lists only the headers it sets. Expansion fills `Content-Type: application/json` for a
+  JSON body, then each header the spec declares for the operation and status that has a default, then `CF-Ray`:
+  `X-Request-Id` `req_` plus the exchange's ordinal in 32 hex digits, `CF-Ray` `8f` plus the ordinal in 14 hex digits
+  and `-LHR`, `X-AlsoAsked-Credits` 995, `X-RateLimit-Limit` 200, `X-RateLimit-Remaining` 199 (0 on a 429) and
+  `X-RateLimit-Reset` the server's time at the exchange plus 300, as the spec defines it. `Retry-After` has no default:
+  each reply sets it or lists it in `omitHeaders`, which records every deliberate omission and stays in the expanded
+  file. `Idempotent-Replayed` appears only where a reply sets it. A status the spec doesn't declare needs
+  `outsideSpec` with the reason, and `defaultHeaders: false` sends exactly the listed headers.
+- Request expectations: each method's default headers are merged in: `Accept`, `User-Agent` (the form in
+  "Requests"), `X-Api-Key`, and for POST a JSON `Content-Type`, with `Content-Encoding` and `X-Request-Id`
+  forbidden, and `Idempotency-Key` sent exactly once on POST or forbidden on GET and DELETE. A GET or DELETE expects
+  no body. A deliberately wrong request expectation (a negative control) carries `outsideSpec`.
+- A scenario without `client` uses the sandbox key on the mock base URL; one without `clock` starts at
+  `2026-12-01T12:00:00Z` (epoch 1796126400) with no server offset.
 
 A scenario has: the client config; steps, each a call by concept ID with arguments that may be bound to an earlier
 step's result or error (`{"$ref": "s1.error.idempotencyKey"}`), N parallel calls, or a cancel of a running step at
@@ -1220,8 +1247,9 @@ answer by method and path in any order, each route's replies in turn (the last r
 ## Examples
 
 Every SDK ships the example set of plan section 2.17 with the same names in the language's casing. Each runnable one
-has an example scenario `examples/<name>.json` that CI opens in `example` mode with `ALSOASKED_BASE_URL` set to the
-session's base URL; the check is the exit code plus an expected-stdout file in the SDK repo.
+has an example scenario `examples/expanded/<name>.json` (source `examples/src/<name>.json`) that CI opens in
+`example` mode with `ALSOASKED_BASE_URL` set to the session's base URL; the check is the exit code plus an
+expected-stdout file in the SDK repo.
 
 ### Webhook frameworks
 

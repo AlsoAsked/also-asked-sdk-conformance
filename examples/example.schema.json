@@ -8,6 +8,7 @@
   "required": ["name", "description", "provenance", "routes"],
   "properties": {
     "$schema": { "type": "string" },
+    "$comment": { "type": "string" },
     "name": { "type": "string", "pattern": "^[a-z0-9_]+$" },
     "description": { "type": "string", "minLength": 1 },
     "provenance": { "$ref": "../scenarios/schema/scenario.schema.json#/$defs/provenance" },

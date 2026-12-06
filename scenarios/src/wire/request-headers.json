@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "0.1",
+  "id": "wire/request-headers",
+  "title": "POST /search sends User-Agent, Accept, a JSON Content-Type and exactly one Idempotency-Key",
+  "description": "The User-Agent pattern also allows the suffix after a space.",
+  "contract": ["2.3", "2.2"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.3"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0,
+      "userAgentSuffix": "conformance-check/1.0"
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "headers": {
+          "required": {
+            "Idempotency-Key": "$uuid4"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "isComplete": true
+        }
+      }
+    },
+    "noFurtherRequests": true
+  },
+  "cases": {
+    "sdk": {
+      "description": "The SDK-owned client."
+    },
+    "injected": {
+      "description": "A default client of the stack, injected.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "maxRetries": 0,
+          "userAgentSuffix": "conformance-check/1.0",
+          "httpClient": "default"
+        }
+      }
+    }
+  }
+}

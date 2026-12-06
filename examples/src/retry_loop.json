@@ -1,0 +1,32 @@
+{
+  "name": "retry_loop",
+  "description": "The caller's own retry loop with the key created outside the loop: a 503, then the replay.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 503,
+          "headers": [["Content-Type", "text/html"]],
+          "body": {
+            "text": "<html><body><h1>503 Service Unavailable</h1></body></html>"
+          },
+          "outsideSpec": "A 503 page from an intermediary; the API itself doesn't send 503.",
+          "omitHeaders": ["CF-Ray"]
+        },
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search"
+          },
+          "headers": [["Idempotent-Replayed", "true"]]
+        }
+      ]
+    }
+  ]
+}
