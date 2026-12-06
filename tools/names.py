@@ -27,8 +27,18 @@ from tools.common import ROOT, load_json, write_json
 
 NAMES = ROOT / "contract" / "names.json"
 GENERATED_PREFIXES = ("field.", "const.", "valueObject.")
-CELL_KEYS = {"symbol", "kind", "owner", "signature", "note", "overloads"}
-ROW_KEYS = {"id", "kind", "section", "owner", "cells", "proposed", "note", "alsoDefinedBy"}
+CELL_KEYS = {"symbol", "kind", "owner", "signature", "note", "overloads", "alsoOwners"}
+ROW_KEYS = {
+    "id",
+    "kind",
+    "section",
+    "owner",
+    "alsoOwners",
+    "cells",
+    "proposed",
+    "note",
+    "alsoDefinedBy",
+}
 KINDS = {
     "class",
     "class method",
@@ -314,6 +324,24 @@ def _check_row(row: dict[str, Any], languages: set[str]) -> list[str]:
     return problems
 
 
+def _check_also_owners(
+    row: dict[str, Any],
+    cell: dict[str, Any],
+    owner: str | None,
+    by_id: dict[str, dict[str, Any]],
+    at: str,
+) -> list[str]:
+    """`alsoOwners` names other owners that carry the same member; each must exist."""
+    also = cell.get("alsoOwners", row.get("alsoOwners", []))
+    lang = at.rsplit("[", 1)[1].rstrip("]")
+    problems = [f"{at}: alsoOwners on a top-level symbol"] if also and owner is None else []
+    for other in also:
+        problem = _check_owner(other, lang, by_id)
+        if problem:
+            problems.append(f"{at}: alsoOwners: {problem}")
+    return problems
+
+
 def _check_cell(
     row: dict[str, Any], lang: str, by_id: dict[str, dict[str, Any]]
 ) -> tuple[list[str], tuple[str, str | None, str] | None]:
@@ -333,6 +361,7 @@ def _check_cell(
     for problem in (_check_owner(owner, lang, by_id), _check_symbol(row, lang, cell, owner)):
         if problem:
             problems.append(f"{at}: {problem}")
+    problems.extend(_check_also_owners(row, cell, owner, by_id, at))
     if "overloads" in cell:
         target = by_id.get(cell["overloads"], {}).get("cells", {}).get(lang, {})
         if target.get("symbol") != cell["symbol"]:

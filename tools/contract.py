@@ -145,6 +145,8 @@ def name_cell(row: dict[str, Any], lang: str) -> str:
             parts.append(f"on `{entry['owner']}`" if entry["owner"] else "top level")
         if "overloads" in entry:
             parts.append(f"overloads `{entry['overloads']}`")
+        if "alsoOwners" in entry:
+            parts.append("also on " + ", ".join(f"`{o}`" for o in entry["alsoOwners"]))
         text = " ".join(parts) + (f"; {cell(entry['note'])}" if "note" in entry else "")
     return text + (" (p)" if lang in row.get("proposed", []) else "")
 
@@ -156,7 +158,8 @@ def render_names(names: dict[str, Any]) -> str:
     grouped: dict[str, list[list[str]]] = {title: [] for title, _ in NAME_GROUPS}
     for row in names["rows"]:
         owner = row.get("owner")
-        cells = [f"`{row['id']}`", cell(row["kind"]), f"`{owner}`" if owner else ""]
+        owners = [owner, *row.get("alsoOwners", [])] if owner else []
+        cells = [f"`{row['id']}`", cell(row["kind"]), ", ".join(f"`{o}`" for o in owners)]
         cells.extend(name_cell(row, lang) for lang in languages)
         grouped[_group_of(row["id"])].append(cells)
     parts = [
