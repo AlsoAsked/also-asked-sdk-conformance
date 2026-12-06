@@ -6,6 +6,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+### Changed
+
+- The weekly lookalike watch knows our registry accounts: PyPI `AlsoAsked`, npm `alsoasked`, crates.io `AlsoAskedDevs` (crates.io uses the GitHub login) and NuGet `AlsoAsked`. The tag-ruleset probe repo is gone, so both duties are done.
+
 ## [contract-v0.1.0] - 2026-12-06
 
 The v0 contract the web repo's replay test reads (plan section 6 step 2). Not frozen: `contract-v1.0.0` is the freeze.

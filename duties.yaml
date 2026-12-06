@@ -182,7 +182,7 @@ duties:
       Delete the archived throwaway repo from prompt 1 (the gh token has no delete_repo scope), and remove it from
       RunsOn.
     section: "4.3"
-    done: null
+    done: 2026-12-06
   - id: locales-after-region-change
     repo: also-asked-sdk-conformance
     trigger: the spec drops cu and kp (plan section 7 (i), prompt 3)
@@ -248,4 +248,4 @@ duties:
       Fill the PyPI, crates.io and NuGet account user names in ci/health/registries.json, or the weekly lookalike watch
       fails as soon as our own first upload exists.
     section: "4.2"
-    done: null
+    done: 2026-12-06
