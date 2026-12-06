@@ -110,7 +110,7 @@ jobs:
       - name: zizmor online audits
         env:
           GH_TOKEN: ${{ github.token }}
-        run: zizmor --config shared/zizmor.yml . >> "$GITHUB_STEP_SUMMARY" 2>&1
+        run: mise exec -- zizmor --config shared/zizmor.yml . >> "$GITHUB_STEP_SUMMARY" 2>&1
 
   sdk:
     name: sdk (${{ matrix.sdk }})
