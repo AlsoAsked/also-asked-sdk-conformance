@@ -11,6 +11,7 @@ sits between `<!-- BEGIN generated: <name> -->` and `<!-- END generated: <name> 
 from __future__ import annotations
 
 import argparse
+import itertools
 import re
 import sys
 from pathlib import Path
@@ -96,10 +97,17 @@ def cell(value: object) -> str:
     if value is None:
         return ""
     if isinstance(value, bool):
-        return "yes" if value else "no"
+        return "`true`" if value else "`false`"
     if isinstance(value, list):
         return ", ".join(cell(item) for item in value) if value else "[]"
     return str(value).replace("|", "\\|").replace("\n", " ")
+
+
+def flag(value: object) -> str:
+    """Render a yes-or-no property of a field (the decoding table's columns)."""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return cell(value)
 
 
 def table(headers: list[str], rows: list[list[str]]) -> str:
@@ -291,26 +299,45 @@ def render_defaults(defaults: dict[str, Any]) -> str:
     )
 
 
+def worst_time_to_headers(
+    first: float, after_ambiguous: float, attempts: int, *, cap: float, rate_limit_wait: float
+) -> float:
+    """Return the worst time to the last attempt's headers over every ordering of earlier outcomes.
+
+    Each earlier attempt either times out (its timeout plus the backoff cap, and every later
+    attempt uses `after_ambiguous`) or gets a quick 429 (the longest Retry-After sleep).
+    """
+    worst = 0.0
+    for outcomes in itertools.product((True, False), repeat=attempts - 1):
+        total, timeout = 0.0, first
+        for timed_out in outcomes:
+            if timed_out:
+                total += timeout + cap
+                timeout = after_ambiguous
+            else:
+                total += rate_limit_wait
+        worst = max(worst, total + timeout)
+    return worst
+
+
 def blocking_times(defaults: dict[str, Any]) -> list[tuple[str, float]]:
     """Worst-case time to the last response headers per operation under the defaults (2.6)."""
     options = {entry["name"]: entry for entry in defaults["options"]}
     limits = {entry["name"]: entry["value"] for entry in defaults["limits"]}
     timeout = options["requestTimeout"]["default"]
-    retries = options["maxRetries"]["default"]
-    retry_wait = options["maxRetryWait"]["default"]
-    cap = limits["backoffCap"]
-    jitter = limits["retryAfterJitter"][1]
-
-    def earlier(request_timeout: float) -> float:
-        return float(max(request_timeout + cap, retry_wait + jitter))
-
-    other = timeout["other"]
-    sync = timeout["synchronousPerformSearchPost"]
-    read = other + retries * earlier(other)
+    attempts = options["maxRetries"]["default"] + 1
+    bounds = {
+        "cap": float(limits["backoffCap"]),
+        "rate_limit_wait": float(
+            options["maxRetryWait"]["default"] + limits["retryAfterJitter"][1]
+        ),
+    }
+    other, sync = timeout["other"], timeout["synchronousPerformSearchPost"]
+    read = worst_time_to_headers(other, other, attempts, **bounds)
     return [
         ("getAccount, listSearches, getSearch, deleteSearch", read),
         ("startSearch (POST)", read + limits["startSearchConflictBudget"]),
-        ("performSearch, one term (POST)", sync + retries * (retry_wait + jitter)),
+        ("performSearch, one term (POST)", worst_time_to_headers(sync, other, attempts, **bounds)),
         ("performSearch and waitForSearch, whole call", options["waitTimeout"]["default"]),
     ]
 
@@ -360,8 +387,8 @@ def render_decoding(models: dict[str, Any]) -> str:
                     f"`{field['concept']}`",
                     wire_text,
                     cell(_type_text(field["type"])),
-                    cell(field.get("wireNullable")),
-                    cell(field.get("alwaysPresent")),
+                    flag(field.get("wireNullable")),
+                    flag(field.get("alwaysPresent")),
                     missing_text,
                     cell(field.get("rename", "")),
                 ]
