@@ -1,0 +1,50 @@
+{
+  "$schema": "../schema/scenario.schema.json",
+  "schemaVersion": "0.1",
+  "id": "wire/proxy-connect",
+  "title": "HTTPS_PROXY on loopback: the call fails with ApiConnectionError and the runner records whether the proxy saw CONNECT",
+  "description": "The mock server answers CONNECT proxy-probe.invalid:443 by recording the line and closing. GET /_mock/connects lists what it saw. The target is never loopback, because Go never proxies loopback.",
+  "contract": ["2.2"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.2"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "env": {
+      "HTTPS_PROXY": "$mockProxyUrl",
+      "NO_PROXY": ""
+    },
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "https://proxy-probe.invalid/v1.1",
+      "maxRetries": 0
+    }
+  },
+  "clock": {
+    "start": "2026-12-01T12:00:00Z",
+    "serverOffset": 0
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiConnectionError",
+          "retryable": true,
+          "attempts": 1,
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "proxySawConnect": "record"
+  }
+}

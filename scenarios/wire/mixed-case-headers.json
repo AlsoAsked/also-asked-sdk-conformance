@@ -1,0 +1,97 @@
+{
+  "$schema": "../schema/scenario.schema.json",
+  "schemaVersion": "0.1",
+  "id": "wire/mixed-case-headers",
+  "title": "Response header names are matched case-insensitively",
+  "contract": ["2.4", "2.10"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0
+    }
+  },
+  "clock": {
+    "start": "2026-12-01T12:00:00Z",
+    "serverOffset": 0
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "User-Agent": {
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+            },
+            "X-Api-Key": "$apiKey"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+        },
+        "body": null,
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "headers": [
+          ["content-type", "application/json"],
+          ["x-request-id", "req_00000000000000000000000000000001"],
+          ["X-ALSOASKED-CREDITS", "995"],
+          ["x-ratelimit-limit", "200"],
+          ["X-Ratelimit-Remaining", "199"],
+          ["X-RATELIMIT-RESET", "1764590700"],
+          ["cf-ray", "8f00000000000001-LHR"]
+        ],
+        "body": {
+          "json": {
+            "id": "ConfAccount00000000000000000000A",
+            "name": "Conformance Test",
+            "email": "sdk-ci@example.com",
+            "plan_type": "pro",
+            "credits": 995,
+            "web_credits": 995,
+            "api_credits": 0,
+            "credits_reset_at": "2026-12-02T12:00:00+00:00",
+            "registered_at": "2026-12-05T10:00:00+00:00"
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "ConfAccount00000000000000000000A"
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "rayId": "8f00000000000001-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          }
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

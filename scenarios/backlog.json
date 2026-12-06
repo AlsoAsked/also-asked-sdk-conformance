@@ -1,0 +1,750 @@
+{
+  "$comment": "Scenarios from plan section 2.15's list that v0 doesn't hold yet; prompt 4 writes them before the contract freeze, which needs this list empty. tools/scenarios.py fails when a listed id is also written.",
+  "scenarios": [
+    {
+      "id": "edge/html-502",
+      "section": "2.15",
+      "what": "502 with an HTML body"
+    },
+    {
+      "id": "edge/html-504",
+      "section": "2.15",
+      "what": "504 with an HTML body"
+    },
+    {
+      "id": "edge/cloudflare-524-without-request-id",
+      "section": "2.15",
+      "what": "524 without X-Request-Id"
+    },
+    {
+      "id": "edge/cloudflare-json-500",
+      "section": "2.15",
+      "what": "Cloudflare RFC 9457 JSON 500 (integer status)"
+    },
+    {
+      "id": "edge/cloudflare-json-502",
+      "section": "2.15",
+      "what": "Cloudflare JSON 502"
+    },
+    {
+      "id": "edge/cloudflare-json-524",
+      "section": "2.15",
+      "what": "Cloudflare JSON 524"
+    },
+    {
+      "id": "edge/cloudflare-json-530",
+      "section": "2.15",
+      "what": "Cloudflare JSON 530"
+    },
+    {
+      "id": "edge/cloudflare-json-1015",
+      "section": "2.15",
+      "what": "Cloudflare 1015: a 429 with a seconds Retry-After"
+    },
+    {
+      "id": "edge/laravel-500-message-on-get",
+      "section": "2.15",
+      "what": "untyped Laravel 500 {message} on GET"
+    },
+    {
+      "id": "edge/nginx-html-403",
+      "section": "2.15",
+      "what": "nginx HTML 403"
+    },
+    {
+      "id": "edge/nginx-html-404",
+      "section": "2.15",
+      "what": "nginx HTML 404"
+    },
+    {
+      "id": "edge/alb-503",
+      "section": "2.15",
+      "what": "ALB-style 503"
+    },
+    {
+      "id": "edge/empty-error-body",
+      "section": "2.15",
+      "what": "an empty error body"
+    },
+    {
+      "id": "edge/truncated-error-body",
+      "section": "2.15",
+      "what": "a truncated error body"
+    },
+    {
+      "id": "edge/cloudflare-526-one-request",
+      "section": "2.15",
+      "what": "a 526 with its expected request count of one [R2-31]"
+    },
+    {
+      "id": "edge/bad-encoding-on-5xx",
+      "section": "2.15",
+      "what": "a body that fails to decompress on a 5xx (the 2xx case is faults/bad-encoding)"
+    },
+    {
+      "id": "edge/rust-br-on-200",
+      "section": "2.15",
+      "what": "Rust only: Content-Encoding br on a 200 is an error, with no decode attempt (R3-156)"
+    },
+    {
+      "id": "errors/validation-field-null",
+      "section": "2.15",
+      "what": "422 validation with field null"
+    },
+    {
+      "id": "errors/validation-header-field",
+      "section": "2.15",
+      "what": "422 validation naming a header field"
+    },
+    {
+      "id": "errors/validation-path-field",
+      "section": "2.15",
+      "what": "422 validation naming a path field"
+    },
+    {
+      "id": "errors/validation-dotted-path",
+      "section": "2.15",
+      "what": "422 validation with a dotted path"
+    },
+    {
+      "id": "errors/validation-two-errors",
+      "section": "2.15",
+      "what": "422 validation with two errors"
+    },
+    {
+      "id": "errors/mismatch-without-errors",
+      "section": "2.15",
+      "what": "422 idempotency_key_mismatch without errors"
+    },
+    {
+      "id": "errors/api-access-disabled",
+      "section": "2.15",
+      "what": "401 api_access_disabled"
+    },
+    {
+      "id": "errors/insufficient-plan-on-get",
+      "section": "2.15",
+      "what": "402 insufficient_plan on GET"
+    },
+    {
+      "id": "errors/insufficient-credits-on-post",
+      "section": "2.15",
+      "what": "402 insufficient_credits on POST"
+    },
+    {
+      "id": "errors/unknown-type-under-known-status",
+      "section": "2.15",
+      "what": "an unknown type under a known status"
+    },
+    {
+      "id": "errors/undocumented-type-503",
+      "section": "2.15",
+      "what": "a 503 with an undocumented type"
+    },
+    {
+      "id": "errors/limiter-typed-500-without-rate-limit",
+      "section": "2.15",
+      "what": "the limiter's typed 500 without X-RateLimit"
+    },
+    {
+      "id": "errors/validation-on-query-field",
+      "section": "2.15",
+      "what": "a 422 on a query field (count), in process (the wire case is wire/identity-on-error)"
+    },
+    {
+      "id": "errors/method-not-allowed-with-allow",
+      "section": "2.15",
+      "what": "a 405 with its Allow header"
+    },
+    {
+      "id": "errors/200-not-json",
+      "section": "2.15",
+      "what": "a 200 whose body isn't JSON (request-ids-errors#6)"
+    },
+    {
+      "id": "errors/invalid-body-400",
+      "section": "2.15",
+      "what": "a malformed JSON request body's 400 invalid_body"
+    },
+    {
+      "id": "idempotency/replay",
+      "section": "2.15",
+      "what": "a replay: the first POST gets Idempotent-Replayed: true"
+    },
+    {
+      "id": "idempotency/replay-errored-search",
+      "section": "2.15",
+      "what": "a replay of an errored search"
+    },
+    {
+      "id": "idempotency/replay-deleted-search",
+      "section": "2.15",
+      "what": "a replay of a deleted search"
+    },
+    {
+      "id": "idempotency/typed-500-then-new-id",
+      "section": "2.15",
+      "what": "500 internal_server then a 200 with a new ID"
+    },
+    {
+      "id": "idempotency/500-then-replay-mixed-statuses",
+      "section": "2.15",
+      "what": "500 then a 200 replay with mixed query statuses"
+    },
+    {
+      "id": "idempotency/first-request-never-arrived",
+      "section": "2.15",
+      "what": "the first request never arrived (reset before write), then the resend creates the search"
+    },
+    {
+      "id": "idempotency/conflict-exhaustion-start-search",
+      "section": "2.15",
+      "what": "409 to exhaustion in startSearch (about 15 s)"
+    },
+    {
+      "id": "idempotency/conflict-then-replay",
+      "section": "2.15",
+      "what": "409 then replay"
+    },
+    {
+      "id": "idempotency/conflict-retry-after-at-or-before-date",
+      "section": "2.15",
+      "what": "409 with Retry-After at or before Date"
+    },
+    {
+      "id": "idempotency/cloudflare-524-sync-then-replay-async",
+      "section": "2.15",
+      "what": "a 524 on a synchronous POST, then a replay with the same key and async: true [R2-30]"
+    },
+    {
+      "id": "idempotency/request-timeout-30-async-first",
+      "section": "2.15",
+      "what": "requestTimeout 30 with maxRetries 0: one POST with async: true and a completed search [R2-39]"
+    },
+    {
+      "id": "idempotency/wait-timeout-30-async-first",
+      "section": "2.15",
+      "what": "waitTimeout 30 on a one-term performSearch: one POST with async: true (R3-135)"
+    },
+    {
+      "id": "idempotency/retries-exhausted-typed-500",
+      "section": "2.15",
+      "what": "POST retries exhausted on a typed 500: ServerError [R2-74]"
+    },
+    {
+      "id": "idempotency/retries-exhausted-untyped-500",
+      "section": "2.15",
+      "what": "POST retries exhausted on an untyped 500: SearchOutcomeUnknownError [R2-74]"
+    },
+    {
+      "id": "idempotency/keyed-sync-repeat-wait-fails-untyped-500",
+      "section": "2.15",
+      "what": "a keyed synchronous repeat whose wait fails with an untyped 500, then a resend with async: true that replays the running search (R3-77)"
+    },
+    {
+      "id": "idempotency/lost-then-429s-until-exhausted",
+      "section": "2.15",
+      "what": "a lost response, then 429s until retries run out: SearchOutcomeUnknownError with the key"
+    },
+    {
+      "id": "idempotency/lost-then-limiter-typed-500",
+      "section": "2.15",
+      "what": "a lost response, then the limiter's typed 500 on every retry: SearchOutcomeUnknownError, retryable false"
+    },
+    {
+      "id": "idempotency/lost-then-526",
+      "section": "2.15",
+      "what": "a lost response, then a 526: SearchOutcomeUnknownError"
+    },
+    {
+      "id": "idempotency/outcome-rule-last-invalid-body",
+      "section": "2.15",
+      "what": "outcome rule: ambiguous attempt, last response 400 invalid_body: BadRequestError"
+    },
+    {
+      "id": "idempotency/outcome-rule-last-insufficient-credits",
+      "section": "2.15",
+      "what": "outcome rule: last response 402 insufficient_credits: InsufficientCreditsError"
+    },
+    {
+      "id": "idempotency/outcome-rule-last-validation",
+      "section": "2.15",
+      "what": "outcome rule: last response 422: ValidationError"
+    },
+    {
+      "id": "idempotency/outcome-rule-last-429",
+      "section": "2.15",
+      "what": "outcome rule: last response 429: SearchOutcomeUnknownError"
+    },
+    {
+      "id": "idempotency/outcome-rule-last-typed-500",
+      "section": "2.15",
+      "what": "outcome rule: last response typed internal_server 500: SearchOutcomeUnknownError"
+    },
+    {
+      "id": "idempotency/outcome-rule-last-525",
+      "section": "2.15",
+      "what": "outcome rule: last response 525: SearchOutcomeUnknownError"
+    },
+    {
+      "id": "idempotency/outcome-rule-last-edge-403",
+      "section": "2.15",
+      "what": "outcome rule: last response an edge 403: SearchOutcomeUnknownError"
+    },
+    {
+      "id": "idempotency/outcome-rule-last-401",
+      "section": "2.15",
+      "what": "outcome rule: last response a 401 from the app's middleware: SearchOutcomeUnknownError"
+    },
+    {
+      "id": "idempotency/outcome-rule-last-insufficient-plan",
+      "section": "2.15",
+      "what": "outcome rule: last response 402 insufficient_plan: SearchOutcomeUnknownError"
+    },
+    {
+      "id": "idempotency/outcome-rule-no-ambiguous-attempt",
+      "section": "2.15",
+      "what": "outcome rule: no ambiguous attempt: the error matches the last response"
+    },
+    {
+      "id": "rate-limits/retry-after-exactly-max-retry-wait",
+      "section": "2.15",
+      "what": "Retry-After exactly at maxRetryWait [R2-74]"
+    },
+    {
+      "id": "rate-limits/retry-after-one-second-over",
+      "section": "2.15",
+      "what": "Retry-After one second over maxRetryWait [R2-74]"
+    },
+    {
+      "id": "rate-limits/max-retry-wait-zero",
+      "section": "2.15",
+      "what": "maxRetryWait: 0"
+    },
+    {
+      "id": "rate-limits/missing-retry-after",
+      "section": "2.15",
+      "what": "missing Retry-After: backoff"
+    },
+    {
+      "id": "rate-limits/malformed-retry-after",
+      "section": "2.15",
+      "what": "malformed Retry-After: backoff, never a lenient date parser"
+    },
+    {
+      "id": "rate-limits/retry-after-equals-date",
+      "section": "2.15",
+      "what": "Retry-After equal to Date on a 429 (rate-limits#6)"
+    },
+    {
+      "id": "rate-limits/http-date-without-date-header",
+      "section": "2.15",
+      "what": "Retry-After as an HTTP date with no Date header: local clock"
+    },
+    {
+      "id": "rate-limits/no-rate-limit-headers",
+      "section": "2.15",
+      "what": "no X-RateLimit headers: rateLimit absent"
+    },
+    {
+      "id": "rate-limits/two-of-three-rate-limit-headers",
+      "section": "2.15",
+      "what": "two of the three X-RateLimit headers: rateLimit absent (R3-121)"
+    },
+    {
+      "id": "rate-limits/429-during-wait",
+      "section": "2.15",
+      "what": "429 during the wait helper: waited out up to waitTimeout"
+    },
+    {
+      "id": "rate-limits/429-on-page-n-within",
+      "section": "2.15",
+      "what": "429 on page N of the iterator, within maxRetryWait"
+    },
+    {
+      "id": "rate-limits/429-on-page-n-beyond",
+      "section": "2.15",
+      "what": "429 on page N beyond maxRetryWait: RateLimitError carrying the page [R2-38]"
+    },
+    {
+      "id": "rate-limits/nginx-limiter-429",
+      "section": "2.15",
+      "what": "the real nginx limiter 429, built from the default.conf bytes and headers (remaining 0, no X-AlsoAsked-Credits, no gzip) [R2-23]"
+    },
+    {
+      "id": "lifecycle/term-error-at-17-minutes",
+      "section": "2.15",
+      "what": "a term that turns error at 17 minutes"
+    },
+    {
+      "id": "lifecycle/deleted-while-waiting",
+      "section": "2.15",
+      "what": "deleted: true while waiting: SearchDeletedError"
+    },
+    {
+      "id": "lifecycle/not-found-while-waiting",
+      "section": "2.15",
+      "what": "404 while waiting: NotFoundError at once"
+    },
+    {
+      "id": "lifecycle/unknown-status-queries-null",
+      "section": "2.15",
+      "what": "an unknown status with queries null: polling continues"
+    },
+    {
+      "id": "lifecycle/unknown-status-queries-set",
+      "section": "2.15",
+      "what": "an unknown status with queries set: complete"
+    },
+    {
+      "id": "lifecycle/sandbox-timeout-term",
+      "section": "2.15",
+      "what": "[timeout]: the wait helper past the 90 s window"
+    },
+    {
+      "id": "lifecycle/delete-not-found-after-lost-response-confirmed",
+      "section": "2.15",
+      "what": "DELETE 404 after a lost response, with the confirming GET showing deleted"
+    },
+    {
+      "id": "lifecycle/delete-not-found-after-lost-response-unconfirmed",
+      "section": "2.15",
+      "what": "DELETE 404 after a lost response, the confirming GET not deleted"
+    },
+    {
+      "id": "lifecycle/delete-429-then-not-found",
+      "section": "2.15",
+      "what": "DELETE 429 then a typed not_found: NotFoundError, no confirming GET"
+    },
+    {
+      "id": "lifecycle/wait-deadline-mid-sleep",
+      "section": "2.15",
+      "what": "the wait deadline arriving mid-sleep"
+    },
+    {
+      "id": "lifecycle/poll-retry-after-past-wait-deadline",
+      "section": "2.15",
+      "what": "a poll's Retry-After running past the wait deadline: SearchWaitTimeoutError carrying the ID [R2-74]"
+    },
+    {
+      "id": "lifecycle/deadline-ends-429-sleep-before-ambiguous",
+      "section": "2.15",
+      "what": "a deadline ending a 429 sleep before any ambiguous attempt: RateLimitError, attempts 1 (R3 Q49)"
+    },
+    {
+      "id": "lifecycle/deadline-ends-429-sleep-after-ambiguous",
+      "section": "2.15",
+      "what": "the same after an ambiguous POST attempt: SearchOutcomeUnknownError with the key"
+    },
+    {
+      "id": "lifecycle/poll-three-typed-500",
+      "section": "2.15",
+      "what": "a poll that gets three typed 500s under maxRetries 2: ServerError carrying the search ID (R3-120)"
+    },
+    {
+      "id": "lifecycle/cancel-during-poll-sleep",
+      "section": "2.15",
+      "what": "a cancel during a poll sleep, no further requests"
+    },
+    {
+      "id": "lifecycle/cancel-during-synchronous-post",
+      "section": "2.15",
+      "what": "a cancel during a synchronous POST, no further requests"
+    },
+    {
+      "id": "lifecycle/deadline-option-error-carries-key",
+      "section": "2.15",
+      "what": "where the SDK has its own deadline, the error carries the key (R3-119)"
+    },
+    {
+      "id": "options/duration-wrong-unit",
+      "section": "2.15",
+      "what": "a duration read in the wrong unit fails (section 2.1) [R2-41]"
+    },
+    {
+      "id": "decoding/extra-field-every-level",
+      "section": "2.15",
+      "what": "an extra field at every level"
+    },
+    {
+      "id": "decoding/missing-fields-search",
+      "section": "2.15",
+      "what": "every field other than id missing on Search"
+    },
+    {
+      "id": "decoding/missing-fields-query",
+      "section": "2.15",
+      "what": "every field missing on Query"
+    },
+    {
+      "id": "decoding/missing-fields-result",
+      "section": "2.15",
+      "what": "every field missing on Result"
+    },
+    {
+      "id": "decoding/missing-fields-account",
+      "section": "2.15",
+      "what": "every field other than id missing on Account"
+    },
+    {
+      "id": "decoding/missing-fields-page",
+      "section": "2.15",
+      "what": "every field missing on SearchPage"
+    },
+    {
+      "id": "decoding/missing-fields-summary",
+      "section": "2.15",
+      "what": "every field other than id missing on SearchSummary"
+    },
+    {
+      "id": "decoding/2xx-without-id",
+      "section": "2.15",
+      "what": "a 2xx without id: UnexpectedResponseError (R3-121)"
+    },
+    {
+      "id": "decoding/2xx-json-array",
+      "section": "2.15",
+      "what": "a 2xx JSON array: UnexpectedResponseError"
+    },
+    {
+      "id": "decoding/null-lists",
+      "section": "2.15",
+      "what": "null lists decode to empty lists"
+    },
+    {
+      "id": "decoding/success-query-results-null",
+      "section": "2.15",
+      "what": "a success query with results: null: empty list, isSuccess true, no error (R3-97)"
+    },
+    {
+      "id": "decoding/error-query-with-results",
+      "section": "2.15",
+      "what": "an error query with non-null results, kept as decoded (R3-103)"
+    },
+    {
+      "id": "decoding/merged-terms",
+      "section": "2.15",
+      "what": "terms [\" a\", \"a \"] whose response has one query with term a (R3-100)"
+    },
+    {
+      "id": "decoding/coordinates-integer-and-zero",
+      "section": "2.15",
+      "what": "coordinates 52 and 0"
+    },
+    {
+      "id": "decoding/deleted-history-rows",
+      "section": "2.15",
+      "what": "deleted history rows"
+    },
+    {
+      "id": "decoding/iterator-page-shift",
+      "section": "2.15",
+      "what": "an iterator page shift: already-yielded IDs are skipped"
+    },
+    {
+      "id": "decoding/out-of-range-page",
+      "section": "2.15",
+      "what": "an out-of-range page"
+    },
+    {
+      "id": "history/start-page",
+      "section": "2.15",
+      "what": "iterateSearches from a start page"
+    },
+    {
+      "id": "history/total-smaller-than-items",
+      "section": "2.15",
+      "what": "total smaller than the items: keeps going until a short or empty page"
+    },
+    {
+      "id": "history/full-last-page-then-empty",
+      "section": "2.15",
+      "what": "a full last page then an empty page"
+    },
+    {
+      "id": "requests/golden-body-minimal",
+      "section": "2.15",
+      "what": "golden body: minimal"
+    },
+    {
+      "id": "requests/golden-body-every-field",
+      "section": "2.15",
+      "what": "golden body: every field"
+    },
+    {
+      "id": "requests/golden-body-zero-coordinates-no-webhooks",
+      "section": "2.15",
+      "what": "golden body: 0,0 coordinates with notifyWebhooks false"
+    },
+    {
+      "id": "requests/bare-string-terms",
+      "section": "2.15",
+      "what": "a bare-string terms sent as one term (interface-footguns#10)"
+    },
+    {
+      "id": "requests/base-url-with-prefix",
+      "section": "2.15",
+      "what": "base URL with a prefix"
+    },
+    {
+      "id": "requests/base-url-trailing-slash",
+      "section": "2.15",
+      "what": "base URL with a trailing slash"
+    },
+    {
+      "id": "requests/base-url-without-version",
+      "section": "2.15",
+      "what": "base URL without the version path: the 404 with the include /v1.1 message"
+    },
+    {
+      "id": "requests/base-url-empty-path",
+      "section": "2.15",
+      "what": "an empty path rejected at construction [R2-45]"
+    },
+    {
+      "id": "requests/plain-http-non-loopback",
+      "section": "2.15",
+      "what": "plain http to a non-loopback host rejected, zero requests [R2-70]"
+    },
+    {
+      "id": "requests/from-env-non-loopback-http",
+      "section": "2.15",
+      "what": "ALSOASKED_BASE_URL a non-loopback http URL: ConfigurationError, zero requests"
+    },
+    {
+      "id": "requests/from-env-base-url-option-wins",
+      "section": "2.15",
+      "what": "a baseUrl passed to fromEnv() wins over ALSOASKED_BASE_URL"
+    },
+    {
+      "id": "requests/api-key-trailing-newline",
+      "section": "2.15",
+      "what": "an API key ending in a newline: ConfigurationError, zero requests, key absent [R2-65]"
+    },
+    {
+      "id": "requests/unknown-key-prefix",
+      "section": "2.15",
+      "what": "an unknown key prefix without baseUrl"
+    },
+    {
+      "id": "requests/environment-mismatch",
+      "section": "2.15",
+      "what": "an environment mismatch"
+    },
+    {
+      "id": "requests/custom-base-url-any-key",
+      "section": "2.15",
+      "what": "a custom baseUrl accepting any key (interface-footguns#6)"
+    },
+    {
+      "id": "requests/python-set-terms",
+      "section": "2.15",
+      "what": "Python only: a set of terms is InvalidArgumentError (R3-96)"
+    },
+    {
+      "id": "requests/empty-terms",
+      "section": "2.15",
+      "what": "an empty terms list"
+    },
+    {
+      "id": "requests/malformed-idempotency-key",
+      "section": "2.15",
+      "what": "a malformed idempotency key"
+    },
+    {
+      "id": "requests/bad-search-ids",
+      "section": "2.15",
+      "what": "bad search IDs: empty, .x, ../account, a space"
+    },
+    {
+      "id": "requests/non-finite-coordinates",
+      "section": "2.15",
+      "what": "a NaN latitude and an Infinity longitude: InvalidArgumentError (R3-99)"
+    },
+    {
+      "id": "requests/headers-on-every-request",
+      "section": "2.15",
+      "what": "Content-Encoding and X-Request-Id forbidden on every request, Content-Type on every POST, in process (R3-98)"
+    },
+    {
+      "id": "requests/user-agent-and-accept-injected",
+      "section": "2.15",
+      "what": "User-Agent and Accept on an injected client, in process"
+    },
+    {
+      "id": "requests/secrets-redaction",
+      "section": "2.15",
+      "what": "redaction of the API key in every string and serialised form"
+    },
+    {
+      "id": "requests/webhook-key-absent-from-errors",
+      "section": "2.15",
+      "what": "the webhook signing key absent from every webhook error and its string form"
+    },
+    {
+      "id": "requests/account-string-forms",
+      "section": "2.15",
+      "what": "Account string, debug and repr forms without email and name"
+    },
+    {
+      "id": "requests/html-502-body-excerpt-bound",
+      "section": "2.15",
+      "what": "a 200 KB HTML 502 whose bodyExcerpt is at the defaults.json bound"
+    },
+    {
+      "id": "requests/untyped-html-405",
+      "section": "2.15",
+      "what": "an untyped HTML 405 (R3-156)"
+    },
+    {
+      "id": "requests/default-timeouts",
+      "section": "2.15",
+      "what": "one-term performSearch and getAccount under the defaults: 130 s and 30 s limits"
+    },
+    {
+      "id": "requests/request-timeout-45",
+      "section": "2.15",
+      "what": "requestTimeout 45 s: 45 s on both"
+    },
+    {
+      "id": "requests/deadline-below-request-timeout",
+      "section": "2.15",
+      "what": "a remaining deadline below requestTimeout: the deadline (R3-152)"
+    },
+    {
+      "id": "requests/defaults-dump",
+      "section": "2.15",
+      "what": "a defaults dump compared with defaults.json"
+    },
+    {
+      "id": "webhooks/v1-full-success-depth-3",
+      "section": "2.15",
+      "what": "server-test: signed API v1 body, full success at depth 3 with top-level copies of child results (expected model, positions, de-duplication)"
+    },
+    {
+      "id": "webhooks/v1-partial-failure",
+      "section": "2.15",
+      "what": "server-test: signed API v1 body, partial failure (queries empty)"
+    },
+    {
+      "id": "webhooks/v1-no-results",
+      "section": "2.15",
+      "what": "server-test: signed API v1 body, no-results search"
+    },
+    {
+      "id": "webhooks/v1-1-same-search",
+      "section": "2.15",
+      "what": "server-test: the v1.1 body of the same search as the v1 bodies (R3-122)"
+    },
+    {
+      "id": "webhooks/website-search-v1-1",
+      "section": "2.15",
+      "what": "server-test: a signed website-search body in the v1.1 format [R2-4]"
+    },
+    {
+      "id": "webhooks/typescript-request-overload-cap",
+      "section": "2.15",
+      "what": "TypeScript request overload over the cap, with and without Content-Length, raised before the whole body is read (R3-116)"
+    }
+  ]
+}

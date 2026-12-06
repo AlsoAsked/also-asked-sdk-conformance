@@ -1,0 +1,272 @@
+{
+  "$schema": "../schema/scenario.schema.json",
+  "schemaVersion": "0.1",
+  "id": "faults/truncated-body",
+  "title": "A 2xx body cut off mid-transfer is an ApiConnectionError and is retried",
+  "description": "The server sends Content-Length for the whole body, half of it, then closes.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.5"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl"
+    }
+  },
+  "clock": {
+    "start": "2026-12-01T12:00:00Z",
+    "serverOffset": 0
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "ConfSearch000000000000000000000A"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/ConfSearch000000000000000000000A",
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "User-Agent": {
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+            },
+            "X-Api-Key": "$apiKey"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+        },
+        "body": null,
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "headers": [
+          ["Content-Type", "application/json"],
+          ["X-Request-Id", "req_00000000000000000000000000000001"],
+          ["X-AlsoAsked-Credits", "995"],
+          ["X-RateLimit-Limit", "200"],
+          ["X-RateLimit-Remaining", "199"],
+          ["X-RateLimit-Reset", "1764590700"],
+          ["CF-Ray", "8f00000000000001-LHR"]
+        ],
+        "body": {
+          "json": {
+            "id": "ConfSearch000000000000000000000A",
+            "language": "en",
+            "region": "us",
+            "latitude": null,
+            "longitude": null,
+            "status": "success",
+            "deleted": false,
+            "depth": 2,
+            "cached": false,
+            "created_at": "2026-12-01T12:00:00+00:00",
+            "updated_at": "2026-12-01T12:00:09+00:00",
+            "cached_at": null,
+            "queries": [
+              {
+                "term": "coffee",
+                "status": "success",
+                "language_fallback": false,
+                "region_fallback": false,
+                "results": [
+                  {
+                    "question": "What is coffee?",
+                    "position": [1],
+                    "answer_excerpt": "Synthetic answer excerpt for what is coffee?",
+                    "answer_href": "https://example.com/answers/1",
+                    "answer_page_title": "Example answers",
+                    "ai_overview": false,
+                    "ai_overview_hrefs": null,
+                    "ai_overview_page_titles": null,
+                    "results": [
+                      {
+                        "question": "Is coffee free?",
+                        "position": [1, 1],
+                        "answer_excerpt": "Synthetic answer excerpt for is coffee free?",
+                        "answer_href": "https://example.com/answers/1-1",
+                        "answer_page_title": "Example answers",
+                        "ai_overview": false,
+                        "ai_overview_hrefs": null,
+                        "ai_overview_page_titles": null,
+                        "results": []
+                      },
+                      {
+                        "question": "How does coffee work?",
+                        "position": [1, 2],
+                        "answer_excerpt": "Synthetic answer excerpt for how does coffee work?",
+                        "answer_href": "https://example.com/answers/1-2",
+                        "answer_page_title": "Example answers",
+                        "ai_overview": true,
+                        "ai_overview_hrefs": ["https://example.org/source"],
+                        "ai_overview_page_titles": ["Example source"],
+                        "results": []
+                      }
+                    ]
+                  },
+                  {
+                    "question": "Why use coffee?",
+                    "position": [2],
+                    "answer_excerpt": "Synthetic answer excerpt for why use coffee?",
+                    "answer_href": "https://example.com/answers/2",
+                    "answer_page_title": "Example answers",
+                    "ai_overview": false,
+                    "ai_overview_hrefs": null,
+                    "ai_overview_page_titles": null,
+                    "results": []
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "fault": "truncated-body"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/ConfSearch000000000000000000000A",
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "User-Agent": {
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+            },
+            "X-Api-Key": "$apiKey"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+        },
+        "body": null,
+        "query": {},
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "status": 200,
+        "headers": [
+          ["Content-Type", "application/json"],
+          ["X-Request-Id", "req_00000000000000000000000000000002"],
+          ["X-AlsoAsked-Credits", "995"],
+          ["X-RateLimit-Limit", "200"],
+          ["X-RateLimit-Remaining", "199"],
+          ["X-RateLimit-Reset", "1764590700"],
+          ["CF-Ray", "8f00000000000002-LHR"]
+        ],
+        "body": {
+          "json": {
+            "id": "ConfSearch000000000000000000000A",
+            "language": "en",
+            "region": "us",
+            "latitude": null,
+            "longitude": null,
+            "status": "success",
+            "deleted": false,
+            "depth": 2,
+            "cached": false,
+            "created_at": "2026-12-01T12:00:00+00:00",
+            "updated_at": "2026-12-01T12:00:09+00:00",
+            "cached_at": null,
+            "queries": [
+              {
+                "term": "coffee",
+                "status": "success",
+                "language_fallback": false,
+                "region_fallback": false,
+                "results": [
+                  {
+                    "question": "What is coffee?",
+                    "position": [1],
+                    "answer_excerpt": "Synthetic answer excerpt for what is coffee?",
+                    "answer_href": "https://example.com/answers/1",
+                    "answer_page_title": "Example answers",
+                    "ai_overview": false,
+                    "ai_overview_hrefs": null,
+                    "ai_overview_page_titles": null,
+                    "results": [
+                      {
+                        "question": "Is coffee free?",
+                        "position": [1, 1],
+                        "answer_excerpt": "Synthetic answer excerpt for is coffee free?",
+                        "answer_href": "https://example.com/answers/1-1",
+                        "answer_page_title": "Example answers",
+                        "ai_overview": false,
+                        "ai_overview_hrefs": null,
+                        "ai_overview_page_titles": null,
+                        "results": []
+                      },
+                      {
+                        "question": "How does coffee work?",
+                        "position": [1, 2],
+                        "answer_excerpt": "Synthetic answer excerpt for how does coffee work?",
+                        "answer_href": "https://example.com/answers/1-2",
+                        "answer_page_title": "Example answers",
+                        "ai_overview": true,
+                        "ai_overview_hrefs": ["https://example.org/source"],
+                        "ai_overview_page_titles": ["Example source"],
+                        "results": []
+                      }
+                    ]
+                  },
+                  {
+                    "question": "Why use coffee?",
+                    "position": [2],
+                    "answer_excerpt": "Synthetic answer excerpt for why use coffee?",
+                    "answer_href": "https://example.com/answers/2",
+                    "answer_page_title": "Example answers",
+                    "ai_overview": false,
+                    "ai_overview_hrefs": null,
+                    "ai_overview_page_titles": null,
+                    "results": []
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "ConfSearch000000000000000000000A",
+          "status": "success",
+          "isComplete": true,
+          "isDeleted": false,
+          "coordinates": null,
+          "createdAt": "2026-12-01T12:00:00Z",
+          "queries": [
+            {
+              "term": "coffee",
+              "status": "success",
+              "isSuccess": true,
+              "resultsDepthFirst": [[1], [1, 1], [1, 2], [2]]
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 2], [2]]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

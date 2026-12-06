@@ -1,0 +1,172 @@
+{
+  "$schema": "../schema/scenario.schema.json",
+  "schemaVersion": "0.1",
+  "id": "wire/compressed-body",
+  "title": "A compressed 200 body is decoded once",
+  "description": "The server fails the session when the request's Accept-Encoding doesn't list the case's encoding. Run each case the runtime advertises; PHP and .NET advertise gzip only.",
+  "contract": ["2.4", "8a"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl"
+    }
+  },
+  "clock": {
+    "start": "2026-12-01T12:00:00Z",
+    "serverOffset": 0
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "ConfSearch000000000000000000000A"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/ConfSearch000000000000000000000A",
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "User-Agent": {
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+            },
+            "X-Api-Key": "$apiKey"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+        },
+        "body": null,
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "headers": [
+          ["Content-Type", "application/json"],
+          ["X-Request-Id", "req_00000000000000000000000000000001"],
+          ["X-AlsoAsked-Credits", "995"],
+          ["X-RateLimit-Limit", "200"],
+          ["X-RateLimit-Remaining", "199"],
+          ["X-RateLimit-Reset", "1764590700"],
+          ["CF-Ray", "8f00000000000001-LHR"],
+          ["Vary", "Accept-Encoding"]
+        ],
+        "encoding": {
+          "contentEncoding": "gzip",
+          "file": "bodies/encoded/search-small.json.gz.b64"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "ConfSearch000000000000000000000A",
+          "isComplete": true
+        }
+      }
+    },
+    "noFurtherRequests": true
+  },
+  "cases": {
+    "gzip": {
+      "description": "Every SDK."
+    },
+    "br": {
+      "description": "Python when brotli is importable.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/ConfSearch000000000000000000000A",
+            "headers": {
+              "required": {
+                "Accept": "application/json",
+                "User-Agent": {
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                },
+                "X-Api-Key": "$apiKey"
+              },
+              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+            },
+            "body": null,
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "headers": [
+              ["Content-Type", "application/json"],
+              ["X-Request-Id", "req_00000000000000000000000000000001"],
+              ["X-AlsoAsked-Credits", "995"],
+              ["X-RateLimit-Limit", "200"],
+              ["X-RateLimit-Remaining", "199"],
+              ["X-RateLimit-Reset", "1764590700"],
+              ["CF-Ray", "8f00000000000001-LHR"],
+              ["Vary", "Accept-Encoding"]
+            ],
+            "encoding": {
+              "contentEncoding": "br",
+              "file": "bodies/encoded/search-small.json.br.b64"
+            }
+          }
+        }
+      ]
+    },
+    "zstd": {
+      "description": "Python 3.14 and later.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/ConfSearch000000000000000000000A",
+            "headers": {
+              "required": {
+                "Accept": "application/json",
+                "User-Agent": {
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                },
+                "X-Api-Key": "$apiKey"
+              },
+              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+            },
+            "body": null,
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "headers": [
+              ["Content-Type", "application/json"],
+              ["X-Request-Id", "req_00000000000000000000000000000001"],
+              ["X-AlsoAsked-Credits", "995"],
+              ["X-RateLimit-Limit", "200"],
+              ["X-RateLimit-Remaining", "199"],
+              ["X-RateLimit-Reset", "1764590700"],
+              ["CF-Ray", "8f00000000000001-LHR"],
+              ["Vary", "Accept-Encoding"]
+            ],
+            "encoding": {
+              "contentEncoding": "zstd",
+              "file": "bodies/encoded/search-small.json.zst.b64"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

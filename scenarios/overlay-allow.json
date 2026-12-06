@@ -1,0 +1,4 @@
+{
+  "$comment": "Scripted replies whose JSON body breaks the strict spec overlay on purpose (forward-compatibility cases). Each entry names the scenario, the exchange and why.",
+  "allow": []
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "../schema/scenario.schema.json",
+  "schemaVersion": "0.1",
+  "id": "helpers/verify-webhook",
+  "title": "verifyWebhook verifies a signed v1.1 body and returns the event",
+  "description": "Runs webhooks/vectors/valid-v1-1.json through the raw-bytes form, with the vector's now on the internal clock seam.",
+  "contract": ["2.11"],
+  "tags": ["local", "synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.11"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl"
+    }
+  },
+  "clock": {
+    "start": "2026-12-01T12:00:00Z",
+    "serverOffset": 0
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "valid-v1-1"
+      }
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "eventId": "ConfEvent0000000000000000000000A",
+          "format": "v1.1",
+          "type": "search_succeeded",
+          "environment": "live",
+          "search": {
+            "id": "ConfSearch000000000000000000000A",
+            "status": "success",
+            "isComplete": true
+          }
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

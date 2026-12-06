@@ -1,0 +1,173 @@
+{
+  "$schema": "../schema/scenario.schema.json",
+  "schemaVersion": "0.1",
+  "id": "safety/outcome-unknown-after-ambiguous-post",
+  "title": "POST /search that ends without a 2xx after an ambiguous attempt raises SearchOutcomeUnknownError",
+  "description": "maxRetries 2: three attempts. The untyped 500 is ambiguous. retryBefore is the first attempt plus 24 hours.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.5"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl"
+    }
+  },
+  "clock": {
+    "start": "2026-12-01T12:00:00Z",
+    "serverOffset": 0
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["coffee"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "User-Agent": {
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+            },
+            "X-Api-Key": "$apiKey",
+            "Content-Type": {
+              "mediaType": "application/json"
+            },
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id"],
+          "exactlyOnce": ["Idempotency-Key"]
+        },
+        "body": {
+          "json": {
+            "terms": ["coffee"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "User-Agent": {
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+            },
+            "X-Api-Key": "$apiKey",
+            "Content-Type": {
+              "mediaType": "application/json"
+            },
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id"],
+          "exactlyOnce": ["Idempotency-Key"]
+        },
+        "body": {
+          "json": {
+            "terms": ["coffee"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "status": 500,
+        "headers": [["Content-Type", "text/html"], ["CF-Ray", "8f00000000000002-LHR"]],
+        "body": {
+          "text": "<html><body><h1>500 Internal Server Error</h1></body></html>"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "User-Agent": {
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+            },
+            "X-Api-Key": "$apiKey",
+            "Content-Type": {
+              "mediaType": "application/json"
+            },
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id"],
+          "exactlyOnce": ["Idempotency-Key"]
+        },
+        "body": {
+          "json": {
+            "terms": ["coffee"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [1.5, 1.51]
+      },
+      "reply": {
+        "status": 500,
+        "headers": [["Content-Type", "text/html"], ["CF-Ray", "8f00000000000003-LHR"]],
+        "body": {
+          "text": "<html><body><h1>500 Internal Server Error</h1></body></html>"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchOutcomeUnknownError",
+          "retryable": false,
+          "attempts": 3,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestIds": [],
+          "rayIds": ["8f00000000000002-LHR", "8f00000000000003-LHR"],
+          "messageContains": [
+            "{op.performSearch}",
+            "{input.idempotencyKey}",
+            "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+            "3 attempts",
+            "2026-12-02T12:00:00"
+          ],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 1.5,
+      "max": 1.55
+    }
+  }
+}

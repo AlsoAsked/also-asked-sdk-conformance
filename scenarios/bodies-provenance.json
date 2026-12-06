@@ -1,0 +1,28 @@
+{
+  "$comment": "Provenance of the byte-exact reply bodies (plan section 2.15). Each file is sent unchanged by the mock server.",
+  "files": {
+    "search-small.json": {
+      "provenance": {
+        "kind": "synthetic",
+        "source": "spec #/components/schemas/SearchRequestResults"
+      },
+      "made": "PHP 8.5.13 json_encode with default flags (escaped slashes), no trailing newline",
+      "sha256": "2ab7d635bde2cacf4428d8e4835430ef0c50ba6138c29e669c9b8af74d58107c"
+    },
+    "encoded/search-small.json.gz.b64": {
+      "of": "search-small.json",
+      "made": "gzip 1.15: gzip -9 -n, then base64 -w 76",
+      "sha256": "1735b6679a863940bdde2d94bff6aec6b298c2730cb8644a5dc00f1bddab78e3"
+    },
+    "encoded/search-small.json.br.b64": {
+      "of": "search-small.json",
+      "made": "brotli 1.2.1: brotli -q 11, then base64 -w 76",
+      "sha256": "9ca8c22eda87b196a171d0a508a7dbe7892136c62ba59d88b278f431d4c016bd"
+    },
+    "encoded/search-small.json.zst.b64": {
+      "of": "search-small.json",
+      "made": "zstd 1.6.0: zstd -19, then base64 -w 76",
+      "sha256": "46480e60a2a9e585a549a3c3df270f7d2fe74cbc667f6a187da394dfa5349cc7"
+    }
+  }
+}

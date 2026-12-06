@@ -1,0 +1,89 @@
+{
+  "$schema": "../schema/scenario.schema.json",
+  "schemaVersion": "0.1",
+  "id": "wire/html-413",
+  "title": "An HTML 413 is an ApiError with the status and content type",
+  "description": "A 413 isn't ambiguous: nginx refused the body before the app saw it.",
+  "contract": ["2.5", "2.14"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.5"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0
+    }
+  },
+  "clock": {
+    "start": "2026-12-01T12:00:00Z",
+    "serverOffset": 0
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["coffee"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "User-Agent": {
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+            },
+            "X-Api-Key": "$apiKey",
+            "Content-Type": {
+              "mediaType": "application/json"
+            },
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id"],
+          "exactlyOnce": ["Idempotency-Key"]
+        },
+        "body": {
+          "json": {
+            "terms": ["coffee"],
+            "async": false
+          }
+        }
+      },
+      "reply": {
+        "status": 413,
+        "headers": [["Content-Type", "text/html"], ["CF-Ray", "8f00000000000001-LHR"]],
+        "body": {
+          "text": "<html>\r\n<head><title>413 Request Entity Too Large</title></head>\r\n<body>\r\n<center><h1>413 Request Entity Too Large</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiError",
+          "type": null,
+          "statusCode": 413,
+          "retryable": false,
+          "contentType": "text/html",
+          "messageContains": ["413", "text/html"],
+          "absent": ["requestId", "rateLimit", "credits"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}
