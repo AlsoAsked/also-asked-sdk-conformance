@@ -1,0 +1,357 @@
+"""Check each expanded scenario's expectations against its own exchanges, independently of the mock.
+
+The mock server's self-test plays a scenario's script back and so can't notice an expectation that
+contradicts the script. These checks derive what an SDK following CONTRACT.md must report from the
+scripted replies and compare it with the expectation:
+
+- `meta` and error IDs: `requestId`, `rayId`, `credits` and `rateLimit` come from the headers of the
+  step's last response; `requestIds`, `rayIds` and `attempts` from every attempt of the failing
+  request; `retryAfter` from its Retry-After (seconds, or an HTTP date minus the server's time).
+- `present` and `absent`: every error expectation lists each of `requestId`, `rayId`, `credits`,
+  `rateLimit` and `retryAfter` in one of them, consistently with the class's fields in errors.json
+  and the last response's headers.
+- `retryBefore` of SearchOutcomeUnknownError is the first attempt plus idempotencyKeyRetention.
+- Windows follow the timing model of CONTRACT.md, "Retries, timeouts and deadlines": backoff
+  `min(backoffCap, backoffBase * 2^(n-1)) * (0.5 + 0.5 r)`, a 429's Retry-After plus jitter `r`,
+  a 409's `min(conflictIntervalCap, max(Retry-After, conflictMinimumWait) * 2^(k-1)) + r`, the
+  poll gaps, and a timeout fault's time to headers; `r` is the next value of `random`.
+
+Standard library only.
+"""
+
+from __future__ import annotations
+
+import email.utils
+from datetime import UTC, datetime
+from typing import Any
+
+from tools import expand
+from tools.common import ROOT, load_json
+
+META_NAMES = ("requestId", "rayId", "credits", "rateLimit", "retryAfter")
+RETRY_FAULTS = {
+    "reset-before-write",
+    "reset-after-write",
+    "timeout",
+    "truncated-body",
+    "bad-encoding",
+}
+TERMINAL = {"success", "no_results", "error"}
+POLLING_CALLS = {"op.performSearch", "helper.waitForSearch"}
+EPSILON = 1e-6
+HTTP_OK = 200
+HTTP_REDIRECT = 300
+
+
+def iso(epoch: float) -> str:
+    """Format epoch seconds as RFC 3339 UTC with Z and no fraction."""
+    return datetime.fromtimestamp(epoch, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _headers(reply: dict[str, Any]) -> dict[str, str]:
+    return {name.lower(): value for name, value in reply.get("headers", [])}
+
+
+def _is_success(status: int | None) -> bool:
+    return status is not None and HTTP_OK <= status < HTTP_REDIRECT
+
+
+def _is_literal(value: object) -> bool:
+    return isinstance(value, (str, int, float)) and not (
+        isinstance(value, str) and value.startswith("$")
+    )
+
+
+class Contract:
+    """The parts of contract/*.json the reference checks need."""
+
+    def __init__(self) -> None:
+        """Read the defaults and the error classes."""
+        defaults = load_json(ROOT / "contract" / "defaults.json")
+        self.options = {entry["name"]: entry["default"] for entry in defaults["options"]}
+        self.limits = {entry["name"]: entry["value"] for entry in defaults["limits"]}
+        classes = {
+            entry["name"]: entry
+            for entry in load_json(ROOT / "contract" / "errors.json")["classes"]
+        }
+        self.fields: dict[str, set[str]] = {}
+        for name, first in classes.items():
+            fields: set[str] = set()
+            entry: dict[str, Any] | None = first
+            while entry is not None:
+                fields |= set(entry.get("fields") or [])
+                entry = classes.get(entry["parent"]) if entry["parent"] else None
+            self.fields[name] = fields
+
+    def backoff(self, n: int, r: float) -> float:
+        """Return the wait before retry n (1-based) without a Retry-After."""
+        base, cap = self.limits["backoffBase"], self.limits["backoffCap"]
+        return float(min(cap, base * 2 ** (n - 1)) * (0.5 + 0.5 * r))
+
+    def conflict(self, k: int, retry_after: float, r: float) -> float:
+        """Return the wait before the k-th 409 retry (1-based)."""
+        minimum, cap = self.limits["conflictMinimumWait"], self.limits["conflictIntervalCap"]
+        jitter = self.limits["retryAfterJitter"][1] * r
+        return float(min(cap, max(retry_after, minimum) * 2 ** (k - 1)) + jitter)
+
+    def poll_gap(self, p: int) -> float:
+        """Return the gap before the p-th poll (1-based) after the first request."""
+        gaps = self.limits["pollGaps"]
+        return float(gaps[p - 1] if p <= len(gaps) else self.limits["pollInterval"])
+
+
+def retry_after_seconds(value: str, server_now: float) -> float | None:
+    """Return a Retry-After value in seconds from receipt (CONTRACT.md, "Rate limits")."""
+    if value.isdigit():
+        return float(value)
+    parsed = email.utils.parsedate_to_datetime(value) if value else None
+    return None if parsed is None else parsed.timestamp() - server_now
+
+
+class ScenarioReferences:
+    """Derives and checks the reference values of one expanded scenario or case."""
+
+    def __init__(self, contract: Contract, scenario: dict[str, Any], where: str) -> None:
+        """Hold a scenario (with a case already merged in) and where to report problems."""
+        self.contract = contract
+        self.scenario = scenario
+        self.where = where
+        clock = scenario.get("clock", expand.DEFAULT_CLOCK)
+        self.start: int = expand.epoch(clock["start"])
+        self.server_start: float = self.start + float(clock.get("serverOffset", 0))
+        self.problems: list[str] = []
+        self.calls = {
+            call["id"]: call.get("call")
+            for step in scenario["steps"]
+            for call in [step, *step.get("parallel", [])]
+        }
+
+    def problem(self, text: str) -> None:
+        """Record a problem."""
+        self.problems.append(f"{self.where}: {text}")
+
+    def step_exchanges(self, step: str) -> list[dict[str, Any]]:
+        """Return a step's exchanges in script order."""
+        return [e for e in self.scenario["exchanges"] if e.get("step") == step]
+
+    def server_time(self, exchanges: list[dict[str, Any]], index: int) -> float:
+        """Return the server's time at an exchange: the last window start at or before it."""
+        offset = 0.0
+        for exchange in exchanges[: index + 1]:
+            window = exchange["request"].get("window")
+            if window is not None:
+                offset = float(window[0])
+        return self.server_start + offset
+
+    def check(self) -> list[str]:
+        """Run every reference check on the scenario."""
+        self.check_windows()
+        for step, outcome in self.scenario["expect"]["steps"].items():
+            exchanges = self.step_exchanges(step)
+            if "meta" in outcome:
+                self.check_meta(step, outcome["meta"], exchanges)
+            if "value" in outcome and self.calls.get(step) == "op.deleteSearch":
+                self.check_meta(step, outcome["value"], exchanges)
+            if "error" in outcome:
+                self.check_error(step, outcome["error"], exchanges)
+        return self.problems
+
+    def _last_response(self, exchanges: list[dict[str, Any]]) -> tuple[int, dict[str, Any]] | None:
+        for index in range(len(exchanges) - 1, -1, -1):
+            reply = exchanges[index]["reply"]
+            if "status" in reply and reply.get("fault") not in RETRY_FAULTS:
+                return index, reply
+        return None
+
+    def _derived(self, exchanges: list[dict[str, Any]]) -> dict[str, Any]:
+        """Return the reference meta of the step's last response (names absent when not sent)."""
+        found = self._last_response(exchanges)
+        if found is None:
+            return {}
+        index, reply = found
+        headers = _headers(reply)
+        derived: dict[str, Any] = {}
+        if "x-request-id" in headers:
+            derived["requestId"] = headers["x-request-id"]
+        if "cf-ray" in headers:
+            derived["rayId"] = headers["cf-ray"]
+        if headers.get("x-alsoasked-credits", "").isdigit():
+            derived["credits"] = int(headers["x-alsoasked-credits"])
+        names = ("x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset")
+        if all(headers.get(name, "").isdigit() for name in names):
+            derived["rateLimit"] = {
+                "limit": int(headers["x-ratelimit-limit"]),
+                "remaining": int(headers["x-ratelimit-remaining"]),
+                "resetAt": iso(int(headers["x-ratelimit-reset"])),
+            }
+        if "retry-after" in headers:
+            seconds = retry_after_seconds(
+                headers["retry-after"], self.server_time(exchanges, index)
+            )
+            if seconds is not None:
+                derived["retryAfter"] = seconds
+        return derived
+
+    def _compare_value(self, label: str, name: str, expected: object, derived: object) -> None:
+        if name == "rateLimit" and isinstance(expected, dict) and isinstance(derived, dict):
+            for key, value in expected.items():
+                if derived.get(key) != value:
+                    self.problem(
+                        f"{label}.rateLimit.{key} is {value!r}; the headers give "
+                        f"{derived.get(key)!r}"
+                    )
+        elif _is_literal(expected) and expected != derived:
+            self.problem(f"{label}.{name} is {expected!r}; the headers give {derived!r}")
+
+    def _compare(self, label: str, expected: dict[str, Any], derived: dict[str, Any]) -> None:
+        for name in META_NAMES:
+            if name not in expected:
+                continue
+            if name not in derived:
+                self.problem(f"{label}.{name} is expected, but the last response doesn't send it")
+            else:
+                self._compare_value(label, name, expected[name], derived[name])
+        for name in expected.get("present", []):
+            if name in META_NAMES and name not in derived:
+                self.problem(f"{label}.present lists {name}, which the last response doesn't send")
+        for name in expected.get("absent", []):
+            if name in derived:
+                self.problem(f"{label}.absent lists {name}, which the last response sends")
+
+    def check_meta(self, step: str, meta: dict[str, Any], exchanges: list[dict[str, Any]]) -> None:
+        """Compare a value's meta with its last response and the POST it carries over."""
+        label = f"expect.steps.{step}.meta"
+        self._compare(label, meta, self._derived(exchanges))
+        posts = [
+            e
+            for e in exchanges
+            if e["request"]["method"] == "POST" and _is_success(e["reply"].get("status"))
+        ]
+        if not posts:
+            return
+        post = posts[-1]
+        if "replayed" in meta:
+            replayed = _headers(post["reply"]).get("idempotent-replayed") == "true"
+            if meta["replayed"] != replayed:
+                self.problem(
+                    f"{label}.replayed is {meta['replayed']}; the POST's reply says {replayed}"
+                )
+        key = post["request"].get("headers", {}).get("required", {}).get("Idempotency-Key")
+        expected = meta.get("idempotencyKey")
+        if _is_literal(expected) and _is_literal(key) and expected != key:
+            self.problem(f"{label}.idempotencyKey differs from the POST's Idempotency-Key {key}")
+
+    def check_error(
+        self, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]
+    ) -> None:
+        """Compare an error expectation with the attempts of the failing request."""
+        label = f"expect.steps.{step}.error"
+        fields = self.contract.fields.get(error["class"], set())
+        derived = {
+            name: value for name, value in self._derived(exchanges).items() if name in fields
+        }
+        self._compare(label, error, derived)
+        listed = set(error.get("present", [])) | set(error.get("absent", []))
+        missing = [name for name in META_NAMES if name not in listed]
+        if missing:
+            self.problem(f"{label} lists none of present or absent for {', '.join(missing)}")
+        for name in error.get("present", []):
+            if name in META_NAMES and name not in fields:
+                self.problem(f"{label}.present lists {name}, which {error['class']} doesn't have")
+        if exchanges:
+            last = exchanges[-1]["request"]
+            attempts = [
+                e
+                for e in exchanges
+                if (e["request"]["method"], e["request"]["path"]) == (last["method"], last["path"])
+            ]
+            sent = [_headers(e["reply"]) for e in attempts if "status" in e["reply"]]
+            reference = {
+                "attempts": len(attempts),
+                "requestIds": [h["x-request-id"] for h in sent if "x-request-id" in h],
+                "rayIds": [h["cf-ray"] for h in sent if "cf-ray" in h],
+            }
+        else:
+            # No scripted exchange: the attempt never reached the server, so only the IDs are known.
+            reference = {"requestIds": [], "rayIds": []}
+        for name, value in reference.items():
+            if name in error and name in fields | {"attempts"} and error[name] != value:
+                self.problem(f"{label}.{name} is {error[name]!r}; the script gives {value!r}")
+        if error["class"] == "SearchOutcomeUnknownError" and exchanges:
+            window = exchanges[0]["request"].get("window")
+            first = self.start + (window[0] if window else 0)
+            expected = iso(first + self.contract.limits["idempotencyKeyRetention"])
+            if error.get("retryBefore") != expected:
+                self.problem(
+                    f"{label}.retryBefore must be {expected}, the first attempt plus 24 hours"
+                )
+
+    def check_windows(self) -> None:  # noqa: C901 - one branch per timing rule
+        """Check every window against the timing model, step by step."""
+        randoms = list(self.scenario.get("random", [0]))
+        draws = 0
+
+        def draw() -> float:
+            nonlocal draws
+            value = randoms[min(draws, len(randoms) - 1)]
+            draws += 1
+            return float(value)
+
+        first_step = True
+        for step in [s["id"] for s in self.scenario["steps"] if "call" in s]:
+            exchanges = self.step_exchanges(step)
+            retries = conflicts = polls = 0
+            previous: float | None = 0.0 if first_step else None
+            wait = 0.0
+            first_step = False
+            for index, exchange in enumerate(exchanges):
+                window = exchange["request"].get("window")
+                if window is not None and previous is not None:
+                    expected = previous + wait
+                    if abs(window[0] - expected) > EPSILON:
+                        self.problem(
+                            f"exchange {exchange['id']}: window starts at {window[0]}; "
+                            f"the timing model gives {expected:g}"
+                        )
+                start = window[0] if window is not None else previous
+                reply = exchange["reply"]
+                duration = 0.0
+                if reply.get("fault") == "timeout":
+                    duration = float(exchange["request"].get("timeToHeaders", 0))
+                status = reply.get("status")
+                previous = None if start is None else start + duration
+                if index == len(exchanges) - 1:
+                    break
+                headers = _headers(reply)
+                if reply.get("fault") in RETRY_FAULTS or (status is not None and status >= 500):  # noqa: PLR2004
+                    retries += 1
+                    wait = self.contract.backoff(retries, draw())
+                elif status == 429:  # noqa: PLR2004
+                    retries += 1
+                    seconds = retry_after_seconds(
+                        headers.get("retry-after", ""), self.server_time(exchanges, index)
+                    )
+                    wait = (seconds or 0.0) + self.contract.limits["retryAfterJitter"][1] * draw()
+                elif status == 409:  # noqa: PLR2004
+                    conflicts += 1
+                    seconds = retry_after_seconds(
+                        headers.get("retry-after", ""), self.server_time(exchanges, index)
+                    )
+                    wait = self.contract.conflict(conflicts, seconds or 0.0, draw())
+                elif _is_success(status) and self.calls.get(step) in POLLING_CALLS:
+                    retries = 0
+                    polls += 1
+                    wait = self.contract.poll_gap(polls)
+                else:
+                    retries = 0
+                    wait = 0.0
+
+
+def check(scenario: dict[str, Any], where: str, contract: Contract | None = None) -> list[str]:
+    """Return the reference problems of an expanded scenario and each of its cases."""
+    contract = contract or Contract()
+    problems = ScenarioReferences(contract, scenario, where).check()
+    for name, case in scenario.get("cases", {}).items():
+        merged = {**scenario, **{k: v for k, v in case.items() if k != "description"}}
+        problems.extend(ScenarioReferences(contract, merged, f"{where} case {name}").check())
+    return problems

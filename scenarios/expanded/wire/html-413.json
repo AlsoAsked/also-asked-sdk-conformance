@@ -82,7 +82,8 @@
           "retryable": false,
           "contentType": "text/html",
           "messageContains": ["413", "text/html"],
-          "absent": ["requestId", "rateLimit", "credits"]
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+          "present": ["rayId"]
         }
       }
     },

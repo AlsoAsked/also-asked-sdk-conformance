@@ -3,7 +3,9 @@
   "classification": {
     "typeFrom": "the body's `status` field, only when the body is a JSON object and `status` is a string",
     "untypedFallback": "ApiError with the HTTP status",
-    "statusFallbacks": { "429": "RateLimitError" }
+    "statusFallbacks": {
+      "429": "RateLimitError"
+    }
   },
   "types": {
     "missing_api_key": "AuthenticationError",
@@ -19,6 +21,9 @@
     "idempotency_key_mismatch": "IdempotencyKeyMismatchError",
     "rate_limit_exceeded": "RateLimitError",
     "internal_server": "ServerError"
+  },
+  "unmapped": {
+    "idempotency_key_in_progress": "A 409 is retried under its own rule (\"Retries, timeouts and deadlines\") and never returned; when the retries end, POST /search raises SearchOutcomeUnknownError."
   },
   "classes": [
     {

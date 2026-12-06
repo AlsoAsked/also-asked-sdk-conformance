@@ -92,7 +92,9 @@
               "field": "count",
               "message": "value 101 must be less or equal to 100."
             }
-          ]
+          ],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
         }
       }
     },

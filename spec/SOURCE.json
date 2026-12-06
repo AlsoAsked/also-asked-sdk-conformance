@@ -2,6 +2,7 @@
   "repository": "AlsoAsked/also-asked-api-specification",
   "commit": "6e806b8a2872fc00f228ae0d5a8962ba56ed0666",
   "bundle": "openapi/openapi.yaml",
+  "openapiJsonCanonicalSha256": "7848c75123630f0e48952cb2bcd9db6c2dbab5cfbe5c5c9590f98e1a362b73f7",
   "files": {
     "openapi/openapi.yaml": "13f23366e05546afe79c3c020b0f4771f8a8233a7c6e95d0cdc5da3df6b789a8",
     "style/termbase.yaml": "c7f0e5a60bb1251fcc8ada04d4e06995b55ef2188366578cb8ca19cf200ec78d",

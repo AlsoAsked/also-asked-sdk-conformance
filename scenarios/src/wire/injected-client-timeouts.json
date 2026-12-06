@@ -50,7 +50,9 @@
         "error": {
           "class": "ApiTimeoutError",
           "retryable": true,
-          "attempts": 1
+          "attempts": 1,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
       }
     },

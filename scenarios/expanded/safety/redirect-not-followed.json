@@ -68,7 +68,9 @@
           "retryable": false,
           "attempts": 1,
           "location": "https://elsewhere.example/v1.1/account",
-          "messageContains": ["https://elsewhere.example/v1.1/account"]
+          "messageContains": ["https://elsewhere.example/v1.1/account"],
+          "present": ["rayId"],
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
         }
       }
     },

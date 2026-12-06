@@ -13,6 +13,7 @@ fails on any difference.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -22,7 +23,8 @@ from typing import Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools.common import ROOT, CheckError, dump_json, load_json, sha256_bytes, write_json
+from tools.common import ROOT, CheckError, load_json, sha256_bytes, write_json
+from tools.expand import ExpandError, pointer_get
 
 SPEC_DIR = ROOT / "spec"
 SPEC_REPOSITORY = "AlsoAsked/also-asked-api-specification"
@@ -384,8 +386,6 @@ def build_sdk_terms(terms_yml: str) -> str:
         if not line.lstrip().startswith("#")
         and not any(line.strip().startswith(swap + ":") for swap in SDK_DROPPED_SWAPS)
     ]
-    dropped = len(lines) - len([line for line in lines if not line.lstrip().startswith("#")])
-    del dropped
     for swap in SDK_DROPPED_SWAPS:
         if not any(line.strip().startswith(swap + ":") for line in lines):
             msg = f"the spec's Terms.yml no longer has the swap {swap}; review the SDK variant"
@@ -467,7 +467,13 @@ def pin(repo: Path, commit: str) -> None:
             files[name] = sha256_bytes(data)
     write_json(
         SPEC_DIR / "SOURCE.json",
-        {"repository": SPEC_REPOSITORY, "commit": full, "bundle": BUNDLE_PATH, "files": files},
+        {
+            "repository": SPEC_REPOSITORY,
+            "commit": full,
+            "bundle": BUNDLE_PATH,
+            "openapiJsonCanonicalSha256": canonical_sha256(load_json(SPEC_DIR / "openapi.json")),
+            "files": files,
+        },
     )
     _write_derived()
     waiting = regions_waiting(load_json(SPEC_DIR / "openapi.json"))
@@ -487,12 +493,62 @@ def _write_derived() -> None:
             write_json(path, value)
 
 
+def canonical_sha256(value: object) -> str:
+    """Return the SHA-256 of a JSON value in canonical form: sorted keys, no spaces, UTF-8."""
+    text = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return sha256_bytes(text.encode("utf-8"))
+
+
+def check_contract(
+    spec: dict[str, Any],
+    defaults: dict[str, Any] | None = None,
+    errors: dict[str, Any] | None = None,
+) -> list[str]:
+    """Return where contract/defaults.json and contract/errors.json disagree with the spec."""
+    problems = []
+    defaults = defaults or load_json(ROOT / "contract" / "defaults.json")
+    errors = errors or load_json(ROOT / "contract" / "errors.json")
+    for entry in defaults["serverDefaults"]:
+        try:
+            value = pointer_get(spec, entry["spec"])
+        except ExpandError:
+            problems.append(
+                f"contract/defaults.json serverDefaults {entry['input']}: "
+                f"{entry['spec']} doesn't resolve"
+            )
+            continue
+        if value != entry["value"]:
+            problems.append(
+                f"contract/defaults.json serverDefaults {entry['input']} is {entry['value']!r}; "
+                f"the spec says {value!r}"
+            )
+    statuses = set(spec["components"]["schemas"]["Error"]["properties"]["status"]["enum"])
+    mapped, unmapped = set(errors["types"]), set(errors["unmapped"])
+    for name in sorted(mapped & unmapped):
+        problems.append(f"contract/errors.json maps {name} and lists it as unmapped")
+    for name in sorted(statuses - mapped - unmapped):
+        problems.append(
+            f"contract/errors.json has no class for the spec's error type {name}, "
+            "and no reason in unmapped"
+        )
+    for name in sorted((mapped | unmapped) - statuses):
+        problems.append(f"contract/errors.json names {name}, which isn't an error type in the spec")
+    return problems
+
+
 def check() -> list[str]:  # noqa: C901 - one branch per contract rule
     """Return the problems with spec/ and the files derived from it."""
     problems: list[str] = []
     source = load_json(SPEC_DIR / "SOURCE.json")
     if not re.fullmatch(r"[0-9a-f]{40}", source["commit"]):
         problems.append("spec/SOURCE.json: commit must be a full SHA")
+    spec = load_json(SPEC_DIR / "openapi.json")
+    if canonical_sha256(spec) != source.get("openapiJsonCanonicalSha256"):
+        problems.append(
+            "spec/openapi.json differs from the bundle pinned in spec/SOURCE.json; "
+            "re-run `python tools/spec.py pin`, never edit it"
+        )
+    problems.extend(check_contract(spec))
     for name, digest in source["files"].items():
         if name == source["bundle"]:
             continue
@@ -550,5 +606,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-
-__all__ = ["build_locales", "build_models", "check", "derived_files", "dump_json", "main", "pin"]

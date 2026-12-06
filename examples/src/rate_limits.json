@@ -15,7 +15,8 @@
           "headers": [["Retry-After", "1"]],
           "body": {
             "fixture": "rate-limit-exceeded"
-          }
+          },
+          "outsideSpec": "The seconds form of Retry-After, which SDKs accept (CONTRACT.md, \"Rate limits\") although the spec documents only the HTTP date. Examples have no clock to date it against."
         },
         {
           "status": 200,

@@ -751,6 +751,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `rate_limit_exceeded` | `RateLimitError` |
 | `internal_server` | `ServerError` |
 | untyped 429 | `RateLimitError` |
+| `idempotency_key_in_progress` | (not returned) A 409 is retried under its own rule ("Retries, timeouts and deadlines") and never returned; when the retries end, POST /search raises SearchOutcomeUnknownError. |
 
 #### Fields
 
@@ -1131,9 +1132,10 @@ expected outcome of each step; and tags.
   use 1 s); `client.seams.webhookNow` sets the webhook clock.
 - Outcomes: `value` (partial match against the normalised value), `meta`, `error` (class, type, `retryable`, IDs,
   `attempts`, `fieldErrors`, `searchId`, `page`, key, rate-limit fields, which of `requestId`, `rayId`, `credits`,
-  `rateLimit`, `retryAfter` are `present` and `absent`, message substrings with `{concept}` placeholders filled from
-  the SDK's names, and `secretsAbsent`), or `cancelled`; plus `elapsed` (total virtual seconds), `noFurtherRequests`
-  and `distinctIdempotencyKeys`.
+  `rateLimit`, `retryAfter` are `present` and `absent` (every error expectation lists each of the five in one of
+  them), `retryBefore` for SearchOutcomeUnknownError, message substrings with `{concept}` placeholders filled from the
+  SDK's names, and `secretsAbsent`), or `cancelled`; plus `elapsed` (total virtual seconds), `noFurtherRequests` and
+  `distinctIdempotencyKeys`.
 
 ### Placeholders
 
@@ -1200,10 +1202,23 @@ fails when the conformance directory is empty or holds fewer scenarios than the 
 
 - Provenance: every scenario records `synthetic` (the docs or spec section), `server-test` (web repo commit and test)
   or `recorded-sandbox` (date and exact request). Byte-exact bodies have theirs in `scenarios/bodies-provenance.json`.
-- JSON reply bodies for an operation and status in the spec are validated against a strict overlay of the pinned spec
-  (every object closed to unknown properties), with `scenarios/overlay-allow.json` for the forward-compatibility cases.
-  Each scripted reply's header set is checked against the spec's response headers for that operation and status, plus
-  standard HTTP headers.
+- JSON reply bodies for an operation and status in the spec, in scenarios and examples, are validated against a
+  strict overlay of the pinned spec (every object closed to unknown properties), with `scenarios/overlay-allow.json`
+  for the forward-compatibility cases; expected JSON request bodies are validated against the operation's request
+  body schema the same way.
+- Reply headers are checked against the spec's response headers for the operation and status both ways: no header
+  outside them and standard HTTP headers, and each declared header sent (unless `omitHeaders` lists it) with a value
+  that fits its schema. A reply that departs from the spec on purpose, such as a seconds-form `Retry-After`, says why
+  in `outsideSpec`; one that sets `outsideSpec` but follows the spec fails.
+- Reference checks (`tools/references.py`) derive each expectation that follows from the script and compare:
+  `meta` and error IDs, `credits` and `rateLimit` (with `resetAt` from `X-RateLimit-Reset`) from the step's last
+  response; `requestIds`, `rayIds` and `attempts` from the failing request's attempts; `retryAfter` from its
+  `Retry-After`; `present` and `absent` against the class's fields in `errors.json`; `retryBefore` as the first attempt
+  plus `idempotencyKeyRetention`; and every `window` against the timing model of "Retries, timeouts and deadlines"
+  (backoff, the 429 and 409 waits with jitter from `random`, the poll gaps, and a timeout's time to headers).
+- `python tools/spec.py check` also fails when `spec/openapi.json` differs from the canonical-JSON SHA-256 in
+  `spec/SOURCE.json`, when a `serverDefaults` pointer in `defaults.json` doesn't resolve to its value, and when the
+  error types in `errors.json` (`types` plus `unmapped`, each with its reason) differ from the spec's `Error` enum.
 - `python tools/fixtures.py` fails on `aa-live-`, an email address outside `example.com`, `example.org`,
   `example.net` or `.test`, and a 96-hex string that isn't a synthetic signing key or a signature.
 - The model manifest `spec/models.json`, derived from the pinned spec, lists per model each wire field with its type,

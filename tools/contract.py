@@ -203,6 +203,9 @@ def render_errors(errors: dict[str, Any]) -> str:
         [f"untyped {status}", f"`{value}`"]
         for status, value in errors["classification"]["statusFallbacks"].items()
     )
+    types.extend(
+        [f"`{key}`", f"(not returned) {cell(reason)}"] for key, reason in errors["unmapped"].items()
+    )
     fields = [
         [f"`{entry['name']}`", cell(entry["type"]), cell(entry["on"]), cell(entry["meaning"])]
         for entry in errors["fields"]

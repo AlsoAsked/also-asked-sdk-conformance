@@ -137,7 +137,10 @@
           "class": "SearchOutcomeUnknownError",
           "retryable": false,
           "attempts": 3,
-          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "retryBefore": "2026-12-02T12:00:00Z"
         }
       },
       "s2": {

@@ -731,7 +731,7 @@
     "errorExpectation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["class", "retryable"],
+      "required": ["class", "retryable", "present", "absent"],
       "properties": {
         "class": {
           "type": "string",
@@ -803,6 +803,11 @@
             }
           ]
         },
+        "retryBefore": {
+          "type": "string",
+          "format": "date-time",
+          "description": "SearchOutcomeUnknownError: the first attempt plus idempotencyKeyRetention, RFC 3339 UTC."
+        },
         "retryAfter": {
           "$ref": "#/$defs/seconds"
         },
@@ -830,10 +835,12 @@
           "description": "Other fields of the normalised error, partially matched."
         },
         "present": {
-          "$ref": "#/$defs/metaNames"
+          "$ref": "#/$defs/metaNames",
+          "description": "Which of requestId, rayId, credits, rateLimit and retryAfter the error has; with absent, every one is listed."
         },
         "absent": {
-          "$ref": "#/$defs/metaNames"
+          "$ref": "#/$defs/metaNames",
+          "description": "Which of requestId, rayId, credits, rateLimit and retryAfter the error lacks."
         },
         "messageContains": {
           "$ref": "#/$defs/messageParts"

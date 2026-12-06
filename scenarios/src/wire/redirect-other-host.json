@@ -48,7 +48,9 @@
           "class": "UnexpectedResponseError",
           "statusCode": 302,
           "retryable": false,
-          "attempts": 1
+          "attempts": 1,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
       }
     },
