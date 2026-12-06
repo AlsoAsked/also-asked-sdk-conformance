@@ -179,15 +179,26 @@ class ScenarioReferences:
 
     def check(self) -> list[str]:
         """Run every reference check on the scenario."""
+        from tools.decisions import Decisions  # noqa: PLC0415 - decisions imports this module
+
+        decisions = Decisions(self)
         self.check_windows()
-        for step, outcome in self.scenario["expect"]["steps"].items():
+        decisions.check_time_to_headers(self.scenario["exchanges"])
+        outcomes = self.scenario["expect"]["steps"]
+        for step in self.calls:
+            timed_out = outcomes.get(step, {}).get("error", {}).get("class") == "ApiTimeoutError"
+            decisions.check_posts(step, self.step_exchanges(step), timed_out=timed_out)
+        for step, outcome in outcomes.items():
             exchanges = self.step_exchanges(step)
             if "meta" in outcome:
                 self.check_meta(step, outcome["meta"], exchanges)
             if "value" in outcome and self.calls.get(step) == "op.deleteSearch":
                 self.check_meta(step, outcome["value"], exchanges)
+            elif "value" in outcome:
+                decisions.check_value(step, outcome["value"], exchanges)
             if "error" in outcome:
                 self.check_error(step, outcome["error"], exchanges)
+                decisions.check_error(step, outcome["error"], exchanges)
         return self.problems
 
     def _last_response(

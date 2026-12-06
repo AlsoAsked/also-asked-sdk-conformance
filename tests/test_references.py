@@ -107,5 +107,90 @@ class ReferencesTest(unittest.TestCase):
         self.assertIn("error.attempts is 2; the script gives 3", _problems(scenario))
 
 
+def _mutated(scenario_id: str, edit: Any) -> str:  # noqa: ANN401 - a callable that edits in place
+    scenario = _scenario(scenario_id)
+    edit(scenario)
+    return _problems(scenario)
+
+
+def _set(path: list[Any], value: object) -> Any:  # noqa: ANN401
+    def edit(scenario: dict[str, Any]) -> None:
+        node: Any = scenario
+        for key in path[:-1]:
+            node = node[key]
+        node[path[-1]] = value
+
+    return edit
+
+
+BEYOND_ERROR = ["expect", "steps", "s1", "error"]
+UNKNOWN_ERROR = ["expect", "steps", "s1", "error"]
+
+
+class DecisionsTest(unittest.TestCase):
+    def test_the_classification_follows_the_last_reply(self) -> None:
+        sid = "clock/rate-limit-beyond-max-retry-wait"
+        self.assertIn(
+            "retryable is False", _mutated(sid, _set([*BEYOND_ERROR, "retryable"], False))
+        )
+        self.assertIn(
+            "calls for RateLimitError", _mutated(sid, _set([*BEYOND_ERROR, "class"], "ApiError"))
+        )
+        self.assertIn(
+            "type is 'internal_server'",
+            _mutated(sid, _set([*BEYOND_ERROR, "type"], "internal_server")),
+        )
+        self.assertIn("statusCode is 500", _mutated(sid, _set([*BEYOND_ERROR, "statusCode"], 500)))
+
+    def test_an_ambiguous_post_ends_in_outcome_unknown(self) -> None:
+        sid = "safety/outcome-unknown-after-ambiguous-post"
+        self.assertIn(
+            "calls for SearchOutcomeUnknownError",
+            _mutated(sid, _set([*UNKNOWN_ERROR, "class"], "ServerError")),
+        )
+        self.assertIn("retryable is True", _mutated(sid, _set([*UNKNOWN_ERROR, "retryable"], True)))
+
+    def test_retries_after_an_ambiguous_attempt_send_async_and_the_same_key(self) -> None:
+        sid = "safety/outcome-unknown-after-ambiguous-post"
+        body = ["exchanges", 1, "request", "body", "json", "async"]
+        self.assertIn("POST sends async true", _mutated(sid, _set(body, False)))
+
+        def new_key(scenario: dict[str, Any]) -> None:
+            request = scenario["exchanges"][2]["request"]
+            del request["sameIdempotencyKeyAs"]
+            request["headers"]["required"]["Idempotency-Key"] = "$uuid4"
+
+        self.assertIn("must reuse x1's key", _mutated(sid, new_key))
+
+    def test_the_first_post_is_synchronous_only_for_one_term(self) -> None:
+        one = ["exchanges", 0, "request", "body", "json", "async"]
+        self.assertIn(
+            "contract gives False", _mutated("operations/perform-search-one-term", _set(one, True))
+        )
+        self.assertIn(
+            "contract gives True",
+            _mutated("operations/perform-search-multi-term", _set(one, False)),
+        )
+
+    def test_time_to_headers_follows_the_defaults(self) -> None:
+        tth = ["exchanges", 0, "request", "timeToHeaders"]
+        self.assertIn("the options give 30", _mutated("operations/get-account", _set(tth, 130)))
+
+    def test_values_follow_the_decoded_body(self) -> None:
+        plan_credits = ["expect", "steps", "s1", "value", "planCredits"]
+        self.assertIn(
+            "planCredits is 100", _mutated("operations/get-account", _set(plan_credits, 999))
+        )
+
+        def shorter(scenario: dict[str, Any]) -> None:
+            del scenario["expect"]["steps"]["s1"]["value"][2:]
+
+        self.assertIn("expected 2 items", _mutated("helpers/iterate-searches", shorter))
+
+    def test_a_webhook_event_follows_its_vector(self) -> None:
+        event = ["expect", "steps", "s1", "value", "eventId"]
+        self.assertIn("eventId", _mutated("helpers/verify-webhook", _set(event, "x")))
+
+
 if __name__ == "__main__":
     unittest.main()
