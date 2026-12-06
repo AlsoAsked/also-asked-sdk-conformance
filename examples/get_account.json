@@ -1,0 +1,42 @@
+{
+  "$schema": "./example.schema.json",
+  "name": "get_account",
+  "description": "getAccount: credits, planCredits, payAsYouGoCredits and meta.rateLimit.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/account",
+      "replies": [
+        {
+          "status": 200,
+          "headers": [
+            ["Content-Type", "application/json"],
+            ["X-Request-Id", "req_00000000000000000000000000000001"],
+            ["X-AlsoAsked-Credits", "995"],
+            ["X-RateLimit-Limit", "200"],
+            ["X-RateLimit-Remaining", "199"],
+            ["X-RateLimit-Reset", "1764590700"],
+            ["CF-Ray", "8f00000000000001-LHR"]
+          ],
+          "body": {
+            "json": {
+              "id": "ConfAccount00000000000000000000A",
+              "name": "Conformance Test",
+              "email": "sdk-ci@example.com",
+              "plan_type": "pro",
+              "credits": 995,
+              "web_credits": 995,
+              "api_credits": 0,
+              "credits_reset_at": "2026-12-02T12:00:00+00:00",
+              "registered_at": "2026-12-05T10:00:00+00:00"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

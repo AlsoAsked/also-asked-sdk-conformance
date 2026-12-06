@@ -1,0 +1,36 @@
+{
+  "$schema": "./example.schema.json",
+  "name": "handle_errors",
+  "description": "One catch per error class; the mock answers a 422 validation error.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.17"
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 422,
+          "headers": [
+            ["Content-Type", "application/json"],
+            ["X-Request-Id", "req_00000000000000000000000000000009"]
+          ],
+          "body": {
+            "json": {
+              "status": "validation",
+              "message": "The depth must be between 1 and 3.",
+              "errors": [
+                {
+                  "field": "depth",
+                  "message": "The depth must be between 1 and 3."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

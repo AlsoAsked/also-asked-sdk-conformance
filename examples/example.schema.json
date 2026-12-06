@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AlsoAsked/also-asked-sdk-conformance/main/examples/example.schema.json",
+  "title": "AlsoAsked SDK example scenario",
+  "description": "A permissive scenario for one runnable example (CONTRACT.md, \"Examples\"): routes answer by method and path in any order, each route's replies in turn, the last repeating.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "description", "provenance", "routes"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "description": { "type": "string", "minLength": 1 },
+    "provenance": { "$ref": "../scenarios/schema/scenario.schema.json#/$defs/provenance" },
+    "routes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["method", "path", "replies"],
+        "properties": {
+          "method": { "enum": ["GET", "POST", "DELETE"] },
+          "path": { "enum": ["/account", "/search", "/search/{id}"] },
+          "replies": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "../scenarios/schema/scenario.schema.json#/$defs/reply" }
+          }
+        }
+      }
+    }
+  }
+}
