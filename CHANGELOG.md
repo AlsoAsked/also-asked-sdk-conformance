@@ -14,3 +14,4 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - The scenario schema (version 0.1), the first scenarios and wire cases with their manifest, byte-exact and pre-encoded bodies with provenance, the strict spec overlay and header-set checks, and the backlog of scenarios to write before the freeze.
 - The webhook vectors: bodies from PHP `json_encode`, signatures from openssl, re-checked with hmac.
 - The mock server (`mock/server.py`, standard library only) with sessions, faults, wire cases, the proxy case, pre-encoded bodies, example mode and webhook delivery, its self-test, and one example scenario per runnable example.
+- The fixture check, the README check, the snippet script, the results check for SDK runners, `duties.yaml` with its check, and `tools/check_all.py`.
