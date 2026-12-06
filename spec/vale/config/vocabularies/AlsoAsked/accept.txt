@@ -1,0 +1,12 @@
+[Aa]lso[Aa]sked
+apiKey
+plan_type
+credits_reset_at
+registered_at
+created_at
+updated_at
+cached_at
+web_credits
+api_credits
+LLMs?
+[Tt]ermbase
