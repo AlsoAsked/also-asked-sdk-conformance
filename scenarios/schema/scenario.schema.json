@@ -75,6 +75,10 @@
       "type": "string",
       "minLength": 1
     },
+    "negativeControlKind": {
+      "description": "Which expectation a negative control gets wrong: a request expectation, which the server's verdict catches, or the outcome, which the runner catches.",
+      "enum": ["request", "outcome"]
+    },
     "provenance": {
       "$ref": "#/$defs/provenance"
     },
@@ -148,7 +152,7 @@
         }
       },
       "then": {
-        "required": ["negativeControl"]
+        "required": ["negativeControl", "negativeControlKind"]
       }
     }
   ],

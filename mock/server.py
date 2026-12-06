@@ -43,6 +43,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, BinaryIO, cast
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from typing_extensions import override
 else:
 
@@ -135,6 +137,49 @@ class Repository:
         manifest = json.loads((root / "scenarios" / "manifest.json").read_text(encoding="utf-8"))
         self.scenario_files = {entry["id"]: root / entry["file"] for entry in manifest["scenarios"]}
         self.manifest = manifest
+        self.spec: dict[str, Any] = json.loads(
+            (root / "spec" / "openapi.json").read_text(encoding="utf-8")
+        )
+
+    def resolve(self, node: dict[str, Any]) -> dict[str, Any]:
+        """Follow a local `$ref` in the pinned spec."""
+        while "$ref" in node:
+            target: Any = self.spec
+            for token in node["$ref"].removeprefix("#/").split("/"):
+                target = target[token.replace("~1", "/").replace("~0", "~")]
+            node = target
+        return node
+
+    def operations(self) -> dict[str, tuple[str, str]]:
+        """Return each operationId's method and path template from the pinned spec."""
+        return {
+            operation["operationId"]: (method.upper(), path)
+            for path, item in self.spec["paths"].items()
+            for method, operation in item.items()
+            if isinstance(operation, dict) and "operationId" in operation
+        }
+
+    def webhook_headers(self) -> list[str]:
+        """Return the header names the spec's webhook declares, in its order."""
+        names = []
+        for webhook in self.spec.get("webhooks", {}).values():
+            for operation in webhook.values():
+                for parameter in operation.get("parameters", []):
+                    resolved = self.resolve(parameter)
+                    if resolved["in"] == "header" and resolved["name"] not in names:
+                        names.append(resolved["name"])
+        return names
+
+    def request_body_schema(self, method: str, path: str) -> dict[str, Any] | None:
+        """Return the JSON request body schema of the operation a method and path match."""
+        for template, item in self.spec["paths"].items():
+            pattern = re.sub(r"\\\{[^}]+\\\}", "[^/]+", re.escape(template)) + "$"
+            operation = item.get(method.lower())
+            if isinstance(operation, dict) and re.match(pattern, path):
+                body = self.resolve(operation.get("requestBody", {"content": {}}))
+                schema = body.get("content", {}).get("application/json", {}).get("schema")
+                return None if schema is None else self.resolve(schema)
+        return None
 
     def scenario(self, scenario_id: str) -> dict[str, Any]:
         """Return a scenario by id."""
@@ -269,6 +314,14 @@ class Session:
         self.clock_start = parse_rfc3339(clock["start"]) if "start" in clock else time.time()
         self.clock_offset = float(clock.get("serverOffset", 0))
         self.lanes: dict[str, int] = {}
+
+    def virtual_time(self, exchange: Exchange) -> float:
+        """Return an exchange's window start, or the last earlier one's: the time Date reports."""
+        for earlier in reversed(self.exchanges[: exchange.index + 1]):
+            window = earlier.spec["request"].get("window")
+            if window is not None:
+                return float(window[0])
+        return 0.0
 
     @property
     def prefix(self) -> str:
@@ -450,7 +503,9 @@ class Session:
                 except (UnicodeDecodeError, json.JSONDecodeError):
                     exchange.failures.append("the body isn't UTF-8 JSON")
                 else:
-                    if not json_equal(actual, expected_body["json"]):
+                    repo = self.server.repo
+                    schema = repo.request_body_schema(spec["method"], spec["path"])
+                    if not json_equal(actual, expected_body["json"], schema, repo.resolve):
                         exchange.failures.append(
                             f"body {actual!r}, expected {expected_body['json']!r}"
                         )
@@ -459,21 +514,77 @@ class Session:
                 self.unchecked.append(f"exchange {exchange.id}: {name} (checked in process)")
 
 
-def json_equal(actual: object, expected: object) -> bool:
-    """Compare parsed JSON exactly: 2 is not 2.0, and key order doesn't matter."""
+def _types(schema: dict[str, Any]) -> set[str]:
+    kind = schema.get("type")
+    return set(kind) if isinstance(kind, list) else ({kind} if kind else set())
+
+
+def _branch(
+    schema: dict[str, Any] | None,
+    value: object,
+    resolve: Callable[[dict[str, Any]], dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Return the schema that applies to a value: allOf merged, the first matching anyOf/oneOf."""
+    if schema is None:
+        return None
+    schema = resolve(schema)
+    for key in ("anyOf", "oneOf"):
+        if key in schema:
+            options = [resolve(option) for option in schema[key]]
+            fits = [o for o in options if not _types(o) or _json_type(value) & _types(o)]
+            return fits[0] if fits else None
+    if "allOf" in schema:
+        merged: dict[str, Any] = {"properties": {}}
+        for part in schema["allOf"]:
+            part = resolve(part)  # noqa: PLW2901
+            merged["properties"].update(part.get("properties", {}))
+            merged.update({k: v for k, v in part.items() if k not in {"properties", "allOf"}})
+        return merged
+    return schema
+
+
+def _json_type(value: object) -> set[str]:
+    if value is None:
+        return {"null"}
+    if isinstance(value, bool):
+        return {"boolean"}
+    if isinstance(value, int):
+        return {"integer", "number"}
+    if isinstance(value, float):
+        return {"number"}
+    if isinstance(value, str):
+        return {"string"}
+    return {"array"} if isinstance(value, list) else {"object"}
+
+
+def json_equal(
+    actual: object,
+    expected: object,
+    schema: dict[str, Any] | None = None,
+    resolve: Callable[[dict[str, Any]], dict[str, Any]] = lambda node: node,
+) -> bool:
+    """Compare parsed JSON; key order doesn't matter.
+
+    Without a schema, 2 is not 2.0. Where the request body schema says `number`, numbers compare
+    by value (0 equals 0.0); where it says `integer`, both must be integers.
+    """
+    applied = _branch(schema, expected, resolve)
     if isinstance(expected, bool) or isinstance(actual, bool):
         return type(actual) is type(expected) and actual == expected
-    if isinstance(expected, int) and isinstance(actual, int):
-        return actual == expected
     if isinstance(expected, (int, float)) or isinstance(actual, (int, float)):
+        kinds = _types(applied) if applied else set()
+        if "number" in kinds and "integer" not in kinds:
+            return isinstance(actual, (int, float)) and actual == expected
         return type(actual) is type(expected) and actual == expected
     if isinstance(expected, dict) and isinstance(actual, dict):
+        properties = (applied or {}).get("properties", {})
         return actual.keys() == expected.keys() and all(
-            json_equal(actual[k], expected[k]) for k in expected
+            json_equal(actual[k], expected[k], properties.get(k), resolve) for k in expected
         )
     if isinstance(expected, list) and isinstance(actual, list):
+        items = (applied or {}).get("items")
         return len(actual) == len(expected) and all(
-            json_equal(a, e) for a, e in zip(actual, expected, strict=True)
+            json_equal(a, e, items, resolve) for a, e in zip(actual, expected, strict=True)
         )
     return actual == expected
 
@@ -734,7 +845,7 @@ class Handler(socketserver.BaseRequestHandler):
             return
         self.send_reply(sock, session, exchange, reply, request)
 
-    def send_reply(  # noqa: C901 - one branch per contract rule
+    def send_reply(
         self,
         sock: socket.socket,
         session: Session,
@@ -751,9 +862,7 @@ class Handler(socketserver.BaseRequestHandler):
                 value = session.redirect_target()  # noqa: PLW2901
             headers.append((name, value))
         if not any(name.lower() == "date" for name, _ in headers):
-            at = 0.0
-            if exchange is not None:
-                at = float(exchange.spec["request"].get("window", [0])[0])
+            at = session.virtual_time(exchange) if exchange is not None else 0.0
             headers.append(("Date", http_date(session.clock_start + session.clock_offset + at)))
         fault = reply.get("fault")
         body, chunks = self.reply_body(reply)
@@ -947,7 +1056,7 @@ class MockServer(socketserver.ThreadingTCPServer):
         except (KeyError, ValueError, json.JSONDecodeError) as exc:
             return 400, {"error": str(exc)}
 
-    def _control(self, request: Request, path: str) -> tuple[int, dict[str, Any]]:  # noqa: PLR0911 - one return per case
+    def _control(self, request: Request, path: str) -> tuple[int, dict[str, Any]]:  # noqa: C901, PLR0911 - one return per case
         method = request.method
         if path == "/_mock/health" and method == "GET":
             return 200, {"ok": True, "scenarios": len(self.repo.scenario_files)}
@@ -980,7 +1089,10 @@ class MockServer(socketserver.ThreadingTCPServer):
                     self.connects.clear()
                 return 200, {"connects": list(self.connects)}
         if path == "/_mock/deliver" and method == "POST":
-            return 200, self.deliver(json.loads(request.body or b"{}"))
+            try:
+                return 200, self.deliver(json.loads(request.body or b"{}"))
+            except OSError as exc:
+                return 502, {"error": f"delivery failed: {exc}"}
         return 404, {"error": f"no control route {method} {path}"}
 
     def deliver(self, spec: dict[str, Any]) -> dict[str, Any]:
@@ -1015,22 +1127,19 @@ class MockServer(socketserver.ThreadingTCPServer):
         signature = hmac.new(
             key.encode("utf-8"), body + b"." + str(timestamp).encode(), hashlib.sha384
         ).hexdigest()
-        sent = (
-            body.replace(b'"status":"success"', b'"status":"error"', 1)
-            if kind == "tampered"
-            else body
-        )
-        names = [
-            ("Content-Type", "application/json"),
-            ("User-Agent", "AlsoAsked/1.0"),
-            ("X-AlsoAsked-Api-Version", "1.0"),
-            ("X-AlsoAsked-Credits", "995"),
-            ("X-AlsoAsked-Environment", environment),
-            ("X-AlsoAsked-Signature", signature),
-            ("X-AlsoAsked-Timestamp", str(timestamp)),
-            ("X-AlsoAsked-Webhook-Event", "search_succeeded"),
-            ("Content-Length", str(len(sent))),
-        ]
+        # Tampering adds a space before the closing brace: still JSON, never the signed bytes.
+        sent = body[:-1] + b" }" if kind == "tampered" else body
+        values = {
+            "x-alsoasked-api-version": "1.0",
+            "x-alsoasked-credits": "995",
+            "x-alsoasked-environment": environment,
+            "x-alsoasked-signature": signature,
+            "x-alsoasked-timestamp": str(timestamp),
+            "x-alsoasked-webhook-event": "search_succeeded",
+        }
+        names = [("Content-Type", "application/json"), ("User-Agent", "AlsoAsked/1.0")]
+        names += [(name, values[name.lower()]) for name in self.repo.webhook_headers()]
+        names.append(("Content-Length", str(len(sent))))
         if len(sent) >= EXPECT_CONTINUE_BYTES:
             names.append(("Expect", "100-Continue"))
         headers = [(go_canonical(n), v) for n, v in names]
@@ -1101,17 +1210,30 @@ def serve(root: Path, host: str, port: int, port_file: Path | None) -> None:
 # Self-test: a scripted client that sends what a correct SDK sends, and checks the server's
 # verdicts.
 
-# What each call may send; the first entry is what a negative control's scripted client sends.
-REFERENCE_PATHS = {
-    "op.getAccount": [("GET", "/account")],
-    "op.listSearches": [("GET", "/search")],
-    "op.getSearch": [("GET", "/search/{searchId}")],
-    "op.deleteSearch": [("DELETE", "/search/{searchId}"), ("GET", "/search/{searchId}")],
-    "op.performSearch": [("POST", "/search"), ("GET", "/search/{id}")],
-    "op.startSearch": [("POST", "/search")],
-    "helper.waitForSearch": [("GET", "/search/{searchId}")],
-    "helper.iterateSearches": [("GET", "/search")],
+# The spec operations each call may send, by operationId; the first is what a request negative
+# control's scripted client sends. An op.<name> call sends the operation <name> first.
+CALL_OPERATIONS = {
+    "op.getAccount": ["getAccount"],
+    "op.listSearches": ["listSearches"],
+    "op.getSearch": ["getSearch"],
+    "op.deleteSearch": ["deleteSearch", "getSearch"],
+    "op.performSearch": ["performSearch", "getSearch"],
+    "op.startSearch": ["performSearch"],
+    "helper.waitForSearch": ["getSearch"],
+    "helper.iterateSearches": ["listSearches"],
 }
+
+
+def plain_body_of(encoded: str) -> str:
+    """Return the byte-exact body an encoded one encodes: bodies/encoded/x.json.gz.b64 is x.json."""
+    name = encoded.removeprefix("bodies/encoded/").rsplit(".", 2)[0]
+    return f"bodies/{name}"
+
+
+def reference_paths(repo: Repository) -> dict[str, list[tuple[str, str]]]:
+    """Return each call's allowed (method, path template) pairs from the spec's operations."""
+    operations = repo.operations()
+    return {call: [operations[name] for name in names] for call, names in CALL_OPERATIONS.items()}
 
 
 class SelfTestFailure(AssertionError):  # noqa: N818 - names what happened
@@ -1191,6 +1313,7 @@ class ScriptedClient:
         for step in scenario["steps"]:
             for call in step.get("parallel", []):
                 steps[call["id"]] = {**call, "_parent": step["id"]}
+        references = reference_paths(self.server.repo)
         lane_keys: dict[int, str] = {}
         sent_keys: dict[str, str] = {}
         step_keys: dict[str, str] = {}
@@ -1207,20 +1330,18 @@ class ScriptedClient:
                 None,
             )
             method, path = request["method"], request["path"]
-            if call in REFERENCE_PATHS:
+            if call in references:
                 args = step.get("args", {})
+                search_id = (
+                    re.escape(str(args["searchId"])) if "searchId" in args else "[A-Za-z0-9]+"
+                )
                 allowed = [
-                    (
-                        m,
-                        re.escape(p)
-                        .replace(re.escape("{searchId}"), re.escape(str(args.get("searchId", ""))))
-                        .replace(re.escape("{id}"), "[A-Za-z0-9]+"),
-                    )
-                    for m, p in REFERENCE_PATHS[call]
+                    (m, re.escape(p).replace(re.escape("{searchId}"), search_id))
+                    for m, p in references[call]
                 ]
-                if "negative-control" in scenario["tags"]:
+                if scenario.get("negativeControlKind") == "request":
                     method = allowed[0][0]
-                    path = REFERENCE_PATHS[call][0][1].replace(
+                    path = references[call][0][1].replace(
                         "{searchId}", str(args.get("searchId", ""))
                     )
                 else:
@@ -1297,7 +1418,7 @@ class ScriptedClient:
                 lower.get("content-encoding") == encoding["contentEncoding"],
                 f"{where}: wrong Content-Encoding",
             )
-            plain = self.server.repo.body("bodies/search.json")
+            plain = self.server.repo.body(plain_body_of(encoding["file"]))
             if fault == "bad-encoding":
                 with contextlib.suppress(OSError, EOFError, zlib.error):
                     _check(gzip.decompress(data) != plain, f"{where}: the corrupt body decoded")
@@ -1437,9 +1558,7 @@ def self_test(root: Path) -> int:
 
 def _scenario_test(client: ScriptedClient, scenario: dict[str, Any], case: str | None) -> None:
     verdict = client.run(scenario, case)
-    if "negative-control" in scenario["tags"] and scenario["id"].endswith(
-        "wrong-request-expectation"
-    ):
+    if scenario.get("negativeControlKind") == "request":
         _check(
             not verdict["passed"], "negative control passed; the server must report it as failed"
         )
