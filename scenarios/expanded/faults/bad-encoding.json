@@ -7,7 +7,6 @@
   "description": "Below the transport seam, so it runs only through the server. Clients that don't advertise gzip are sent the corrupt bytes anyway with Content-Encoding: gzip.",
   "contract": ["2.5", "2.6", "2.4"],
   "tags": ["synthetic", "wire-only"],
-  "onlyFor": ["php", "typescript", "dotnet", "python", "go", "rust"],
   "provenance": {
     "kind": "synthetic",
     "source": "plan section 2.5"

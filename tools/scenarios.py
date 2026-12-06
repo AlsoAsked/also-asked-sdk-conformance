@@ -169,6 +169,7 @@ class Checker:
         allow = load_json(OVERLAY_ALLOW)["allow"]
         self.allowed = {(item["scenario"], item["exchange"]) for item in allow}
         self.allow_used: set[tuple[str, str]] = set()
+        self.allow_passing: set[tuple[str, str]] = set()
         self.vectors = {p.stem for p in (ROOT / "webhooks" / "vectors").glob("*.json")}
         self.errors = {
             entry["name"] for entry in load_json(ROOT / "contract" / "errors.json")["classes"]
@@ -329,6 +330,7 @@ class Checker:
                 "add it to scenarios/overlay-allow.json with a reason if that is the point"
             )
         elif key in self.allowed:
+            self.allow_passing.add(key)
             self.problems.append(
                 f"{label}: allow-listed in overlay-allow.json but the body passes the overlay"
             )
@@ -496,9 +498,8 @@ def check() -> list[str]:
     for path in sorted(expand.EXAMPLE_EXPANDED.glob("*.json")):
         checker.check_example(path)
     problems.extend(checker.problems)
-    for key in sorted(checker.allowed - checker.allow_used):
-        if not any(p.endswith("but the body passes the overlay") for p in problems):
-            problems.append(f"scenarios/overlay-allow.json: {key} isn't used")
+    unused = checker.allowed - checker.allow_used - checker.allow_passing
+    problems.extend(f"scenarios/overlay-allow.json: {key} isn't used" for key in sorted(unused))
     manifest = build_manifest()
     if load_json(MANIFEST) != manifest:
         problems.append(
