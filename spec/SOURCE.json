@@ -1,10 +1,10 @@
 {
   "repository": "AlsoAsked/also-asked-api-specification",
-  "commit": "6e806b8a2872fc00f228ae0d5a8962ba56ed0666",
+  "commit": "e5b11fb259c1ddf78665f2e4c9a5db217320678d",
   "bundle": "openapi/openapi.yaml",
-  "openapiJsonCanonicalSha256": "7848c75123630f0e48952cb2bcd9db6c2dbab5cfbe5c5c9590f98e1a362b73f7",
+  "openapiJsonCanonicalSha256": "4b96b89e57079e1228259b5c3aa3516384fe23fd823501977d8f38e33fbfa652",
   "files": {
-    "openapi/openapi.yaml": "13f23366e05546afe79c3c020b0f4771f8a8233a7c6e95d0cdc5da3df6b789a8",
+    "openapi/openapi.yaml": "eadd03b2c00e941980292d124a97e8eb7f0f486c42db382bc089f027331bbf2f",
     "style/termbase.yaml": "c7f0e5a60bb1251fcc8ada04d4e06995b55ef2188366578cb8ca19cf200ec78d",
     "vale/AlsoAsked/SelfContained.yml": "15dd9ab9290906adb3b9ec304ec683adcc632ce158fd45a8d9df6e7d1c0ace8d",
     "vale/AlsoAsked/Terms.yml": "ff80c85036c2d0e6f028845ee0e512edee7b96ee456d5652cab1ff07c016908b",

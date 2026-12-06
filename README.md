@@ -10,8 +10,8 @@ Status: v0, before the contract freeze. Nothing here is a released contract unti
 - [CONTRACT.md](CONTRACT.md): every rule, with the names, errors and defaults tables generated from
   [contract/](contract/) (`names.json`, `errors.json`, `defaults.json`, `packages.json`), which SDK checks read.
 - [spec/](spec/): the pinned bundled OpenAPI spec as JSON with its source commit, the model manifest, the reviewed
-  English names of every language and region code, and the spec repo's termbase and Vale styles from the same commit.
-  `locales.json` follows once the spec drops `cu` and `kp`.
+  English names of every language and region code, `locales.json` (the codes with those names, which SDKs generate
+  their constants from), and the spec repo's termbase and Vale styles from the same commit.
 - [scenarios/](scenarios/): the scenario schema, the authored scenario sources (`src/`), the expanded files runners
   read (`expanded/`), the fixture library of spec examples, the manifest, the byte-exact reply bodies and the backlog
   of scenarios still to write before the freeze.
