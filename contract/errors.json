@@ -1,0 +1,495 @@
+{
+  "$comment": "The error table (plan section 2.5). Source of truth: CONTRACT.md's error tables are generated from this file. Message templates marked proposed are wording for the owner to approve.",
+  "classification": {
+    "typeFrom": "the body's `status` field, only when the body is a JSON object and `status` is a string",
+    "untypedFallback": "ApiError with the HTTP status",
+    "statusFallbacks": { "429": "RateLimitError" }
+  },
+  "types": {
+    "missing_api_key": "AuthenticationError",
+    "api_access_disabled": "AuthenticationError",
+    "invalid_api_key": "AuthenticationError",
+    "insufficient_plan": "InsufficientPlanError",
+    "insufficient_credits": "InsufficientCreditsError",
+    "invalid_body": "BadRequestError",
+    "not_found": "NotFoundError",
+    "unknown_endpoint": "UnknownEndpointError",
+    "method_not_allowed": "MethodNotAllowedError",
+    "validation": "ValidationError",
+    "idempotency_key_mismatch": "IdempotencyKeyMismatchError",
+    "rate_limit_exceeded": "RateLimitError",
+    "internal_server": "ServerError"
+  },
+  "classes": [
+    {
+      "name": "AlsoAskedError",
+      "parent": null,
+      "chosenWhen": "Base of every SDK error, except in Go and Rust",
+      "retryable": "see the subclass",
+      "fields": ["message", "retryable"]
+    },
+    {
+      "name": "ConfigurationError",
+      "parent": "AlsoAskedError",
+      "chosenWhen": "Bad key, unknown prefix, environment mismatch, blank webhook signing key, an option the stack can't honour",
+      "retryable": false,
+      "fields": ["message", "retryable"]
+    },
+    {
+      "name": "InvalidArgumentError",
+      "parent": "AlsoAskedError",
+      "chosenWhen": "A call argument fails a local check; nothing sent",
+      "retryable": false,
+      "fields": ["message", "retryable", "argument"]
+    },
+    {
+      "name": "ApiError",
+      "parent": "AlsoAskedError",
+      "chosenWhen": "Any other response: no type, unknown type, nginx, ALB or Cloudflare bodies, untyped 404 or 405, 413; also a non-2xx body that fails to decompress",
+      "retryable": "true for 5xx except 525 and 526, else false",
+      "fields": [
+        "type",
+        "statusCode",
+        "message",
+        "requestId",
+        "rayId",
+        "requestIds",
+        "rayIds",
+        "attempts",
+        "retryAfter",
+        "rateLimit",
+        "credits",
+        "idempotencyKey",
+        "retryable",
+        "contentType",
+        "bodyExcerpt"
+      ]
+    },
+    {
+      "name": "AuthenticationError",
+      "parent": "ApiError",
+      "chosenWhen": "`missing_api_key`, `api_access_disabled` (401), `invalid_api_key` (403)",
+      "retryable": false
+    },
+    {
+      "name": "InsufficientPlanError",
+      "parent": "ApiError",
+      "chosenWhen": "`insufficient_plan` (402)",
+      "retryable": false
+    },
+    {
+      "name": "InsufficientCreditsError",
+      "parent": "ApiError",
+      "chosenWhen": "`insufficient_credits` (402)",
+      "retryable": false
+    },
+    {
+      "name": "BadRequestError",
+      "parent": "ApiError",
+      "chosenWhen": "`invalid_body` (400)",
+      "retryable": false
+    },
+    {
+      "name": "NotFoundError",
+      "parent": "ApiError",
+      "chosenWhen": "`not_found` (404): the search isn't in the search history",
+      "retryable": false
+    },
+    {
+      "name": "UnknownEndpointError",
+      "parent": "ApiError",
+      "chosenWhen": "`unknown_endpoint` (404): no endpoint at the path, for example a base URL without `/v1.1`",
+      "retryable": false
+    },
+    {
+      "name": "MethodNotAllowedError",
+      "parent": "ApiError",
+      "chosenWhen": "`method_not_allowed` (405), with the `Allow` header",
+      "retryable": false,
+      "fields": ["allow"]
+    },
+    {
+      "name": "ValidationError",
+      "parent": "ApiError",
+      "chosenWhen": "`validation` (422), with `fieldErrors` holding wire field names",
+      "retryable": false,
+      "fields": ["fieldErrors"]
+    },
+    {
+      "name": "IdempotencyKeyMismatchError",
+      "parent": "ApiError",
+      "chosenWhen": "`idempotency_key_mismatch` (422; has no `errors` field)",
+      "retryable": false
+    },
+    {
+      "name": "RateLimitError",
+      "parent": "ApiError",
+      "chosenWhen": "`rate_limit_exceeded` or any 429",
+      "retryable": true,
+      "fields": ["page"]
+    },
+    {
+      "name": "ServerError",
+      "parent": "ApiError",
+      "chosenWhen": "`internal_server` (500)",
+      "retryable": true,
+      "fields": ["searchId"]
+    },
+    {
+      "name": "UnexpectedResponseError",
+      "parent": "AlsoAskedError",
+      "chosenWhen": "A 3xx, or a complete 2xx body that isn't JSON or doesn't decode",
+      "retryable": false,
+      "fields": [
+        "statusCode",
+        "message",
+        "requestId",
+        "rayId",
+        "requestIds",
+        "rayIds",
+        "attempts",
+        "idempotencyKey",
+        "retryable",
+        "contentType",
+        "bodyExcerpt",
+        "location"
+      ]
+    },
+    {
+      "name": "ApiConnectionError",
+      "parent": "AlsoAskedError",
+      "chosenWhen": "No response (connect, reset, TLS) after retries, or a 2xx body cut off or failing to decompress mid-transfer",
+      "retryable": true,
+      "fields": [
+        "message",
+        "requestIds",
+        "rayIds",
+        "attempts",
+        "idempotencyKey",
+        "retryable",
+        "cause"
+      ]
+    },
+    {
+      "name": "ApiTimeoutError",
+      "parent": "ApiConnectionError",
+      "chosenWhen": "`requestTimeout`, the body inactivity limit or the deadline expired with no response",
+      "retryable": true
+    },
+    {
+      "name": "SearchOutcomeUnknownError",
+      "parent": "AlsoAskedError",
+      "chosenWhen": "POST /search ended without a 2xx after an ambiguous attempt, including when its 409 budget ran out",
+      "retryable": false,
+      "fields": [
+        "message",
+        "idempotencyKey",
+        "searchInputs",
+        "firstSentAt",
+        "retryBefore",
+        "attempts",
+        "requestId",
+        "rayId",
+        "requestIds",
+        "rayIds",
+        "retryable",
+        "cause"
+      ]
+    },
+    {
+      "name": "SearchWaitTimeoutError",
+      "parent": "AlsoAskedError",
+      "chosenWhen": "`waitTimeout` or the deadline passed while the search was still running",
+      "retryable": false,
+      "fields": ["message", "searchId", "lastSearch", "idempotencyKey", "retryable"]
+    },
+    {
+      "name": "SearchDeletedError",
+      "parent": "AlsoAskedError",
+      "chosenWhen": "The wait helper saw `deleted: true`",
+      "retryable": false,
+      "fields": ["message", "searchId", "idempotencyKey", "retryable"]
+    },
+    {
+      "name": "WebhookVerificationError",
+      "parent": "AlsoAskedError",
+      "chosenWhen": "Plan section 2.11, with a `reason`",
+      "retryable": false,
+      "fields": ["message", "reason", "retryable"]
+    },
+    {
+      "name": "WebhookMalformedBodyError",
+      "parent": "AlsoAskedError",
+      "chosenWhen": "Authentic body that is empty, not a JSON object, or undecodable",
+      "retryable": false,
+      "fields": ["message", "retryable"]
+    },
+    {
+      "name": "WebhookBodyTooLargeError",
+      "parent": "AlsoAskedError",
+      "chosenWhen": "A webhook stream or request overload read more than its body cap",
+      "retryable": false,
+      "fields": ["message", "maxBodyBytes", "retryable"]
+    }
+  ],
+  "fields": [
+    {
+      "name": "type",
+      "type": "string or null",
+      "on": "ApiError",
+      "meaning": "The body's `status` when it is a string"
+    },
+    {
+      "name": "statusCode",
+      "type": "integer",
+      "on": "ApiError, UnexpectedResponseError",
+      "meaning": "HTTP status of the last response"
+    },
+    {
+      "name": "message",
+      "type": "string",
+      "on": "every error",
+      "meaning": "Message per the templates and untyped shapes below; never contains the API key or the signing key"
+    },
+    {
+      "name": "fieldErrors",
+      "type": "list of FieldError",
+      "on": "ValidationError",
+      "meaning": "The body's `errors`, wire field names unchanged; empty when absent"
+    },
+    {
+      "name": "requestId",
+      "type": "string, optional",
+      "on": "response and search errors",
+      "meaning": "The last `X-Request-Id` that had a value"
+    },
+    {
+      "name": "rayId",
+      "type": "string, optional",
+      "on": "response and search errors",
+      "meaning": "The last `CF-Ray` header, or the Cloudflare JSON `ray_id`"
+    },
+    {
+      "name": "requestIds",
+      "type": "list of string",
+      "on": "response, connection and search errors",
+      "meaning": "Every request ID seen, in order"
+    },
+    {
+      "name": "rayIds",
+      "type": "list of string",
+      "on": "response, connection and search errors",
+      "meaning": "Every Ray ID seen, in order"
+    },
+    {
+      "name": "attempts",
+      "type": "integer",
+      "on": "response, connection and search errors",
+      "meaning": "Number of attempts sent"
+    },
+    {
+      "name": "retryAfter",
+      "type": "duration, optional",
+      "on": "ApiError",
+      "meaning": "The parsed `Retry-After`, skew-free"
+    },
+    {
+      "name": "rateLimit",
+      "type": "RateLimit, optional",
+      "on": "ApiError",
+      "meaning": "From the `X-RateLimit-*` headers; absent when any is missing"
+    },
+    {
+      "name": "credits",
+      "type": "integer, optional",
+      "on": "ApiError",
+      "meaning": "From `X-AlsoAsked-Credits`"
+    },
+    {
+      "name": "idempotencyKey",
+      "type": "string, optional",
+      "on": "every error from POST /search and the wait calls",
+      "meaning": "The key the call sent"
+    },
+    {
+      "name": "retryable",
+      "type": "boolean",
+      "on": "every error",
+      "meaning": "Sending this exact call again is safe"
+    },
+    {
+      "name": "contentType",
+      "type": "string, optional",
+      "on": "ApiError for untyped responses, UnexpectedResponseError",
+      "meaning": "The response's `Content-Type`"
+    },
+    {
+      "name": "bodyExcerpt",
+      "type": "string, optional",
+      "on": "ApiError for untyped responses, UnexpectedResponseError",
+      "meaning": "The first `bodyExcerptLength` code points of the body (defaults.json), decoded as UTF-8 with replacement"
+    },
+    {
+      "name": "page",
+      "type": "integer, optional",
+      "on": "RateLimitError from iterateSearches",
+      "meaning": "The page to resume from"
+    },
+    {
+      "name": "searchId",
+      "type": "string, optional",
+      "on": "errors raised while waiting on a known search",
+      "meaning": "The search ID"
+    },
+    {
+      "name": "searchInputs",
+      "type": "terms and options as sent",
+      "on": "SearchOutcomeUnknownError",
+      "meaning": "Never headers"
+    },
+    {
+      "name": "firstSentAt",
+      "type": "timestamp",
+      "on": "SearchOutcomeUnknownError",
+      "meaning": "When the first attempt was sent"
+    },
+    {
+      "name": "retryBefore",
+      "type": "timestamp",
+      "on": "SearchOutcomeUnknownError",
+      "meaning": "`firstSentAt` plus 24 hours"
+    },
+    {
+      "name": "lastSearch",
+      "type": "Search, optional",
+      "on": "SearchWaitTimeoutError",
+      "meaning": "The last search seen"
+    },
+    {
+      "name": "reason",
+      "type": "string",
+      "on": "WebhookVerificationError",
+      "meaning": "One of the reasons below"
+    },
+    {
+      "name": "allow",
+      "type": "string, optional",
+      "on": "MethodNotAllowedError",
+      "meaning": "The `Allow` header"
+    },
+    {
+      "name": "location",
+      "type": "string, optional",
+      "on": "UnexpectedResponseError for a 3xx",
+      "meaning": "The `Location` header"
+    },
+    {
+      "name": "maxBodyBytes",
+      "type": "integer",
+      "on": "WebhookBodyTooLargeError",
+      "meaning": "The cap that was exceeded"
+    },
+    {
+      "name": "argument",
+      "type": "string",
+      "on": "InvalidArgumentError",
+      "meaning": "The parameter that failed, in the SDK's own spelling"
+    },
+    {
+      "name": "cause",
+      "type": "the stack's error",
+      "on": "connection and outcome-unknown errors",
+      "meaning": "Dropped when the error is serialised (plan section 2.2)"
+    }
+  ],
+  "webhookReasons": [
+    "missing_header",
+    "invalid_timestamp",
+    "invalid_signature_format",
+    "signature_mismatch",
+    "timestamp_outside_tolerance"
+  ],
+  "untypedMessages": [
+    {
+      "shape": "laravel-json",
+      "match": "a JSON object with a string `message` and no string `status`",
+      "message": "{body.message}"
+    },
+    {
+      "shape": "cloudflare-json",
+      "match": "a JSON object whose `status` is an integer (RFC 9457 from Cloudflare)",
+      "message": "Cloudflare returned error {body.error_code} ({statusCode}) before the request reached the AlsoAsked API. Ray ID {rayId}.",
+      "proposed": true
+    },
+    {
+      "shape": "untyped-404-405",
+      "match": "a 404 or 405 without a string `status`",
+      "message": "The AlsoAsked API didn't send this {statusCode} response. Check the base URL and the HTTP method.",
+      "proposed": true
+    },
+    {
+      "shape": "untyped-403",
+      "match": "a 403 without a string `status`",
+      "message": "The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}).",
+      "proposed": true
+    },
+    {
+      "shape": "html-or-empty",
+      "match": "any other body: HTML, text or empty",
+      "message": "The AlsoAsked API returned {statusCode} with a {contentType} body.",
+      "proposed": true
+    }
+  ],
+  "messageRules": [
+    "Every message ends with the action, in the docs' words for API concepts and the SDK's own names for calls (names.json).",
+    "The message and the string form include the request IDs. With no request ID at all, the message gives the Ray ID, the time and the endpoint.",
+    "RateLimitError states the wait in whole seconds; `resetAt` never appears in a message.",
+    "A message never contains the API key or the webhook signing key."
+  ],
+  "placeholders": {
+    "op.performSearch": "the SDK's name for performSearch, from names.json",
+    "op.waitForSearch": "the SDK's name for waitForSearch",
+    "input.idempotencyKey": "the SDK's name for the idempotencyKey input",
+    "input.terms": "the SDK's name for the terms input"
+  },
+  "templates": {
+    "SearchOutcomeUnknownError": {
+      "text": "No usable response from POST /search after {attempts} attempts. The search may have been created and charged. To get it without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} \"{idempotencyKey}\" before {retryBefore}.",
+      "source": "plan section 2.5"
+    },
+    "SearchOutcomeUnknownError.409": {
+      "text": "No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} \"{idempotencyKey}\" before {retryBefore}.",
+      "source": "plan section 2.6",
+      "proposed": true
+    },
+    "SearchWaitTimeoutError": {
+      "text": "Search {searchId} is still running. Call {op.waitForSearch}(\"{searchId}\") to keep waiting; don't perform it again.",
+      "source": "plan section 2.5",
+      "proposed": true
+    },
+    "SearchDeletedError": {
+      "text": "Search {searchId} was deleted while waiting for it. Perform a new search to get results.",
+      "proposed": true
+    },
+    "UnknownEndpointError": {
+      "text": "{body.message} Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1.",
+      "proposed": true
+    },
+    "RateLimitError": {
+      "text": "{body.message} Retry after {retryAfterSeconds} seconds.",
+      "proposed": true
+    },
+    "ConfigurationError.emptyBasePath": {
+      "text": "The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1.",
+      "proposed": true
+    },
+    "WebhookVerificationError.signature_mismatch": {
+      "text": "The webhook signature doesn't match the body. The usual cause is a body that was parsed and serialised again: verify the raw request body.",
+      "proposed": true
+    },
+    "WebhookVerificationError.signature_mismatch.apiKeyHint": {
+      "text": "The webhook signature doesn't match the body, and the signing key doesn't look like a webhook signing key (96 hex characters); this looks like an API key.",
+      "proposed": true
+    }
+  }
+}

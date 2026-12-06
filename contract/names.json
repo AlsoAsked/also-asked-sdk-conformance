@@ -1,0 +1,2808 @@
+{
+  "$comment": "The names table (plan sections 2.1, 2.11, 2.12, 2.13). Source of truth: CONTRACT.md's names tables are generated from this file. Cells listed in a row's `proposed` are recommendations awaiting the owner's review; the rest follow a rule the plan states.",
+  "languages": ["php", "typescript", "dotnet", "python", "rust", "go"],
+  "carriers": {
+    "php": {
+      "constructor": "constructor named arguments",
+      "clientOptions": "named arguments of the constructor and fromEnv()",
+      "searchOptions": "SearchOptions (final readonly, named arguments)",
+      "callOptions": "named arguments (waitTimeout:, deadline:)",
+      "errors": "exceptions in AlsoAsked\\Api\\Exception, all extending AlsoAskedException",
+      "localeConstants": "backed enum cases Language::ZhCN",
+      "webhookHelpers": "static Webhooks::verify()",
+      "testingHome": "AlsoAsked\\Api\\Testing\\WebhookSigner",
+      "durations": "seconds, int|float"
+    },
+    "typescript": {
+      "constructor": "new AlsoAskedClient(apiKey, options?)",
+      "clientOptions": "ClientOptions object",
+      "searchOptions": "one options object: search inputs plus waitTimeout and signal",
+      "callOptions": "fields of the options object",
+      "errors": "classes extending AlsoAskedError, each with a Symbol.for brand",
+      "localeConstants": "Language.ZH_CN (const object)",
+      "webhookHelpers": "verifyWebhook() and its web-request overload",
+      "testingHome": "alsoasked/testing",
+      "durations": "milliseconds, number"
+    },
+    "dotnet": {
+      "constructor": "new AlsoAskedClient(apiKey, options)",
+      "clientOptions": "AlsoAskedClientOptions (init-only properties)",
+      "searchOptions": "SearchOptions (init-only properties)",
+      "callOptions": "parameters (TimeSpan? waitTimeout, CancellationToken cancellationToken)",
+      "errors": "exceptions extending AlsoAskedException",
+      "localeConstants": "Language.ZhCN",
+      "webhookHelpers": "static Webhooks.Verify() and Webhooks.VerifyAsync()",
+      "testingHome": "AlsoAsked.Testing",
+      "durations": "TimeSpan"
+    },
+    "python": {
+      "constructor": "AlsoAskedClient(api_key, *, ...)",
+      "clientOptions": "keyword-only arguments",
+      "searchOptions": "keyword-only arguments of perform_search() and start_search()",
+      "callOptions": "keyword-only arguments (wait_timeout, deadline)",
+      "errors": "exceptions extending AlsoAskedError",
+      "localeConstants": "Language.ZH_CN (StrEnum-like constants)",
+      "webhookHelpers": "verify_webhook()",
+      "testingHome": "alsoasked.testing",
+      "durations": "seconds, float"
+    },
+    "rust": {
+      "constructor": "Client::new(api_key) and Client::builder(api_key)",
+      "clientOptions": "ClientBuilder methods",
+      "searchOptions": "request builder methods, awaited through IntoFuture",
+      "callOptions": "request builder methods (.wait_timeout(), .deadline())",
+      "errors": "alsoasked::Error with error.kind() -> ErrorKind",
+      "localeConstants": "picked at the stub step",
+      "webhookHelpers": "verify_webhook()",
+      "testingHome": "alsoasked::testing",
+      "durations": "std::time::Duration"
+    },
+    "go": {
+      "constructor": "alsoasked.NewClient(apiKey, opts ...ClientOption)",
+      "clientOptions": "functional ClientOption values (WithBaseURL...)",
+      "searchOptions": "*SearchOptions struct (nil for none)",
+      "callOptions": "WaitOption for the wait calls, RequestOption elsewhere",
+      "errors": "*APIError for responses, Err... sentinels for errors.Is, typed errors for errors.As; no catch-all",
+      "localeConstants": "alsoasked.LanguageZhCN",
+      "webhookHelpers": "VerifyWebhook() and VerifyWebhookRequest()",
+      "testingHome": "package alsoaskedtest",
+      "durations": "time.Duration"
+    }
+  },
+  "rows": [
+    {
+      "id": "type.AlsoAskedClient",
+      "kind": "class",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\AlsoAskedClient",
+        "typescript": "AlsoAskedClient",
+        "dotnet": "AlsoAsked.AlsoAskedClient",
+        "python": "alsoasked.AlsoAskedClient",
+        "rust": "alsoasked::Client",
+        "go": "alsoasked.Client"
+      },
+      "notes": "Go and Rust drop the package-name stutter (plan section 2.1).",
+      "alsoDefinedBy": {
+        "go": ["net/http.Client (qualified, no clash)"]
+      }
+    },
+    {
+      "id": "type.AsyncAlsoAskedClient",
+      "kind": "class",
+      "section": "2.13",
+      "names": {
+        "python": "alsoasked.AsyncAlsoAskedClient"
+      },
+      "notes": "Python only: asyncio client with the same members as AlsoAskedClient."
+    },
+    {
+      "id": "ctor.new",
+      "kind": "constructor",
+      "section": "2.1",
+      "names": {
+        "php": "new AlsoAskedClient(string $apiKey, ...named client options)",
+        "typescript": "new AlsoAskedClient(apiKey: string, options?: ClientOptions)",
+        "dotnet": "new AlsoAskedClient(string apiKey, AlsoAskedClientOptions? options = null)",
+        "python": "AlsoAskedClient(api_key: str, *, **client options)",
+        "rust": "Client::new(api_key) -> Result<Client, Error>; Client::builder(api_key) -> ClientBuilder",
+        "go": "alsoasked.NewClient(apiKey string, opts ...ClientOption) (*Client, error)"
+      },
+      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"]
+    },
+    {
+      "id": "ctor.fromEnv",
+      "kind": "static method",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAskedClient::fromEnv(...named client options)",
+        "typescript": "AlsoAskedClient.fromEnv(options?: ClientOptions)",
+        "dotnet": "AlsoAskedClient.FromEnvironmentVariables(AlsoAskedClientOptions? options = null)",
+        "python": "AlsoAskedClient.from_env(*, **client options)",
+        "rust": "Client::from_env()",
+        "go": "alsoasked.NewClientFromEnv(opts ...ClientOption) (*Client, error)"
+      },
+      "proposed": ["php", "typescript", "python", "rust", "go"],
+      "notes": "Reads ALSOASKED_API_KEY and, if set, ALSOASKED_BASE_URL. .NET's name is settled (R3 Q45)."
+    },
+    {
+      "id": "prop.environment",
+      "kind": "property",
+      "section": "2.2",
+      "names": {
+        "php": "environment()",
+        "typescript": "environment",
+        "dotnet": "Environment",
+        "python": "environment",
+        "rust": "environment()",
+        "go": "Environment()"
+      },
+      "proposed": ["php", "rust", "go"],
+      "notes": "Read-only. PHP, Rust and Go expose it as a method."
+    },
+    {
+      "id": "method.close",
+      "kind": "method",
+      "section": "2.2",
+      "names": {
+        "php": "close()",
+        "typescript": "close()",
+        "dotnet": "Dispose() (IDisposable)",
+        "python": "close() and context manager",
+        "rust": "(drop)",
+        "go": "Close() error"
+      },
+      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
+      "notes": "Optional; closes only what the SDK created."
+    },
+    {
+      "id": "option.environment",
+      "kind": "client option",
+      "section": "2.1",
+      "names": {
+        "php": "environment",
+        "typescript": "environment",
+        "dotnet": "Environment",
+        "python": "environment",
+        "rust": "ClientBuilder::environment()",
+        "go": "WithEnvironment()"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "option.baseUrl",
+      "kind": "client option",
+      "section": "2.1",
+      "names": {
+        "php": "baseUrl",
+        "typescript": "baseUrl",
+        "dotnet": "BaseUrl",
+        "python": "base_url",
+        "rust": "ClientBuilder::base_url()",
+        "go": "WithBaseURL()"
+      },
+      "proposed": ["rust"],
+      "notes": ".NET BaseUrl is a System.Uri (R3 Q50); Go WithBaseURL (plan section 2.1)."
+    },
+    {
+      "id": "option.requestTimeout",
+      "kind": "client option",
+      "section": "2.1",
+      "names": {
+        "php": "requestTimeout",
+        "typescript": "requestTimeout",
+        "dotnet": "RequestTimeout",
+        "python": "request_timeout",
+        "rust": "ClientBuilder::request_timeout()",
+        "go": "WithRequestTimeout()"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "option.maxRetries",
+      "kind": "client option",
+      "section": "2.1",
+      "names": {
+        "php": "maxRetries",
+        "typescript": "maxRetries",
+        "dotnet": "MaxRetries",
+        "python": "max_retries",
+        "rust": "ClientBuilder::max_retries()",
+        "go": "WithMaxRetries()"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "option.maxRetryWait",
+      "kind": "client option",
+      "section": "2.1",
+      "names": {
+        "php": "maxRetryWait",
+        "typescript": "maxRetryWait",
+        "dotnet": "MaxRetryWait",
+        "python": "max_retry_wait",
+        "rust": "ClientBuilder::max_retry_wait()",
+        "go": "WithMaxRetryWait()"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "option.httpClient",
+      "kind": "client option",
+      "section": "2.1",
+      "names": {
+        "php": "httpClient",
+        "typescript": "httpClient",
+        "dotnet": "HttpClient",
+        "python": "http_client",
+        "rust": "ClientBuilder::http_client()",
+        "go": "WithHTTPClient()"
+      },
+      "proposed": ["rust", "go"],
+      "notes": "The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust Transport, Go *http.Client."
+    },
+    {
+      "id": "option.userAgentSuffix",
+      "kind": "client option",
+      "section": "2.1",
+      "names": {
+        "php": "userAgentSuffix",
+        "typescript": "userAgentSuffix",
+        "dotnet": "UserAgentSuffix",
+        "python": "user_agent_suffix",
+        "rust": "ClientBuilder::user_agent_suffix()",
+        "go": "WithUserAgentSuffix()"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "op.getAccount",
+      "kind": "method",
+      "section": "2.1",
+      "names": {
+        "php": "getAccount()",
+        "typescript": "getAccount()",
+        "dotnet": "GetAccountAsync()",
+        "python": "get_account()",
+        "rust": "get_account()",
+        "go": "GetAccount()"
+      }
+    },
+    {
+      "id": "op.listSearches",
+      "kind": "method",
+      "section": "2.1",
+      "names": {
+        "php": "listSearches()",
+        "typescript": "listSearches()",
+        "dotnet": "ListSearchesAsync()",
+        "python": "list_searches()",
+        "rust": "list_searches()",
+        "go": "ListSearches()"
+      }
+    },
+    {
+      "id": "op.getSearch",
+      "kind": "method",
+      "section": "2.1",
+      "names": {
+        "php": "getSearch()",
+        "typescript": "getSearch()",
+        "dotnet": "GetSearchAsync()",
+        "python": "get_search()",
+        "rust": "get_search()",
+        "go": "GetSearch()"
+      }
+    },
+    {
+      "id": "op.deleteSearch",
+      "kind": "method",
+      "section": "2.1",
+      "names": {
+        "php": "deleteSearch()",
+        "typescript": "deleteSearch()",
+        "dotnet": "DeleteSearchAsync()",
+        "python": "delete_search()",
+        "rust": "delete_search()",
+        "go": "DeleteSearch()"
+      }
+    },
+    {
+      "id": "op.performSearch",
+      "kind": "method",
+      "section": "2.1",
+      "names": {
+        "php": "performSearch()",
+        "typescript": "performSearch()",
+        "dotnet": "PerformSearchAsync()",
+        "python": "perform_search()",
+        "rust": "perform_search()",
+        "go": "PerformSearch()"
+      }
+    },
+    {
+      "id": "op.startSearch",
+      "kind": "method",
+      "section": "2.1",
+      "names": {
+        "php": "startSearch()",
+        "typescript": "startSearch()",
+        "dotnet": "StartSearchAsync()",
+        "python": "start_search()",
+        "rust": "start_search()",
+        "go": "StartSearch()"
+      }
+    },
+    {
+      "id": "helper.waitForSearch",
+      "kind": "method",
+      "section": "2.1",
+      "names": {
+        "php": "waitForSearch()",
+        "typescript": "waitForSearch()",
+        "dotnet": "WaitForSearchAsync()",
+        "python": "wait_for_search()",
+        "rust": "wait_for_search()",
+        "go": "WaitForSearch()"
+      }
+    },
+    {
+      "id": "helper.iterateSearches",
+      "kind": "method",
+      "section": "2.1",
+      "names": {
+        "php": "iterateSearches()",
+        "typescript": "iterateSearches()",
+        "dotnet": "IterateSearchesAsync() (IAsyncEnumerable)",
+        "python": "iterate_searches()",
+        "rust": "iterate_searches() -> SearchPager (try_next())",
+        "go": "IterateSearches() (iter.Seq2[*SearchSummary, error])"
+      },
+      "proposed": ["go", "dotnet"]
+    },
+    {
+      "id": "helper.newIdempotencyKey",
+      "kind": "method",
+      "section": "2.1",
+      "names": {
+        "php": "newIdempotencyKey()",
+        "typescript": "newIdempotencyKey()",
+        "dotnet": "NewIdempotencyKey()",
+        "python": "new_idempotency_key()",
+        "rust": "new_idempotency_key()",
+        "go": "NewIdempotencyKey()"
+      }
+    },
+    {
+      "id": "input.terms",
+      "kind": "search input",
+      "section": "2.1",
+      "names": {
+        "php": "$terms",
+        "typescript": "terms",
+        "dotnet": "terms",
+        "python": "terms",
+        "rust": "terms",
+        "go": "terms"
+      }
+    },
+    {
+      "id": "input.language",
+      "kind": "search input",
+      "section": "2.1",
+      "names": {
+        "php": "SearchOptions::$language",
+        "typescript": "language",
+        "dotnet": "SearchOptions.Language",
+        "python": "language",
+        "rust": ".language()",
+        "go": "SearchOptions.Language"
+      },
+      "proposed": ["php", "rust", "go", "dotnet"]
+    },
+    {
+      "id": "input.region",
+      "kind": "search input",
+      "section": "2.1",
+      "names": {
+        "php": "SearchOptions::$region",
+        "typescript": "region",
+        "dotnet": "SearchOptions.Region",
+        "python": "region",
+        "rust": ".region()",
+        "go": "SearchOptions.Region"
+      },
+      "proposed": ["php", "rust", "go", "dotnet"]
+    },
+    {
+      "id": "input.depth",
+      "kind": "search input",
+      "section": "2.1",
+      "names": {
+        "php": "SearchOptions::$depth",
+        "typescript": "depth",
+        "dotnet": "SearchOptions.Depth",
+        "python": "depth",
+        "rust": ".depth()",
+        "go": "SearchOptions.Depth"
+      },
+      "proposed": ["php", "rust", "go", "dotnet"]
+    },
+    {
+      "id": "input.fresh",
+      "kind": "search input",
+      "section": "2.1",
+      "names": {
+        "php": "SearchOptions::$fresh",
+        "typescript": "fresh",
+        "dotnet": "SearchOptions.Fresh",
+        "python": "fresh",
+        "rust": ".fresh()",
+        "go": "SearchOptions.Fresh"
+      },
+      "proposed": ["php", "rust", "go", "dotnet"]
+    },
+    {
+      "id": "input.notifyWebhooks",
+      "kind": "search input",
+      "section": "2.1",
+      "names": {
+        "php": "SearchOptions::$notifyWebhooks",
+        "typescript": "notifyWebhooks",
+        "dotnet": "SearchOptions.NotifyWebhooks",
+        "python": "notify_webhooks",
+        "rust": ".notify_webhooks()",
+        "go": "SearchOptions.NotifyWebhooks"
+      },
+      "proposed": ["php", "rust", "go", "dotnet"]
+    },
+    {
+      "id": "input.coordinates",
+      "kind": "search input",
+      "section": "2.1",
+      "names": {
+        "php": "SearchOptions::$coordinates",
+        "typescript": "coordinates",
+        "dotnet": "SearchOptions.Coordinates",
+        "python": "coordinates",
+        "rust": ".coordinates()",
+        "go": "SearchOptions.Coordinates"
+      },
+      "proposed": ["php", "rust", "go", "dotnet"]
+    },
+    {
+      "id": "input.idempotencyKey",
+      "kind": "search input",
+      "section": "2.1",
+      "names": {
+        "php": "SearchOptions::$idempotencyKey",
+        "typescript": "idempotencyKey",
+        "dotnet": "SearchOptions.IdempotencyKey",
+        "python": "idempotency_key",
+        "rust": ".idempotency_key()",
+        "go": "SearchOptions.IdempotencyKey"
+      },
+      "proposed": ["php", "rust", "go", "dotnet"]
+    },
+    {
+      "id": "type.SearchOptions",
+      "kind": "class",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\SearchOptions",
+        "typescript": "SearchOptions (type)",
+        "dotnet": "AlsoAsked.SearchOptions",
+        "python": "(keyword arguments)",
+        "rust": "(request builder)",
+        "go": "alsoasked.SearchOptions"
+      },
+      "proposed": ["typescript"],
+      "notes": "Named type where the language needs one (Go, .NET, PHP) [R2-40]; TypeScript exports the options type."
+    },
+    {
+      "id": "call.waitTimeout",
+      "kind": "call option",
+      "section": "2.1",
+      "names": {
+        "php": "waitTimeout:",
+        "typescript": "waitTimeout",
+        "dotnet": "waitTimeout",
+        "python": "wait_timeout",
+        "rust": ".wait_timeout()",
+        "go": "WithWaitTimeout() (WaitOption)"
+      },
+      "proposed": ["php", "dotnet", "rust", "go"]
+    },
+    {
+      "id": "call.deadline",
+      "kind": "call option",
+      "section": "2.6",
+      "names": {
+        "php": "deadline:",
+        "typescript": "(AbortSignal)",
+        "dotnet": "(CancellationToken)",
+        "python": "deadline (sync client only)",
+        "rust": ".deadline()",
+        "go": "(context.Context)"
+      },
+      "proposed": ["php", "python", "rust"],
+      "notes": "Only where the language has no native deadline."
+    },
+    {
+      "id": "call.cancellation",
+      "kind": "call option",
+      "section": "2.6",
+      "names": {
+        "php": "(none)",
+        "typescript": "signal",
+        "dotnet": "cancellationToken",
+        "python": "(asyncio cancellation)",
+        "rust": "(drop the future)",
+        "go": "ctx"
+      },
+      "proposed": ["typescript"]
+    },
+    {
+      "id": "type.WaitOption",
+      "kind": "type",
+      "section": "2.13",
+      "names": {
+        "go": "alsoasked.WaitOption"
+      }
+    },
+    {
+      "id": "type.RequestOption",
+      "kind": "type",
+      "section": "2.13",
+      "names": {
+        "go": "alsoasked.RequestOption"
+      },
+      "notes": "Exported with no options in v1."
+    },
+    {
+      "id": "type.WebhookOption",
+      "kind": "type",
+      "section": "2.13",
+      "names": {
+        "go": "alsoasked.WebhookOption"
+      }
+    },
+    {
+      "id": "type.ClientOption",
+      "kind": "type",
+      "section": "2.1",
+      "names": {
+        "go": "alsoasked.ClientOption"
+      },
+      "proposed": ["go"]
+    },
+    {
+      "id": "type.ClientOptions",
+      "kind": "type",
+      "section": "2.1",
+      "names": {
+        "typescript": "ClientOptions",
+        "dotnet": "AlsoAsked.AlsoAskedClientOptions"
+      },
+      "proposed": ["typescript", "dotnet"]
+    },
+    {
+      "id": "type.ClientBuilder",
+      "kind": "type",
+      "section": "2.13",
+      "names": {
+        "rust": "alsoasked::ClientBuilder"
+      },
+      "proposed": ["rust"]
+    },
+    {
+      "id": "type.IdempotencyKey",
+      "kind": "type",
+      "section": "2.13",
+      "names": {
+        "rust": "alsoasked::IdempotencyKey"
+      }
+    },
+    {
+      "id": "type.SearchPager",
+      "kind": "type",
+      "section": "2.9",
+      "names": {
+        "rust": "alsoasked::SearchPager"
+      },
+      "proposed": ["rust"],
+      "notes": "Stream impl behind the futures-03 feature."
+    },
+    {
+      "id": "type.Transport",
+      "kind": "trait",
+      "section": "2.3",
+      "names": {
+        "rust": "alsoasked::Transport"
+      }
+    },
+    {
+      "id": "helper.verifyWebhook",
+      "kind": "free function",
+      "section": "2.11",
+      "names": {
+        "php": "Webhooks::verify(string $rawBody, array $headers, string $signingKey): WebhookEvent",
+        "typescript": "verifyWebhook(rawBody: Uint8Array, headers, signingKey): Promise<WebhookEvent>",
+        "dotnet": "Webhooks.Verify(ReadOnlySpan<byte> rawBody, headers, string signingKey)",
+        "python": "alsoasked.verify_webhook(raw_body: bytes, headers, signing_key)",
+        "rust": "alsoasked::verify_webhook(raw_body: &[u8], headers, signing_key)",
+        "go": "alsoasked.VerifyWebhook(rawBody []byte, headers http.Header, signingKey string, opts ...WebhookOption)"
+      },
+      "proposed": ["typescript", "dotnet", "python", "rust", "go"],
+      "notes": "Static method on Webhooks in PHP and .NET (R3 Q44)."
+    },
+    {
+      "id": "helper.verifyWebhook.request",
+      "kind": "free function",
+      "section": "2.11",
+      "names": {
+        "typescript": "verifyWebhook(request: WebhookRequest, signingKey, { maxBodyBytes? })",
+        "dotnet": "Webhooks.VerifyAsync(Stream body, headers, string signingKey, long maxBodyBytes = ..., CancellationToken cancellationToken = default)",
+        "go": "alsoasked.VerifyWebhookRequest(r *http.Request, signingKey string, opts ...WebhookOption)"
+      },
+      "proposed": ["typescript", "dotnet"],
+      "notes": "The stream and request forms; PHP, Python and Rust have none."
+    },
+    {
+      "id": "option.maxBodyBytes",
+      "kind": "call option",
+      "section": "2.12",
+      "names": {
+        "typescript": "maxBodyBytes",
+        "dotnet": "maxBodyBytes",
+        "go": "WithMaxBodyBytes() (WebhookOption)"
+      },
+      "proposed": ["go"]
+    },
+    {
+      "id": "type.Webhooks",
+      "kind": "class",
+      "section": "2.11",
+      "names": {
+        "php": "AlsoAsked\\Api\\Webhooks",
+        "dotnet": "AlsoAsked.Webhooks"
+      }
+    },
+    {
+      "id": "helper.signWebhookForTesting",
+      "kind": "free function",
+      "section": "2.11",
+      "names": {
+        "php": "AlsoAsked\\Api\\Testing\\WebhookSigner::sign($rawBody, $signingKey, $timestamp)",
+        "typescript": "signWebhookForTesting() from 'alsoasked/testing'",
+        "dotnet": "AlsoAsked.Testing.WebhookSigner.SignWebhookForTesting()",
+        "python": "alsoasked.testing.sign_webhook_for_testing()",
+        "rust": "alsoasked::testing::sign_webhook_for_testing()",
+        "go": "alsoaskedtest.SignWebhookForTesting()"
+      },
+      "proposed": ["php", "dotnet"],
+      "notes": "Test-only home per language (R3 Q43). Ships with one sample v1.1 body."
+    },
+    {
+      "id": "module.testing",
+      "kind": "module",
+      "section": "2.11",
+      "names": {
+        "php": "AlsoAsked\\Api\\Testing\\WebhookSigner",
+        "typescript": "alsoasked/testing",
+        "dotnet": "AlsoAsked.Testing",
+        "python": "alsoasked.testing",
+        "rust": "alsoasked::testing",
+        "go": "github.com/AlsoAsked/also-asked-go/alsoaskedtest"
+      }
+    },
+    {
+      "id": "helper.isAlsoAskedError",
+      "kind": "free function",
+      "section": "2.13",
+      "names": {
+        "typescript": "isAlsoAskedError()"
+      }
+    },
+    {
+      "id": "type.v1Client",
+      "kind": "class",
+      "section": "2.13",
+      "names": {
+        "php": "AlsoAsked\\Api\\Client"
+      },
+      "notes": "create() throws with a pointer to UPGRADE.md [R2-53]."
+    },
+    {
+      "id": "feature.futures-03",
+      "kind": "feature",
+      "section": "2.9",
+      "names": {
+        "rust": "futures-03"
+      }
+    },
+    {
+      "id": "model.Search",
+      "kind": "model",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\Model\\Search",
+        "typescript": "Search",
+        "dotnet": "AlsoAsked.Search",
+        "python": "alsoasked.Search",
+        "rust": "alsoasked::Search",
+        "go": "alsoasked.Search"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "field.Search.id",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "id",
+        "typescript": "id",
+        "dotnet": "Id",
+        "python": "id",
+        "rust": "id",
+        "go": "ID"
+      }
+    },
+    {
+      "id": "field.Search.language",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "language",
+        "typescript": "language",
+        "dotnet": "Language",
+        "python": "language",
+        "rust": "language",
+        "go": "Language"
+      }
+    },
+    {
+      "id": "field.Search.region",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "region",
+        "typescript": "region",
+        "dotnet": "Region",
+        "python": "region",
+        "rust": "region",
+        "go": "Region"
+      }
+    },
+    {
+      "id": "field.Search.coordinates",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "coordinates",
+        "typescript": "coordinates",
+        "dotnet": "Coordinates",
+        "python": "coordinates",
+        "rust": "coordinates",
+        "go": "Coordinates"
+      }
+    },
+    {
+      "id": "field.Search.status",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "status",
+        "typescript": "status",
+        "dotnet": "Status",
+        "python": "status",
+        "rust": "status",
+        "go": "Status"
+      }
+    },
+    {
+      "id": "field.Search.deleted",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "deleted",
+        "typescript": "deleted",
+        "dotnet": "Deleted",
+        "python": "deleted",
+        "rust": "deleted",
+        "go": "Deleted"
+      }
+    },
+    {
+      "id": "field.Search.depth",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "depth",
+        "typescript": "depth",
+        "dotnet": "Depth",
+        "python": "depth",
+        "rust": "depth",
+        "go": "Depth"
+      }
+    },
+    {
+      "id": "field.Search.cached",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "cached",
+        "typescript": "cached",
+        "dotnet": "Cached",
+        "python": "cached",
+        "rust": "cached",
+        "go": "Cached"
+      }
+    },
+    {
+      "id": "field.Search.createdAt",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "createdAt",
+        "typescript": "createdAt",
+        "dotnet": "CreatedAt",
+        "python": "created_at",
+        "rust": "created_at",
+        "go": "CreatedAt"
+      }
+    },
+    {
+      "id": "field.Search.updatedAt",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "updatedAt",
+        "typescript": "updatedAt",
+        "dotnet": "UpdatedAt",
+        "python": "updated_at",
+        "rust": "updated_at",
+        "go": "UpdatedAt"
+      }
+    },
+    {
+      "id": "field.Search.cachedAt",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "cachedAt",
+        "typescript": "cachedAt",
+        "dotnet": "CachedAt",
+        "python": "cached_at",
+        "rust": "cached_at",
+        "go": "CachedAt"
+      }
+    },
+    {
+      "id": "field.Search.queries",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "queries",
+        "typescript": "queries",
+        "dotnet": "Queries",
+        "python": "queries",
+        "rust": "queries",
+        "go": "Queries"
+      }
+    },
+    {
+      "id": "field.Search.meta",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "meta",
+        "typescript": "meta",
+        "dotnet": "Meta",
+        "python": "meta",
+        "rust": "meta",
+        "go": "Meta"
+      }
+    },
+    {
+      "id": "model.SearchSummary",
+      "kind": "model",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\Model\\SearchSummary",
+        "typescript": "SearchSummary",
+        "dotnet": "AlsoAsked.SearchSummary",
+        "python": "alsoasked.SearchSummary",
+        "rust": "alsoasked::SearchSummary",
+        "go": "alsoasked.SearchSummary"
+      },
+      "proposed": ["php"],
+      "notes": "The history item; its doc comment says the API reference calls this schema Search."
+    },
+    {
+      "id": "field.SearchSummary.id",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "id",
+        "typescript": "id",
+        "dotnet": "Id",
+        "python": "id",
+        "rust": "id",
+        "go": "ID"
+      }
+    },
+    {
+      "id": "field.SearchSummary.language",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "language",
+        "typescript": "language",
+        "dotnet": "Language",
+        "python": "language",
+        "rust": "language",
+        "go": "Language"
+      }
+    },
+    {
+      "id": "field.SearchSummary.region",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "region",
+        "typescript": "region",
+        "dotnet": "Region",
+        "python": "region",
+        "rust": "region",
+        "go": "Region"
+      }
+    },
+    {
+      "id": "field.SearchSummary.coordinates",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "coordinates",
+        "typescript": "coordinates",
+        "dotnet": "Coordinates",
+        "python": "coordinates",
+        "rust": "coordinates",
+        "go": "Coordinates"
+      }
+    },
+    {
+      "id": "field.SearchSummary.status",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "status",
+        "typescript": "status",
+        "dotnet": "Status",
+        "python": "status",
+        "rust": "status",
+        "go": "Status"
+      }
+    },
+    {
+      "id": "field.SearchSummary.deleted",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "deleted",
+        "typescript": "deleted",
+        "dotnet": "Deleted",
+        "python": "deleted",
+        "rust": "deleted",
+        "go": "Deleted"
+      }
+    },
+    {
+      "id": "field.SearchSummary.depth",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "depth",
+        "typescript": "depth",
+        "dotnet": "Depth",
+        "python": "depth",
+        "rust": "depth",
+        "go": "Depth"
+      }
+    },
+    {
+      "id": "field.SearchSummary.cached",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "cached",
+        "typescript": "cached",
+        "dotnet": "Cached",
+        "python": "cached",
+        "rust": "cached",
+        "go": "Cached"
+      }
+    },
+    {
+      "id": "field.SearchSummary.createdAt",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "createdAt",
+        "typescript": "createdAt",
+        "dotnet": "CreatedAt",
+        "python": "created_at",
+        "rust": "created_at",
+        "go": "CreatedAt"
+      }
+    },
+    {
+      "id": "field.SearchSummary.updatedAt",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "updatedAt",
+        "typescript": "updatedAt",
+        "dotnet": "UpdatedAt",
+        "python": "updated_at",
+        "rust": "updated_at",
+        "go": "UpdatedAt"
+      }
+    },
+    {
+      "id": "field.SearchSummary.cachedAt",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "cachedAt",
+        "typescript": "cachedAt",
+        "dotnet": "CachedAt",
+        "python": "cached_at",
+        "rust": "cached_at",
+        "go": "CachedAt"
+      }
+    },
+    {
+      "id": "field.SearchSummary.terms",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "terms",
+        "typescript": "terms",
+        "dotnet": "Terms",
+        "python": "terms",
+        "rust": "terms",
+        "go": "Terms"
+      }
+    },
+    {
+      "id": "model.SearchPage",
+      "kind": "model",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\Model\\SearchPage",
+        "typescript": "SearchPage",
+        "dotnet": "AlsoAsked.SearchPage",
+        "python": "alsoasked.SearchPage",
+        "rust": "alsoasked::SearchPage",
+        "go": "alsoasked.SearchPage"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "field.SearchPage.results",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "results",
+        "typescript": "results",
+        "dotnet": "Results",
+        "python": "results",
+        "rust": "results",
+        "go": "Results"
+      }
+    },
+    {
+      "id": "field.SearchPage.total",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "total",
+        "typescript": "total",
+        "dotnet": "Total",
+        "python": "total",
+        "rust": "total",
+        "go": "Total"
+      }
+    },
+    {
+      "id": "field.SearchPage.page",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "page",
+        "typescript": "page",
+        "dotnet": "Page",
+        "python": "page",
+        "rust": "page",
+        "go": "Page"
+      }
+    },
+    {
+      "id": "field.SearchPage.meta",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "meta",
+        "typescript": "meta",
+        "dotnet": "Meta",
+        "python": "meta",
+        "rust": "meta",
+        "go": "Meta"
+      }
+    },
+    {
+      "id": "model.Query",
+      "kind": "model",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\Model\\Query",
+        "typescript": "Query",
+        "dotnet": "AlsoAsked.Query",
+        "python": "alsoasked.Query",
+        "rust": "alsoasked::Query",
+        "go": "alsoasked.Query"
+      },
+      "proposed": ["php"],
+      "alsoDefinedBy": {
+        "php": ["Doctrine\\ORM\\Query"],
+        "python": ["sqlalchemy.orm.Query"]
+      }
+    },
+    {
+      "id": "field.Query.term",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "term",
+        "typescript": "term",
+        "dotnet": "Term",
+        "python": "term",
+        "rust": "term",
+        "go": "Term"
+      }
+    },
+    {
+      "id": "field.Query.status",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "status",
+        "typescript": "status",
+        "dotnet": "Status",
+        "python": "status",
+        "rust": "status",
+        "go": "Status"
+      }
+    },
+    {
+      "id": "field.Query.languageFallback",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "languageFallback",
+        "typescript": "languageFallback",
+        "dotnet": "LanguageFallback",
+        "python": "language_fallback",
+        "rust": "language_fallback",
+        "go": "LanguageFallback"
+      }
+    },
+    {
+      "id": "field.Query.regionFallback",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "regionFallback",
+        "typescript": "regionFallback",
+        "dotnet": "RegionFallback",
+        "python": "region_fallback",
+        "rust": "region_fallback",
+        "go": "RegionFallback"
+      }
+    },
+    {
+      "id": "field.Query.results",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "results",
+        "typescript": "results",
+        "dotnet": "Results",
+        "python": "results",
+        "rust": "results",
+        "go": "Results"
+      }
+    },
+    {
+      "id": "model.Result",
+      "kind": "model",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\Model\\Result",
+        "typescript": "Result",
+        "dotnet": "AlsoAsked.Result",
+        "python": "alsoasked.Result",
+        "rust": "alsoasked::SearchResult",
+        "go": "alsoasked.Result"
+      },
+      "proposed": ["php"],
+      "notes": "Rust names it SearchResult, the only exception (std::result::Result).",
+      "alsoDefinedBy": {
+        "rust": ["std::result::Result"]
+      }
+    },
+    {
+      "id": "field.Result.question",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "question",
+        "typescript": "question",
+        "dotnet": "Question",
+        "python": "question",
+        "rust": "question",
+        "go": "Question"
+      }
+    },
+    {
+      "id": "field.Result.position",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "position",
+        "typescript": "position",
+        "dotnet": "Position",
+        "python": "position",
+        "rust": "position",
+        "go": "Position"
+      }
+    },
+    {
+      "id": "field.Result.answerExcerpt",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "answerExcerpt",
+        "typescript": "answerExcerpt",
+        "dotnet": "AnswerExcerpt",
+        "python": "answer_excerpt",
+        "rust": "answer_excerpt",
+        "go": "AnswerExcerpt"
+      }
+    },
+    {
+      "id": "field.Result.answerHref",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "answerHref",
+        "typescript": "answerHref",
+        "dotnet": "AnswerHref",
+        "python": "answer_href",
+        "rust": "answer_href",
+        "go": "AnswerHref"
+      }
+    },
+    {
+      "id": "field.Result.answerPageTitle",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "answerPageTitle",
+        "typescript": "answerPageTitle",
+        "dotnet": "AnswerPageTitle",
+        "python": "answer_page_title",
+        "rust": "answer_page_title",
+        "go": "AnswerPageTitle"
+      }
+    },
+    {
+      "id": "field.Result.aiOverview",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "aiOverview",
+        "typescript": "aiOverview",
+        "dotnet": "AiOverview",
+        "python": "ai_overview",
+        "rust": "ai_overview",
+        "go": "AiOverview"
+      }
+    },
+    {
+      "id": "field.Result.aiOverviewHrefs",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "aiOverviewHrefs",
+        "typescript": "aiOverviewHrefs",
+        "dotnet": "AiOverviewHrefs",
+        "python": "ai_overview_hrefs",
+        "rust": "ai_overview_hrefs",
+        "go": "AiOverviewHrefs"
+      }
+    },
+    {
+      "id": "field.Result.aiOverviewPageTitles",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "aiOverviewPageTitles",
+        "typescript": "aiOverviewPageTitles",
+        "dotnet": "AiOverviewPageTitles",
+        "python": "ai_overview_page_titles",
+        "rust": "ai_overview_page_titles",
+        "go": "AiOverviewPageTitles"
+      }
+    },
+    {
+      "id": "field.Result.results",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "results",
+        "typescript": "results",
+        "dotnet": "Results",
+        "python": "results",
+        "rust": "results",
+        "go": "Results"
+      }
+    },
+    {
+      "id": "model.Account",
+      "kind": "model",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\Model\\Account",
+        "typescript": "Account",
+        "dotnet": "AlsoAsked.Account",
+        "python": "alsoasked.Account",
+        "rust": "alsoasked::Account",
+        "go": "alsoasked.Account"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "field.Account.id",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "id",
+        "typescript": "id",
+        "dotnet": "Id",
+        "python": "id",
+        "rust": "id",
+        "go": "ID"
+      }
+    },
+    {
+      "id": "field.Account.name",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "name",
+        "typescript": "name",
+        "dotnet": "Name",
+        "python": "name",
+        "rust": "name",
+        "go": "Name"
+      }
+    },
+    {
+      "id": "field.Account.email",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "email",
+        "typescript": "email",
+        "dotnet": "Email",
+        "python": "email",
+        "rust": "email",
+        "go": "Email"
+      }
+    },
+    {
+      "id": "field.Account.planType",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "planType",
+        "typescript": "planType",
+        "dotnet": "PlanType",
+        "python": "plan_type",
+        "rust": "plan_type",
+        "go": "PlanType"
+      }
+    },
+    {
+      "id": "field.Account.credits",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "credits",
+        "typescript": "credits",
+        "dotnet": "Credits",
+        "python": "credits",
+        "rust": "credits",
+        "go": "Credits"
+      }
+    },
+    {
+      "id": "field.Account.planCredits",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "planCredits",
+        "typescript": "planCredits",
+        "dotnet": "PlanCredits",
+        "python": "plan_credits",
+        "rust": "plan_credits",
+        "go": "PlanCredits"
+      }
+    },
+    {
+      "id": "field.Account.payAsYouGoCredits",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "payAsYouGoCredits",
+        "typescript": "payAsYouGoCredits",
+        "dotnet": "PayAsYouGoCredits",
+        "python": "pay_as_you_go_credits",
+        "rust": "pay_as_you_go_credits",
+        "go": "PayAsYouGoCredits"
+      }
+    },
+    {
+      "id": "field.Account.creditsResetAt",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "creditsResetAt",
+        "typescript": "creditsResetAt",
+        "dotnet": "CreditsResetAt",
+        "python": "credits_reset_at",
+        "rust": "credits_reset_at",
+        "go": "CreditsResetAt"
+      }
+    },
+    {
+      "id": "field.Account.registeredAt",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "registeredAt",
+        "typescript": "registeredAt",
+        "dotnet": "RegisteredAt",
+        "python": "registered_at",
+        "rust": "registered_at",
+        "go": "RegisteredAt"
+      }
+    },
+    {
+      "id": "field.Account.meta",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "meta",
+        "typescript": "meta",
+        "dotnet": "Meta",
+        "python": "meta",
+        "rust": "meta",
+        "go": "Meta"
+      }
+    },
+    {
+      "id": "model.WebhookEvent",
+      "kind": "model",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\Model\\WebhookEvent",
+        "typescript": "WebhookEvent",
+        "dotnet": "AlsoAsked.WebhookEvent",
+        "python": "alsoasked.WebhookEvent",
+        "rust": "alsoasked::WebhookEvent",
+        "go": "alsoasked.WebhookEvent"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "field.WebhookEvent.eventId",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "eventId",
+        "typescript": "eventId",
+        "dotnet": "EventId",
+        "python": "event_id",
+        "rust": "event_id",
+        "go": "EventID"
+      }
+    },
+    {
+      "id": "field.WebhookEvent.format",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "format",
+        "typescript": "format",
+        "dotnet": "Format",
+        "python": "format",
+        "rust": "format",
+        "go": "Format"
+      }
+    },
+    {
+      "id": "field.WebhookEvent.type",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "type",
+        "typescript": "type",
+        "dotnet": "Type",
+        "python": "type",
+        "rust": "event_type",
+        "go": "Type"
+      }
+    },
+    {
+      "id": "field.WebhookEvent.environment",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "environment",
+        "typescript": "environment",
+        "dotnet": "Environment",
+        "python": "environment",
+        "rust": "environment",
+        "go": "Environment"
+      }
+    },
+    {
+      "id": "field.WebhookEvent.search",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "search",
+        "typescript": "search",
+        "dotnet": "Search",
+        "python": "search",
+        "rust": "search",
+        "go": "Search"
+      }
+    },
+    {
+      "id": "model.Coordinates",
+      "kind": "model",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\Model\\Coordinates",
+        "typescript": "Coordinates",
+        "dotnet": "AlsoAsked.Coordinates",
+        "python": "alsoasked.Coordinates",
+        "rust": "alsoasked::Coordinates",
+        "go": "alsoasked.Coordinates"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "field.Coordinates.latitude",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "latitude",
+        "typescript": "latitude",
+        "dotnet": "Latitude",
+        "python": "latitude",
+        "rust": "latitude",
+        "go": "Latitude"
+      }
+    },
+    {
+      "id": "field.Coordinates.longitude",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "longitude",
+        "typescript": "longitude",
+        "dotnet": "Longitude",
+        "python": "longitude",
+        "rust": "longitude",
+        "go": "Longitude"
+      }
+    },
+    {
+      "id": "model.RateLimit",
+      "kind": "model",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\Model\\RateLimit",
+        "typescript": "RateLimit",
+        "dotnet": "AlsoAsked.RateLimit",
+        "python": "alsoasked.RateLimit",
+        "rust": "alsoasked::RateLimit",
+        "go": "alsoasked.RateLimit"
+      },
+      "proposed": ["php"],
+      "alsoDefinedBy": {
+        "php": ["Symfony\\Component\\RateLimiter\\RateLimit"]
+      }
+    },
+    {
+      "id": "field.RateLimit.limit",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "limit",
+        "typescript": "limit",
+        "dotnet": "Limit",
+        "python": "limit",
+        "rust": "limit",
+        "go": "Limit"
+      }
+    },
+    {
+      "id": "field.RateLimit.remaining",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "remaining",
+        "typescript": "remaining",
+        "dotnet": "Remaining",
+        "python": "remaining",
+        "rust": "remaining",
+        "go": "Remaining"
+      }
+    },
+    {
+      "id": "field.RateLimit.resetAt",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "resetAt",
+        "typescript": "resetAt",
+        "dotnet": "ResetAt",
+        "python": "reset_at",
+        "rust": "reset_at",
+        "go": "ResetAt"
+      }
+    },
+    {
+      "id": "model.FieldError",
+      "kind": "model",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\Model\\FieldError",
+        "typescript": "FieldError",
+        "dotnet": "AlsoAsked.FieldError",
+        "python": "alsoasked.FieldError",
+        "rust": "alsoasked::FieldError",
+        "go": "alsoasked.FieldError"
+      },
+      "proposed": ["php"],
+      "alsoDefinedBy": {
+        "python": ["django.core.exceptions.FieldError"]
+      }
+    },
+    {
+      "id": "field.FieldError.field",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "field",
+        "typescript": "field",
+        "dotnet": "Field",
+        "python": "field",
+        "rust": "field",
+        "go": "Field"
+      }
+    },
+    {
+      "id": "field.FieldError.message",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "message",
+        "typescript": "message",
+        "dotnet": "Message",
+        "python": "message",
+        "rust": "message",
+        "go": "Message"
+      }
+    },
+    {
+      "id": "model.ResponseMeta",
+      "kind": "model",
+      "section": "2.1",
+      "names": {
+        "php": "AlsoAsked\\Api\\Model\\ResponseMeta",
+        "typescript": "ResponseMeta",
+        "dotnet": "AlsoAsked.ResponseMeta",
+        "python": "alsoasked.ResponseMeta",
+        "rust": "alsoasked::ResponseMeta",
+        "go": "alsoasked.ResponseMeta"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "field.ResponseMeta.requestId",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "requestId",
+        "typescript": "requestId",
+        "dotnet": "RequestId",
+        "python": "request_id",
+        "rust": "request_id",
+        "go": "RequestID"
+      }
+    },
+    {
+      "id": "field.ResponseMeta.rayId",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "rayId",
+        "typescript": "rayId",
+        "dotnet": "RayId",
+        "python": "ray_id",
+        "rust": "ray_id",
+        "go": "RayID"
+      }
+    },
+    {
+      "id": "field.ResponseMeta.credits",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "credits",
+        "typescript": "credits",
+        "dotnet": "Credits",
+        "python": "credits",
+        "rust": "credits",
+        "go": "Credits"
+      }
+    },
+    {
+      "id": "field.ResponseMeta.rateLimit",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "rateLimit",
+        "typescript": "rateLimit",
+        "dotnet": "RateLimit",
+        "python": "rate_limit",
+        "rust": "rate_limit",
+        "go": "RateLimit"
+      }
+    },
+    {
+      "id": "field.ResponseMeta.idempotencyKey",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "idempotencyKey",
+        "typescript": "idempotencyKey",
+        "dotnet": "IdempotencyKey",
+        "python": "idempotency_key",
+        "rust": "idempotency_key",
+        "go": "IdempotencyKey"
+      }
+    },
+    {
+      "id": "field.ResponseMeta.replayed",
+      "kind": "property",
+      "section": "2.1",
+      "names": {
+        "php": "replayed",
+        "typescript": "replayed",
+        "dotnet": "Replayed",
+        "python": "replayed",
+        "rust": "replayed",
+        "go": "Replayed"
+      }
+    },
+    {
+      "id": "helper.Search.isComplete",
+      "kind": "read-only property",
+      "section": "2.1",
+      "names": {
+        "php": "isComplete()",
+        "typescript": "isComplete",
+        "dotnet": "IsComplete",
+        "python": "is_complete",
+        "rust": "is_complete()",
+        "go": "IsComplete()"
+      },
+      "notes": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust (R3-126)."
+    },
+    {
+      "id": "helper.Search.isDeleted",
+      "kind": "read-only property",
+      "section": "2.1",
+      "names": {
+        "php": "isDeleted()",
+        "typescript": "isDeleted",
+        "dotnet": "IsDeleted",
+        "python": "is_deleted",
+        "rust": "is_deleted()",
+        "go": "IsDeleted()"
+      },
+      "notes": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust (R3-126)."
+    },
+    {
+      "id": "helper.SearchSummary.isDeleted",
+      "kind": "read-only property",
+      "section": "2.1",
+      "names": {
+        "php": "isDeleted()",
+        "typescript": "isDeleted",
+        "dotnet": "IsDeleted",
+        "python": "is_deleted",
+        "rust": "is_deleted()",
+        "go": "IsDeleted()"
+      },
+      "notes": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust (R3-126)."
+    },
+    {
+      "id": "helper.Query.isSuccess",
+      "kind": "read-only property",
+      "section": "2.1",
+      "names": {
+        "php": "isSuccess()",
+        "typescript": "isSuccess",
+        "dotnet": "IsSuccess",
+        "python": "is_success",
+        "rust": "is_success()",
+        "go": "IsSuccess()"
+      },
+      "notes": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust (R3-126)."
+    },
+    {
+      "id": "helper.Search.resultsDepthFirst",
+      "kind": "method",
+      "section": "2.1",
+      "names": {
+        "php": "resultsDepthFirst()",
+        "typescript": "resultsDepthFirst()",
+        "dotnet": "ResultsDepthFirst()",
+        "python": "results_depth_first()",
+        "rust": "results_depth_first()",
+        "go": "ResultsDepthFirst()"
+      },
+      "notes": "Pre-order."
+    },
+    {
+      "id": "helper.Query.resultsDepthFirst",
+      "kind": "method",
+      "section": "2.1",
+      "names": {
+        "php": "resultsDepthFirst()",
+        "typescript": "resultsDepthFirst()",
+        "dotnet": "ResultsDepthFirst()",
+        "python": "results_depth_first()",
+        "rust": "results_depth_first()",
+        "go": "ResultsDepthFirst()"
+      },
+      "notes": "Pre-order."
+    },
+    {
+      "id": "helper.Result.resultsDepthFirst",
+      "kind": "method",
+      "section": "2.1",
+      "names": {
+        "php": "resultsDepthFirst()",
+        "typescript": "resultsDepthFirst()",
+        "dotnet": "ResultsDepthFirst()",
+        "python": "results_depth_first()",
+        "rust": "results_depth_first()",
+        "go": "ResultsDepthFirst()"
+      },
+      "notes": "Pre-order."
+    },
+    {
+      "id": "enum.SearchStatus",
+      "kind": "enum",
+      "section": "2.4",
+      "names": {
+        "php": "AlsoAsked\\Api\\Enum\\SearchStatus",
+        "typescript": "SearchStatus",
+        "dotnet": "AlsoAsked.SearchStatus",
+        "python": "alsoasked.SearchStatus",
+        "rust": "alsoasked::SearchStatus",
+        "go": "alsoasked.SearchStatus"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "enum.QueryStatus",
+      "kind": "enum",
+      "section": "2.4",
+      "names": {
+        "php": "AlsoAsked\\Api\\Enum\\QueryStatus",
+        "typescript": "QueryStatus",
+        "dotnet": "AlsoAsked.QueryStatus",
+        "python": "alsoasked.QueryStatus",
+        "rust": "alsoasked::QueryStatus",
+        "go": "alsoasked.QueryStatus"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "enum.WebhookEventType",
+      "kind": "enum",
+      "section": "2.4",
+      "names": {
+        "php": "AlsoAsked\\Api\\Enum\\WebhookEventType",
+        "typescript": "WebhookEventType",
+        "dotnet": "AlsoAsked.WebhookEventType",
+        "python": "alsoasked.WebhookEventType",
+        "rust": "alsoasked::WebhookEventType",
+        "go": "alsoasked.WebhookEventType"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "enum.Environment",
+      "kind": "enum",
+      "section": "2.4",
+      "names": {
+        "php": "AlsoAsked\\Api\\Enum\\Environment",
+        "typescript": "Environment",
+        "dotnet": "AlsoAsked.ApiEnvironment",
+        "python": "alsoasked.Environment",
+        "rust": "alsoasked::Environment",
+        "go": "alsoasked.Environment"
+      },
+      "proposed": ["php", "dotnet"],
+      "alsoDefinedBy": {
+        "dotnet": ["System.Environment (ambiguous with `using System;`, CS0104)"],
+        "python": ["jinja2.Environment"]
+      }
+    },
+    {
+      "id": "enum.PlanType",
+      "kind": "enum",
+      "section": "2.4",
+      "names": {
+        "php": "AlsoAsked\\Api\\Enum\\PlanType",
+        "typescript": "PlanType",
+        "dotnet": "AlsoAsked.PlanType",
+        "python": "alsoasked.PlanType",
+        "rust": "alsoasked::PlanType",
+        "go": "alsoasked.PlanType"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "enum.WebhookFormat",
+      "kind": "enum",
+      "section": "2.4",
+      "names": {
+        "php": "AlsoAsked\\Api\\Enum\\WebhookFormat",
+        "typescript": "WebhookFormat",
+        "dotnet": "AlsoAsked.WebhookFormat",
+        "python": "alsoasked.WebhookFormat",
+        "rust": "alsoasked::WebhookFormat",
+        "go": "alsoasked.WebhookFormat"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "enum.WebhookVerificationReason",
+      "kind": "enum",
+      "section": "2.4",
+      "names": {
+        "php": "AlsoAsked\\Api\\Enum\\WebhookVerificationReason",
+        "typescript": "WebhookVerificationReason",
+        "dotnet": "AlsoAsked.WebhookVerificationReason",
+        "python": "alsoasked.WebhookVerificationReason",
+        "rust": "alsoasked::WebhookVerificationReason",
+        "go": "alsoasked.WebhookVerificationReason"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "enum.Language",
+      "kind": "enum",
+      "section": "2.4",
+      "names": {
+        "php": "AlsoAsked\\Api\\Enum\\Language",
+        "typescript": "Language",
+        "dotnet": "AlsoAsked.Language",
+        "python": "alsoasked.Language",
+        "rust": "alsoasked::Language",
+        "go": "alsoasked.Language"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "enum.Region",
+      "kind": "enum",
+      "section": "2.4",
+      "names": {
+        "php": "AlsoAsked\\Api\\Enum\\Region",
+        "typescript": "Region",
+        "dotnet": "AlsoAsked.Region",
+        "python": "alsoasked.Region",
+        "rust": "alsoasked::Region",
+        "go": "alsoasked.Region"
+      },
+      "proposed": ["php"]
+    },
+    {
+      "id": "const.locale",
+      "kind": "constant form",
+      "section": "2.4",
+      "names": {
+        "php": "Language::ZhCN, Region::Gb (enum cases)",
+        "typescript": "Language.ZH_CN, Region.GB",
+        "dotnet": "Language.ZhCN, Region.Gb",
+        "python": "Language.ZH_CN, Region.GB",
+        "rust": "Language::ZH_CN or Language::ZhCn (picked at the stub step)",
+        "go": "alsoasked.LanguageZhCN, alsoasked.RegionGB"
+      },
+      "proposed": ["php", "dotnet", "rust"],
+      "notes": "Named from the code (R3 Q39). Region cases for PHP and .NET follow the same PascalCase rule."
+    },
+    {
+      "id": "const.enumValue",
+      "kind": "constant form",
+      "section": "2.4",
+      "names": {
+        "php": "SearchStatus::Success / $search->status->is(SearchStatus::Success)",
+        "typescript": "SearchStatus.SUCCESS",
+        "dotnet": "SearchStatus.Success",
+        "python": "SearchStatus.SUCCESS",
+        "rust": "SearchStatus::Success",
+        "go": "alsoasked.SearchStatusSuccess"
+      },
+      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
+      "notes": "Response properties keep the raw string (PHP: a value object with ->value, a nullable known case and is())."
+    },
+    {
+      "id": "error.AlsoAskedError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\AlsoAskedException",
+        "typescript": "AlsoAskedError",
+        "dotnet": "AlsoAsked.AlsoAskedException",
+        "python": "alsoasked.AlsoAskedError",
+        "rust": "alsoasked::Error",
+        "go": "(none: no catch-all type)"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.ConfigurationError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\ConfigurationException",
+        "typescript": "ConfigurationError",
+        "dotnet": "AlsoAsked.ConfigurationException",
+        "python": "alsoasked.ConfigurationError",
+        "rust": "ErrorKind::Configuration",
+        "go": "*alsoasked.ConfigurationError"
+      },
+      "proposed": ["go", "rust"],
+      "alsoDefinedBy": {
+        "dotnet": [
+          "System.Configuration.ConfigurationException (.NET Framework, System.Configuration.ConfigurationManager)"
+        ]
+      }
+    },
+    {
+      "id": "error.InvalidArgumentError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\InvalidArgumentException",
+        "typescript": "InvalidArgumentError",
+        "dotnet": "AlsoAsked.InvalidArgumentException",
+        "python": "alsoasked.InvalidArgumentError",
+        "rust": "ErrorKind::InvalidArgument",
+        "go": "*alsoasked.InvalidArgumentError"
+      },
+      "proposed": ["go", "rust"],
+      "alsoDefinedBy": {
+        "php": ["\\InvalidArgumentException (SPL)"]
+      }
+    },
+    {
+      "id": "error.ApiError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\ApiException",
+        "typescript": "APIError",
+        "dotnet": "AlsoAsked.ApiException",
+        "python": "alsoasked.APIError",
+        "rust": "ErrorKind::Api",
+        "go": "*alsoasked.APIError"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.AuthenticationError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\AuthenticationException",
+        "typescript": "AuthenticationError",
+        "dotnet": "AlsoAsked.AuthenticationException",
+        "python": "alsoasked.AuthenticationError",
+        "rust": "ErrorKind::Authentication",
+        "go": "alsoasked.ErrAuthentication (errors.Is on *APIError)"
+      },
+      "proposed": ["go", "rust"],
+      "alsoDefinedBy": {
+        "php": [
+          "Illuminate\\Auth\\AuthenticationException (Laravel)",
+          "Symfony\\Component\\Security\\Core\\Exception\\AuthenticationException"
+        ],
+        "dotnet": ["System.Security.Authentication.AuthenticationException"]
+      }
+    },
+    {
+      "id": "error.InsufficientPlanError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\InsufficientPlanException",
+        "typescript": "InsufficientPlanError",
+        "dotnet": "AlsoAsked.InsufficientPlanException",
+        "python": "alsoasked.InsufficientPlanError",
+        "rust": "ErrorKind::InsufficientPlan",
+        "go": "alsoasked.ErrInsufficientPlan (errors.Is on *APIError)"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.InsufficientCreditsError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\InsufficientCreditsException",
+        "typescript": "InsufficientCreditsError",
+        "dotnet": "AlsoAsked.InsufficientCreditsException",
+        "python": "alsoasked.InsufficientCreditsError",
+        "rust": "ErrorKind::InsufficientCredits",
+        "go": "alsoasked.ErrInsufficientCredits (errors.Is on *APIError)"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.BadRequestError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\BadRequestException",
+        "typescript": "BadRequestError",
+        "dotnet": "AlsoAsked.BadRequestException",
+        "python": "alsoasked.BadRequestError",
+        "rust": "ErrorKind::BadRequest",
+        "go": "alsoasked.ErrBadRequest (errors.Is on *APIError)"
+      },
+      "proposed": ["go", "rust"],
+      "alsoDefinedBy": {
+        "php": ["Symfony\\Component\\HttpFoundation\\Exception\\BadRequestException"]
+      }
+    },
+    {
+      "id": "error.NotFoundError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\NotFoundException",
+        "typescript": "NotFoundError",
+        "dotnet": "AlsoAsked.NotFoundException",
+        "python": "alsoasked.NotFoundError",
+        "rust": "ErrorKind::NotFound",
+        "go": "alsoasked.ErrNotFound (errors.Is on *APIError)"
+      },
+      "proposed": ["go", "rust"],
+      "alsoDefinedBy": {
+        "php": ["Symfony\\Component\\HttpKernel\\Exception\\NotFoundHttpException (different name)"]
+      }
+    },
+    {
+      "id": "error.UnknownEndpointError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\UnknownEndpointException",
+        "typescript": "UnknownEndpointError",
+        "dotnet": "AlsoAsked.UnknownEndpointException",
+        "python": "alsoasked.UnknownEndpointError",
+        "rust": "ErrorKind::UnknownEndpoint",
+        "go": "alsoasked.ErrUnknownEndpoint (errors.Is on *APIError)"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.MethodNotAllowedError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\MethodNotAllowedException",
+        "typescript": "MethodNotAllowedError",
+        "dotnet": "AlsoAsked.MethodNotAllowedException",
+        "python": "alsoasked.MethodNotAllowedError",
+        "rust": "ErrorKind::MethodNotAllowed",
+        "go": "alsoasked.ErrMethodNotAllowed (errors.Is on *APIError)"
+      },
+      "proposed": ["go", "rust"],
+      "alsoDefinedBy": {
+        "php": ["Symfony\\Component\\Routing\\Exception\\MethodNotAllowedException"]
+      }
+    },
+    {
+      "id": "error.ValidationError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\ValidationException",
+        "typescript": "ValidationError",
+        "dotnet": "AlsoAsked.ValidationException",
+        "python": "alsoasked.ValidationError",
+        "rust": "ErrorKind::Validation",
+        "go": "alsoasked.ErrValidation (errors.Is on *APIError)"
+      },
+      "proposed": ["go", "rust"],
+      "alsoDefinedBy": {
+        "php": [
+          "Illuminate\\Validation\\ValidationException (Laravel)",
+          "Symfony\\Component\\Validator\\Exception\\ValidationFailedException"
+        ],
+        "python": [
+          "pydantic.ValidationError",
+          "django.core.exceptions.ValidationError",
+          "jsonschema.ValidationError"
+        ],
+        "dotnet": ["System.ComponentModel.DataAnnotations.ValidationException"]
+      }
+    },
+    {
+      "id": "error.IdempotencyKeyMismatchError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\IdempotencyKeyMismatchException",
+        "typescript": "IdempotencyKeyMismatchError",
+        "dotnet": "AlsoAsked.IdempotencyKeyMismatchException",
+        "python": "alsoasked.IdempotencyKeyMismatchError",
+        "rust": "ErrorKind::IdempotencyKeyMismatch",
+        "go": "alsoasked.ErrIdempotencyKeyMismatch (errors.Is on *APIError)"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.RateLimitError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\RateLimitException",
+        "typescript": "RateLimitError",
+        "dotnet": "AlsoAsked.RateLimitException",
+        "python": "alsoasked.RateLimitError",
+        "rust": "ErrorKind::RateLimit",
+        "go": "alsoasked.ErrRateLimit (errors.Is on *APIError)"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.ServerError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\ServerException",
+        "typescript": "ServerError",
+        "dotnet": "AlsoAsked.ServerException",
+        "python": "alsoasked.ServerError",
+        "rust": "ErrorKind::Server",
+        "go": "alsoasked.ErrServer (errors.Is on *APIError)"
+      },
+      "proposed": ["go", "rust"],
+      "alsoDefinedBy": {
+        "php": ["GuzzleHttp\\Exception\\ServerException"]
+      }
+    },
+    {
+      "id": "error.UnexpectedResponseError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\UnexpectedResponseException",
+        "typescript": "UnexpectedResponseError",
+        "dotnet": "AlsoAsked.UnexpectedResponseException",
+        "python": "alsoasked.UnexpectedResponseError",
+        "rust": "ErrorKind::UnexpectedResponse",
+        "go": "*alsoasked.UnexpectedResponseError"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.ApiConnectionError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\ApiConnectionException",
+        "typescript": "APIConnectionError",
+        "dotnet": "AlsoAsked.ApiConnectionException",
+        "python": "alsoasked.APIConnectionError",
+        "rust": "ErrorKind::ApiConnection",
+        "go": "*alsoasked.APIConnectionError"
+      },
+      "proposed": ["go", "rust"],
+      "alsoDefinedBy": {
+        "python": ["ConnectionError (builtin; different name)"]
+      }
+    },
+    {
+      "id": "error.ApiTimeoutError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\ApiTimeoutException",
+        "typescript": "APITimeoutError",
+        "dotnet": "AlsoAsked.ApiTimeoutException",
+        "python": "alsoasked.APITimeoutError",
+        "rust": "ErrorKind::ApiTimeout",
+        "go": "*alsoasked.APITimeoutError"
+      },
+      "proposed": ["go", "rust"],
+      "alsoDefinedBy": {
+        "python": ["TimeoutError (builtin; different name)"]
+      }
+    },
+    {
+      "id": "error.SearchOutcomeUnknownError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\SearchOutcomeUnknownException",
+        "typescript": "SearchOutcomeUnknownError",
+        "dotnet": "AlsoAsked.SearchOutcomeUnknownException",
+        "python": "alsoasked.SearchOutcomeUnknownError",
+        "rust": "ErrorKind::SearchOutcomeUnknown",
+        "go": "*alsoasked.SearchOutcomeUnknownError"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.SearchWaitTimeoutError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\SearchWaitTimeoutException",
+        "typescript": "SearchWaitTimeoutError",
+        "dotnet": "AlsoAsked.SearchWaitTimeoutException",
+        "python": "alsoasked.SearchWaitTimeoutError",
+        "rust": "ErrorKind::SearchWaitTimeout",
+        "go": "*alsoasked.SearchWaitTimeoutError"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.SearchDeletedError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\SearchDeletedException",
+        "typescript": "SearchDeletedError",
+        "dotnet": "AlsoAsked.SearchDeletedException",
+        "python": "alsoasked.SearchDeletedError",
+        "rust": "ErrorKind::SearchDeleted",
+        "go": "*alsoasked.SearchDeletedError"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.WebhookVerificationError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\WebhookVerificationException",
+        "typescript": "WebhookVerificationError",
+        "dotnet": "AlsoAsked.WebhookVerificationException",
+        "python": "alsoasked.WebhookVerificationError",
+        "rust": "ErrorKind::WebhookVerification",
+        "go": "*alsoasked.WebhookVerificationError"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.WebhookMalformedBodyError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\WebhookMalformedBodyException",
+        "typescript": "WebhookMalformedBodyError",
+        "dotnet": "AlsoAsked.WebhookMalformedBodyException",
+        "python": "alsoasked.WebhookMalformedBodyError",
+        "rust": "ErrorKind::WebhookMalformedBody",
+        "go": "*alsoasked.WebhookMalformedBodyError"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "error.WebhookBodyTooLargeError",
+      "kind": "error class",
+      "section": "2.5",
+      "names": {
+        "php": "AlsoAsked\\Api\\Exception\\WebhookBodyTooLargeException",
+        "typescript": "WebhookBodyTooLargeError",
+        "dotnet": "AlsoAsked.WebhookBodyTooLargeException",
+        "python": "alsoasked.WebhookBodyTooLargeError",
+        "rust": "ErrorKind::WebhookBodyTooLarge",
+        "go": "*alsoasked.WebhookBodyTooLargeError"
+      },
+      "proposed": ["go", "rust"]
+    },
+    {
+      "id": "errorField.type",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "type",
+        "typescript": "type",
+        "dotnet": "ErrorType",
+        "python": "type",
+        "rust": "error_type()",
+        "go": "Type"
+      }
+    },
+    {
+      "id": "errorField.statusCode",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "statusCode",
+        "typescript": "statusCode",
+        "dotnet": "StatusCode",
+        "python": "status_code",
+        "rust": "status_code()",
+        "go": "StatusCode"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.message",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "getMessage()",
+        "typescript": "message",
+        "dotnet": "Message (inherited)",
+        "python": "message",
+        "rust": "to_string() (Display)",
+        "go": "Error()"
+      }
+    },
+    {
+      "id": "errorField.fieldErrors",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "fieldErrors",
+        "typescript": "fieldErrors",
+        "dotnet": "FieldErrors",
+        "python": "field_errors",
+        "rust": "field_errors()",
+        "go": "FieldErrors"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.requestId",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "requestId",
+        "typescript": "requestId",
+        "dotnet": "RequestId",
+        "python": "request_id",
+        "rust": "request_id()",
+        "go": "RequestID"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.rayId",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "rayId",
+        "typescript": "rayId",
+        "dotnet": "RayId",
+        "python": "ray_id",
+        "rust": "ray_id()",
+        "go": "RayID"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.requestIds",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "requestIds",
+        "typescript": "requestIds",
+        "dotnet": "RequestIds",
+        "python": "request_ids",
+        "rust": "request_ids()",
+        "go": "RequestIDs"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.rayIds",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "rayIds",
+        "typescript": "rayIds",
+        "dotnet": "RayIds",
+        "python": "ray_ids",
+        "rust": "ray_ids()",
+        "go": "RayIDs"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.attempts",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "attempts",
+        "typescript": "attempts",
+        "dotnet": "Attempts",
+        "python": "attempts",
+        "rust": "attempts()",
+        "go": "Attempts"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.retryAfter",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "retryAfter",
+        "typescript": "retryAfter",
+        "dotnet": "RetryAfter",
+        "python": "retry_after",
+        "rust": "retry_after()",
+        "go": "RetryAfter"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.rateLimit",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "rateLimit",
+        "typescript": "rateLimit",
+        "dotnet": "RateLimit",
+        "python": "rate_limit",
+        "rust": "rate_limit()",
+        "go": "RateLimit"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.credits",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "credits",
+        "typescript": "credits",
+        "dotnet": "Credits",
+        "python": "credits",
+        "rust": "credits()",
+        "go": "Credits"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.idempotencyKey",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "idempotencyKey",
+        "typescript": "idempotencyKey",
+        "dotnet": "IdempotencyKey",
+        "python": "idempotency_key",
+        "rust": "idempotency_key()",
+        "go": "IdempotencyKey"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.retryable",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "retryable",
+        "typescript": "retryable",
+        "dotnet": "Retryable",
+        "python": "retryable",
+        "rust": "is_retryable()",
+        "go": "Retryable"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.contentType",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "contentType",
+        "typescript": "contentType",
+        "dotnet": "ContentType",
+        "python": "content_type",
+        "rust": "content_type()",
+        "go": "ContentType"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.bodyExcerpt",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "bodyExcerpt",
+        "typescript": "bodyExcerpt",
+        "dotnet": "BodyExcerpt",
+        "python": "body_excerpt",
+        "rust": "body_excerpt()",
+        "go": "BodyExcerpt"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.searchId",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "searchId",
+        "typescript": "searchId",
+        "dotnet": "SearchId",
+        "python": "search_id",
+        "rust": "search_id()",
+        "go": "SearchID"
+      },
+      "proposed": ["rust", "go"],
+      "notes": "Errors raised while waiting on a known search."
+    },
+    {
+      "id": "errorField.page",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "page",
+        "typescript": "page",
+        "dotnet": "Page",
+        "python": "page",
+        "rust": "page()",
+        "go": "Page"
+      },
+      "proposed": ["rust", "go"],
+      "notes": "RateLimitError from iterateSearches: the page to resume from (section 2.9)."
+    },
+    {
+      "id": "errorField.searchInputs",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "searchInputs",
+        "typescript": "searchInputs",
+        "dotnet": "SearchInputs",
+        "python": "search_inputs",
+        "rust": "search_inputs()",
+        "go": "SearchInputs"
+      },
+      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
+      "notes": "SearchOutcomeUnknownError: the terms and options as sent, never headers (R3-141)."
+    },
+    {
+      "id": "errorField.firstSentAt",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "firstSentAt",
+        "typescript": "firstSentAt",
+        "dotnet": "FirstSentAt",
+        "python": "first_sent_at",
+        "rust": "first_sent_at()",
+        "go": "FirstSentAt"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.retryBefore",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "retryBefore",
+        "typescript": "retryBefore",
+        "dotnet": "RetryBefore",
+        "python": "retry_before",
+        "rust": "retry_before()",
+        "go": "RetryBefore"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.lastSearch",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "lastSearch",
+        "typescript": "lastSearch",
+        "dotnet": "LastSearch",
+        "python": "last_search",
+        "rust": "last_search()",
+        "go": "LastSearch"
+      },
+      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
+      "notes": "SearchWaitTimeoutError: the last search seen."
+    },
+    {
+      "id": "errorField.reason",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "reason",
+        "typescript": "reason",
+        "dotnet": "Reason",
+        "python": "reason",
+        "rust": "reason()",
+        "go": "Reason"
+      },
+      "proposed": ["rust", "go"]
+    },
+    {
+      "id": "errorField.allow",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "allow",
+        "typescript": "allow",
+        "dotnet": "Allow",
+        "python": "allow",
+        "rust": "allow()",
+        "go": "Allow"
+      },
+      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
+      "notes": "MethodNotAllowedError: the Allow header."
+    },
+    {
+      "id": "errorField.cause",
+      "kind": "error field",
+      "section": "2.5",
+      "names": {
+        "php": "getPrevious()",
+        "typescript": "cause",
+        "dotnet": "InnerException",
+        "python": "__cause__",
+        "rust": "source()",
+        "go": "Unwrap()"
+      }
+    }
+  ]
+}

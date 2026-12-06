@@ -1,0 +1,431 @@
+"""Generate the tables in CONTRACT.md from the contract JSON and fail when they differ.
+
+Usage:
+    python tools/contract.py write
+    python tools/contract.py check
+
+The JSON files under contract/ and spec/models.json are the source of truth. Each generated table
+sits between `<!-- BEGIN generated: <name> -->` and `<!-- END generated: <name> -->` in CONTRACT.md.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tools.common import ROOT, CheckError, load_json
+
+CONTRACT = ROOT / "CONTRACT.md"
+LANGUAGE_TITLES = {
+    "php": "PHP",
+    "typescript": "TypeScript",
+    "dotnet": ".NET",
+    "python": "Python",
+    "rust": "Rust",
+    "go": "Go",
+}
+NAME_GROUPS = (
+    (
+        "Client and construction",
+        ("type.AlsoAskedClient", "type.AsyncAlsoAskedClient", "ctor.", "prop.", "method."),
+    ),
+    (
+        "Client options",
+        (
+            "option.environment",
+            "option.baseUrl",
+            "option.request",
+            "option.max",
+            "option.http",
+            "option.user",
+        ),
+    ),
+    (
+        "Operations and helpers",
+        ("op.", "helper.waitForSearch", "helper.iterateSearches", "helper.newIdempotencyKey"),
+    ),
+    ("Search inputs and call options", ("input.", "call.", "type.SearchOptions")),
+    (
+        "Webhooks and testing",
+        (
+            "helper.verifyWebhook",
+            "helper.signWebhook",
+            "option.maxBodyBytes",
+            "type.Webhooks",
+            "module.",
+        ),
+    ),
+    ("Models", ("model.",)),
+    ("Model fields", ("field.",)),
+    (
+        "Model helpers",
+        ("helper.Search.", "helper.SearchSummary.", "helper.Query.", "helper.Result."),
+    ),
+    ("Enums and constants", ("enum.", "const.")),
+    ("Errors", ("error.",)),
+    ("Error fields", ("errorField.",)),
+    (
+        "Per-language allow-list (plan section 2.13)",
+        ("type.", "helper.isAlsoAskedError", "feature."),
+    ),
+)
+MARKER = re.compile(
+    r"<!-- BEGIN generated: (?P<name>[a-z-]+) -->\n.*?<!-- END generated: (?P=name) -->", re.DOTALL
+)
+
+
+def cell(value: object) -> str:
+    """Render a value as one Markdown table cell."""
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, list):
+        return ", ".join(cell(item) for item in value) if value else "[]"
+    return str(value).replace("|", "\\|").replace("\n", " ")
+
+
+def code(value: str) -> str:
+    """Render a name as inline code, keeping explanatory parentheses outside it."""
+    if not value:
+        return ""
+    match = re.fullmatch(r"(.*?)( \(.*\))?", value)
+    if match is None:  # pragma: no cover - the pattern always matches
+        return cell(value)
+    head, tail = match.group(1), match.group(2) or ""
+    if not head or head.startswith("("):
+        return cell(value)
+    return f"`{head}`{cell(tail)}".replace("|", "\\|") if "`" not in head else cell(value)
+
+
+def table(headers: list[str], rows: list[list[str]]) -> str:
+    """Render a Markdown table."""
+    lines = ["| " + " | ".join(headers) + " |", "|" + "|".join("---" for _ in headers) + "|"]
+    lines.extend("| " + " | ".join(row) + " |" for row in rows)
+    return "\n".join(lines)
+
+
+def _group_of(row_id: str) -> str:
+    for title, prefixes in NAME_GROUPS:
+        if row_id.startswith(prefixes):
+            return title
+    msg = f"names.json row {row_id} fits no group in tools/contract.py"
+    raise CheckError(msg)
+
+
+def render_names(names: dict[str, Any]) -> str:
+    """Render the names tables, one per group, then the carriers and the clash column."""
+    languages: list[str] = names["languages"]
+    headers = ["ID", "Kind", *(LANGUAGE_TITLES[lang] for lang in languages)]
+    grouped: dict[str, list[list[str]]] = {title: [] for title, _ in NAME_GROUPS}
+    for row in names["rows"]:
+        proposed = set(row.get("proposed", []))
+        cells = [f"`{row['id']}`", cell(row["kind"])]
+        for lang in languages:
+            value = row["names"].get(lang)
+            if value is None:
+                cells.append("")
+                continue
+            cells.append(code(value) + (" (p)" if lang in proposed else ""))
+        grouped[_group_of(row["id"])].append(cells)
+    parts = [
+        (
+            "`(p)` marks a cell that is a recommendation awaiting the owner's review. "
+            "An empty cell means the member doesn't exist in that language."
+        ),
+    ]
+    for title, _ in NAME_GROUPS:
+        if grouped[title]:
+            parts.append(f"#### {title}\n\n" + table(headers, grouped[title]))
+    carrier_keys = list(names["carriers"][languages[0]])
+    carrier_rows = [
+        [cell(key), *(cell(names["carriers"][lang][key]) for lang in languages)]
+        for key in carrier_keys
+    ]
+    parts.append(
+        "#### Constructors and option carriers\n\n"
+        + table(["Form", *(LANGUAGE_TITLES[lang] for lang in languages)], carrier_rows)
+    )
+    clash_rows = []
+    for row in names["rows"]:
+        for lang, others in row.get("alsoDefinedBy", {}).items():
+            clash_rows.append([f"`{row['id']}`", LANGUAGE_TITLES[lang], cell(others)])
+    parts.append(
+        "#### Also defined by\n\n" + table(["ID", "Language", "Also defined by"], clash_rows)
+    )
+    notes = [[f"`{row['id']}`", cell(row["notes"])] for row in names["rows"] if row.get("notes")]
+    parts.append("#### Notes on rows\n\n" + table(["ID", "Note"], notes))
+    return "\n\n".join(parts)
+
+
+def render_errors(errors: dict[str, Any]) -> str:
+    """Render the error classes, types, fields, untyped messages and templates."""
+    classes = [
+        [
+            f"`{entry['name']}`",
+            f"`{entry['parent']}`" if entry["parent"] else "",
+            cell(entry["chosenWhen"]),
+            cell(entry["retryable"]),
+            cell(entry.get("fields", [])) if entry.get("fields") else "as its parent",
+        ]
+        for entry in errors["classes"]
+    ]
+    types = [[f"`{key}`", f"`{value}`"] for key, value in errors["types"].items()]
+    types.extend(
+        [f"untyped {status}", f"`{value}`"]
+        for status, value in errors["classification"]["statusFallbacks"].items()
+    )
+    fields = [
+        [f"`{entry['name']}`", cell(entry["type"]), cell(entry["on"]), cell(entry["meaning"])]
+        for entry in errors["fields"]
+    ]
+    untyped = [
+        [
+            cell(entry["shape"]),
+            cell(entry["match"]),
+            f"`{cell(entry['message'])}`" + (" (p)" if entry.get("proposed") else ""),
+        ]
+        for entry in errors["untypedMessages"]
+    ]
+    templates = [
+        [f"`{name}`", f"`{cell(entry['text'])}`" + (" (p)" if entry.get("proposed") else "")]
+        for name, entry in errors["templates"].items()
+    ]
+    placeholders = [[f"`{{{key}}}`", cell(value)] for key, value in errors["placeholders"].items()]
+    return "\n\n".join(
+        [
+            "#### Classes\n\n"
+            + table(["Class", "Parent", "Chosen when", "`retryable`", "Fields"], classes),
+            "#### Error types\n\n" + table(["Body `status`", "Class"], types),
+            "#### Fields\n\n" + table(["Field", "Type", "On", "Meaning"], fields),
+            "#### Webhook verification reasons\n\n"
+            + cell([f"`{r}`" for r in errors["webhookReasons"]]),
+            "#### Messages for untyped responses\n\n"
+            + table(["Shape", "Match", "Message"], untyped),
+            "#### Message templates\n\n" + table(["Template", "Text"], templates),
+            "#### Placeholders\n\n" + table(["Placeholder", "Filled with"], placeholders),
+        ]
+    )
+
+
+def _seconds(value: object) -> str:
+    if isinstance(value, dict):
+        return "; ".join(f"{key}: {val} s" for key, val in value.items())
+    if value is None:
+        return "none"
+    return f"{value}"
+
+
+def render_defaults(defaults: dict[str, Any]) -> str:
+    """Render the options, limits, server defaults and duration units."""
+    options = [
+        [
+            f"`{entry['name']}`",
+            cell(entry["type"]),
+            cell(_seconds(entry["default"])),
+            cell(entry["unit"]),
+            cell(entry["meaning"]),
+        ]
+        for entry in defaults["options"]
+    ]
+    limits = [
+        [
+            f"`{entry['name']}`",
+            cell(entry["value"]) + (" (p)" if entry.get("proposed") else ""),
+            cell(entry["unit"]),
+            cell(entry["meaning"]),
+        ]
+        for entry in defaults["limits"]
+    ]
+    server = [
+        [f"`{e['input']}`", f"`{cell(e['value'])}`", f"`{e['spec']}`"]
+        for e in defaults["serverDefaults"]
+    ]
+    units = [
+        [LANGUAGE_TITLES[lang], cell(unit)] for lang, unit in defaults["durationUnits"].items()
+    ]
+    return "\n\n".join(
+        [
+            "#### Client and call options\n\n"
+            + table(["Option", "Type", "Default", "Unit", "Meaning"], options),
+            "#### Durations per language\n\n" + table(["Language", "Duration type"], units),
+            "#### Limits\n\n" + table(["Name", "Value", "Unit", "Meaning"], limits),
+            "#### Server defaults the SDK relies on by leaving an input out\n\n"
+            + table(["Input", "Value", "Spec pointer"], server),
+            (
+                f"`iterateSearches` requests `count={defaults['iterateSearchesCount']}` "
+                "unless overridden."
+            ),
+        ]
+    )
+
+
+def blocking_times(defaults: dict[str, Any]) -> list[tuple[str, float]]:
+    """Worst-case time to the last response headers per operation under the defaults (2.6)."""
+    options = {entry["name"]: entry for entry in defaults["options"]}
+    limits = {entry["name"]: entry["value"] for entry in defaults["limits"]}
+    timeout = options["requestTimeout"]["default"]
+    retries = options["maxRetries"]["default"]
+    retry_wait = options["maxRetryWait"]["default"]
+    cap = limits["backoffCap"]
+    jitter = limits["retryAfterJitter"][1]
+
+    def earlier(request_timeout: float) -> float:
+        return float(max(request_timeout + cap, retry_wait + jitter))
+
+    other = timeout["other"]
+    sync = timeout["synchronousPerformSearchPost"]
+    read = other + retries * earlier(other)
+    return [
+        ("getAccount, listSearches, getSearch, deleteSearch", read),
+        ("startSearch (POST)", read + limits["startSearchConflictBudget"]),
+        ("performSearch, one term (POST)", sync + retries * (retry_wait + jitter)),
+        ("performSearch and waitForSearch, whole call", options["waitTimeout"]["default"]),
+    ]
+
+
+def render_blocking(defaults: dict[str, Any]) -> str:
+    """Render the blocking-times table the READMEs copy (plan section 2.14)."""
+    rows = [
+        [cell(name), f"{seconds:g} s (about {seconds / 60:.1f} minutes)"]
+        for name, seconds in blocking_times(defaults)
+    ]
+    return (
+        table(["Operation", "Worst case to the last response headers, defaults"], rows)
+        + "\n\nReading a large body adds time that only the body inactivity limit bounds, "
+        "per gap; a deadline (the native one, or the `deadline` option) is the only total bound."
+    )
+
+
+def render_decoding(models: dict[str, Any]) -> str:
+    """Render what each wire field decodes to, including a missing field (plan section 2.4)."""
+    rows = []
+    for model, entry in models["models"].items():
+        if entry.get("wireSchema") is None:
+            continue
+        for field in entry["fields"]:
+            missing = field.get("missing")
+            if missing == "error":
+                missing_text = "`UnexpectedResponseError`"
+            elif isinstance(missing, str) and missing != "":
+                missing_text = cell(missing)
+            else:
+                missing_text = (
+                    "`"
+                    + ("null" if missing is None else cell(missing) if missing != "" else '""')
+                    + "`"
+                )
+            if isinstance(missing, bool):
+                missing_text = f"`{str(missing).lower()}`"
+            wire = field["wire"]
+            wire_text = (
+                " + ".join(f"`{w}`" for w in wire)
+                if isinstance(wire, list)
+                else (f"`{wire}`" if wire else "")
+            )
+            rows.append(
+                [
+                    f"`{model}`",
+                    f"`{field['concept']}`",
+                    wire_text,
+                    cell(_type_text(field["type"])),
+                    cell(field.get("wireNullable")),
+                    cell(field.get("alwaysPresent")),
+                    missing_text,
+                    cell(field.get("rename", "")),
+                ]
+            )
+    return table(
+        [
+            "Model",
+            "Field",
+            "Wire",
+            "Type",
+            "Null on the wire",
+            "Always present",
+            "Missing decodes to",
+            "Note",
+        ],
+        rows,
+    )
+
+
+def _type_text(field_type: dict[str, Any]) -> str:
+    kind = field_type["kind"]
+    if kind == "list":
+        return "list of " + _type_text(field_type["items"])
+    if kind in {"model", "enum"}:
+        return f"{field_type['name']}" + (" (open enum)" if kind == "enum" else "")
+    if "format" in field_type:
+        return f"{kind} ({field_type['format']})"
+    return str(kind)
+
+
+def render_all() -> dict[str, str]:
+    """Render every generated block, keyed by marker name."""
+    defaults = load_json(ROOT / "contract" / "defaults.json")
+    return {
+        "names": render_names(load_json(ROOT / "contract" / "names.json")),
+        "errors": render_errors(load_json(ROOT / "contract" / "errors.json")),
+        "defaults": render_defaults(defaults),
+        "blocking-times": render_blocking(defaults),
+        "decoding": render_decoding(load_json(ROOT / "spec" / "models.json")),
+    }
+
+
+def apply(text: str, blocks: dict[str, str]) -> str:
+    """Replace each generated block in `text` with its freshly rendered content."""
+    seen: set[str] = set()
+
+    def replace(match: re.Match[str]) -> str:
+        name = match.group("name")
+        if name not in blocks:
+            msg = f"CONTRACT.md has an unknown generated block {name}"
+            raise CheckError(msg)
+        seen.add(name)
+        return f"<!-- BEGIN generated: {name} -->\n{blocks[name]}\n<!-- END generated: {name} -->"
+
+    result = MARKER.sub(replace, text)
+    missing = set(blocks) - seen
+    if missing:
+        msg = f"CONTRACT.md lacks the generated blocks: {', '.join(sorted(missing))}"
+        raise CheckError(msg)
+    return result
+
+
+def check() -> list[str]:
+    """Return a problem when CONTRACT.md's generated blocks differ from the JSON."""
+    text = CONTRACT.read_text(encoding="utf-8")
+    if apply(text, render_all()) != text:
+        return [
+            (
+                "CONTRACT.md differs from contract/*.json or spec/models.json; "
+                "run `python tools/contract.py write`"
+            )
+        ]
+    return []
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the command line."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("command", choices=["write", "check"])
+    args = parser.parse_args(argv)
+    if args.command == "write":
+        text = CONTRACT.read_text(encoding="utf-8")
+        CONTRACT.write_text(apply(text, render_all()), encoding="utf-8", newline="\n")
+        return 0
+    problems = check()
+    for problem in problems:
+        print(problem, file=sys.stderr)  # noqa: T201
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

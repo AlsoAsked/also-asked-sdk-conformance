@@ -1,0 +1,79 @@
+{
+  "$comment": "Package names, imports, install lines and runtime floors (plan sections 1, 2.14 and 3). The README check reads this file.",
+  "lookalikesNotPublished": ["also-asked", "alsoasked-sdk", "@alsoasked/sdk"],
+  "packages": {
+    "php": {
+      "repo": "AlsoAsked/also-asked-php",
+      "registry": "Packagist",
+      "package": "alsoasked/also-asked-php",
+      "import": "AlsoAsked\\Api\\AlsoAskedClient",
+      "userAgent": "also-asked-php/<version>",
+      "install": "composer require alsoasked/also-asked-php",
+      "floor": "PHP 8.3"
+    },
+    "typescript": {
+      "repo": "AlsoAsked/also-asked-typescript",
+      "registry": "npm",
+      "package": "alsoasked",
+      "import": "alsoasked",
+      "userAgent": "also-asked-typescript/<version>",
+      "install": "npm install alsoasked",
+      "floor": "Node.js 22.12"
+    },
+    "dotnet": {
+      "repo": "AlsoAsked/also-asked-dotnet",
+      "registry": "NuGet",
+      "package": "AlsoAsked",
+      "import": "AlsoAsked",
+      "userAgent": "also-asked-dotnet/<version>",
+      "install": "dotnet add package AlsoAsked",
+      "floor": ".NET 10, or .NET Framework 4.7.2 through netstandard2.0"
+    },
+    "python": {
+      "repo": "AlsoAsked/also-asked-python",
+      "registry": "PyPI",
+      "package": "alsoasked",
+      "import": "alsoasked",
+      "userAgent": "also-asked-python/<version>",
+      "install": "pip install alsoasked",
+      "floor": "Python 3.11"
+    },
+    "rust": {
+      "repo": "AlsoAsked/also-asked-rust",
+      "registry": "crates.io",
+      "package": "alsoasked",
+      "import": "alsoasked",
+      "userAgent": "also-asked-rust/<version>",
+      "install": "cargo add alsoasked tokio --features tokio/macros,tokio/rt-multi-thread",
+      "floor": "Rust 1.88"
+    },
+    "go": {
+      "repo": "AlsoAsked/also-asked-go",
+      "registry": "Go module proxy",
+      "package": "github.com/AlsoAsked/also-asked-go",
+      "import": "github.com/AlsoAsked/also-asked-go",
+      "userAgent": "also-asked-go/<version>",
+      "install": "go get github.com/AlsoAsked/also-asked-go",
+      "floor": "Go 1.26"
+    }
+  },
+  "readmeSections": [
+    "Install",
+    "Quick start",
+    "Configuration",
+    "Errors",
+    "Retrying yourself",
+    "Queue jobs",
+    "Webhooks",
+    "Rate limits",
+    "Large bodies",
+    "Blocking times",
+    "Network",
+    "Verifying a release",
+    "Support policy",
+    "Links"
+  ],
+  "quickStartMaxStatements": 10,
+  "sandboxKeyLine": "https://alsoasked.com/developer/keys",
+  "preReleaseNotice": "pre-release; names may change before 1.0.0"
+}

@@ -1,0 +1,228 @@
+{
+  "$comment": "Defaults and limits (plan sections 2.6, 2.8, 2.10, 2.11, 2.12). Source of truth: CONTRACT.md's options and defaults tables are generated from this file. Values marked proposed are recommendations awaiting the owner's review; the others are stated in the plan.",
+  "durationUnits": {
+    "php": "seconds (int|float)",
+    "typescript": "milliseconds (number)",
+    "dotnet": "System.TimeSpan",
+    "python": "seconds (float)",
+    "rust": "std::time::Duration",
+    "go": "time.Duration"
+  },
+  "options": [
+    {
+      "name": "requestTimeout",
+      "type": "duration",
+      "default": { "synchronousPerformSearchPost": 130, "other": 30 },
+      "unit": "s",
+      "meaning": "Per attempt, to the response headers. When set, it applies to every request."
+    },
+    {
+      "name": "maxRetries",
+      "type": "integer",
+      "default": 2,
+      "unit": "count",
+      "meaning": "Retries after no response, a 5xx or a 429; 0 turns retries off. 409 retries don't count."
+    },
+    {
+      "name": "maxRetryWait",
+      "type": "duration",
+      "default": 60,
+      "unit": "s",
+      "meaning": "Longest 429 Retry-After slept before a retry; 0 is valid. Polls inside the wait calls are bounded by waitTimeout instead."
+    },
+    {
+      "name": "waitTimeout",
+      "type": "duration",
+      "default": 1200,
+      "unit": "s",
+      "meaning": "Overall bound of performSearch and waitForSearch, including reading the final body."
+    },
+    {
+      "name": "deadline",
+      "type": "point in time or duration",
+      "default": null,
+      "unit": "s",
+      "meaning": "Overall bound per call where the language has no native deadline (PHP, sync Python, Rust)."
+    },
+    {
+      "name": "environment",
+      "type": "enum",
+      "default": null,
+      "unit": null,
+      "meaning": "An assertion: inferred from the key prefix when unset."
+    },
+    {
+      "name": "baseUrl",
+      "type": "URL",
+      "default": null,
+      "unit": null,
+      "meaning": "Inferred from the key prefix when unset; a custom base URL turns off inference and the prefix check."
+    },
+    {
+      "name": "httpClient",
+      "type": "the stack's client",
+      "default": null,
+      "unit": null,
+      "meaning": "Transport only; the SDK sets the URL, headers, timeouts and no-redirect per request."
+    },
+    {
+      "name": "userAgentSuffix",
+      "type": "string",
+      "default": null,
+      "unit": null,
+      "meaning": "Appended to the User-Agent after a space."
+    }
+  ],
+  "limits": [
+    {
+      "name": "backoffBase",
+      "value": 1,
+      "unit": "s",
+      "meaning": "Retry n waits min(backoffCap, backoffBase × 2^(n−1)) × a uniform factor in [0.5, 1.0] when there is no Retry-After.",
+      "proposed": true
+    },
+    {
+      "name": "backoffCap",
+      "value": 8,
+      "unit": "s",
+      "meaning": "Largest backoff; must stay at or below 31 s for the blocking-time figures (plan section 2.6).",
+      "proposed": true
+    },
+    {
+      "name": "retryAfterJitter",
+      "value": [0, 1],
+      "unit": "s",
+      "meaning": "Uniform positive jitter added to every Retry-After sleep; maxRetryWait is checked against the un-jittered delay."
+    },
+    {
+      "name": "conflictMinimumWait",
+      "value": 1,
+      "unit": "s",
+      "meaning": "A 409 waits max(Retry-After, this) with backoff."
+    },
+    {
+      "name": "conflictIntervalCap",
+      "value": 30,
+      "unit": "s",
+      "meaning": "Largest wait between 409 retries, so each 409 costs few rate-limit requests.",
+      "proposed": true
+    },
+    {
+      "name": "startSearchConflictBudget",
+      "value": 15,
+      "unit": "s",
+      "meaning": "How long startSearch keeps retrying a 409; performSearch keeps going until waitTimeout or the deadline."
+    },
+    {
+      "name": "bodyInactivityLimit",
+      "value": 30,
+      "unit": "s",
+      "meaning": "Time without receiving body bytes before the read fails with ApiTimeoutError.",
+      "proposed": true
+    },
+    {
+      "name": "serverSynchronousWait",
+      "value": 90,
+      "unit": "s",
+      "meaning": "How long the server holds a synchronous POST /search (production PUBLIC_API_SYNCHRONOUS_TIMEOUT, checked 2026-12-04)."
+    },
+    {
+      "name": "asyncFirstMargin",
+      "value": 10,
+      "unit": "s",
+      "meaning": "performSearch starts with async: true when the effective requestTimeout, the waitTimeout or the readable remaining deadline is below serverSynchronousWait plus this margin.",
+      "proposed": true
+    },
+    {
+      "name": "pollGaps",
+      "value": [5, 10, 20, 40],
+      "unit": "s",
+      "meaning": "Waits between the first polls, from the POST (polls at 5, 15, 35 and 75 s)."
+    },
+    {
+      "name": "pollInterval",
+      "value": 60,
+      "unit": "s",
+      "meaning": "Wait between later polls."
+    },
+    {
+      "name": "bodyExcerptLength",
+      "value": 500,
+      "unit": "code points",
+      "meaning": "Length bound of ApiError.bodyExcerpt and UnexpectedResponseError.bodyExcerpt.",
+      "proposed": true
+    },
+    {
+      "name": "webhookMaxBodyBytes",
+      "value": 1073741824,
+      "unit": "bytes",
+      "meaning": "Body cap of the webhook stream and request forms (1 GiB); the raw-bytes form has none."
+    },
+    {
+      "name": "webhookTolerance",
+      "value": 300,
+      "unit": "s",
+      "meaning": "Timestamp tolerance, inclusive and symmetric, checked after the signature."
+    },
+    {
+      "name": "idempotencyKeyRetention",
+      "value": 86400,
+      "unit": "s",
+      "meaning": "A search exists under its key for 24 hours from the first request (retryBefore)."
+    },
+    {
+      "name": "idempotencyKeyClaimTimeout",
+      "value": 360,
+      "unit": "s",
+      "meaning": "The server frees an abandoned key claim after 6 minutes (production default, checked 2026-12-05)."
+    }
+  ],
+  "serverDefaults": [
+    {
+      "input": "language",
+      "value": "en",
+      "spec": "#/components/schemas/SearchRequestOptions/properties/language/default"
+    },
+    {
+      "input": "region",
+      "value": "us",
+      "spec": "#/components/schemas/SearchRequestOptions/properties/region/default"
+    },
+    {
+      "input": "depth",
+      "value": 2,
+      "spec": "#/components/schemas/SearchRequestOptions/properties/depth/default"
+    },
+    {
+      "input": "fresh",
+      "value": false,
+      "spec": "#/components/schemas/SearchRequestOptions/properties/fresh/default"
+    },
+    {
+      "input": "notifyWebhooks",
+      "value": true,
+      "spec": "#/components/schemas/SearchRequestOptions/properties/notify_webhooks/default"
+    },
+    {
+      "input": "listSearches.page",
+      "value": 1,
+      "spec": "#/components/parameters/page/schema/default"
+    },
+    {
+      "input": "listSearches.count",
+      "value": 10,
+      "spec": "#/components/parameters/count/schema/default"
+    },
+    {
+      "input": "listSearches.count.minimum",
+      "value": 1,
+      "spec": "#/components/parameters/count/schema/minimum"
+    },
+    {
+      "input": "listSearches.count.maximum",
+      "value": 100,
+      "spec": "#/components/parameters/count/schema/maximum"
+    }
+  ],
+  "iterateSearchesCount": 100
+}
