@@ -81,7 +81,10 @@ def build_manifest() -> dict[str, Any]:
             "file": path.relative_to(ROOT).as_posix(),
             "tags": scenario["tags"],
             "calls": calls,
-            "cases": sorted(scenario.get("cases", {})),
+            "cases": [
+                {"name": name, **{k: case[k] for k in ("onlyFor", "requires") if k in case}}
+                for name, case in sorted(scenario.get("cases", {}).items())
+            ],
         }
         if "onlyFor" in scenario:
             entry["onlyFor"] = scenario["onlyFor"]

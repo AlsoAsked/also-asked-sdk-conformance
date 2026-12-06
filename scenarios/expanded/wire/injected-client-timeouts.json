@@ -166,7 +166,8 @@
           }
         },
         "noFurtherRequests": true
-      }
+      },
+      "onlyFor": ["python"]
     },
     "dotnet-httpclient-timeout": {
       "description": ".NET only: HttpClient.Timeout 2 s on the injected client, requestTimeout at its default, headers at 6 s: ApiTimeoutError at about 2 s.",
@@ -226,7 +227,8 @@
             ]
           }
         }
-      ]
+      ],
+      "onlyFor": ["dotnet"]
     }
   }
 }

@@ -1003,6 +1003,20 @@
         "description": {
           "type": "string"
         },
+        "onlyFor": {
+          "description": "Limits the case to some languages; absent means every language the scenario runs for.",
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/language"
+          }
+        },
+        "requires": {
+          "description": "A runtime condition the case needs; where it doesn't hold, the runner reports the case not-applicable with the reason.",
+          "type": "string",
+          "minLength": 1
+        },
         "client": {
           "$ref": "#/$defs/client"
         },

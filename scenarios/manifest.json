@@ -213,7 +213,21 @@
       "file": "scenarios/expanded/wire/compressed-body.json",
       "tags": ["synthetic", "wire-only"],
       "calls": ["op.getSearch"],
-      "cases": ["br", "gzip", "zstd"]
+      "cases": [
+        {
+          "name": "br",
+          "onlyFor": ["python"],
+          "requires": "brotli is importable"
+        },
+        {
+          "name": "gzip"
+        },
+        {
+          "name": "zstd",
+          "onlyFor": ["python"],
+          "requires": "Python 3.14 or later (compression.zstd)"
+        }
+      ]
     },
     {
       "id": "wire/html-413",
@@ -234,7 +248,19 @@
       "file": "scenarios/expanded/wire/injected-client-timeouts.json",
       "tags": ["synthetic", "wire-only"],
       "calls": ["op.getAccount"],
-      "cases": ["dotnet-httpclient-timeout", "request-timeout", "stack-default-shorter"]
+      "cases": [
+        {
+          "name": "dotnet-httpclient-timeout",
+          "onlyFor": ["dotnet"]
+        },
+        {
+          "name": "request-timeout"
+        },
+        {
+          "name": "stack-default-shorter",
+          "onlyFor": ["python"]
+        }
+      ]
     },
     {
       "id": "wire/large-streamed-body",
@@ -262,7 +288,14 @@
       "file": "scenarios/expanded/wire/redirect-other-host.json",
       "tags": ["synthetic", "wire-only"],
       "calls": ["op.getAccount"],
-      "cases": ["injected", "sdk"]
+      "cases": [
+        {
+          "name": "injected"
+        },
+        {
+          "name": "sdk"
+        }
+      ]
     },
     {
       "id": "wire/refused-connection",
@@ -276,7 +309,14 @@
       "file": "scenarios/expanded/wire/request-headers.json",
       "tags": ["synthetic", "wire-only"],
       "calls": ["op.performSearch"],
-      "cases": ["injected", "sdk"]
+      "cases": [
+        {
+          "name": "injected"
+        },
+        {
+          "name": "sdk"
+        }
+      ]
     },
     {
       "id": "wire/reset-after-write",

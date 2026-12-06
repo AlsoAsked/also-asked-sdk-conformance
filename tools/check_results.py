@@ -2,12 +2,17 @@
 
 Usage, from an SDK repo with this repo at `conformance/`:
     python3 conformance/tools/check_results.py results.json --language python \
-        --skips conformance-skips.json \
-        --sdk-version 1.0.0b1
+        --skips conformance-skips.json --sdk-version 1.0.0b1 \
+        --contract contract-v1.0.0 [--socket-pass]
 
-It fails when a scenario for that language isn't reported (a silent skip), when a negative control
-is reported as passed, when any other scenario failed, when a skip isn't in the committed skips file
-with a reason, or when any skip remains from 1.0.0. Standard library only.
+Results are keyed by scenario id, or `id#case` for each case of a scenario with cases. It fails when
+a scenario or case for that language isn't reported (a silent skip); when a negative control is
+reported as passed; when any other one failed; when a result lacks a pass it needs (`in-process`
+unless the scenario is wire-only, `socket` for wire-only ones, and with `--socket-pass` for every
+scenario that isn't in-process or local); when a skip isn't in the committed skips file with a
+reason, or any skip remains from 1.0.0; when `not-applicable` is reported for a case without a
+runtime requirement; and when the results name another contract than `--contract`. Standard
+library only.
 """
 
 from __future__ import annotations
@@ -33,53 +38,111 @@ def is_release(version: str) -> bool:
     return major >= 1 and not prerelease
 
 
-def check(  # noqa: C901 - one branch per contract rule
+def expected_results(manifest: dict[str, Any], language: str) -> dict[str, dict[str, Any]]:
+    """Return the result keys a language must report, each with its scenario entry and case."""
+    expected: dict[str, dict[str, Any]] = {}
+    for entry in manifest["scenarios"]:
+        if language not in entry.get("onlyFor", LANGUAGES):
+            continue
+        if not entry["cases"]:
+            expected[entry["id"]] = {"entry": entry, "case": None}
+        for case in entry["cases"]:
+            if language in case.get("onlyFor", LANGUAGES):
+                expected[f"{entry['id']}#{case['name']}"] = {"entry": entry, "case": case}
+    return expected
+
+
+def required_passes(tags: list[str], *, socket_pass: bool) -> list[str]:
+    """Return the passes a scenario's result must list (CONTRACT.md, "Runners")."""
+    if "wire-only" in tags:
+        return ["socket"]
+    if "in-process" in tags or "local" in tags or not socket_pass:
+        return ["in-process"]
+    return ["in-process", "socket"]
+
+
+def _check_one(  # noqa: PLR0911 - one return per outcome
+    key: str,
+    result: dict[str, Any],
+    expected: dict[str, Any],
+    skip_reasons: dict[str, str],
+    sdk_version: str,
+    *,
+    socket_pass: bool,
+) -> list[str]:
+    entry, case = expected["entry"], expected["case"]
+    negative = "negative-control" in entry["tags"]
+    status = result.get("status")
+    if status == "not-applicable":
+        if case is None or "requires" not in case:
+            return [f"{key}: not-applicable is only for a case with a runtime requirement"]
+        return [] if result.get("reason") else [f"{key}: not-applicable needs a reason"]
+    if status == "skipped":
+        if negative:
+            return [f"{key}: a negative control can't be skipped"]
+        if not skip_reasons.get(key):
+            return [f"{key}: skipped but not in the skips file with a reason"]
+        if is_release(sdk_version):
+            return [f"{key}: skipped, and skips are forbidden from 1.0.0"]
+        return []
+    problems = []
+    if negative and status != "failed":
+        problems.append(f"{key}: a negative control must be reported as failed, got {status}")
+    elif not negative and status != "passed":
+        problems.append(f"{key}: {status}: {result.get('reason', 'no reason given')}")
+    missing = [
+        name
+        for name in required_passes(entry["tags"], socket_pass=socket_pass)
+        if name not in result.get("pass", [])
+    ]
+    if missing:
+        problems.append(f"{key}: the result lacks the {' and '.join(missing)} pass")
+    return problems
+
+
+def check(
     manifest: dict[str, Any],
     results: dict[str, Any],
     skips: list[dict[str, Any]],
     language: str,
     sdk_version: str,
+    *,
+    contract: str | None = None,
+    socket_pass: bool = False,
 ) -> list[str]:
     """Return every problem with a results file."""
     problems: list[str] = []
+    if contract is not None and results.get("contract") != contract:
+        problems.append(
+            f"results are for contract {results.get('contract')!r}, but the SDK pins {contract}"
+        )
     reported: dict[str, Any] = results.get("results", {})
-    expected = {
-        entry["id"]: entry
-        for entry in manifest["scenarios"]
-        if language in entry.get("onlyFor", LANGUAGES)
-    }
+    expected = expected_results(manifest, language)
+    known = set(expected_results_all(manifest))
     skip_reasons = {item["id"]: item.get("reason", "") for item in skips}
-    for scenario_id in sorted(set(reported) - set(manifest_ids(manifest))):
-        problems.append(f"{scenario_id}: not in the manifest of the pinned contract")
-    for scenario_id, entry in sorted(expected.items()):
-        result = reported.get(scenario_id)
-        negative = "negative-control" in entry["tags"]
+    for key in sorted(set(reported) - known):
+        problems.append(f"{key}: not in the manifest of the pinned contract")
+    for key in sorted(set(reported) & known - set(expected)):
+        problems.append(f"{key}: reported, but it isn't a scenario or case for {language}")
+    for key, item in sorted(expected.items()):
+        result = reported.get(key)
         if result is None:
-            problems.append(f"{scenario_id}: not reported (a silent skip)")
+            problems.append(f"{key}: not reported (a silent skip)")
             continue
-        status = result.get("status")
-        if status == "skipped":
-            if negative:
-                problems.append(f"{scenario_id}: a negative control can't be skipped")
-            elif not skip_reasons.get(scenario_id):
-                problems.append(f"{scenario_id}: skipped but not in the skips file with a reason")
-            elif is_release(sdk_version):
-                problems.append(f"{scenario_id}: skipped, and skips are forbidden from 1.0.0")
-            continue
-        if negative and status != "failed":
-            problems.append(
-                f"{scenario_id}: a negative control must be reported as failed, got {status}"
-            )
-        elif not negative and status != "passed":
-            problems.append(f"{scenario_id}: {status}: {result.get('reason', 'no reason given')}")
-    for scenario_id in sorted(set(skip_reasons) - set(expected)):
-        problems.append(f"skips file names {scenario_id}, which isn't a scenario for {language}")
+        problems.extend(
+            _check_one(key, result, item, skip_reasons, sdk_version, socket_pass=socket_pass)
+        )
+    for key in sorted(set(skip_reasons) - set(expected)):
+        problems.append(f"skips file names {key}, which isn't a scenario or case for {language}")
     return problems
 
 
-def manifest_ids(manifest: dict[str, Any]) -> list[str]:
-    """Return every scenario id in a manifest."""
-    return [entry["id"] for entry in manifest["scenarios"]]
+def expected_results_all(manifest: dict[str, Any]) -> list[str]:
+    """Return every result key the manifest defines, for any language."""
+    keys = set()
+    for language in LANGUAGES:
+        keys |= set(expected_results(manifest, language))
+    return sorted(keys)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -91,16 +154,28 @@ def main(argv: list[str] | None = None) -> int:
         "--skips", type=Path, help="the SDK's committed skips file (a JSON list of {id, reason})"
     )
     parser.add_argument("--sdk-version", required=True)
+    parser.add_argument("--contract", help="the contract tag the SDK pins, e.g. contract-v1.0.0")
+    parser.add_argument(
+        "--socket-pass", action="store_true", help="this matrix cell ran the socket pass"
+    )
     parser.add_argument("--manifest", type=Path, default=HERE / "scenarios" / "manifest.json")
     args = parser.parse_args(argv)
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     results = json.loads(args.results.read_text(encoding="utf-8"))
     skips = json.loads(args.skips.read_text(encoding="utf-8")) if args.skips else []
-    problems = check(manifest, results, skips, args.language, args.sdk_version)
+    problems = check(
+        manifest,
+        results,
+        skips,
+        args.language,
+        args.sdk_version,
+        contract=args.contract,
+        socket_pass=args.socket_pass,
+    )
     for problem in problems:
         print(problem, file=sys.stderr)  # noqa: T201
-    total = len([e for e in manifest["scenarios"] if args.language in e.get("onlyFor", LANGUAGES)])
-    print(f"{total} scenarios for {args.language}: {len(problems)} problems")  # noqa: T201
+    total = len(expected_results(manifest, args.language))
+    print(f"{total} results expected for {args.language}: {len(problems)} problems")  # noqa: T201
     return 1 if problems else 0
 
 
