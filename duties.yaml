@@ -233,3 +233,19 @@ duties:
     action: Revoke the eval sandbox key and issue a new one, as prompt 1's sandbox-key procedure describes.
     section: "2.16"
     done: null
+  - id: weekly-windows-jobs
+    repo: also-asked-sdk-conformance
+    trigger: the .NET and Rust repos are public with code (plan section 6 steps 4 and 5.6)
+    action: >-
+      Add the weekly net481 job and the Rust job on the RunsOn Windows image to sdk-health.yml, with Python from
+      actions/setup-python for the wire cases, and confirm the RunsOn Windows label on a first run.
+    section: "4.2, 3"
+    done: null
+  - id: registry-owner-names
+    repo: also-asked-sdk-conformance
+    trigger: before each first registry upload
+    action: >-
+      Fill the PyPI, crates.io and NuGet account user names in ci/health/registries.json, or the weekly lookalike watch
+      fails as soon as our own first upload exists.
+    section: "4.2"
+    done: null
