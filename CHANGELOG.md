@@ -5,7 +5,9 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 **Breaking:**.
 
 ## [Unreleased]
+
 ### Added
+
 - `tools/surface.py`, the SDK names check: it compares an SDK's exported names (a surface file each SDK's own extractor writes) with `contract/names.json` both ways, after inheritance and with every enum value, and renders the concept-by-language matrix from the six SDKs' surface files.
 - `alsoOwners` in `contract/names.json`: the client options are also arguments of `fromEnv()` in PHP and Python, the search inputs also belong to `startSearch`, `waitTimeout` also to `performSearch`, and the cancellation and `deadline` arguments to every operation.
 
