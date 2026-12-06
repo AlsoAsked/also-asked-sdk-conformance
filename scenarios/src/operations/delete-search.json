@@ -5,8 +5,9 @@
   "contract": ["2.4"],
   "tags": ["sandbox-verifiable"],
   "provenance": {
-    "kind": "synthetic",
-    "source": "spec #/paths/~1search~1{searchId}/delete; plan section 2.4"
+    "kind": "server-test",
+    "commit": "160cb66ba9ab5023e3e65bbff8371a602a8f1857",
+    "test": "Tests\\Feature\\PublicApi\\Sandbox\\ConformanceFixtureReplayTest"
   },
   "steps": [
     {

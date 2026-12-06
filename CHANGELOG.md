@@ -12,6 +12,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- The replies of eleven scenarios (the operations, `iterateSearches`, `waitForSearch`, the 409 conflict and the 422 on a list) now have `server-test` provenance: the web repo's `ConformanceFixtureReplayTest` replays their requests against the app and checks each response's status, headers and JSON shape against the fixture.
 - The weekly lookalike watch knows our registry accounts: PyPI `AlsoAsked`, npm `alsoasked`, crates.io `AlsoAskedDevs` (crates.io uses the GitHub login) and NuGet `AlsoAsked`. The tag-ruleset probe repo is gone, so both duties are done.
 
 ## [contract-v0.1.0] - 2026-12-06
