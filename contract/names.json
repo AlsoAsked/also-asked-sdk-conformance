@@ -36,7 +36,7 @@
     ]
   },
   "caseRules": {
-    "$comment": "Generated enum-constant rows: one example per enum (the `examples` value, else the first value with a separator, else the first value). Case styles split the wire value on `-`, `_` and `.`: `pascal` capitalises the first letter of each part and keeps the rest; `rustCamel` also lower-cases the rest; `upperSnake` upper-cases each part and joins with `_`; `upper` upper-cases the whole value. Pascal styles join a part that starts with a digit with `digitJoin` (default `_`; none where the language forbids underscores: .NET CA1707, PER-CS PascalCase cases, Go names). The check fails when two values of one enum get the same name. A rule with `prefixEnum` is a top-level symbol named enum + case; otherwise the enum row owns the case. `stated` lists the enums whose form the plan states for that language (section 2.4); other enums' rows are proposed.",
+    "$comment": "Generated enum-constant rows: one example per enum (the `examples` value, else the first value with a separator, else the first value). Case styles split the wire value on `-`, `_` and `.`: `pascal` capitalises the first letter of each part and keeps the rest; `rustCamel` also lower-cases the rest; `upperSnake` upper-cases each part and joins with `_`; `upper` upper-cases the whole value. Pascal styles join a part that starts with a digit with `digitJoin` (default `_`; none where the language forbids underscores: .NET CA1707, PER-CS PascalCase cases, Go names). The check fails when two values of one enum get the same name. A rule with `prefixEnum` is a top-level symbol named enum + case; otherwise the enum row owns the case. `stated` lists the enums whose form is settled for that language (the plan's section 2.4, or the owner's review of 2026-12-06; `*` is every enum); other enums' rows are proposed. Rust's form is picked at the stub step (plan section 2.4).",
     "examples": {
       "Language": "zh-CN",
       "Region": "gb"
@@ -44,21 +44,21 @@
     "languages": {
       "php": {
         "case": "pascal",
-        "stated": ["Language"],
+        "stated": ["*"],
         "digitJoin": ""
       },
       "typescript": {
         "case": "upperSnake",
-        "stated": ["Language", "Region"]
+        "stated": ["*"]
       },
       "dotnet": {
         "case": "pascal",
-        "stated": ["Language"],
+        "stated": ["*"],
         "digitJoin": ""
       },
       "python": {
         "case": "upperSnake",
-        "stated": ["Language", "Region"]
+        "stated": ["*"]
       },
       "rust": {
         "case": "rustCamel",
@@ -70,7 +70,7 @@
         "overrides": {
           "Region": "upper"
         },
-        "stated": ["Language", "Region"],
+        "stated": ["*"],
         "digitJoin": ""
       }
     },
@@ -221,8 +221,7 @@
           "owner": null,
           "signature": "NewClient(apiKey string, opts ...ClientOption) (*Client, error)"
         }
-      },
-      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"]
+      }
     },
     {
       "id": "ctor.fromEnv",
@@ -258,7 +257,6 @@
           "signature": "NewClientFromEnv(opts ...ClientOption) (*Client, error)"
         }
       },
-      "proposed": ["php", "typescript", "python", "rust", "go"],
       "note": "Reads ALSOASKED_API_KEY and, if set, ALSOASKED_BASE_URL. .NET's name is settled (R3 Q45)."
     },
     {
@@ -271,8 +269,7 @@
           "symbol": "builder",
           "signature": "Client::builder(api_key) -> ClientBuilder"
         }
-      },
-      "proposed": ["rust"]
+      }
     },
     {
       "id": "prop.environment",
@@ -302,7 +299,6 @@
           "kind": "method"
         }
       },
-      "proposed": ["php", "rust", "go"],
       "note": "Read-only. PHP, Rust and Go expose it as a method."
     },
     {
@@ -333,7 +329,6 @@
           "signature": "Close() error"
         }
       },
-      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
       "note": "Optional; closes only what the SDK created."
     },
     {
@@ -371,8 +366,7 @@
           "owner": null,
           "note": "returns a ClientOption"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "option.baseUrl",
@@ -410,7 +404,6 @@
           "note": "returns a ClientOption"
         }
       },
-      "proposed": ["rust"],
       "note": ".NET BaseUrl is a System.Uri (R3 Q50); Go WithBaseURL (plan section 2.1)."
     },
     {
@@ -448,8 +441,7 @@
           "owner": null,
           "note": "returns a ClientOption"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "option.maxRetries",
@@ -486,8 +478,7 @@
           "owner": null,
           "note": "returns a ClientOption"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "option.maxRetryWait",
@@ -524,8 +515,7 @@
           "owner": null,
           "note": "returns a ClientOption"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "option.httpClient",
@@ -563,7 +553,6 @@
           "note": "returns a ClientOption"
         }
       },
-      "proposed": ["rust", "go"],
       "note": "The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust Transport, Go *http.Client."
     },
     {
@@ -601,8 +590,7 @@
           "owner": null,
           "note": "returns a ClientOption"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "op.getAccount",
@@ -814,8 +802,7 @@
           "symbol": "IterateSearches",
           "signature": "IterateSearches(ctx, ...) iter.Seq2[*SearchSummary, error]"
         }
-      },
-      "proposed": ["go", "dotnet"]
+      }
     },
     {
       "id": "helper.newIdempotencyKey",
@@ -907,8 +894,7 @@
           "symbol": "Language",
           "kind": "field"
         }
-      },
-      "proposed": ["php", "rust", "go", "dotnet"]
+      }
     },
     {
       "id": "input.region",
@@ -942,8 +928,7 @@
           "symbol": "Region",
           "kind": "field"
         }
-      },
-      "proposed": ["php", "rust", "go", "dotnet"]
+      }
     },
     {
       "id": "input.depth",
@@ -977,8 +962,7 @@
           "symbol": "Depth",
           "kind": "field"
         }
-      },
-      "proposed": ["php", "rust", "go", "dotnet"]
+      }
     },
     {
       "id": "input.fresh",
@@ -1012,8 +996,7 @@
           "symbol": "Fresh",
           "kind": "field"
         }
-      },
-      "proposed": ["php", "rust", "go", "dotnet"]
+      }
     },
     {
       "id": "input.notifyWebhooks",
@@ -1047,8 +1030,7 @@
           "symbol": "NotifyWebhooks",
           "kind": "field"
         }
-      },
-      "proposed": ["php", "rust", "go", "dotnet"]
+      }
     },
     {
       "id": "input.coordinates",
@@ -1082,8 +1064,7 @@
           "symbol": "Coordinates",
           "kind": "field"
         }
-      },
-      "proposed": ["php", "rust", "go", "dotnet"]
+      }
     },
     {
       "id": "input.idempotencyKey",
@@ -1117,8 +1098,7 @@
           "symbol": "IdempotencyKey",
           "kind": "field"
         }
-      },
-      "proposed": ["php", "rust", "go", "dotnet"]
+      }
     },
     {
       "id": "type.SearchOptions",
@@ -1145,7 +1125,6 @@
           "symbol": "alsoasked.SearchOptions"
         }
       },
-      "proposed": ["typescript"],
       "note": "Named type where the language needs one (Go, .NET, PHP) [R2-40]; TypeScript exports the options type."
     },
     {
@@ -1158,7 +1137,6 @@
           "kind": "struct"
         }
       },
-      "proposed": ["rust"],
       "note": "Rust's request builder for performSearch; send() runs it."
     },
     {
@@ -1171,7 +1149,6 @@
           "kind": "struct"
         }
       },
-      "proposed": ["rust"],
       "note": "Rust's request builder for startSearch; it takes the same inputs."
     },
     {
@@ -1184,7 +1161,6 @@
           "kind": "struct"
         }
       },
-      "proposed": ["rust"],
       "note": "Rust's request builder for waitForSearch and performSearch's wait."
     },
     {
@@ -1220,8 +1196,7 @@
           "owner": null,
           "note": "returns a WaitOption"
         }
-      },
-      "proposed": ["php", "dotnet", "rust", "go"]
+      }
     },
     {
       "id": "call.deadline",
@@ -1253,7 +1228,6 @@
           "note": "use the context.Context deadline"
         }
       },
-      "proposed": ["php", "python", "rust"],
       "note": "Only where the language has no native deadline."
     },
     {
@@ -1284,8 +1258,7 @@
           "kind": "parameter",
           "note": "the first parameter, a context.Context"
         }
-      },
-      "proposed": ["typescript"]
+      }
     },
     {
       "id": "type.WaitOption",
@@ -1326,8 +1299,7 @@
         "go": {
           "symbol": "alsoasked.ClientOption"
         }
-      },
-      "proposed": ["go"]
+      }
     },
     {
       "id": "type.ClientOptions",
@@ -1340,8 +1312,7 @@
         "dotnet": {
           "symbol": "AlsoAsked.AlsoAskedClientOptions"
         }
-      },
-      "proposed": ["typescript", "dotnet"]
+      }
     },
     {
       "id": "type.ClientBuilder",
@@ -1351,8 +1322,7 @@
         "rust": {
           "symbol": "alsoasked::ClientBuilder"
         }
-      },
-      "proposed": ["rust"]
+      }
     },
     {
       "id": "type.IdempotencyKey",
@@ -1373,7 +1343,6 @@
           "symbol": "alsoasked::SearchPager"
         }
       },
-      "proposed": ["rust"],
       "note": "Stream impl behind the futures-03 feature."
     },
     {
@@ -1420,7 +1389,6 @@
           "signature": "VerifyWebhook(rawBody []byte, headers http.Header, signingKey string, opts ...WebhookOption) (*WebhookEvent, error)"
         }
       },
-      "proposed": ["typescript", "dotnet", "python", "rust", "go"],
       "note": "Static method on Webhooks in PHP and .NET (R3 Q44)."
     },
     {
@@ -1444,7 +1412,6 @@
           "signature": "VerifyWebhookRequest(r *http.Request, signingKey string, opts ...WebhookOption) (*WebhookEvent, error)"
         }
       },
-      "proposed": ["typescript", "dotnet"],
       "note": "The stream and request forms; PHP, Python and Rust have none."
     },
     {
@@ -1467,8 +1434,7 @@
           "owner": null,
           "note": "returns a WebhookOption"
         }
-      },
-      "proposed": ["go"]
+      }
     },
     {
       "id": "type.Webhooks",
@@ -1524,7 +1490,6 @@
           "symbol": "alsoaskedtest.SignWebhookForTesting"
         }
       },
-      "proposed": ["php", "dotnet"],
       "note": "Test-only home per language (R3 Q43). Ships with one sample v1.1 body."
     },
     {
@@ -1610,8 +1575,7 @@
         "go": {
           "symbol": "alsoasked.Search"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "model.SearchSummary",
@@ -1637,7 +1601,6 @@
           "symbol": "alsoasked.SearchSummary"
         }
       },
-      "proposed": ["php"],
       "note": "The history item; its doc comment says the API reference calls this schema Search."
     },
     {
@@ -1663,8 +1626,7 @@
         "go": {
           "symbol": "alsoasked.SearchPage"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "model.Query",
@@ -1690,7 +1652,6 @@
           "symbol": "alsoasked.Query"
         }
       },
-      "proposed": ["php"],
       "alsoDefinedBy": {
         "php": ["Doctrine\\ORM\\Query"],
         "python": ["sqlalchemy.orm.Query"]
@@ -1720,7 +1681,6 @@
           "symbol": "alsoasked.Result"
         }
       },
-      "proposed": ["php"],
       "note": "Rust names it SearchResult, the only exception (std::result::Result).",
       "alsoDefinedBy": {
         "rust": ["std::result::Result"]
@@ -1749,8 +1709,7 @@
         "go": {
           "symbol": "alsoasked.Account"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "model.WebhookEvent",
@@ -1775,8 +1734,7 @@
         "go": {
           "symbol": "alsoasked.WebhookEvent"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "model.Coordinates",
@@ -1801,8 +1759,7 @@
         "go": {
           "symbol": "alsoasked.Coordinates"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "model.RateLimit",
@@ -1828,7 +1785,6 @@
           "symbol": "alsoasked.RateLimit"
         }
       },
-      "proposed": ["php"],
       "alsoDefinedBy": {
         "php": ["Symfony\\Component\\RateLimiter\\RateLimit"]
       }
@@ -1857,7 +1813,6 @@
           "symbol": "alsoasked.FieldError"
         }
       },
-      "proposed": ["php"],
       "alsoDefinedBy": {
         "python": ["django.core.exceptions.FieldError"]
       }
@@ -1885,8 +1840,7 @@
         "go": {
           "symbol": "alsoasked.ResponseMeta"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "field.Search.id",
@@ -4100,8 +4054,7 @@
         "go": {
           "symbol": "alsoasked.SearchStatus"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "enum.QueryStatus",
@@ -4126,8 +4079,7 @@
         "go": {
           "symbol": "alsoasked.QueryStatus"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "enum.WebhookEventType",
@@ -4152,8 +4104,7 @@
         "go": {
           "symbol": "alsoasked.WebhookEventType"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "enum.Environment",
@@ -4179,7 +4130,6 @@
           "symbol": "alsoasked.Environment"
         }
       },
-      "proposed": ["php", "dotnet"],
       "alsoDefinedBy": {
         "dotnet": ["System.Environment (ambiguous with `using System;`, CS0104)"],
         "python": ["jinja2.Environment"]
@@ -4208,8 +4158,7 @@
         "go": {
           "symbol": "alsoasked.PlanType"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "enum.WebhookFormat",
@@ -4234,8 +4183,7 @@
         "go": {
           "symbol": "alsoasked.WebhookFormat"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "enum.WebhookVerificationReason",
@@ -4260,8 +4208,7 @@
         "go": {
           "symbol": "alsoasked.WebhookVerificationReason"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "enum.Language",
@@ -4286,8 +4233,7 @@
         "go": {
           "symbol": "alsoasked.Language"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "enum.Region",
@@ -4312,8 +4258,7 @@
         "go": {
           "symbol": "alsoasked.Region"
         }
-      },
-      "proposed": ["php"]
+      }
     },
     {
       "id": "valueObject.Language",
@@ -4468,7 +4413,7 @@
           "owner": null
         }
       },
-      "proposed": ["php", "dotnet", "rust"],
+      "proposed": ["rust"],
       "note": "The constant for `gb`; every Region value follows the same case rule."
     },
     {
@@ -4498,7 +4443,7 @@
           "owner": null
         }
       },
-      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
+      "proposed": ["rust"],
       "note": "The constant for `no_results`; every SearchStatus value follows the same case rule."
     },
     {
@@ -4528,7 +4473,7 @@
           "owner": null
         }
       },
-      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
+      "proposed": ["rust"],
       "note": "The constant for `no_results`; every QueryStatus value follows the same case rule."
     },
     {
@@ -4558,7 +4503,7 @@
           "owner": null
         }
       },
-      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
+      "proposed": ["rust"],
       "note": "The constant for `free`; every PlanType value follows the same case rule."
     },
     {
@@ -4588,7 +4533,7 @@
           "owner": null
         }
       },
-      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
+      "proposed": ["rust"],
       "note": "The constant for `v1.1`; every WebhookFormat value follows the same case rule."
     },
     {
@@ -4618,7 +4563,7 @@
           "owner": null
         }
       },
-      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
+      "proposed": ["rust"],
       "note": "The constant for `search_created`; every WebhookEventType value follows the same case rule."
     },
     {
@@ -4648,7 +4593,7 @@
           "owner": null
         }
       },
-      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
+      "proposed": ["rust"],
       "note": "The constant for `live`; every Environment value follows the same case rule."
     },
     {
@@ -4678,7 +4623,7 @@
           "owner": null
         }
       },
-      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
+      "proposed": ["rust"],
       "note": "The constant for `missing_header`; every WebhookVerificationReason value follows the same case rule."
     },
     {
@@ -4745,8 +4690,7 @@
         "go": {
           "note": "none: Go has no catch-all error type"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "type.ErrorKind",
@@ -4757,7 +4701,6 @@
           "symbol": "alsoasked::ErrorKind"
         }
       },
-      "proposed": ["rust"],
       "note": "Rust has one error struct; kind() returns this enum, one variant per error class."
     },
     {
@@ -4788,7 +4731,6 @@
           "note": "returned as a pointer"
         }
       },
-      "proposed": ["go", "rust"],
       "alsoDefinedBy": {
         "dotnet": [
           "System.Configuration.ConfigurationException (.NET Framework, System.Configuration.ConfigurationManager)"
@@ -4823,7 +4765,6 @@
           "note": "returned as a pointer"
         }
       },
-      "proposed": ["go", "rust"],
       "alsoDefinedBy": {
         "php": ["\\InvalidArgumentException (SPL)"]
       }
@@ -4855,8 +4796,7 @@
           "kind": "struct",
           "note": "returned as a pointer"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "error.AuthenticationError",
@@ -4886,7 +4826,6 @@
           "note": "match with errors.Is on *APIError"
         }
       },
-      "proposed": ["go", "rust"],
       "alsoDefinedBy": {
         "php": [
           "Illuminate\\Auth\\AuthenticationException (Laravel)",
@@ -4922,8 +4861,7 @@
           "kind": "sentinel error",
           "note": "match with errors.Is on *APIError"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "error.InsufficientCreditsError",
@@ -4952,8 +4890,7 @@
           "kind": "sentinel error",
           "note": "match with errors.Is on *APIError"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "error.BadRequestError",
@@ -4983,7 +4920,6 @@
           "note": "match with errors.Is on *APIError"
         }
       },
-      "proposed": ["go", "rust"],
       "alsoDefinedBy": {
         "php": ["Symfony\\Component\\HttpFoundation\\Exception\\BadRequestException"]
       }
@@ -5016,7 +4952,6 @@
           "note": "match with errors.Is on *APIError"
         }
       },
-      "proposed": ["go", "rust"],
       "alsoDefinedBy": {
         "php": ["Symfony\\Component\\HttpKernel\\Exception\\NotFoundHttpException (different name)"]
       }
@@ -5048,8 +4983,7 @@
           "kind": "sentinel error",
           "note": "match with errors.Is on *APIError"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "error.MethodNotAllowedError",
@@ -5079,7 +5013,6 @@
           "note": "match with errors.Is on *APIError"
         }
       },
-      "proposed": ["go", "rust"],
       "alsoDefinedBy": {
         "php": ["Symfony\\Component\\Routing\\Exception\\MethodNotAllowedException"]
       }
@@ -5112,7 +5045,6 @@
           "note": "match with errors.Is on *APIError"
         }
       },
-      "proposed": ["go", "rust"],
       "alsoDefinedBy": {
         "php": [
           "Illuminate\\Validation\\ValidationException (Laravel)",
@@ -5153,8 +5085,7 @@
           "kind": "sentinel error",
           "note": "match with errors.Is on *APIError"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "error.RateLimitError",
@@ -5183,8 +5114,7 @@
           "kind": "sentinel error",
           "note": "match with errors.Is on *APIError"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "error.ServerError",
@@ -5214,7 +5144,6 @@
           "note": "match with errors.Is on *APIError"
         }
       },
-      "proposed": ["go", "rust"],
       "alsoDefinedBy": {
         "php": ["GuzzleHttp\\Exception\\ServerException"]
       }
@@ -5246,8 +5175,7 @@
           "kind": "struct",
           "note": "returned as a pointer"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "error.ApiConnectionError",
@@ -5277,7 +5205,6 @@
           "note": "returned as a pointer"
         }
       },
-      "proposed": ["go", "rust"],
       "alsoDefinedBy": {
         "python": ["ConnectionError (builtin; different name)"]
       }
@@ -5310,7 +5237,6 @@
           "note": "returned as a pointer"
         }
       },
-      "proposed": ["go", "rust"],
       "alsoDefinedBy": {
         "python": ["TimeoutError (builtin; different name)"]
       }
@@ -5342,8 +5268,7 @@
           "kind": "struct",
           "note": "returned as a pointer"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "error.SearchWaitTimeoutError",
@@ -5372,8 +5297,7 @@
           "kind": "struct",
           "note": "returned as a pointer"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "error.SearchDeletedError",
@@ -5402,8 +5326,7 @@
           "kind": "struct",
           "note": "returned as a pointer"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "error.WebhookVerificationError",
@@ -5432,8 +5355,7 @@
           "kind": "struct",
           "note": "returned as a pointer"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "error.WebhookMalformedBodyError",
@@ -5462,8 +5384,7 @@
           "kind": "struct",
           "note": "returned as a pointer"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "error.WebhookBodyTooLargeError",
@@ -5492,8 +5413,7 @@
           "kind": "struct",
           "note": "returned as a pointer"
         }
-      },
-      "proposed": ["go", "rust"]
+      }
     },
     {
       "id": "errorField.type",
@@ -5547,8 +5467,7 @@
         "go": {
           "symbol": "StatusCode"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.message",
@@ -5606,8 +5525,7 @@
         "go": {
           "symbol": "FieldErrors"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.requestId",
@@ -5634,8 +5552,7 @@
         "go": {
           "symbol": "RequestID"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.rayId",
@@ -5662,8 +5579,7 @@
         "go": {
           "symbol": "RayID"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.requestIds",
@@ -5690,8 +5606,7 @@
         "go": {
           "symbol": "RequestIDs"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.rayIds",
@@ -5718,8 +5633,7 @@
         "go": {
           "symbol": "RayIDs"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.attempts",
@@ -5746,8 +5660,7 @@
         "go": {
           "symbol": "Attempts"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.retryAfter",
@@ -5774,8 +5687,7 @@
         "go": {
           "symbol": "RetryAfter"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.rateLimit",
@@ -5802,8 +5714,7 @@
         "go": {
           "symbol": "RateLimit"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.credits",
@@ -5830,8 +5741,7 @@
         "go": {
           "symbol": "Credits"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.idempotencyKey",
@@ -5858,8 +5768,7 @@
         "go": {
           "symbol": "IdempotencyKey"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.retryable",
@@ -5886,8 +5795,7 @@
         "go": {
           "symbol": "Retryable"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.contentType",
@@ -5914,8 +5822,7 @@
         "go": {
           "symbol": "ContentType"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.bodyExcerpt",
@@ -5942,8 +5849,7 @@
         "go": {
           "symbol": "BodyExcerpt"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.searchId",
@@ -5971,7 +5877,6 @@
           "symbol": "SearchID"
         }
       },
-      "proposed": ["rust", "go"],
       "note": "Errors raised while waiting on a known search."
     },
     {
@@ -6000,7 +5905,6 @@
           "symbol": "Page"
         }
       },
-      "proposed": ["rust", "go"],
       "note": "RateLimitError from iterateSearches: the page to resume from (section 2.9)."
     },
     {
@@ -6029,7 +5933,6 @@
           "symbol": "SearchInputs"
         }
       },
-      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
       "note": "SearchOutcomeUnknownError: the terms and options as sent, never headers (R3-141)."
     },
     {
@@ -6057,8 +5960,7 @@
         "go": {
           "symbol": "FirstSentAt"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.retryBefore",
@@ -6085,8 +5987,7 @@
         "go": {
           "symbol": "RetryBefore"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.lastSearch",
@@ -6114,7 +6015,6 @@
           "symbol": "LastSearch"
         }
       },
-      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
       "note": "SearchWaitTimeoutError: the last search seen."
     },
     {
@@ -6142,8 +6042,7 @@
         "go": {
           "symbol": "Reason"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.allow",
@@ -6171,7 +6070,6 @@
           "symbol": "Allow"
         }
       },
-      "proposed": ["php", "typescript", "dotnet", "python", "rust", "go"],
       "note": "MethodNotAllowedError: the Allow header."
     },
     {
@@ -6199,8 +6097,7 @@
         "go": {
           "symbol": "Location"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.maxBodyBytes",
@@ -6227,8 +6124,7 @@
         "go": {
           "symbol": "MaxBodyBytes"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.argument",
@@ -6255,8 +6151,7 @@
         "go": {
           "symbol": "Argument"
         }
-      },
-      "proposed": ["rust", "go"]
+      }
     },
     {
       "id": "errorField.cause",

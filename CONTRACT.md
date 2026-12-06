@@ -87,24 +87,24 @@ unlisted public member.
 |---|---|---|---|---|---|---|---|---|
 | `type.AlsoAskedClient` | class |  | `AlsoAsked\Api\AlsoAskedClient` | `AlsoAskedClient` | `AlsoAsked.AlsoAskedClient` | `alsoasked.AlsoAskedClient` | `alsoasked::Client` | `alsoasked.Client` |
 | `type.AsyncAlsoAskedClient` | class |  |  |  |  | `alsoasked.AsyncAlsoAskedClient` |  |  |
-| `ctor.new` | constructor | `type.AlsoAskedClient` | `__construct` (p) | `constructor` (p) | `.ctor` (p) | `__init__` (p) | `new` (p) | `alsoasked.NewClient` (function) top level (p) |
-| `ctor.fromEnv` | static method | `type.AlsoAskedClient` | `fromEnv` (p) | `fromEnv` (p) | `FromEnvironmentVariables` | `from_env` (class method) (p) | `from_env` (p) | `alsoasked.NewClientFromEnv` (function) top level (p) |
-| `ctor.builder` | static method | `type.AlsoAskedClient` |  |  |  |  | `builder` (p) |  |
-| `prop.environment` | property | `type.AlsoAskedClient` | `environment` (method) (p) | `environment` | `Environment` | `environment` | `environment` (method) (p) | `Environment` (method) (p) |
-| `method.close` | method | `type.AlsoAskedClient` | `close` (p) | `close` (p) | `Dispose`; IDisposable (p) | `close`; the client is also a context manager (p) | dropping the client closes it (p) | `Close` (p) |
+| `ctor.new` | constructor | `type.AlsoAskedClient` | `__construct` | `constructor` | `.ctor` | `__init__` | `new` | `alsoasked.NewClient` (function) top level |
+| `ctor.fromEnv` | static method | `type.AlsoAskedClient` | `fromEnv` | `fromEnv` | `FromEnvironmentVariables` | `from_env` (class method) | `from_env` | `alsoasked.NewClientFromEnv` (function) top level |
+| `ctor.builder` | static method | `type.AlsoAskedClient` |  |  |  |  | `builder` |  |
+| `prop.environment` | property | `type.AlsoAskedClient` | `environment` (method) | `environment` | `Environment` | `environment` | `environment` (method) | `Environment` (method) |
+| `method.close` | method | `type.AlsoAskedClient` | `close` | `close` | `Dispose`; IDisposable | `close`; the client is also a context manager | dropping the client closes it | `Close` |
 
 #### Client options
 
 | ID | Kind | Owner | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|---|---|
-| `option.environment` | client option | `ctor.new` | `environment` (named argument) | `environment` (property) on `type.ClientOptions` | `Environment` (property) on `type.ClientOptions` | `environment` (keyword argument) | `environment` (method) on `type.ClientBuilder` (p) | `alsoasked.WithEnvironment` (function) top level; returns a ClientOption (p) |
-| `option.baseUrl` | client option | `ctor.new` | `baseUrl` (named argument) | `baseUrl` (property) on `type.ClientOptions` | `BaseUrl` (property) on `type.ClientOptions` | `base_url` (keyword argument) | `base_url` (method) on `type.ClientBuilder` (p) | `alsoasked.WithBaseURL` (function) top level; returns a ClientOption |
-| `option.requestTimeout` | client option | `ctor.new` | `requestTimeout` (named argument) | `requestTimeout` (property) on `type.ClientOptions` | `RequestTimeout` (property) on `type.ClientOptions` | `request_timeout` (keyword argument) | `request_timeout` (method) on `type.ClientBuilder` (p) | `alsoasked.WithRequestTimeout` (function) top level; returns a ClientOption (p) |
-| `option.maxRetries` | client option | `ctor.new` | `maxRetries` (named argument) | `maxRetries` (property) on `type.ClientOptions` | `MaxRetries` (property) on `type.ClientOptions` | `max_retries` (keyword argument) | `max_retries` (method) on `type.ClientBuilder` (p) | `alsoasked.WithMaxRetries` (function) top level; returns a ClientOption (p) |
-| `option.maxRetryWait` | client option | `ctor.new` | `maxRetryWait` (named argument) | `maxRetryWait` (property) on `type.ClientOptions` | `MaxRetryWait` (property) on `type.ClientOptions` | `max_retry_wait` (keyword argument) | `max_retry_wait` (method) on `type.ClientBuilder` (p) | `alsoasked.WithMaxRetryWait` (function) top level; returns a ClientOption (p) |
-| `option.httpClient` | client option | `ctor.new` | `httpClient` (named argument) | `httpClient` (property) on `type.ClientOptions` | `HttpClient` (property) on `type.ClientOptions` | `http_client` (keyword argument) | `http_client` (method) on `type.ClientBuilder` (p) | `alsoasked.WithHTTPClient` (function) top level; returns a ClientOption (p) |
-| `option.userAgentSuffix` | client option | `ctor.new` | `userAgentSuffix` (named argument) | `userAgentSuffix` (property) on `type.ClientOptions` | `UserAgentSuffix` (property) on `type.ClientOptions` | `user_agent_suffix` (keyword argument) | `user_agent_suffix` (method) on `type.ClientBuilder` (p) | `alsoasked.WithUserAgentSuffix` (function) top level; returns a ClientOption (p) |
-| `option.maxBodyBytes` | call option | `helper.verifyWebhook.request` |  | `maxBodyBytes` (option property) | `maxBodyBytes` (parameter) |  |  | `alsoasked.WithMaxBodyBytes` (function) top level; returns a WebhookOption (p) |
+| `option.environment` | client option | `ctor.new` | `environment` (named argument) | `environment` (property) on `type.ClientOptions` | `Environment` (property) on `type.ClientOptions` | `environment` (keyword argument) | `environment` (method) on `type.ClientBuilder` | `alsoasked.WithEnvironment` (function) top level; returns a ClientOption |
+| `option.baseUrl` | client option | `ctor.new` | `baseUrl` (named argument) | `baseUrl` (property) on `type.ClientOptions` | `BaseUrl` (property) on `type.ClientOptions` | `base_url` (keyword argument) | `base_url` (method) on `type.ClientBuilder` | `alsoasked.WithBaseURL` (function) top level; returns a ClientOption |
+| `option.requestTimeout` | client option | `ctor.new` | `requestTimeout` (named argument) | `requestTimeout` (property) on `type.ClientOptions` | `RequestTimeout` (property) on `type.ClientOptions` | `request_timeout` (keyword argument) | `request_timeout` (method) on `type.ClientBuilder` | `alsoasked.WithRequestTimeout` (function) top level; returns a ClientOption |
+| `option.maxRetries` | client option | `ctor.new` | `maxRetries` (named argument) | `maxRetries` (property) on `type.ClientOptions` | `MaxRetries` (property) on `type.ClientOptions` | `max_retries` (keyword argument) | `max_retries` (method) on `type.ClientBuilder` | `alsoasked.WithMaxRetries` (function) top level; returns a ClientOption |
+| `option.maxRetryWait` | client option | `ctor.new` | `maxRetryWait` (named argument) | `maxRetryWait` (property) on `type.ClientOptions` | `MaxRetryWait` (property) on `type.ClientOptions` | `max_retry_wait` (keyword argument) | `max_retry_wait` (method) on `type.ClientBuilder` | `alsoasked.WithMaxRetryWait` (function) top level; returns a ClientOption |
+| `option.httpClient` | client option | `ctor.new` | `httpClient` (named argument) | `httpClient` (property) on `type.ClientOptions` | `HttpClient` (property) on `type.ClientOptions` | `http_client` (keyword argument) | `http_client` (method) on `type.ClientBuilder` | `alsoasked.WithHTTPClient` (function) top level; returns a ClientOption |
+| `option.userAgentSuffix` | client option | `ctor.new` | `userAgentSuffix` (named argument) | `userAgentSuffix` (property) on `type.ClientOptions` | `UserAgentSuffix` (property) on `type.ClientOptions` | `user_agent_suffix` (keyword argument) | `user_agent_suffix` (method) on `type.ClientBuilder` | `alsoasked.WithUserAgentSuffix` (function) top level; returns a ClientOption |
+| `option.maxBodyBytes` | call option | `helper.verifyWebhook.request` |  | `maxBodyBytes` (option property) | `maxBodyBytes` (parameter) |  |  | `alsoasked.WithMaxBodyBytes` (function) top level; returns a WebhookOption |
 
 #### Operations and helpers
 
@@ -117,7 +117,7 @@ unlisted public member.
 | `op.performSearch` | method | `type.AlsoAskedClient` | `performSearch` | `performSearch` | `PerformSearchAsync` | `perform_search` | `perform_search` | `PerformSearch` |
 | `op.startSearch` | method | `type.AlsoAskedClient` | `startSearch` | `startSearch` | `StartSearchAsync` | `start_search` | `start_search` | `StartSearch` |
 | `helper.waitForSearch` | method | `type.AlsoAskedClient` | `waitForSearch` | `waitForSearch` | `WaitForSearchAsync` | `wait_for_search` | `wait_for_search` | `WaitForSearch` |
-| `helper.iterateSearches` | method | `type.AlsoAskedClient` | `iterateSearches` | `iterateSearches` | `IterateSearchesAsync` (p) | `iterate_searches` | `iterate_searches`; advance with try_next() | `IterateSearches` (p) |
+| `helper.iterateSearches` | method | `type.AlsoAskedClient` | `iterateSearches` | `iterateSearches` | `IterateSearchesAsync` | `iterate_searches` | `iterate_searches`; advance with try_next() | `IterateSearches` |
 | `helper.newIdempotencyKey` | method | `type.AlsoAskedClient` | `newIdempotencyKey` | `newIdempotencyKey` | `NewIdempotencyKey` | `new_idempotency_key` | `new_idempotency_key` | `NewIdempotencyKey` |
 
 #### Search inputs and call options
@@ -125,47 +125,47 @@ unlisted public member.
 | ID | Kind | Owner | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|---|---|
 | `input.terms` | search input | `op.performSearch` | `terms` (parameter) | `terms` (parameter) | `terms` (parameter) | `terms` (parameter) | `terms` (parameter) | `terms` (parameter) |
-| `input.language` | search input | `type.SearchOptions` | `language` (property) (p) | `language` (property) | `Language` (property) (p) | `language` (keyword argument) on `op.performSearch` | `language` (method) on `type.PerformSearchRequest` (p) | `Language` (field) (p) |
-| `input.region` | search input | `type.SearchOptions` | `region` (property) (p) | `region` (property) | `Region` (property) (p) | `region` (keyword argument) on `op.performSearch` | `region` (method) on `type.PerformSearchRequest` (p) | `Region` (field) (p) |
-| `input.depth` | search input | `type.SearchOptions` | `depth` (property) (p) | `depth` (property) | `Depth` (property) (p) | `depth` (keyword argument) on `op.performSearch` | `depth` (method) on `type.PerformSearchRequest` (p) | `Depth` (field) (p) |
-| `input.fresh` | search input | `type.SearchOptions` | `fresh` (property) (p) | `fresh` (property) | `Fresh` (property) (p) | `fresh` (keyword argument) on `op.performSearch` | `fresh` (method) on `type.PerformSearchRequest` (p) | `Fresh` (field) (p) |
-| `input.notifyWebhooks` | search input | `type.SearchOptions` | `notifyWebhooks` (property) (p) | `notifyWebhooks` (property) | `NotifyWebhooks` (property) (p) | `notify_webhooks` (keyword argument) on `op.performSearch` | `notify_webhooks` (method) on `type.PerformSearchRequest` (p) | `NotifyWebhooks` (field) (p) |
-| `input.coordinates` | search input | `type.SearchOptions` | `coordinates` (property) (p) | `coordinates` (property) | `Coordinates` (property) (p) | `coordinates` (keyword argument) on `op.performSearch` | `coordinates` (method) on `type.PerformSearchRequest` (p) | `Coordinates` (field) (p) |
-| `input.idempotencyKey` | search input | `type.SearchOptions` | `idempotencyKey` (property) (p) | `idempotencyKey` (property) | `IdempotencyKey` (property) (p) | `idempotency_key` (keyword argument) on `op.performSearch` | `idempotency_key` (method) on `type.PerformSearchRequest` (p) | `IdempotencyKey` (field) (p) |
-| `type.SearchOptions` | class |  | `AlsoAsked\Api\SearchOptions` | `SearchOptions` (type) (p) | `AlsoAsked.SearchOptions` | keyword arguments of perform_search and start_search | request builders: PerformSearchRequest, StartSearchRequest | `alsoasked.SearchOptions` |
-| `type.PerformSearchRequest` | type |  |  |  |  |  | `alsoasked::PerformSearchRequest` (struct) (p) |  |
-| `type.StartSearchRequest` | type |  |  |  |  |  | `alsoasked::StartSearchRequest` (struct) (p) |  |
-| `type.WaitForSearchRequest` | type |  |  |  |  |  | `alsoasked::WaitForSearchRequest` (struct) (p) |  |
-| `call.waitTimeout` | call option | `helper.waitForSearch` | `waitTimeout` (named argument) (p) | `waitTimeout` (option property) | `waitTimeout` (parameter) (p) | `wait_timeout` (keyword argument) | `wait_timeout` (method) on `type.WaitForSearchRequest` (p) | `alsoasked.WithWaitTimeout` (function) top level; returns a WaitOption (p) |
-| `call.deadline` | call option | `helper.waitForSearch` | `deadline` (named argument) (p) | pass an AbortSignal, for example AbortSignal.timeout() | pass a CancellationToken | `deadline` (keyword argument); sync client only; the async client uses asyncio timeouts (p) | `deadline` (method) on `type.WaitForSearchRequest` (p) | use the context.Context deadline |
-| `call.cancellation` | call option | `helper.waitForSearch` | none: PHP calls are synchronous | `signal` (option property) (p) | `cancellationToken` (parameter) | asyncio task cancellation | drop the future | `ctx` (parameter); the first parameter, a context.Context |
+| `input.language` | search input | `type.SearchOptions` | `language` (property) | `language` (property) | `Language` (property) | `language` (keyword argument) on `op.performSearch` | `language` (method) on `type.PerformSearchRequest` | `Language` (field) |
+| `input.region` | search input | `type.SearchOptions` | `region` (property) | `region` (property) | `Region` (property) | `region` (keyword argument) on `op.performSearch` | `region` (method) on `type.PerformSearchRequest` | `Region` (field) |
+| `input.depth` | search input | `type.SearchOptions` | `depth` (property) | `depth` (property) | `Depth` (property) | `depth` (keyword argument) on `op.performSearch` | `depth` (method) on `type.PerformSearchRequest` | `Depth` (field) |
+| `input.fresh` | search input | `type.SearchOptions` | `fresh` (property) | `fresh` (property) | `Fresh` (property) | `fresh` (keyword argument) on `op.performSearch` | `fresh` (method) on `type.PerformSearchRequest` | `Fresh` (field) |
+| `input.notifyWebhooks` | search input | `type.SearchOptions` | `notifyWebhooks` (property) | `notifyWebhooks` (property) | `NotifyWebhooks` (property) | `notify_webhooks` (keyword argument) on `op.performSearch` | `notify_webhooks` (method) on `type.PerformSearchRequest` | `NotifyWebhooks` (field) |
+| `input.coordinates` | search input | `type.SearchOptions` | `coordinates` (property) | `coordinates` (property) | `Coordinates` (property) | `coordinates` (keyword argument) on `op.performSearch` | `coordinates` (method) on `type.PerformSearchRequest` | `Coordinates` (field) |
+| `input.idempotencyKey` | search input | `type.SearchOptions` | `idempotencyKey` (property) | `idempotencyKey` (property) | `IdempotencyKey` (property) | `idempotency_key` (keyword argument) on `op.performSearch` | `idempotency_key` (method) on `type.PerformSearchRequest` | `IdempotencyKey` (field) |
+| `type.SearchOptions` | class |  | `AlsoAsked\Api\SearchOptions` | `SearchOptions` (type) | `AlsoAsked.SearchOptions` | keyword arguments of perform_search and start_search | request builders: PerformSearchRequest, StartSearchRequest | `alsoasked.SearchOptions` |
+| `type.PerformSearchRequest` | type |  |  |  |  |  | `alsoasked::PerformSearchRequest` (struct) |  |
+| `type.StartSearchRequest` | type |  |  |  |  |  | `alsoasked::StartSearchRequest` (struct) |  |
+| `type.WaitForSearchRequest` | type |  |  |  |  |  | `alsoasked::WaitForSearchRequest` (struct) |  |
+| `call.waitTimeout` | call option | `helper.waitForSearch` | `waitTimeout` (named argument) | `waitTimeout` (option property) | `waitTimeout` (parameter) | `wait_timeout` (keyword argument) | `wait_timeout` (method) on `type.WaitForSearchRequest` | `alsoasked.WithWaitTimeout` (function) top level; returns a WaitOption |
+| `call.deadline` | call option | `helper.waitForSearch` | `deadline` (named argument) | pass an AbortSignal, for example AbortSignal.timeout() | pass a CancellationToken | `deadline` (keyword argument); sync client only; the async client uses asyncio timeouts | `deadline` (method) on `type.WaitForSearchRequest` | use the context.Context deadline |
+| `call.cancellation` | call option | `helper.waitForSearch` | none: PHP calls are synchronous | `signal` (option property) | `cancellationToken` (parameter) | asyncio task cancellation | drop the future | `ctx` (parameter); the first parameter, a context.Context |
 
 #### Webhooks and testing
 
 | ID | Kind | Owner | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|---|---|
-| `helper.verifyWebhook` | free function |  | `verify` (static method) on `type.Webhooks` | `verifyWebhook` (p) | `Verify` (static method) on `type.Webhooks` (p) | `alsoasked.verify_webhook` (p) | `alsoasked::verify_webhook` (p) | `alsoasked.VerifyWebhook` (p) |
-| `helper.verifyWebhook.request` | free function |  |  | `verifyWebhook` overloads `helper.verifyWebhook` (p) | `VerifyAsync` (static method) on `type.Webhooks` (p) |  |  | `alsoasked.VerifyWebhookRequest` |
+| `helper.verifyWebhook` | free function |  | `verify` (static method) on `type.Webhooks` | `verifyWebhook` | `Verify` (static method) on `type.Webhooks` | `alsoasked.verify_webhook` | `alsoasked::verify_webhook` | `alsoasked.VerifyWebhook` |
+| `helper.verifyWebhook.request` | free function |  |  | `verifyWebhook` overloads `helper.verifyWebhook` | `VerifyAsync` (static method) on `type.Webhooks` |  |  | `alsoasked.VerifyWebhookRequest` |
 | `type.Webhooks` | class |  | `AlsoAsked\Api\Webhooks` |  | `AlsoAsked.Webhooks` |  |  |  |
 | `type.WebhookRequest` | type |  |  | `WebhookRequest` (p) |  |  |  |  |
-| `helper.signWebhookForTesting` | free function |  | `sign` (static method) on `module.testing` (p) | `signWebhookForTesting` on `module.testing` | `AlsoAsked.Testing.WebhookSigner.SignWebhookForTesting` (static method) (p) | `alsoasked.testing.sign_webhook_for_testing` | `alsoasked::testing::sign_webhook_for_testing` | `alsoaskedtest.SignWebhookForTesting` |
+| `helper.signWebhookForTesting` | free function |  | `sign` (static method) on `module.testing` | `signWebhookForTesting` on `module.testing` | `AlsoAsked.Testing.WebhookSigner.SignWebhookForTesting` (static method) | `alsoasked.testing.sign_webhook_for_testing` | `alsoasked::testing::sign_webhook_for_testing` | `alsoaskedtest.SignWebhookForTesting` |
 | `module.testing` | module |  | `AlsoAsked\Api\Testing\WebhookSigner` (class) | `alsoasked/testing` (subpath export) | `AlsoAsked.Testing` (namespace) | `alsoasked.testing` | `alsoasked::testing` | `github.com/AlsoAsked/also-asked-go/alsoaskedtest` (package) |
 
 #### Models
 
 | ID | Kind | Owner | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|---|---|
-| `model.Search` | model |  | `AlsoAsked\Api\Model\Search` (p) | `Search` | `AlsoAsked.Search` | `alsoasked.Search` | `alsoasked::Search` | `alsoasked.Search` |
-| `model.SearchSummary` | model |  | `AlsoAsked\Api\Model\SearchSummary` (p) | `SearchSummary` | `AlsoAsked.SearchSummary` | `alsoasked.SearchSummary` | `alsoasked::SearchSummary` | `alsoasked.SearchSummary` |
-| `model.SearchPage` | model |  | `AlsoAsked\Api\Model\SearchPage` (p) | `SearchPage` | `AlsoAsked.SearchPage` | `alsoasked.SearchPage` | `alsoasked::SearchPage` | `alsoasked.SearchPage` |
-| `model.Query` | model |  | `AlsoAsked\Api\Model\Query` (p) | `Query` | `AlsoAsked.Query` | `alsoasked.Query` | `alsoasked::Query` | `alsoasked.Query` |
-| `model.Result` | model |  | `AlsoAsked\Api\Model\Result` (p) | `Result` | `AlsoAsked.Result` | `alsoasked.Result` | `alsoasked::SearchResult` | `alsoasked.Result` |
-| `model.Account` | model |  | `AlsoAsked\Api\Model\Account` (p) | `Account` | `AlsoAsked.Account` | `alsoasked.Account` | `alsoasked::Account` | `alsoasked.Account` |
-| `model.WebhookEvent` | model |  | `AlsoAsked\Api\Model\WebhookEvent` (p) | `WebhookEvent` | `AlsoAsked.WebhookEvent` | `alsoasked.WebhookEvent` | `alsoasked::WebhookEvent` | `alsoasked.WebhookEvent` |
-| `model.Coordinates` | model |  | `AlsoAsked\Api\Model\Coordinates` (p) | `Coordinates` | `AlsoAsked.Coordinates` | `alsoasked.Coordinates` | `alsoasked::Coordinates` | `alsoasked.Coordinates` |
-| `model.RateLimit` | model |  | `AlsoAsked\Api\Model\RateLimit` (p) | `RateLimit` | `AlsoAsked.RateLimit` | `alsoasked.RateLimit` | `alsoasked::RateLimit` | `alsoasked.RateLimit` |
-| `model.FieldError` | model |  | `AlsoAsked\Api\Model\FieldError` (p) | `FieldError` | `AlsoAsked.FieldError` | `alsoasked.FieldError` | `alsoasked::FieldError` | `alsoasked.FieldError` |
-| `model.ResponseMeta` | model |  | `AlsoAsked\Api\Model\ResponseMeta` (p) | `ResponseMeta` | `AlsoAsked.ResponseMeta` | `alsoasked.ResponseMeta` | `alsoasked::ResponseMeta` | `alsoasked.ResponseMeta` |
+| `model.Search` | model |  | `AlsoAsked\Api\Model\Search` | `Search` | `AlsoAsked.Search` | `alsoasked.Search` | `alsoasked::Search` | `alsoasked.Search` |
+| `model.SearchSummary` | model |  | `AlsoAsked\Api\Model\SearchSummary` | `SearchSummary` | `AlsoAsked.SearchSummary` | `alsoasked.SearchSummary` | `alsoasked::SearchSummary` | `alsoasked.SearchSummary` |
+| `model.SearchPage` | model |  | `AlsoAsked\Api\Model\SearchPage` | `SearchPage` | `AlsoAsked.SearchPage` | `alsoasked.SearchPage` | `alsoasked::SearchPage` | `alsoasked.SearchPage` |
+| `model.Query` | model |  | `AlsoAsked\Api\Model\Query` | `Query` | `AlsoAsked.Query` | `alsoasked.Query` | `alsoasked::Query` | `alsoasked.Query` |
+| `model.Result` | model |  | `AlsoAsked\Api\Model\Result` | `Result` | `AlsoAsked.Result` | `alsoasked.Result` | `alsoasked::SearchResult` | `alsoasked.Result` |
+| `model.Account` | model |  | `AlsoAsked\Api\Model\Account` | `Account` | `AlsoAsked.Account` | `alsoasked.Account` | `alsoasked::Account` | `alsoasked.Account` |
+| `model.WebhookEvent` | model |  | `AlsoAsked\Api\Model\WebhookEvent` | `WebhookEvent` | `AlsoAsked.WebhookEvent` | `alsoasked.WebhookEvent` | `alsoasked::WebhookEvent` | `alsoasked.WebhookEvent` |
+| `model.Coordinates` | model |  | `AlsoAsked\Api\Model\Coordinates` | `Coordinates` | `AlsoAsked.Coordinates` | `alsoasked.Coordinates` | `alsoasked::Coordinates` | `alsoasked.Coordinates` |
+| `model.RateLimit` | model |  | `AlsoAsked\Api\Model\RateLimit` | `RateLimit` | `AlsoAsked.RateLimit` | `alsoasked.RateLimit` | `alsoasked::RateLimit` | `alsoasked.RateLimit` |
+| `model.FieldError` | model |  | `AlsoAsked\Api\Model\FieldError` | `FieldError` | `AlsoAsked.FieldError` | `alsoasked.FieldError` | `alsoasked::FieldError` | `alsoasked.FieldError` |
+| `model.ResponseMeta` | model |  | `AlsoAsked\Api\Model\ResponseMeta` | `ResponseMeta` | `AlsoAsked.ResponseMeta` | `alsoasked.ResponseMeta` | `alsoasked::ResponseMeta` | `alsoasked.ResponseMeta` |
 
 #### Model fields
 
@@ -259,15 +259,15 @@ unlisted public member.
 
 | ID | Kind | Owner | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|---|---|
-| `enum.SearchStatus` | enum |  | `AlsoAsked\Api\Enum\SearchStatus` (p) | `SearchStatus` | `AlsoAsked.SearchStatus` | `alsoasked.SearchStatus` | `alsoasked::SearchStatus` | `alsoasked.SearchStatus` |
-| `enum.QueryStatus` | enum |  | `AlsoAsked\Api\Enum\QueryStatus` (p) | `QueryStatus` | `AlsoAsked.QueryStatus` | `alsoasked.QueryStatus` | `alsoasked::QueryStatus` | `alsoasked.QueryStatus` |
-| `enum.WebhookEventType` | enum |  | `AlsoAsked\Api\Enum\WebhookEventType` (p) | `WebhookEventType` | `AlsoAsked.WebhookEventType` | `alsoasked.WebhookEventType` | `alsoasked::WebhookEventType` | `alsoasked.WebhookEventType` |
-| `enum.Environment` | enum |  | `AlsoAsked\Api\Enum\Environment` (p) | `Environment` | `AlsoAsked.ApiEnvironment` (p) | `alsoasked.Environment` | `alsoasked::Environment` | `alsoasked.Environment` |
-| `enum.PlanType` | enum |  | `AlsoAsked\Api\Enum\PlanType` (p) | `PlanType` | `AlsoAsked.PlanType` | `alsoasked.PlanType` | `alsoasked::PlanType` | `alsoasked.PlanType` |
-| `enum.WebhookFormat` | enum |  | `AlsoAsked\Api\Enum\WebhookFormat` (p) | `WebhookFormat` | `AlsoAsked.WebhookFormat` | `alsoasked.WebhookFormat` | `alsoasked::WebhookFormat` | `alsoasked.WebhookFormat` |
-| `enum.WebhookVerificationReason` | enum |  | `AlsoAsked\Api\Enum\WebhookVerificationReason` (p) | `WebhookVerificationReason` | `AlsoAsked.WebhookVerificationReason` | `alsoasked.WebhookVerificationReason` | `alsoasked::WebhookVerificationReason` | `alsoasked.WebhookVerificationReason` |
-| `enum.Language` | enum |  | `AlsoAsked\Api\Enum\Language` (p) | `Language` | `AlsoAsked.Language` | `alsoasked.Language` | `alsoasked::Language` | `alsoasked.Language` |
-| `enum.Region` | enum |  | `AlsoAsked\Api\Enum\Region` (p) | `Region` | `AlsoAsked.Region` | `alsoasked.Region` | `alsoasked::Region` | `alsoasked.Region` |
+| `enum.SearchStatus` | enum |  | `AlsoAsked\Api\Enum\SearchStatus` | `SearchStatus` | `AlsoAsked.SearchStatus` | `alsoasked.SearchStatus` | `alsoasked::SearchStatus` | `alsoasked.SearchStatus` |
+| `enum.QueryStatus` | enum |  | `AlsoAsked\Api\Enum\QueryStatus` | `QueryStatus` | `AlsoAsked.QueryStatus` | `alsoasked.QueryStatus` | `alsoasked::QueryStatus` | `alsoasked.QueryStatus` |
+| `enum.WebhookEventType` | enum |  | `AlsoAsked\Api\Enum\WebhookEventType` | `WebhookEventType` | `AlsoAsked.WebhookEventType` | `alsoasked.WebhookEventType` | `alsoasked::WebhookEventType` | `alsoasked.WebhookEventType` |
+| `enum.Environment` | enum |  | `AlsoAsked\Api\Enum\Environment` | `Environment` | `AlsoAsked.ApiEnvironment` | `alsoasked.Environment` | `alsoasked::Environment` | `alsoasked.Environment` |
+| `enum.PlanType` | enum |  | `AlsoAsked\Api\Enum\PlanType` | `PlanType` | `AlsoAsked.PlanType` | `alsoasked.PlanType` | `alsoasked::PlanType` | `alsoasked.PlanType` |
+| `enum.WebhookFormat` | enum |  | `AlsoAsked\Api\Enum\WebhookFormat` | `WebhookFormat` | `AlsoAsked.WebhookFormat` | `alsoasked.WebhookFormat` | `alsoasked::WebhookFormat` | `alsoasked.WebhookFormat` |
+| `enum.WebhookVerificationReason` | enum |  | `AlsoAsked\Api\Enum\WebhookVerificationReason` | `WebhookVerificationReason` | `AlsoAsked.WebhookVerificationReason` | `alsoasked.WebhookVerificationReason` | `alsoasked::WebhookVerificationReason` | `alsoasked.WebhookVerificationReason` |
+| `enum.Language` | enum |  | `AlsoAsked\Api\Enum\Language` | `Language` | `AlsoAsked.Language` | `alsoasked.Language` | `alsoasked::Language` | `alsoasked.Language` |
+| `enum.Region` | enum |  | `AlsoAsked\Api\Enum\Region` | `Region` | `AlsoAsked.Region` | `alsoasked.Region` | `alsoasked::Region` | `alsoasked.Region` |
 | `valueObject.Language` | class |  | `AlsoAsked\Api\Enum\LanguageValue` (p) |  |  |  |  |  |
 | `valueObject.Region` | class |  | `AlsoAsked\Api\Enum\RegionValue` (p) |  |  |  |  |  |
 | `valueObject.SearchStatus` | class |  | `AlsoAsked\Api\Enum\SearchStatusValue` (p) |  |  |  |  |  |
@@ -277,14 +277,14 @@ unlisted public member.
 | `valueObject.WebhookEventType` | class |  | `AlsoAsked\Api\Enum\WebhookEventTypeValue` (p) |  |  |  |  |  |
 | `valueObject.Environment` | class |  | `AlsoAsked\Api\Enum\EnvironmentValue` (p) |  |  |  |  |  |
 | `const.Language.zh-CN` | enum case | `enum.Language` | `ZhCN` | `ZH_CN` | `ZhCN` | `ZH_CN` | `ZhCn` (p) | `alsoasked.LanguageZhCN` (constant) top level |
-| `const.Region.gb` | enum case | `enum.Region` | `Gb` (p) | `GB` | `Gb` (p) | `GB` | `Gb` (p) | `alsoasked.RegionGB` (constant) top level |
-| `const.SearchStatus.no_results` | enum case | `enum.SearchStatus` | `NoResults` (p) | `NO_RESULTS` (p) | `NoResults` (p) | `NO_RESULTS` (p) | `NoResults` (p) | `alsoasked.SearchStatusNoResults` (constant) top level (p) |
-| `const.QueryStatus.no_results` | enum case | `enum.QueryStatus` | `NoResults` (p) | `NO_RESULTS` (p) | `NoResults` (p) | `NO_RESULTS` (p) | `NoResults` (p) | `alsoasked.QueryStatusNoResults` (constant) top level (p) |
-| `const.PlanType.free` | enum case | `enum.PlanType` | `Free` (p) | `FREE` (p) | `Free` (p) | `FREE` (p) | `Free` (p) | `alsoasked.PlanTypeFree` (constant) top level (p) |
-| `const.WebhookFormat.v1.1` | enum case | `enum.WebhookFormat` | `V11` (p) | `V1_1` (p) | `V11` (p) | `V1_1` (p) | `V1_1` (p) | `alsoasked.WebhookFormatV11` (constant) top level (p) |
-| `const.WebhookEventType.search_created` | enum case | `enum.WebhookEventType` | `SearchCreated` (p) | `SEARCH_CREATED` (p) | `SearchCreated` (p) | `SEARCH_CREATED` (p) | `SearchCreated` (p) | `alsoasked.WebhookEventTypeSearchCreated` (constant) top level (p) |
-| `const.Environment.live` | enum case | `enum.Environment` | `Live` (p) | `LIVE` (p) | `Live` (p) | `LIVE` (p) | `Live` (p) | `alsoasked.EnvironmentLive` (constant) top level (p) |
-| `const.WebhookVerificationReason.missing_header` | enum case | `enum.WebhookVerificationReason` | `MissingHeader` (p) | `MISSING_HEADER` (p) | `MissingHeader` (p) | `MISSING_HEADER` (p) | `MissingHeader` (p) | `alsoasked.WebhookVerificationReasonMissingHeader` (constant) top level (p) |
+| `const.Region.gb` | enum case | `enum.Region` | `Gb` | `GB` | `Gb` | `GB` | `Gb` (p) | `alsoasked.RegionGB` (constant) top level |
+| `const.SearchStatus.no_results` | enum case | `enum.SearchStatus` | `NoResults` | `NO_RESULTS` | `NoResults` | `NO_RESULTS` | `NoResults` (p) | `alsoasked.SearchStatusNoResults` (constant) top level |
+| `const.QueryStatus.no_results` | enum case | `enum.QueryStatus` | `NoResults` | `NO_RESULTS` | `NoResults` | `NO_RESULTS` | `NoResults` (p) | `alsoasked.QueryStatusNoResults` (constant) top level |
+| `const.PlanType.free` | enum case | `enum.PlanType` | `Free` | `FREE` | `Free` | `FREE` | `Free` (p) | `alsoasked.PlanTypeFree` (constant) top level |
+| `const.WebhookFormat.v1.1` | enum case | `enum.WebhookFormat` | `V11` | `V1_1` | `V11` | `V1_1` | `V1_1` (p) | `alsoasked.WebhookFormatV11` (constant) top level |
+| `const.WebhookEventType.search_created` | enum case | `enum.WebhookEventType` | `SearchCreated` | `SEARCH_CREATED` | `SearchCreated` | `SEARCH_CREATED` | `SearchCreated` (p) | `alsoasked.WebhookEventTypeSearchCreated` (constant) top level |
+| `const.Environment.live` | enum case | `enum.Environment` | `Live` | `LIVE` | `Live` | `LIVE` | `Live` (p) | `alsoasked.EnvironmentLive` (constant) top level |
+| `const.WebhookVerificationReason.missing_header` | enum case | `enum.WebhookVerificationReason` | `MissingHeader` | `MISSING_HEADER` | `MissingHeader` | `MISSING_HEADER` | `MissingHeader` (p) | `alsoasked.WebhookVerificationReasonMissingHeader` (constant) top level |
 | `valueObjectMember.value` | property | `valueObject.*` | `value` (p) |  |  |  |  |  |
 | `valueObjectMember.case` | property | `valueObject.*` | `case` (p) |  |  |  |  |  |
 | `valueObjectMember.is` | method | `valueObject.*` | `is` (p) |  |  |  |  |  |
@@ -293,63 +293,63 @@ unlisted public member.
 
 | ID | Kind | Owner | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|---|---|
-| `error.AlsoAskedError` | error class |  | `AlsoAsked\Api\Exception\AlsoAskedException` | `AlsoAskedError` | `AlsoAsked.AlsoAskedException` | `alsoasked.AlsoAskedError` | `alsoasked::Error` (struct); inspect kind() for the ErrorKind (p) | none: Go has no catch-all error type (p) |
-| `type.ErrorKind` | enum |  |  |  |  |  | `alsoasked::ErrorKind` (p) |  |
-| `error.ConfigurationError` | error class |  | `AlsoAsked\Api\Exception\ConfigurationException` | `ConfigurationError` | `AlsoAsked.ConfigurationException` | `alsoasked.ConfigurationError` | `Configuration` (enum variant) on `type.ErrorKind` (p) | `alsoasked.ConfigurationError` (struct); returned as a pointer (p) |
-| `error.InvalidArgumentError` | error class |  | `AlsoAsked\Api\Exception\InvalidArgumentException` | `InvalidArgumentError` | `AlsoAsked.InvalidArgumentException` | `alsoasked.InvalidArgumentError` | `InvalidArgument` (enum variant) on `type.ErrorKind` (p) | `alsoasked.InvalidArgumentError` (struct); returned as a pointer (p) |
-| `error.ApiError` | error class |  | `AlsoAsked\Api\Exception\ApiException` | `APIError` | `AlsoAsked.ApiException` | `alsoasked.APIError` | `Api` (enum variant) on `type.ErrorKind` (p) | `alsoasked.APIError` (struct); returned as a pointer (p) |
-| `error.AuthenticationError` | error class |  | `AlsoAsked\Api\Exception\AuthenticationException` | `AuthenticationError` | `AlsoAsked.AuthenticationException` | `alsoasked.AuthenticationError` | `Authentication` (enum variant) on `type.ErrorKind` (p) | `alsoasked.ErrAuthentication` (sentinel error); match with errors.Is on *APIError (p) |
-| `error.InsufficientPlanError` | error class |  | `AlsoAsked\Api\Exception\InsufficientPlanException` | `InsufficientPlanError` | `AlsoAsked.InsufficientPlanException` | `alsoasked.InsufficientPlanError` | `InsufficientPlan` (enum variant) on `type.ErrorKind` (p) | `alsoasked.ErrInsufficientPlan` (sentinel error); match with errors.Is on *APIError (p) |
-| `error.InsufficientCreditsError` | error class |  | `AlsoAsked\Api\Exception\InsufficientCreditsException` | `InsufficientCreditsError` | `AlsoAsked.InsufficientCreditsException` | `alsoasked.InsufficientCreditsError` | `InsufficientCredits` (enum variant) on `type.ErrorKind` (p) | `alsoasked.ErrInsufficientCredits` (sentinel error); match with errors.Is on *APIError (p) |
-| `error.BadRequestError` | error class |  | `AlsoAsked\Api\Exception\BadRequestException` | `BadRequestError` | `AlsoAsked.BadRequestException` | `alsoasked.BadRequestError` | `BadRequest` (enum variant) on `type.ErrorKind` (p) | `alsoasked.ErrBadRequest` (sentinel error); match with errors.Is on *APIError (p) |
-| `error.NotFoundError` | error class |  | `AlsoAsked\Api\Exception\NotFoundException` | `NotFoundError` | `AlsoAsked.NotFoundException` | `alsoasked.NotFoundError` | `NotFound` (enum variant) on `type.ErrorKind` (p) | `alsoasked.ErrNotFound` (sentinel error); match with errors.Is on *APIError (p) |
-| `error.UnknownEndpointError` | error class |  | `AlsoAsked\Api\Exception\UnknownEndpointException` | `UnknownEndpointError` | `AlsoAsked.UnknownEndpointException` | `alsoasked.UnknownEndpointError` | `UnknownEndpoint` (enum variant) on `type.ErrorKind` (p) | `alsoasked.ErrUnknownEndpoint` (sentinel error); match with errors.Is on *APIError (p) |
-| `error.MethodNotAllowedError` | error class |  | `AlsoAsked\Api\Exception\MethodNotAllowedException` | `MethodNotAllowedError` | `AlsoAsked.MethodNotAllowedException` | `alsoasked.MethodNotAllowedError` | `MethodNotAllowed` (enum variant) on `type.ErrorKind` (p) | `alsoasked.ErrMethodNotAllowed` (sentinel error); match with errors.Is on *APIError (p) |
-| `error.ValidationError` | error class |  | `AlsoAsked\Api\Exception\ValidationException` | `ValidationError` | `AlsoAsked.ValidationException` | `alsoasked.ValidationError` | `Validation` (enum variant) on `type.ErrorKind` (p) | `alsoasked.ErrValidation` (sentinel error); match with errors.Is on *APIError (p) |
-| `error.IdempotencyKeyMismatchError` | error class |  | `AlsoAsked\Api\Exception\IdempotencyKeyMismatchException` | `IdempotencyKeyMismatchError` | `AlsoAsked.IdempotencyKeyMismatchException` | `alsoasked.IdempotencyKeyMismatchError` | `IdempotencyKeyMismatch` (enum variant) on `type.ErrorKind` (p) | `alsoasked.ErrIdempotencyKeyMismatch` (sentinel error); match with errors.Is on *APIError (p) |
-| `error.RateLimitError` | error class |  | `AlsoAsked\Api\Exception\RateLimitException` | `RateLimitError` | `AlsoAsked.RateLimitException` | `alsoasked.RateLimitError` | `RateLimit` (enum variant) on `type.ErrorKind` (p) | `alsoasked.ErrRateLimit` (sentinel error); match with errors.Is on *APIError (p) |
-| `error.ServerError` | error class |  | `AlsoAsked\Api\Exception\ServerException` | `ServerError` | `AlsoAsked.ServerException` | `alsoasked.ServerError` | `Server` (enum variant) on `type.ErrorKind` (p) | `alsoasked.ErrServer` (sentinel error); match with errors.Is on *APIError (p) |
-| `error.UnexpectedResponseError` | error class |  | `AlsoAsked\Api\Exception\UnexpectedResponseException` | `UnexpectedResponseError` | `AlsoAsked.UnexpectedResponseException` | `alsoasked.UnexpectedResponseError` | `UnexpectedResponse` (enum variant) on `type.ErrorKind` (p) | `alsoasked.UnexpectedResponseError` (struct); returned as a pointer (p) |
-| `error.ApiConnectionError` | error class |  | `AlsoAsked\Api\Exception\ApiConnectionException` | `APIConnectionError` | `AlsoAsked.ApiConnectionException` | `alsoasked.APIConnectionError` | `ApiConnection` (enum variant) on `type.ErrorKind` (p) | `alsoasked.APIConnectionError` (struct); returned as a pointer (p) |
-| `error.ApiTimeoutError` | error class |  | `AlsoAsked\Api\Exception\ApiTimeoutException` | `APITimeoutError` | `AlsoAsked.ApiTimeoutException` | `alsoasked.APITimeoutError` | `ApiTimeout` (enum variant) on `type.ErrorKind` (p) | `alsoasked.APITimeoutError` (struct); returned as a pointer (p) |
-| `error.SearchOutcomeUnknownError` | error class |  | `AlsoAsked\Api\Exception\SearchOutcomeUnknownException` | `SearchOutcomeUnknownError` | `AlsoAsked.SearchOutcomeUnknownException` | `alsoasked.SearchOutcomeUnknownError` | `SearchOutcomeUnknown` (enum variant) on `type.ErrorKind` (p) | `alsoasked.SearchOutcomeUnknownError` (struct); returned as a pointer (p) |
-| `error.SearchWaitTimeoutError` | error class |  | `AlsoAsked\Api\Exception\SearchWaitTimeoutException` | `SearchWaitTimeoutError` | `AlsoAsked.SearchWaitTimeoutException` | `alsoasked.SearchWaitTimeoutError` | `SearchWaitTimeout` (enum variant) on `type.ErrorKind` (p) | `alsoasked.SearchWaitTimeoutError` (struct); returned as a pointer (p) |
-| `error.SearchDeletedError` | error class |  | `AlsoAsked\Api\Exception\SearchDeletedException` | `SearchDeletedError` | `AlsoAsked.SearchDeletedException` | `alsoasked.SearchDeletedError` | `SearchDeleted` (enum variant) on `type.ErrorKind` (p) | `alsoasked.SearchDeletedError` (struct); returned as a pointer (p) |
-| `error.WebhookVerificationError` | error class |  | `AlsoAsked\Api\Exception\WebhookVerificationException` | `WebhookVerificationError` | `AlsoAsked.WebhookVerificationException` | `alsoasked.WebhookVerificationError` | `WebhookVerification` (enum variant) on `type.ErrorKind` (p) | `alsoasked.WebhookVerificationError` (struct); returned as a pointer (p) |
-| `error.WebhookMalformedBodyError` | error class |  | `AlsoAsked\Api\Exception\WebhookMalformedBodyException` | `WebhookMalformedBodyError` | `AlsoAsked.WebhookMalformedBodyException` | `alsoasked.WebhookMalformedBodyError` | `WebhookMalformedBody` (enum variant) on `type.ErrorKind` (p) | `alsoasked.WebhookMalformedBodyError` (struct); returned as a pointer (p) |
-| `error.WebhookBodyTooLargeError` | error class |  | `AlsoAsked\Api\Exception\WebhookBodyTooLargeException` | `WebhookBodyTooLargeError` | `AlsoAsked.WebhookBodyTooLargeException` | `alsoasked.WebhookBodyTooLargeError` | `WebhookBodyTooLarge` (enum variant) on `type.ErrorKind` (p) | `alsoasked.WebhookBodyTooLargeError` (struct); returned as a pointer (p) |
+| `error.AlsoAskedError` | error class |  | `AlsoAsked\Api\Exception\AlsoAskedException` | `AlsoAskedError` | `AlsoAsked.AlsoAskedException` | `alsoasked.AlsoAskedError` | `alsoasked::Error` (struct); inspect kind() for the ErrorKind | none: Go has no catch-all error type |
+| `type.ErrorKind` | enum |  |  |  |  |  | `alsoasked::ErrorKind` |  |
+| `error.ConfigurationError` | error class |  | `AlsoAsked\Api\Exception\ConfigurationException` | `ConfigurationError` | `AlsoAsked.ConfigurationException` | `alsoasked.ConfigurationError` | `Configuration` (enum variant) on `type.ErrorKind` | `alsoasked.ConfigurationError` (struct); returned as a pointer |
+| `error.InvalidArgumentError` | error class |  | `AlsoAsked\Api\Exception\InvalidArgumentException` | `InvalidArgumentError` | `AlsoAsked.InvalidArgumentException` | `alsoasked.InvalidArgumentError` | `InvalidArgument` (enum variant) on `type.ErrorKind` | `alsoasked.InvalidArgumentError` (struct); returned as a pointer |
+| `error.ApiError` | error class |  | `AlsoAsked\Api\Exception\ApiException` | `APIError` | `AlsoAsked.ApiException` | `alsoasked.APIError` | `Api` (enum variant) on `type.ErrorKind` | `alsoasked.APIError` (struct); returned as a pointer |
+| `error.AuthenticationError` | error class |  | `AlsoAsked\Api\Exception\AuthenticationException` | `AuthenticationError` | `AlsoAsked.AuthenticationException` | `alsoasked.AuthenticationError` | `Authentication` (enum variant) on `type.ErrorKind` | `alsoasked.ErrAuthentication` (sentinel error); match with errors.Is on *APIError |
+| `error.InsufficientPlanError` | error class |  | `AlsoAsked\Api\Exception\InsufficientPlanException` | `InsufficientPlanError` | `AlsoAsked.InsufficientPlanException` | `alsoasked.InsufficientPlanError` | `InsufficientPlan` (enum variant) on `type.ErrorKind` | `alsoasked.ErrInsufficientPlan` (sentinel error); match with errors.Is on *APIError |
+| `error.InsufficientCreditsError` | error class |  | `AlsoAsked\Api\Exception\InsufficientCreditsException` | `InsufficientCreditsError` | `AlsoAsked.InsufficientCreditsException` | `alsoasked.InsufficientCreditsError` | `InsufficientCredits` (enum variant) on `type.ErrorKind` | `alsoasked.ErrInsufficientCredits` (sentinel error); match with errors.Is on *APIError |
+| `error.BadRequestError` | error class |  | `AlsoAsked\Api\Exception\BadRequestException` | `BadRequestError` | `AlsoAsked.BadRequestException` | `alsoasked.BadRequestError` | `BadRequest` (enum variant) on `type.ErrorKind` | `alsoasked.ErrBadRequest` (sentinel error); match with errors.Is on *APIError |
+| `error.NotFoundError` | error class |  | `AlsoAsked\Api\Exception\NotFoundException` | `NotFoundError` | `AlsoAsked.NotFoundException` | `alsoasked.NotFoundError` | `NotFound` (enum variant) on `type.ErrorKind` | `alsoasked.ErrNotFound` (sentinel error); match with errors.Is on *APIError |
+| `error.UnknownEndpointError` | error class |  | `AlsoAsked\Api\Exception\UnknownEndpointException` | `UnknownEndpointError` | `AlsoAsked.UnknownEndpointException` | `alsoasked.UnknownEndpointError` | `UnknownEndpoint` (enum variant) on `type.ErrorKind` | `alsoasked.ErrUnknownEndpoint` (sentinel error); match with errors.Is on *APIError |
+| `error.MethodNotAllowedError` | error class |  | `AlsoAsked\Api\Exception\MethodNotAllowedException` | `MethodNotAllowedError` | `AlsoAsked.MethodNotAllowedException` | `alsoasked.MethodNotAllowedError` | `MethodNotAllowed` (enum variant) on `type.ErrorKind` | `alsoasked.ErrMethodNotAllowed` (sentinel error); match with errors.Is on *APIError |
+| `error.ValidationError` | error class |  | `AlsoAsked\Api\Exception\ValidationException` | `ValidationError` | `AlsoAsked.ValidationException` | `alsoasked.ValidationError` | `Validation` (enum variant) on `type.ErrorKind` | `alsoasked.ErrValidation` (sentinel error); match with errors.Is on *APIError |
+| `error.IdempotencyKeyMismatchError` | error class |  | `AlsoAsked\Api\Exception\IdempotencyKeyMismatchException` | `IdempotencyKeyMismatchError` | `AlsoAsked.IdempotencyKeyMismatchException` | `alsoasked.IdempotencyKeyMismatchError` | `IdempotencyKeyMismatch` (enum variant) on `type.ErrorKind` | `alsoasked.ErrIdempotencyKeyMismatch` (sentinel error); match with errors.Is on *APIError |
+| `error.RateLimitError` | error class |  | `AlsoAsked\Api\Exception\RateLimitException` | `RateLimitError` | `AlsoAsked.RateLimitException` | `alsoasked.RateLimitError` | `RateLimit` (enum variant) on `type.ErrorKind` | `alsoasked.ErrRateLimit` (sentinel error); match with errors.Is on *APIError |
+| `error.ServerError` | error class |  | `AlsoAsked\Api\Exception\ServerException` | `ServerError` | `AlsoAsked.ServerException` | `alsoasked.ServerError` | `Server` (enum variant) on `type.ErrorKind` | `alsoasked.ErrServer` (sentinel error); match with errors.Is on *APIError |
+| `error.UnexpectedResponseError` | error class |  | `AlsoAsked\Api\Exception\UnexpectedResponseException` | `UnexpectedResponseError` | `AlsoAsked.UnexpectedResponseException` | `alsoasked.UnexpectedResponseError` | `UnexpectedResponse` (enum variant) on `type.ErrorKind` | `alsoasked.UnexpectedResponseError` (struct); returned as a pointer |
+| `error.ApiConnectionError` | error class |  | `AlsoAsked\Api\Exception\ApiConnectionException` | `APIConnectionError` | `AlsoAsked.ApiConnectionException` | `alsoasked.APIConnectionError` | `ApiConnection` (enum variant) on `type.ErrorKind` | `alsoasked.APIConnectionError` (struct); returned as a pointer |
+| `error.ApiTimeoutError` | error class |  | `AlsoAsked\Api\Exception\ApiTimeoutException` | `APITimeoutError` | `AlsoAsked.ApiTimeoutException` | `alsoasked.APITimeoutError` | `ApiTimeout` (enum variant) on `type.ErrorKind` | `alsoasked.APITimeoutError` (struct); returned as a pointer |
+| `error.SearchOutcomeUnknownError` | error class |  | `AlsoAsked\Api\Exception\SearchOutcomeUnknownException` | `SearchOutcomeUnknownError` | `AlsoAsked.SearchOutcomeUnknownException` | `alsoasked.SearchOutcomeUnknownError` | `SearchOutcomeUnknown` (enum variant) on `type.ErrorKind` | `alsoasked.SearchOutcomeUnknownError` (struct); returned as a pointer |
+| `error.SearchWaitTimeoutError` | error class |  | `AlsoAsked\Api\Exception\SearchWaitTimeoutException` | `SearchWaitTimeoutError` | `AlsoAsked.SearchWaitTimeoutException` | `alsoasked.SearchWaitTimeoutError` | `SearchWaitTimeout` (enum variant) on `type.ErrorKind` | `alsoasked.SearchWaitTimeoutError` (struct); returned as a pointer |
+| `error.SearchDeletedError` | error class |  | `AlsoAsked\Api\Exception\SearchDeletedException` | `SearchDeletedError` | `AlsoAsked.SearchDeletedException` | `alsoasked.SearchDeletedError` | `SearchDeleted` (enum variant) on `type.ErrorKind` | `alsoasked.SearchDeletedError` (struct); returned as a pointer |
+| `error.WebhookVerificationError` | error class |  | `AlsoAsked\Api\Exception\WebhookVerificationException` | `WebhookVerificationError` | `AlsoAsked.WebhookVerificationException` | `alsoasked.WebhookVerificationError` | `WebhookVerification` (enum variant) on `type.ErrorKind` | `alsoasked.WebhookVerificationError` (struct); returned as a pointer |
+| `error.WebhookMalformedBodyError` | error class |  | `AlsoAsked\Api\Exception\WebhookMalformedBodyException` | `WebhookMalformedBodyError` | `AlsoAsked.WebhookMalformedBodyException` | `alsoasked.WebhookMalformedBodyError` | `WebhookMalformedBody` (enum variant) on `type.ErrorKind` | `alsoasked.WebhookMalformedBodyError` (struct); returned as a pointer |
+| `error.WebhookBodyTooLargeError` | error class |  | `AlsoAsked\Api\Exception\WebhookBodyTooLargeException` | `WebhookBodyTooLargeError` | `AlsoAsked.WebhookBodyTooLargeException` | `alsoasked.WebhookBodyTooLargeError` | `WebhookBodyTooLarge` (enum variant) on `type.ErrorKind` | `alsoasked.WebhookBodyTooLargeError` (struct); returned as a pointer |
 
 #### Error fields
 
 | ID | Kind | Owner | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|---|---|
 | `errorField.type` | error field | `error.*` | `type` | `type` | `ErrorType` | `type` | `error_type` (method) | `Type` |
-| `errorField.statusCode` | error field | `error.*` | `statusCode` | `statusCode` | `StatusCode` | `status_code` | `status_code` (method) (p) | `StatusCode` (p) |
+| `errorField.statusCode` | error field | `error.*` | `statusCode` | `statusCode` | `StatusCode` | `status_code` | `status_code` (method) | `StatusCode` |
 | `errorField.message` | error field | `error.*` | `getMessage` (method) | `message` | `Message`; inherited from Exception | `message` | `to_string` (method); through Display | `Error` (method) |
-| `errorField.fieldErrors` | error field | `error.*` | `fieldErrors` | `fieldErrors` | `FieldErrors` | `field_errors` | `field_errors` (method) (p) | `FieldErrors` (p) |
-| `errorField.requestId` | error field | `error.*` | `requestId` | `requestId` | `RequestId` | `request_id` | `request_id` (method) (p) | `RequestID` (p) |
-| `errorField.rayId` | error field | `error.*` | `rayId` | `rayId` | `RayId` | `ray_id` | `ray_id` (method) (p) | `RayID` (p) |
-| `errorField.requestIds` | error field | `error.*` | `requestIds` | `requestIds` | `RequestIds` | `request_ids` | `request_ids` (method) (p) | `RequestIDs` (p) |
-| `errorField.rayIds` | error field | `error.*` | `rayIds` | `rayIds` | `RayIds` | `ray_ids` | `ray_ids` (method) (p) | `RayIDs` (p) |
-| `errorField.attempts` | error field | `error.*` | `attempts` | `attempts` | `Attempts` | `attempts` | `attempts` (method) (p) | `Attempts` (p) |
-| `errorField.retryAfter` | error field | `error.*` | `retryAfter` | `retryAfter` | `RetryAfter` | `retry_after` | `retry_after` (method) (p) | `RetryAfter` (p) |
-| `errorField.rateLimit` | error field | `error.*` | `rateLimit` | `rateLimit` | `RateLimit` | `rate_limit` | `rate_limit` (method) (p) | `RateLimit` (p) |
-| `errorField.credits` | error field | `error.*` | `credits` | `credits` | `Credits` | `credits` | `credits` (method) (p) | `Credits` (p) |
-| `errorField.idempotencyKey` | error field | `error.*` | `idempotencyKey` | `idempotencyKey` | `IdempotencyKey` | `idempotency_key` | `idempotency_key` (method) (p) | `IdempotencyKey` (p) |
-| `errorField.retryable` | error field | `error.*` | `retryable` | `retryable` | `Retryable` | `retryable` | `is_retryable` (method) (p) | `Retryable` (p) |
-| `errorField.contentType` | error field | `error.*` | `contentType` | `contentType` | `ContentType` | `content_type` | `content_type` (method) (p) | `ContentType` (p) |
-| `errorField.bodyExcerpt` | error field | `error.*` | `bodyExcerpt` | `bodyExcerpt` | `BodyExcerpt` | `body_excerpt` | `body_excerpt` (method) (p) | `BodyExcerpt` (p) |
-| `errorField.searchId` | error field | `error.*` | `searchId` | `searchId` | `SearchId` | `search_id` | `search_id` (method) (p) | `SearchID` (p) |
-| `errorField.page` | error field | `error.*` | `page` | `page` | `Page` | `page` | `page` (method) (p) | `Page` (p) |
-| `errorField.searchInputs` | error field | `error.*` | `searchInputs` (p) | `searchInputs` (p) | `SearchInputs` (p) | `search_inputs` (p) | `search_inputs` (method) (p) | `SearchInputs` (p) |
-| `errorField.firstSentAt` | error field | `error.*` | `firstSentAt` | `firstSentAt` | `FirstSentAt` | `first_sent_at` | `first_sent_at` (method) (p) | `FirstSentAt` (p) |
-| `errorField.retryBefore` | error field | `error.*` | `retryBefore` | `retryBefore` | `RetryBefore` | `retry_before` | `retry_before` (method) (p) | `RetryBefore` (p) |
-| `errorField.lastSearch` | error field | `error.*` | `lastSearch` (p) | `lastSearch` (p) | `LastSearch` (p) | `last_search` (p) | `last_search` (method) (p) | `LastSearch` (p) |
-| `errorField.reason` | error field | `error.*` | `reason` | `reason` | `Reason` | `reason` | `reason` (method) (p) | `Reason` (p) |
-| `errorField.allow` | error field | `error.*` | `allow` (p) | `allow` (p) | `Allow` (p) | `allow` (p) | `allow` (method) (p) | `Allow` (p) |
-| `errorField.location` | error field | `error.*` | `location` | `location` | `Location` | `location` | `location` (method) (p) | `Location` (p) |
-| `errorField.maxBodyBytes` | error field | `error.*` | `maxBodyBytes` | `maxBodyBytes` | `MaxBodyBytes` | `max_body_bytes` | `max_body_bytes` (method) (p) | `MaxBodyBytes` (p) |
-| `errorField.argument` | error field | `error.*` | `argument` | `argument` | `Argument` | `argument` | `argument` (method) (p) | `Argument` (p) |
+| `errorField.fieldErrors` | error field | `error.*` | `fieldErrors` | `fieldErrors` | `FieldErrors` | `field_errors` | `field_errors` (method) | `FieldErrors` |
+| `errorField.requestId` | error field | `error.*` | `requestId` | `requestId` | `RequestId` | `request_id` | `request_id` (method) | `RequestID` |
+| `errorField.rayId` | error field | `error.*` | `rayId` | `rayId` | `RayId` | `ray_id` | `ray_id` (method) | `RayID` |
+| `errorField.requestIds` | error field | `error.*` | `requestIds` | `requestIds` | `RequestIds` | `request_ids` | `request_ids` (method) | `RequestIDs` |
+| `errorField.rayIds` | error field | `error.*` | `rayIds` | `rayIds` | `RayIds` | `ray_ids` | `ray_ids` (method) | `RayIDs` |
+| `errorField.attempts` | error field | `error.*` | `attempts` | `attempts` | `Attempts` | `attempts` | `attempts` (method) | `Attempts` |
+| `errorField.retryAfter` | error field | `error.*` | `retryAfter` | `retryAfter` | `RetryAfter` | `retry_after` | `retry_after` (method) | `RetryAfter` |
+| `errorField.rateLimit` | error field | `error.*` | `rateLimit` | `rateLimit` | `RateLimit` | `rate_limit` | `rate_limit` (method) | `RateLimit` |
+| `errorField.credits` | error field | `error.*` | `credits` | `credits` | `Credits` | `credits` | `credits` (method) | `Credits` |
+| `errorField.idempotencyKey` | error field | `error.*` | `idempotencyKey` | `idempotencyKey` | `IdempotencyKey` | `idempotency_key` | `idempotency_key` (method) | `IdempotencyKey` |
+| `errorField.retryable` | error field | `error.*` | `retryable` | `retryable` | `Retryable` | `retryable` | `is_retryable` (method) | `Retryable` |
+| `errorField.contentType` | error field | `error.*` | `contentType` | `contentType` | `ContentType` | `content_type` | `content_type` (method) | `ContentType` |
+| `errorField.bodyExcerpt` | error field | `error.*` | `bodyExcerpt` | `bodyExcerpt` | `BodyExcerpt` | `body_excerpt` | `body_excerpt` (method) | `BodyExcerpt` |
+| `errorField.searchId` | error field | `error.*` | `searchId` | `searchId` | `SearchId` | `search_id` | `search_id` (method) | `SearchID` |
+| `errorField.page` | error field | `error.*` | `page` | `page` | `Page` | `page` | `page` (method) | `Page` |
+| `errorField.searchInputs` | error field | `error.*` | `searchInputs` | `searchInputs` | `SearchInputs` | `search_inputs` | `search_inputs` (method) | `SearchInputs` |
+| `errorField.firstSentAt` | error field | `error.*` | `firstSentAt` | `firstSentAt` | `FirstSentAt` | `first_sent_at` | `first_sent_at` (method) | `FirstSentAt` |
+| `errorField.retryBefore` | error field | `error.*` | `retryBefore` | `retryBefore` | `RetryBefore` | `retry_before` | `retry_before` (method) | `RetryBefore` |
+| `errorField.lastSearch` | error field | `error.*` | `lastSearch` | `lastSearch` | `LastSearch` | `last_search` | `last_search` (method) | `LastSearch` |
+| `errorField.reason` | error field | `error.*` | `reason` | `reason` | `Reason` | `reason` | `reason` (method) | `Reason` |
+| `errorField.allow` | error field | `error.*` | `allow` | `allow` | `Allow` | `allow` | `allow` (method) | `Allow` |
+| `errorField.location` | error field | `error.*` | `location` | `location` | `Location` | `location` | `location` (method) | `Location` |
+| `errorField.maxBodyBytes` | error field | `error.*` | `maxBodyBytes` | `maxBodyBytes` | `MaxBodyBytes` | `max_body_bytes` | `max_body_bytes` (method) | `MaxBodyBytes` |
+| `errorField.argument` | error field | `error.*` | `argument` | `argument` | `Argument` | `argument` | `argument` (method) | `Argument` |
 | `errorField.cause` | error field | `error.*` | `getPrevious` (method) | `cause` | `InnerException` | `__cause__` | `source` (method); std::error::Error::source | `Unwrap` (method) |
 
 #### Per-language allow-list (plan section 2.13)
@@ -359,11 +359,11 @@ unlisted public member.
 | `type.WaitOption` | type |  |  |  |  |  |  | `alsoasked.WaitOption` |
 | `type.RequestOption` | type |  |  |  |  |  |  | `alsoasked.RequestOption` |
 | `type.WebhookOption` | type |  |  |  |  |  |  | `alsoasked.WebhookOption` |
-| `type.ClientOption` | type |  |  |  |  |  |  | `alsoasked.ClientOption` (p) |
-| `type.ClientOptions` | type |  |  | `ClientOptions` (p) | `AlsoAsked.AlsoAskedClientOptions` (p) |  |  |  |
-| `type.ClientBuilder` | type |  |  |  |  |  | `alsoasked::ClientBuilder` (p) |  |
+| `type.ClientOption` | type |  |  |  |  |  |  | `alsoasked.ClientOption` |
+| `type.ClientOptions` | type |  |  | `ClientOptions` | `AlsoAsked.AlsoAskedClientOptions` |  |  |  |
+| `type.ClientBuilder` | type |  |  |  |  |  | `alsoasked::ClientBuilder` |  |
 | `type.IdempotencyKey` | type |  |  |  |  |  | `alsoasked::IdempotencyKey` |  |
-| `type.SearchPager` | type |  |  |  |  |  | `alsoasked::SearchPager` (p) |  |
+| `type.SearchPager` | type |  |  |  |  |  | `alsoasked::SearchPager` |  |
 | `type.Transport` | trait |  |  |  |  |  | `alsoasked::Transport` |  |
 | `helper.isAlsoAskedError` | free function |  |  | `isAlsoAskedError` |  |  |  |  |
 | `type.v1Client` | class |  | `AlsoAsked\Api\Client` |  |  |  |  |  |
@@ -608,8 +608,12 @@ every request, and timeouts and no-redirect per request where the stack allows i
 
 ### Decoding (generated)
 
-`Missing decodes to` is what a field decodes to when the key is absent. A field whose missing value is null is
-nullable in the model even when the spec marks it required. Lists decode null and absent to an empty list.
+`Missing decodes to` is what a field decodes to when the key is absent (owner decision, 2026-12-06): a field the spec
+makes nullable decodes to null and is nullable in the model; a non-nullable one decodes to its type's default (`""` for
+strings and enums, `false`, `0`, an empty list, and the Unix epoch `1970-01-01T00:00:00Z` for timestamps) and is
+non-nullable in the model. A null where the spec doesn't allow one decodes the same way. `id` is the one exception: without it decoding fails with `UnexpectedResponseError`. The
+webhook envelope's `eventId`, `type` and `environment` are null for a v1 body. Lists decode null and absent to an
+empty list.
 
 <!-- BEGIN generated: decoding -->
 | Model | Field | Wire | Type | Null on the wire | Always present | Missing decodes to | Note |
@@ -622,8 +626,8 @@ nullable in the model even when the spec marks it required. Lists decode null an
 | `Search` | `deleted` | `deleted` | boolean | no | yes | `false` |  |
 | `Search` | `depth` | `depth` | integer (int32) | yes | yes | `null` |  |
 | `Search` | `cached` | `cached` | boolean | yes | yes | `null` |  |
-| `Search` | `createdAt` | `created_at` | datetime | no | yes | `null` |  |
-| `Search` | `updatedAt` | `updated_at` | datetime | no | yes | `null` |  |
+| `Search` | `createdAt` | `created_at` | datetime | no | yes | 1970-01-01T00:00:00Z |  |
+| `Search` | `updatedAt` | `updated_at` | datetime | no | yes | 1970-01-01T00:00:00Z |  |
 | `Search` | `cachedAt` | `cached_at` | datetime | yes | yes | `null` |  |
 | `Search` | `queries` | `queries` | list of Query | yes | yes | `[]` |  |
 | `SearchSummary` | `id` | `id` | string | no | yes | `UnexpectedResponseError` |  |
@@ -634,15 +638,15 @@ nullable in the model even when the spec marks it required. Lists decode null an
 | `SearchSummary` | `deleted` | `deleted` | boolean | no | yes | `false` |  |
 | `SearchSummary` | `depth` | `depth` | integer (int32) | yes | yes | `null` |  |
 | `SearchSummary` | `cached` | `cached` | boolean | yes | yes | `null` |  |
-| `SearchSummary` | `createdAt` | `created_at` | datetime | no | yes | `null` |  |
-| `SearchSummary` | `updatedAt` | `updated_at` | datetime | no | yes | `null` |  |
+| `SearchSummary` | `createdAt` | `created_at` | datetime | no | yes | 1970-01-01T00:00:00Z |  |
+| `SearchSummary` | `updatedAt` | `updated_at` | datetime | no | yes | 1970-01-01T00:00:00Z |  |
 | `SearchSummary` | `cachedAt` | `cached_at` | datetime | yes | yes | `null` |  |
 | `SearchSummary` | `terms` | `terms` | list of string | yes | yes | `[]` |  |
 | `SearchPage` | `results` | `results` | list of SearchSummary | no | yes | `[]` |  |
-| `SearchPage` | `total` | `total` | integer (int64) | no | yes | `null` |  |
-| `SearchPage` | `page` | `page` | integer (int64) | no | yes | `null` |  |
+| `SearchPage` | `total` | `total` | integer (int64) | no | yes | `0` |  |
+| `SearchPage` | `page` | `page` | integer (int64) | no | yes | `0` |  |
 | `Query` | `term` | `term` | string | no | yes | `""` |  |
-| `Query` | `status` | `status` | QueryStatus (open enum) | no | yes | `null` |  |
+| `Query` | `status` | `status` | QueryStatus (open enum) | no | yes | `""` |  |
 | `Query` | `languageFallback` | `language_fallback` | boolean | yes | yes | `null` |  |
 | `Query` | `regionFallback` | `region_fallback` | boolean | yes | yes | `null` |  |
 | `Query` | `results` | `results` | list of Result | yes | yes | `[]` |  |
@@ -658,12 +662,12 @@ nullable in the model even when the spec marks it required. Lists decode null an
 | `Account` | `id` | `id` | string | no | yes | `UnexpectedResponseError` |  |
 | `Account` | `name` | `name` | string | no | yes | `""` |  |
 | `Account` | `email` | `email` | string | no | yes | `""` |  |
-| `Account` | `planType` | `plan_type` | PlanType (open enum) | no | yes | `null` |  |
-| `Account` | `credits` | `credits` | integer (int64) | no | yes | `null` |  |
-| `Account` | `planCredits` | `web_credits` | integer (int64) | no | yes | `null` | recorded exception, plan section 2.1 |
-| `Account` | `payAsYouGoCredits` | `api_credits` | integer (int64) | no | yes | `null` | recorded exception, plan section 2.1 |
-| `Account` | `creditsResetAt` | `credits_reset_at` | datetime | no | yes | `null` |  |
-| `Account` | `registeredAt` | `registered_at` | datetime | no | yes | `null` |  |
+| `Account` | `planType` | `plan_type` | PlanType (open enum) | no | yes | `""` |  |
+| `Account` | `credits` | `credits` | integer (int64) | no | yes | `0` |  |
+| `Account` | `planCredits` | `web_credits` | integer (int64) | no | yes | `0` | recorded exception, plan section 2.1 |
+| `Account` | `payAsYouGoCredits` | `api_credits` | integer (int64) | no | yes | `0` | recorded exception, plan section 2.1 |
+| `Account` | `creditsResetAt` | `credits_reset_at` | datetime | no | yes | 1970-01-01T00:00:00Z |  |
+| `Account` | `registeredAt` | `registered_at` | datetime | no | yes | 1970-01-01T00:00:00Z |  |
 | `FieldError` | `field` | `field` | string | yes | yes | `null` |  |
 | `FieldError` | `message` | `message` | string | no | yes | `""` |  |
 | `WebhookEvent` | `eventId` | `event_id` | string | no | yes | `null` | null for a v1 body |
@@ -797,24 +801,24 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | Shape | Match | Message |
 |---|---|---|
 | laravel-json | a JSON object with a string `message` and no string `status` | `{body.message}` |
-| cloudflare-json | a JSON object whose `status` is an integer (RFC 9457 from Cloudflare) | `Cloudflare returned error {body.error_code} ({statusCode}) before the request reached the AlsoAsked API. Ray ID {rayId}.` (p) |
-| untyped-404-405 | a 404 or 405 without a string `status` | `The AlsoAsked API didn't send this {statusCode} response. Check the base URL and the HTTP method.` (p) |
-| untyped-403 | a 403 without a string `status` | `The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}).` (p) |
-| html-or-empty | any other body: HTML, text or empty | `The AlsoAsked API returned {statusCode} with a {contentType} body.` (p) |
+| cloudflare-json | a JSON object whose `status` is an integer (RFC 9457 from Cloudflare) | `Cloudflare returned error {body.error_code} ({statusCode}) before the request reached the AlsoAsked API. Ray ID {rayId}.` |
+| untyped-404-405 | a 404 or 405 without a string `status` | `The AlsoAsked API didn't send this {statusCode} response. Check the base URL and the HTTP method.` |
+| untyped-403 | a 403 without a string `status` | `The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}).` |
+| html-or-empty | any other body: HTML, text or empty | `The AlsoAsked API returned {statusCode} with a {contentType} body.` |
 
 #### Message templates
 
 | Template | Text |
 |---|---|
 | `SearchOutcomeUnknownError` | `No usable response from POST /search after {attempts} attempts. The search may have been created and charged. To get it without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} "{idempotencyKey}" before {retryBefore}.` |
-| `SearchOutcomeUnknownError.409` | `No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} "{idempotencyKey}" before {retryBefore}.` (p) |
-| `SearchWaitTimeoutError` | `Search {searchId} is still running. Call {op.waitForSearch}("{searchId}") to keep waiting; don't perform it again.` (p) |
-| `SearchDeletedError` | `Search {searchId} was deleted while waiting for it. Perform a new search to get results.` (p) |
-| `UnknownEndpointError` | `{body.message} Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1.` (p) |
-| `RateLimitError` | `{body.message} Retry after {retryAfterSeconds} seconds.` (p) |
-| `ConfigurationError.emptyBasePath` | `The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1.` (p) |
-| `WebhookVerificationError.signature_mismatch` | `The webhook signature doesn't match the body. The usual cause is a body that was parsed and serialised again: verify the raw request body.` (p) |
-| `WebhookVerificationError.signature_mismatch.apiKeyHint` | `The webhook signature doesn't match the body, and the signing key doesn't look like a webhook signing key (96 hex characters); this looks like an API key.` (p) |
+| `SearchOutcomeUnknownError.409` | `No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} "{idempotencyKey}" before {retryBefore}.` |
+| `SearchWaitTimeoutError` | `Search {searchId} is still running. Call {op.waitForSearch}("{searchId}") to keep waiting; don't perform it again.` |
+| `SearchDeletedError` | `Search {searchId} was deleted while waiting for it. Perform a new search to get results.` |
+| `UnknownEndpointError` | `{body.message} Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1.` |
+| `RateLimitError` | `{body.message} Retry after {retryAfterSeconds} seconds.` |
+| `ConfigurationError.emptyBasePath` | `The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1.` |
+| `WebhookVerificationError.signature_mismatch` | `The webhook signature doesn't match the body. The usual cause is a body that was parsed and serialised again: verify the raw request body.` |
+| `WebhookVerificationError.signature_mismatch.apiKeyHint` | `The webhook signature doesn't match the body, and the signing key doesn't look like a webhook signing key (96 hex characters); this looks like an API key.` |
 
 #### Placeholders
 
@@ -906,18 +910,18 @@ The retry rule is by response class, not a closed status list.
 
 | Name | Value | Unit | Meaning |
 |---|---|---|---|
-| `backoffBase` | 1 (p) | s | Retry n waits min(backoffCap, backoffBase × 2^(n−1)) × a uniform factor in [0.5, 1.0] when there is no Retry-After. |
-| `backoffCap` | 8 (p) | s | Largest backoff; must stay at or below 31 s for the blocking-time figures (plan section 2.6). |
+| `backoffBase` | 1 | s | Retry n waits min(backoffCap, backoffBase × 2^(n−1)) × a uniform factor in [0.5, 1.0] when there is no Retry-After. |
+| `backoffCap` | 8 | s | Largest backoff; must stay at or below 31 s for the blocking-time figures (plan section 2.6). |
 | `retryAfterJitter` | 0, 1 | s | Uniform positive jitter added to every Retry-After sleep; maxRetryWait is checked against the un-jittered delay. |
 | `conflictMinimumWait` | 1 | s | A 409 waits max(Retry-After, this) with backoff. |
-| `conflictIntervalCap` | 30 (p) | s | Largest wait between 409 retries, so each 409 costs few rate-limit requests. |
+| `conflictIntervalCap` | 30 | s | Largest wait between 409 retries, so each 409 costs few rate-limit requests. |
 | `startSearchConflictBudget` | 15 | s | How long startSearch keeps retrying a 409; performSearch keeps going until waitTimeout or the deadline. |
-| `bodyInactivityLimit` | 30 (p) | s | Time without receiving body bytes before the read fails with ApiTimeoutError. |
+| `bodyInactivityLimit` | 30 | s | Time without receiving body bytes before the read fails with ApiTimeoutError. |
 | `serverSynchronousWait` | 90 | s | How long the server holds a synchronous POST /search (production PUBLIC_API_SYNCHRONOUS_TIMEOUT, checked 2026-12-04). |
-| `asyncFirstMargin` | 10 (p) | s | performSearch starts with async: true when the effective requestTimeout, the waitTimeout or the readable remaining deadline is below serverSynchronousWait plus this margin. |
+| `asyncFirstMargin` | 10 | s | performSearch starts with async: true when the effective requestTimeout, the waitTimeout or the readable remaining deadline is below serverSynchronousWait plus this margin. |
 | `pollGaps` | 5, 10, 20, 40 | s | Waits between the first polls, from the POST (polls at 5, 15, 35 and 75 s). |
 | `pollInterval` | 60 | s | Wait between later polls. |
-| `bodyExcerptLength` | 500 (p) | code points | Length bound of ApiError.bodyExcerpt and UnexpectedResponseError.bodyExcerpt. |
+| `bodyExcerptLength` | 500 | code points | Length bound of ApiError.bodyExcerpt and UnexpectedResponseError.bodyExcerpt. |
 | `webhookMaxBodyBytes` | 1073741824 | bytes | Body cap of the webhook stream and request forms (1 GiB); the raw-bytes form has none. |
 | `webhookTolerance` | 300 | s | Timestamp tolerance, inclusive and symmetric, checked after the signature. |
 | `idempotencyKeyRetention` | 86400 | s | A search exists under its key for 24 hours from the first request (retryBefore). |

@@ -401,8 +401,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true
+          "missing": "1970-01-01T00:00:00Z",
+          "modelNullable": false
         },
         {
           "wire": "updated_at",
@@ -412,8 +412,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true
+          "missing": "1970-01-01T00:00:00Z",
+          "modelNullable": false
         },
         {
           "wire": "cached_at",
@@ -843,8 +843,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true
+          "missing": "1970-01-01T00:00:00Z",
+          "modelNullable": false
         },
         {
           "wire": "updated_at",
@@ -854,8 +854,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true
+          "missing": "1970-01-01T00:00:00Z",
+          "modelNullable": false
         },
         {
           "wire": "cached_at",
@@ -911,8 +911,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true
+          "missing": 0,
+          "modelNullable": false
         },
         {
           "wire": "page",
@@ -923,8 +923,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true
+          "missing": 0,
+          "modelNullable": false
         }
       ]
     },
@@ -952,8 +952,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true
+          "missing": "",
+          "modelNullable": false
         },
         {
           "wire": "language_fallback",
@@ -1158,8 +1158,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true
+          "missing": "",
+          "modelNullable": false
         },
         {
           "wire": "credits",
@@ -1170,8 +1170,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true
+          "missing": 0,
+          "modelNullable": false
         },
         {
           "wire": "web_credits",
@@ -1182,8 +1182,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true,
+          "missing": 0,
+          "modelNullable": false,
           "rename": "recorded exception, plan section 2.1"
         },
         {
@@ -1195,8 +1195,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true,
+          "missing": 0,
+          "modelNullable": false,
           "rename": "recorded exception, plan section 2.1"
         },
         {
@@ -1207,8 +1207,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true
+          "missing": "1970-01-01T00:00:00Z",
+          "modelNullable": false
         },
         {
           "wire": "registered_at",
@@ -1218,8 +1218,8 @@
           },
           "wireNullable": false,
           "alwaysPresent": true,
-          "missing": null,
-          "modelNullable": true
+          "missing": "1970-01-01T00:00:00Z",
+          "modelNullable": false
         }
       ]
     },

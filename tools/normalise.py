@@ -75,13 +75,14 @@ class Normaliser:
                 out[field["concept"]] = self.model(field["type"]["name"], rest)
             elif not source:
                 out[field["concept"]] = "v1.1" if "event_id" in wire else "v1"
-            elif source in wire:
+            elif wire.get(source) is not None or (source in wire and field.get("modelNullable")):
                 out[field["concept"]] = self.value(field["type"], wire[source])
             elif field.get("missing") == "error":
-                msg = f"{name}.{field['concept']}: the wire field {source} is missing"
+                msg = f"{name}.{field['concept']}: the wire field {source} is missing or null"
                 raise CheckError(msg)
             else:
-                out[field["concept"]] = self.value(field["type"], None)
+                # Absent, or null where the spec doesn't allow it: the manifest's missing value.
+                out[field["concept"]] = self.value(field["type"], field.get("missing"))
         self._helpers(name, wire, out)
         return out
 

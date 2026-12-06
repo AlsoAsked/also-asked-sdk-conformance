@@ -423,26 +423,22 @@
     {
       "shape": "cloudflare-json",
       "match": "a JSON object whose `status` is an integer (RFC 9457 from Cloudflare)",
-      "message": "Cloudflare returned error {body.error_code} ({statusCode}) before the request reached the AlsoAsked API. Ray ID {rayId}.",
-      "proposed": true
+      "message": "Cloudflare returned error {body.error_code} ({statusCode}) before the request reached the AlsoAsked API. Ray ID {rayId}."
     },
     {
       "shape": "untyped-404-405",
       "match": "a 404 or 405 without a string `status`",
-      "message": "The AlsoAsked API didn't send this {statusCode} response. Check the base URL and the HTTP method.",
-      "proposed": true
+      "message": "The AlsoAsked API didn't send this {statusCode} response. Check the base URL and the HTTP method."
     },
     {
       "shape": "untyped-403",
       "match": "a 403 without a string `status`",
-      "message": "The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}).",
-      "proposed": true
+      "message": "The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType})."
     },
     {
       "shape": "html-or-empty",
       "match": "any other body: HTML, text or empty",
-      "message": "The AlsoAsked API returned {statusCode} with a {contentType} body.",
-      "proposed": true
+      "message": "The AlsoAsked API returned {statusCode} with a {contentType} body."
     }
   ],
   "messageRules": [
@@ -464,37 +460,29 @@
     },
     "SearchOutcomeUnknownError.409": {
       "text": "No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} \"{idempotencyKey}\" before {retryBefore}.",
-      "source": "plan section 2.6",
-      "proposed": true
+      "source": "plan section 2.6"
     },
     "SearchWaitTimeoutError": {
       "text": "Search {searchId} is still running. Call {op.waitForSearch}(\"{searchId}\") to keep waiting; don't perform it again.",
-      "source": "plan section 2.5",
-      "proposed": true
+      "source": "plan section 2.5"
     },
     "SearchDeletedError": {
-      "text": "Search {searchId} was deleted while waiting for it. Perform a new search to get results.",
-      "proposed": true
+      "text": "Search {searchId} was deleted while waiting for it. Perform a new search to get results."
     },
     "UnknownEndpointError": {
-      "text": "{body.message} Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1.",
-      "proposed": true
+      "text": "{body.message} Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1."
     },
     "RateLimitError": {
-      "text": "{body.message} Retry after {retryAfterSeconds} seconds.",
-      "proposed": true
+      "text": "{body.message} Retry after {retryAfterSeconds} seconds."
     },
     "ConfigurationError.emptyBasePath": {
-      "text": "The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1.",
-      "proposed": true
+      "text": "The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1."
     },
     "WebhookVerificationError.signature_mismatch": {
-      "text": "The webhook signature doesn't match the body. The usual cause is a body that was parsed and serialised again: verify the raw request body.",
-      "proposed": true
+      "text": "The webhook signature doesn't match the body. The usual cause is a body that was parsed and serialised again: verify the raw request body."
     },
     "WebhookVerificationError.signature_mismatch.apiKeyHint": {
-      "text": "The webhook signature doesn't match the body, and the signing key doesn't look like a webhook signing key (96 hex characters); this looks like an API key.",
-      "proposed": true
+      "text": "The webhook signature doesn't match the body, and the signing key doesn't look like a webhook signing key (96 hex characters); this looks like an API key."
     }
   }
 }

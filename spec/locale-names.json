@@ -1,6 +1,9 @@
 {
   "$comment": "English names for the spec's language and region codes (plan section 2.4). Hand-kept and reviewed: locales.json takes the codes from spec/openapi.json and the names from here. cu and kp are left out because they leave the spec (plan section 7 (i)).",
-  "review": { "status": "awaiting owner review", "drafted": "2026-12-06" },
+  "review": {
+    "status": "reviewed by the owner",
+    "reviewed": "2026-12-06"
+  },
   "language": {
     "af": "Afrikaans",
     "ar": "Arabic",

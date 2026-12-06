@@ -12,7 +12,10 @@
     {
       "name": "requestTimeout",
       "type": "duration",
-      "default": { "synchronousPerformSearchPost": 130, "other": 30 },
+      "default": {
+        "synchronousPerformSearchPost": 130,
+        "other": 30
+      },
       "unit": "s",
       "meaning": "Per attempt, to the response headers. When set, it applies to every request."
     },
@@ -78,15 +81,13 @@
       "name": "backoffBase",
       "value": 1,
       "unit": "s",
-      "meaning": "Retry n waits min(backoffCap, backoffBase × 2^(n−1)) × a uniform factor in [0.5, 1.0] when there is no Retry-After.",
-      "proposed": true
+      "meaning": "Retry n waits min(backoffCap, backoffBase × 2^(n−1)) × a uniform factor in [0.5, 1.0] when there is no Retry-After."
     },
     {
       "name": "backoffCap",
       "value": 8,
       "unit": "s",
-      "meaning": "Largest backoff; must stay at or below 31 s for the blocking-time figures (plan section 2.6).",
-      "proposed": true
+      "meaning": "Largest backoff; must stay at or below 31 s for the blocking-time figures (plan section 2.6)."
     },
     {
       "name": "retryAfterJitter",
@@ -104,8 +105,7 @@
       "name": "conflictIntervalCap",
       "value": 30,
       "unit": "s",
-      "meaning": "Largest wait between 409 retries, so each 409 costs few rate-limit requests.",
-      "proposed": true
+      "meaning": "Largest wait between 409 retries, so each 409 costs few rate-limit requests."
     },
     {
       "name": "startSearchConflictBudget",
@@ -117,8 +117,7 @@
       "name": "bodyInactivityLimit",
       "value": 30,
       "unit": "s",
-      "meaning": "Time without receiving body bytes before the read fails with ApiTimeoutError.",
-      "proposed": true
+      "meaning": "Time without receiving body bytes before the read fails with ApiTimeoutError."
     },
     {
       "name": "serverSynchronousWait",
@@ -130,8 +129,7 @@
       "name": "asyncFirstMargin",
       "value": 10,
       "unit": "s",
-      "meaning": "performSearch starts with async: true when the effective requestTimeout, the waitTimeout or the readable remaining deadline is below serverSynchronousWait plus this margin.",
-      "proposed": true
+      "meaning": "performSearch starts with async: true when the effective requestTimeout, the waitTimeout or the readable remaining deadline is below serverSynchronousWait plus this margin."
     },
     {
       "name": "pollGaps",
@@ -149,8 +147,7 @@
       "name": "bodyExcerptLength",
       "value": 500,
       "unit": "code points",
-      "meaning": "Length bound of ApiError.bodyExcerpt and UnexpectedResponseError.bodyExcerpt.",
-      "proposed": true
+      "meaning": "Length bound of ApiError.bodyExcerpt and UnexpectedResponseError.bodyExcerpt."
     },
     {
       "name": "webhookMaxBodyBytes",
