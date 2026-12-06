@@ -5,6 +5,7 @@
   "contract": ["2.15"],
   "tags": ["synthetic", "negative-control"],
   "negativeControl": "The request expectation is wrong (DELETE instead of GET), so the server's verdict and the runner must report a failure.",
+  "negativeControlKind": "request",
   "provenance": {
     "kind": "synthetic",
     "source": "plan section 2.15"

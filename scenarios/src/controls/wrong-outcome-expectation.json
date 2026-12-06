@@ -5,6 +5,7 @@
   "contract": ["2.15"],
   "tags": ["synthetic", "negative-control"],
   "negativeControl": "The expected outcome is wrong (an error where the call succeeds), so the runner must report a failure.",
+  "negativeControlKind": "outcome",
   "provenance": {
     "kind": "synthetic",
     "source": "plan section 2.15"

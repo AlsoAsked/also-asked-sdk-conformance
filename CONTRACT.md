@@ -1113,14 +1113,18 @@ expected outcome of each step; and tags.
 
 - Tags: `sandbox-verifiable` or `synthetic`; `in-process` (a timeout fault or a slow reply, left out of the socket
   pass); `wire-only` (behaviour below the transport seam, run only through the server); `local` (no requests);
-  `negative-control` (wrong on purpose; it must be reported as failed).
+  `negative-control` (wrong on purpose; it must be reported as failed), with `negativeControlKind`: `request` when a
+  request expectation is wrong (the server's verdict fails) or `outcome` when the expected outcome is (the runner
+  fails).
 - `onlyFor` limits a scenario to some languages; absent means all six.
 - Exchanges are consumed in order, except those with a `lane`: a parallel call's first keyed request takes the next
   free lane, and later requests with the same `Idempotency-Key` stay in it.
 - Request expectations: method; path after the version path; exact `query` (an empty object means no query string);
   required headers (exact value, `{"pattern": regex}`, `{"mediaType": type}`, a placeholder or a binding), forbidden
-  headers and headers sent exactly once; the canonical JSON body (integers and floats differ); `sameIdempotencyKeyAs`
-  an earlier exchange; `window`, the virtual seconds since the start within which the request must be sent; and
+  headers and headers sent exactly once; the JSON body, compared under the spec's request body schema (`number`
+  fields by value, so 0 equals 0.0; `integer` fields only as integers; elsewhere 2 and 2.0 differ);
+  `sameIdempotencyKeyAs` an earlier exchange; `window`, the virtual seconds since the start within which the request
+  must be sent; and
   `timeToHeaders`, the limit the SDK gave the attempt, read from its transport seam (the per-request timeout it
   passes, or the context deadline in Go).
 - Replies: status, headers as ordered `[name, value]` pairs (casing and duplicates kept), and a body (`json`, `text`, a
@@ -1174,7 +1178,8 @@ Scenarios run in process on virtual time, then once through the mock server (the
 the newest runtime), except `in-process` scenarios; `wire-only` scenarios and the wire cases run only through the
 server, in every matrix cell. In the socket pass the SDK keeps its virtual clock and sleep seams; the server checks
 order, method, path, headers and body, sends `Date` from the scenario's start plus the server offset plus the
-exchange's window start, and doesn't check windows or time-to-headers.
+exchange's window start (for an exchange without a window, the last earlier exchange's), and doesn't check windows
+or time-to-headers. In-process runners synthesise `Date` by the same rule.
 
 A runner fails on an unknown field or step kind, an unconsumed reply or an unexpected request. It writes a results
 file:
