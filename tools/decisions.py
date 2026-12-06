@@ -1,0 +1,271 @@
+"""Reference decisions: what an SDK following CONTRACT.md must do with a scenario's script.
+
+`tools/references.py` checks IDs, headers and timing; this module checks the decisions behind them,
+from the retry table in CONTRACT.md, "Retries, timeouts and deadlines", and `contract/errors.json`:
+
+- the error class, `type`, `statusCode` and `retryable` the last reply calls for, including
+  SearchOutcomeUnknownError after an ambiguous POST /search attempt;
+- every POST /search attempt after the first of a call reuses its key, every attempt after an
+  ambiguous one sends `async: true`, and the first POST of `performSearch` is synchronous exactly
+  for one term with every effective bound at or above serverSynchronousWait + asyncFirstMargin;
+- `timeToHeaders` is the configured `requestTimeout`, else the default for the attempt;
+- an expected `value` is what the scripted reply decodes to (`tools/normalise.py`).
+
+A decision the script can't settle (a local error, a wait-call error, a call without exchanges)
+is skipped, never guessed. Standard library only.
+"""
+
+from __future__ import annotations
+
+import base64
+import itertools
+import json
+from typing import TYPE_CHECKING, Any
+
+from tools.common import ROOT, load_json
+from tools.normalise import Normaliser, mismatches
+
+if TYPE_CHECKING:
+    from tools.references import ScenarioReferences
+
+NO_RESPONSE = {"reset-before-write", "reset-after-write", "timeout"}
+CUT_OFF = {"truncated-body", "bad-encoding"}
+NEVER_RETRIED = {525, 526}
+PROVES_NO_SEARCH = {(400, "invalid_body"), (402, "insufficient_credits")}
+HTTP_OK = 200
+HTTP_UNPROCESSABLE = 422
+HTTP_CONFLICT = 409
+HTTP_TOO_MANY = 429
+HTTP_REDIRECT = 300
+HTTP_ERROR = 400
+HTTP_SERVER = 500
+SEARCH_CALLS = {"op.getSearch", "op.performSearch", "op.startSearch", "helper.waitForSearch"}
+MODEL_OF_CALL = {
+    "op.getAccount": "Account",
+    "op.listSearches": "SearchPage",
+    **dict.fromkeys(SEARCH_CALLS, "Search"),
+}
+
+
+def _json_body(reply: dict[str, Any]) -> object:
+    body = reply.get("body")
+    if isinstance(body, dict) and "json" in body:
+        return body["json"]
+    if isinstance(body, dict) and "file" in body and str(body["file"]).endswith(".json"):
+        return load_json(ROOT / "scenarios" / body["file"])
+    return None
+
+
+def _status_type(reply: dict[str, Any]) -> str | None:
+    body = _json_body(reply)
+    if isinstance(body, dict) and isinstance(body.get("status"), str):
+        return str(body["status"])
+    return None
+
+
+def _seconds(value: object) -> float | None:
+    if isinstance(value, dict) and "seconds" in value:
+        return float(value["seconds"])
+    return None
+
+
+class Decisions:
+    """Checks the decisions in one scenario (with a case merged in)."""
+
+    def __init__(self, refs: ScenarioReferences) -> None:
+        """Share the scenario, contract and problem list of the reference checks."""
+        self.refs = refs
+        self.errors = load_json(ROOT / "contract" / "errors.json")
+        self.classes = {entry["name"]: entry for entry in self.errors["classes"]}
+        self.normaliser = Normaliser()
+        options = refs.scenario.get("client", {}).get("options", {})
+        self.request_timeout = _seconds(options.get("requestTimeout"))
+        self.steps = {
+            call["id"]: call
+            for step in refs.scenario["steps"]
+            for call in [step, *step.get("parallel", [])]
+        }
+
+    def ambiguous(self, reply: dict[str, Any], *, timed_out: bool = False) -> bool:
+        """Whether a POST /search attempt's reply leaves the outcome unknown (the retry table)."""
+        fault = reply.get("fault")
+        if fault in NO_RESPONSE | CUT_OFF or (timed_out and "delayHeaders" in reply):
+            return True
+        status = reply.get("status", 0)
+        if status == HTTP_CONFLICT:
+            return True
+        return (
+            status >= HTTP_SERVER
+            and status not in NEVER_RETRIED
+            and _status_type(reply) != "internal_server"
+        )
+
+    def response_class(self, reply: dict[str, Any], *, timed_out: bool) -> str | None:
+        """Return the error class a final reply calls for on its own (no POST rule)."""
+        fault = reply.get("fault")
+        if fault == "timeout" or (timed_out and ("delayHeaders" in reply or "bodyGap" in reply)):
+            return "ApiTimeoutError"
+        if fault in NO_RESPONSE | CUT_OFF:
+            return "ApiConnectionError"
+        status = reply.get("status")
+        if status is None or status < HTTP_REDIRECT:
+            return None
+        if status < HTTP_ERROR:
+            return "UnexpectedResponseError"
+        typed = self.errors["types"].get(_status_type(reply) or "")
+        if typed is not None:
+            return str(typed)
+        return str(self.errors["classification"]["statusFallbacks"].get(str(status), "ApiError"))
+
+    def check_error(
+        self, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]
+    ) -> None:
+        """Compare the error class and its classification fields with the script."""
+        if not exchanges or "vector" in self.steps.get(step, {}).get("args", {}):
+            return
+        label = f"expect.steps.{step}.error"
+        timed_out = error["class"] == "ApiTimeoutError"
+        last = exchanges[-1]["reply"]
+        expected = self.response_class(last, timed_out=timed_out)
+        posts = [e for e in exchanges if e["request"]["method"] == "POST"]
+        if posts and exchanges[-1]["request"]["method"] == "POST":
+            proved = (last.get("status"), _status_type(last)) in PROVES_NO_SEARCH or (
+                last.get("status") == HTTP_UNPROCESSABLE and _status_type(last) is not None
+            )
+            if any(self.ambiguous(e["reply"], timed_out=timed_out) for e in posts) and not proved:
+                expected = "SearchOutcomeUnknownError"
+        if expected is None or error["class"] in {"SearchWaitTimeoutError", "SearchDeletedError"}:
+            return
+        if error["class"] != expected:
+            self.refs.problem(f"{label}.class is {error['class']}; the script calls for {expected}")
+            return
+        self._check_classification(label, error, last)
+
+    def _check_classification(
+        self, label: str, error: dict[str, Any], last: dict[str, Any]
+    ) -> None:
+        fields = self.refs.contract.fields.get(error["class"], set())
+        status = last.get("status")
+        retryable = self.classes[error["class"]]["retryable"]
+        if not isinstance(retryable, bool):
+            retryable = status is not None and status >= HTTP_SERVER and status not in NEVER_RETRIED
+        if error["retryable"] != retryable:
+            self.refs.problem(
+                f"{label}.retryable is {error['retryable']}; {error['class']} gives {retryable}"
+            )
+        if "statusCode" in error and "statusCode" in fields and error["statusCode"] != status:
+            self.refs.problem(
+                f"{label}.statusCode is {error['statusCode']}; the last reply is {status}"
+            )
+        if "type" in error and "type" in fields:
+            wire_type = _status_type(last) if _status_type(last) in self.errors["types"] else None
+            if error["type"] != wire_type:
+                self.refs.problem(
+                    f"{label}.type is {error['type']!r}; the last reply gives {wire_type!r}"
+                )
+
+    def check_posts(self, step: str, exchanges: list[dict[str, Any]], *, timed_out: bool) -> None:
+        """Check key reuse and `async` across one call's POST /search attempts."""
+        posts = [
+            e
+            for e in exchanges
+            if e["request"]["method"] == "POST" and e["request"]["path"] == "/search"
+        ]
+        if not posts:
+            return
+        call = self.steps.get(step, {})
+        first = posts[0]
+        body = (first["request"].get("body") or {}).get("json", {})
+        expected_first = self.first_async(call)
+        if expected_first is not None and body.get("async") is not expected_first:
+            self.refs.problem(
+                f"exchange {first['id']}: the first POST sends async {body.get('async')}; "
+                f"the contract gives {expected_first}"
+            )
+        ambiguous = False
+        for previous, attempt in itertools.pairwise(posts):
+            ambiguous = ambiguous or self.ambiguous(previous["reply"], timed_out=timed_out)
+            request = attempt["request"]
+            if request.get("sameIdempotencyKeyAs") != first["id"] and request.get(
+                "headers", {}
+            ).get("required", {}).get("Idempotency-Key") != first["request"].get("headers", {}).get(
+                "required", {}
+            ).get("Idempotency-Key"):
+                self.refs.problem(
+                    f"exchange {attempt['id']}: a retry must reuse {first['id']}'s key"
+                )
+            sent = (request.get("body") or {}).get("json", {})
+            if ambiguous and sent.get("async") is not True:
+                self.refs.problem(
+                    f"exchange {attempt['id']}: after an ambiguous attempt, POST sends async true"
+                )
+
+    def first_async(self, call: dict[str, Any]) -> bool | None:
+        """Return the `async` a call's first POST sends, or None when the call isn't a search."""
+        if call.get("call") == "op.startSearch":
+            return True
+        if call.get("call") != "op.performSearch":
+            return None
+        limits = self.refs.contract.limits
+        threshold = limits["serverSynchronousWait"] + limits["asyncFirstMargin"]
+        args = call.get("args", {})
+        bounds = [
+            _seconds(args.get("waitTimeout")),
+            _seconds(args.get("deadline")),
+            self.request_timeout,
+        ]
+        one_term = len(args.get("terms", [])) == 1
+        return not (one_term and all(bound is None or bound >= threshold for bound in bounds))
+
+    def check_time_to_headers(self, exchanges: list[dict[str, Any]]) -> None:
+        """Check each attempt's time-to-headers limit against the options and defaults."""
+        defaults = self.refs.contract.options["requestTimeout"]
+        for exchange in exchanges:
+            request = exchange["request"]
+            if "timeToHeaders" not in request:
+                continue
+            synchronous = (
+                request["method"] == "POST"
+                and (request.get("body") or {}).get("json", {}).get("async") is False
+            )
+            expected = self.request_timeout or (
+                defaults["synchronousPerformSearchPost"] if synchronous else defaults["other"]
+            )
+            if request["timeToHeaders"] != expected:
+                self.refs.problem(
+                    f"exchange {exchange['id']}: timeToHeaders is {request['timeToHeaders']}; "
+                    f"the options give {expected:g}"
+                )
+
+    def check_value(self, step: str, value: object, exchanges: list[dict[str, Any]]) -> None:
+        """Compare an expected value with what the scripted reply or vector decodes to."""
+        call = self.steps.get(step, {})
+        concept = call.get("call")
+        decoded: object
+        if concept == "helper.verifyWebhook" and "vector" in call.get("args", {}):
+            vector = load_json(ROOT / "webhooks" / "vectors" / f"{call['args']['vector']}.json")
+            body = json.loads(base64.b64decode(vector["body"]["base64"]))
+            decoded = self.normaliser.model("WebhookEvent", body)
+        elif concept == "helper.iterateSearches":
+            items: list[Any] = []
+            seen: set[str] = set()
+            for exchange in exchanges:
+                page = (
+                    _json_body(exchange["reply"])
+                    if exchange["reply"].get("status") == HTTP_OK
+                    else None
+                )
+                for item in (page or {}).get("results", []) if isinstance(page, dict) else []:
+                    if item["id"] not in seen:
+                        seen.add(item["id"])
+                        items.append(self.normaliser.model("SearchSummary", item))
+            decoded = items
+        elif concept in MODEL_OF_CALL and exchanges:
+            body = _json_body(exchanges[-1]["reply"])
+            if not isinstance(body, dict):
+                return
+            decoded = self.normaliser.model(MODEL_OF_CALL[concept], body)
+        else:
+            return
+        for problem in mismatches(decoded, value, f"expect.steps.{step}.value"):
+            self.refs.problem(f"{problem} (decoded from the script)")

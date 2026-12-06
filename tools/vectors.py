@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools import expand
+from tools import expand, normalise
 from tools.common import ROOT, CheckError, load_json, write_json
 
 if TYPE_CHECKING:
@@ -648,10 +648,14 @@ def check_bodies(name: str, vector: dict[str, Any], checker: Any) -> list[str]: 
         "$ref": "#/components/requestBodies/StatusChangedWebhook/content/application~1json/schema"
     }
     failures = checker.overlay_failures(expand.pointer_get(checker.spec, schema["$ref"]), body)
-    return [
-        f"webhooks/vectors/{name}.json: body breaks the strict spec overlay at {f}"
-        for f in failures[:1]
-    ]
+    where = f"webhooks/vectors/{name}.json"
+    problems = [f"{where}: body breaks the strict spec overlay at {f}" for f in failures[:1]]
+    decoded = normalise.Normaliser().model("WebhookEvent", body)
+    problems.extend(
+        f"{where}: {problem} (decoded from the body)"
+        for problem in normalise.mismatches(decoded, vector["expect"]["event"], "expect.event")
+    )
+    return problems
 
 
 def check() -> list[str]:
