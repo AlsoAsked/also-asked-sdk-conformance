@@ -1,0 +1,594 @@
+"""Build and check the webhook vectors (plan section 2.15).
+
+Usage:
+    python tools/vectors.py build   # needs php and openssl: rewrites webhooks/vectors/*.json
+    python tools/vectors.py check   # rebuilds in memory and compares; re-checks signatures
+
+Bodies come from `php webhooks/bodies.php` (json_encode, so the bytes match production). Signatures
+come from `openssl mac`, an independent tool, never from an SDK. The check recomputes each signature
+with Python's hmac as a second opinion; the server's own signer is compared in the web repo's replay
+test (prompt 3).
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import hmac
+import json
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tools.common import ROOT, CheckError, load_json, write_json
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+VECTORS = ROOT / "webhooks" / "vectors"
+NOW = 1764590400  # 2026-12-01T12:00:00Z
+TOLERANCE = 300
+
+
+def synthetic_key(n: int) -> str:
+    """Return synthetic signing key n: the SHA-384 hex of a fixed label, 96 hex characters."""
+    return hashlib.sha384(
+        f"also-asked-sdk-conformance synthetic webhook signing key {n}".encode()
+    ).hexdigest()
+
+
+KEY = synthetic_key(1)
+OTHER_KEY = synthetic_key(2)
+API_KEY_LOOKALIKE = "aa-sandbox-ConformanceKeyThatIsNotASigningKey0000"
+SYNTHETIC_KEYS = (KEY, OTHER_KEY)
+
+EVENT = {
+    "eventId": "ConfEvent0000000000000000000000A",
+    "format": "v1.1",
+    "type": "search_succeeded",
+    "environment": "live",
+    "search": {
+        "id": "ConfSearch000000000000000000000A",
+        "status": "success",
+        "isComplete": True,
+        "isDeleted": False,
+        "queries": [
+            {
+                "term": "café au lait",
+                "isSuccess": True,
+                "resultsDepthFirst": [[1], [1, 1], [1, 2], [2]],
+            }
+        ],
+    },
+}
+
+
+def openssl_signature(key: str, message: bytes, *, hex_key: bool = False) -> str:
+    """Return the lowercase hex HMAC-SHA384 that `openssl mac` computes."""
+    openssl = shutil.which("openssl")
+    if openssl is None:
+        msg = "openssl isn't on PATH"
+        raise CheckError(msg)
+    option = f"hexkey:{key}" if hex_key else f"key:{key}"
+    out = subprocess.run(  # noqa: S603 - fixed arguments, synthetic keys only
+        [openssl, "mac", "-digest", "SHA384", "-macopt", option, "HMAC"],
+        input=message,
+        capture_output=True,
+        check=True,
+    ).stdout
+    return out.decode("ascii").strip().lower()
+
+
+def php_bodies() -> dict[str, bytes]:
+    """Run webhooks/bodies.php and return each body's bytes."""
+    php = shutil.which("php")
+    if php is None:
+        msg = "php isn't on PATH; it builds the vector bodies with json_encode"
+        raise CheckError(msg)
+    out = subprocess.run(  # noqa: S603 - fixed arguments
+        [php, str(ROOT / "webhooks" / "bodies.php")], capture_output=True, check=True
+    ).stdout
+    return {name: base64.b64decode(value) for name, value in json.loads(out).items()}
+
+
+def canonical_headers(
+    signature: str, timestamp: str, *, environment: str = "live"
+) -> list[list[str]]:
+    """Return the headers of a delivery, with the Go-canonical names the webhook proxy writes."""
+    return [
+        ["Content-Type", "application/json"],
+        ["User-Agent", "AlsoAsked/1.0"],
+        ["X-Alsoasked-Api-Version", "1.0"],
+        ["X-Alsoasked-Credits", "995"],
+        ["X-Alsoasked-Environment", environment],
+        ["X-Alsoasked-Signature", signature],
+        ["X-Alsoasked-Timestamp", timestamp],
+        ["X-Alsoasked-Webhook-Event", "search_succeeded"],
+    ]
+
+
+@dataclass
+class Recipe:
+    """How one vector is made."""
+
+    id: str
+    title: str
+    body: str
+    expect: dict[str, Any]
+    timestamp: str = str(NOW)
+    signed_timestamp: str | None = None
+    sign: Callable[[bytes, str], str] | None = None
+    verify_key: str = KEY
+    edit_headers: Callable[[list[list[str]]], list[list[str]]] | None = None
+    tamper: Callable[[bytes], bytes] | None = None
+    forms: list[str] = field(default_factory=lambda: ["raw", "stream", "request"])
+    max_body_bytes: int | None = None
+    environment: str = "live"
+
+
+def _default_sign(body: bytes, timestamp: str) -> str:
+    return openssl_signature(KEY, body + b"." + timestamp.encode("utf-8"))
+
+
+def _error(
+    cls: str, reason: str | None = None, contains: list[str] | None = None
+) -> dict[str, Any]:
+    out: dict[str, Any] = {"error": {"class": cls, "retryable": False, "secretsAbsent": True}}
+    if reason is not None:
+        out["error"]["reason"] = reason
+    if contains:
+        out["error"]["messageContains"] = contains
+    return out
+
+
+def _with_signature(value: str) -> Callable[[list[list[str]]], list[list[str]]]:
+    def edit(headers: list[list[str]]) -> list[list[str]]:
+        return [[n, value if n == "X-Alsoasked-Signature" else v] for n, v in headers]
+
+    return edit
+
+
+def _rename(transform: Callable[[str], str]) -> Callable[[list[list[str]]], list[list[str]]]:
+    def edit(headers: list[list[str]]) -> list[list[str]]:
+        return [[transform(n) if n.startswith("X-Alsoasked") else n, v] for n, v in headers]
+
+    return edit
+
+
+def _spec_case(name: str) -> str:
+    return name.replace("X-Alsoasked-", "X-AlsoAsked-")
+
+
+def _without(header: str) -> Callable[[list[list[str]]], list[list[str]]]:
+    def edit(headers: list[list[str]]) -> list[list[str]]:
+        return [[n, v] for n, v in headers if n != header]
+
+    return edit
+
+
+def _duplicate_signature(headers: list[list[str]]) -> list[list[str]]:
+    out: list[list[str]] = []
+    for name, value in headers:
+        out.append([name, value])
+        if name == "X-Alsoasked-Signature":
+            out.append([name, "0" * 96])
+    return out
+
+
+def _upper_signature(headers: list[list[str]]) -> list[list[str]]:
+    return [[n, v.upper() if n == "X-Alsoasked-Signature" else v] for n, v in headers]
+
+
+def _signature_length(delta: int) -> Callable[[list[list[str]]], list[list[str]]]:
+    def edit(headers: list[list[str]]) -> list[list[str]]:
+        def changed(value: str) -> str:
+            return value[:delta] if delta < 0 else value + "a" * delta
+
+        return [[n, changed(v) if n == "X-Alsoasked-Signature" else v] for n, v in headers]
+
+    return edit
+
+
+def _tamper(body: bytes) -> bytes:
+    return body.replace(b'"status":"success"', b'"status":"error"', 1)
+
+
+EVENT_SANDBOX = {**EVENT, "environment": "sandbox"}
+ARABIC = "".join(chr(0x0660 + int(d)) for d in str(NOW))
+SIGNATURE_FORMAT = "invalid_signature_format"
+OUTSIDE = "timestamp_outside_tolerance"
+
+RECIPES = [
+    Recipe(
+        "valid-v1-1",
+        "A valid v1.1 body with escaped slashes and \\u escapes verifies",
+        "v1.1-success",
+        {"event": EVENT},
+    ),
+    Recipe(
+        "valid-sandbox-environment",
+        "A valid body from the sandbox environment verifies; handlers compare environment",
+        "v1.1-sandbox",
+        {"event": EVENT_SANDBOX},
+        environment="sandbox",
+    ),
+    Recipe(
+        "tampered-body",
+        "A body changed after signing fails",
+        "v1.1-success",
+        _error("WebhookVerificationError", "signature_mismatch"),
+        tamper=_tamper,
+    ),
+    Recipe(
+        "tolerance-300-past",
+        "A timestamp exactly 300 s old verifies",
+        "v1.1-success",
+        {"event": EVENT},
+        timestamp=str(NOW - 300),
+    ),
+    Recipe(
+        "tolerance-301-past",
+        "A timestamp 301 s old fails",
+        "v1.1-success",
+        _error("WebhookVerificationError", OUTSIDE),
+        timestamp=str(NOW - 301),
+    ),
+    Recipe(
+        "tolerance-300-future",
+        "A timestamp exactly 300 s ahead verifies",
+        "v1.1-success",
+        {"event": EVENT},
+        timestamp=str(NOW + 300),
+    ),
+    Recipe(
+        "tolerance-301-future",
+        "A timestamp 301 s ahead fails",
+        "v1.1-success",
+        _error("WebhookVerificationError", OUTSIDE),
+        timestamp=str(NOW + 301),
+    ),
+    Recipe(
+        "wrong-key",
+        "A body signed with another key fails",
+        "v1.1-success",
+        _error("WebhookVerificationError", "signature_mismatch"),
+        sign=lambda b, t: openssl_signature(OTHER_KEY, b + b"." + t.encode()),
+    ),
+    Recipe(
+        "hex-decoded-key",
+        "A signature made with the hex-decoded key fails: the key's characters are the key bytes",
+        "v1.1-success",
+        _error("WebhookVerificationError", "signature_mismatch"),
+        sign=lambda b, t: openssl_signature(KEY, b + b"." + t.encode(), hex_key=True),
+    ),
+    Recipe(
+        "timestamp-first-join",
+        "A signature over timestamp.body fails",
+        "v1.1-success",
+        _error("WebhookVerificationError", "signature_mismatch"),
+        sign=lambda b, t: openssl_signature(KEY, t.encode() + b"." + b),
+    ),
+    Recipe(
+        "uppercase-signature",
+        "An uppercase signature verifies (compared case-insensitively)",
+        "v1.1-success",
+        {"event": EVENT},
+        edit_headers=_upper_signature,
+    ),
+    Recipe(
+        "signature-95-characters",
+        "A 95-character signature is malformed",
+        "v1.1-success",
+        _error("WebhookVerificationError", SIGNATURE_FORMAT),
+        edit_headers=_signature_length(-1),
+    ),
+    Recipe(
+        "signature-97-characters",
+        "A 97-character signature is malformed",
+        "v1.1-success",
+        _error("WebhookVerificationError", SIGNATURE_FORMAT),
+        edit_headers=_signature_length(1),
+    ),
+    Recipe(
+        "signature-non-hex",
+        "A signature with a non-hex character is malformed",
+        "v1.1-success",
+        _error("WebhookVerificationError", SIGNATURE_FORMAT),
+        edit_headers=_with_signature("g" * 96),
+    ),
+    Recipe(
+        "signature-non-ascii",
+        "A signature with a non-ASCII character is malformed",
+        "v1.1-success",
+        _error("WebhookVerificationError", SIGNATURE_FORMAT),
+        edit_headers=_with_signature("a" * 95 + "é"),
+    ),
+    Recipe(
+        "timestamp-plus-sign",
+        "A timestamp with a plus sign is invalid",
+        "v1.1-success",
+        _error("WebhookVerificationError", "invalid_timestamp"),
+        timestamp="+" + str(NOW),
+    ),
+    Recipe(
+        "timestamp-exponent",
+        "A timestamp in exponent form is invalid",
+        "v1.1-success",
+        _error("WebhookVerificationError", "invalid_timestamp"),
+        timestamp="1e9",
+    ),
+    Recipe(
+        "timestamp-13-digits",
+        "A 13-digit timestamp is invalid",
+        "v1.1-success",
+        _error("WebhookVerificationError", "invalid_timestamp"),
+        timestamp=str(NOW) + "000",
+    ),
+    Recipe(
+        "timestamp-arabic-indic-digits",
+        "A timestamp in Arabic-Indic digits is invalid",
+        "v1.1-success",
+        _error("WebhookVerificationError", "invalid_timestamp"),
+        timestamp=ARABIC,
+    ),
+    Recipe(
+        "timestamp-leading-space",
+        "A timestamp with a leading space, signed over the trimmed value, verifies",
+        "v1.1-success",
+        {"event": EVENT},
+        timestamp=" " + str(NOW),
+        signed_timestamp=str(NOW),
+    ),
+    Recipe(
+        "timestamp-leading-nbsp",
+        "A timestamp with a leading no-break space is invalid (only space and tab are trimmed)",
+        "v1.1-success",
+        _error("WebhookVerificationError", "invalid_timestamp"),
+        timestamp="\u00a0" + str(NOW),
+        signed_timestamp=str(NOW),
+    ),
+    Recipe(
+        "header-names-go-canonical",
+        "Go-canonical header names (X-Alsoasked-Signature) verify",
+        "v1.1-success",
+        {"event": EVENT},
+    ),
+    Recipe(
+        "header-names-spec-case",
+        "Spec-case header names (X-AlsoAsked-Signature) verify",
+        "v1.1-success",
+        {"event": EVENT},
+        edit_headers=_rename(_spec_case),
+    ),
+    Recipe(
+        "header-names-lowercase",
+        "Lowercase header names verify",
+        "v1.1-success",
+        {"event": EVENT},
+        edit_headers=_rename(str.lower),
+    ),
+    Recipe(
+        "duplicated-signature-header",
+        "A list-valued signature header uses its first value",
+        "v1.1-success",
+        {"event": EVENT},
+        edit_headers=_duplicate_signature,
+    ),
+    Recipe(
+        "trailing-newline",
+        "A body ending in a newline is signed and verified as sent",
+        "v1.1-trailing-newline",
+        {"event": EVENT},
+    ),
+    Recipe(
+        "unescaped-utf8-body",
+        "A body with raw UTF-8 and unescaped slashes verifies byte for byte",
+        "v1.1-unescaped-utf8",
+        {"event": EVENT},
+    ),
+    Recipe(
+        "deleted-search",
+        "A body for a deleted search decodes with isDeleted",
+        "v1.1-deleted",
+        {
+            "event": {
+                **EVENT,
+                "search": {
+                    "id": "ConfSearch000000000000000000000A",
+                    "isDeleted": True,
+                    "status": None,
+                    "queries": [],
+                },
+            }
+        },
+    ),
+    Recipe(
+        "queries-null",
+        "A body with queries null decodes to an incomplete search with no queries",
+        "v1.1-queries-null",
+        {
+            "event": {
+                **EVENT,
+                "type": "search_started",
+                "search": {"status": "running", "isComplete": False, "queries": []},
+            }
+        },
+    ),
+    Recipe(
+        "empty-signing-key",
+        "An empty signing key is a ConfigurationError, never a verification result",
+        "v1.1-success",
+        _error("ConfigurationError"),
+        verify_key="",
+    ),
+    Recipe(
+        "whitespace-signing-key",
+        "A whitespace-only signing key is a ConfigurationError",
+        "v1.1-success",
+        _error("ConfigurationError"),
+        verify_key="   ",
+    ),
+    Recipe(
+        "signing-key-trailing-space",
+        "A signing key with a trailing space is a ConfigurationError",
+        "v1.1-success",
+        _error("ConfigurationError"),
+        verify_key=KEY + " ",
+    ),
+    Recipe(
+        "api-key-as-signing-key",
+        "An API key passed as the signing key fails with the hint",
+        "v1.1-success",
+        _error("WebhookVerificationError", "signature_mismatch", ["API key"]),
+        verify_key=API_KEY_LOOKALIKE,
+    ),
+    Recipe(
+        "signed-empty-body",
+        "An authentic empty body is a WebhookMalformedBodyError",
+        "empty",
+        _error("WebhookMalformedBodyError"),
+    ),
+    Recipe(
+        "signed-non-object-body",
+        "An authentic JSON array is a WebhookMalformedBodyError",
+        "non-object",
+        _error("WebhookMalformedBodyError"),
+    ),
+    Recipe(
+        "signed-unnormalisable-v1-body",
+        "An authentic v1 body that can't be normalised is a WebhookMalformedBodyError",
+        "v1-unnormalisable",
+        _error("WebhookMalformedBodyError"),
+    ),
+    Recipe(
+        "unsigned-v1-body",
+        "A body without event_id or signature headers is a signature error, not a v1 event",
+        "v1-unnormalisable",
+        _error("WebhookVerificationError", "missing_header"),
+        edit_headers=lambda h: _without("X-Alsoasked-Timestamp")(
+            _without("X-Alsoasked-Signature")(h)
+        ),
+    ),
+    Recipe(
+        "stale-and-wrong-signature",
+        "A stale request with a wrong signature reports signature_mismatch (signature first)",
+        "v1.1-success",
+        _error("WebhookVerificationError", "signature_mismatch"),
+        timestamp=str(NOW - 1000),
+        sign=lambda b, t: openssl_signature(OTHER_KEY, b + b"." + t.encode()),
+    ),
+    Recipe(
+        "missing-timestamp-header",
+        "A missing timestamp header is missing_header",
+        "v1.1-success",
+        _error("WebhookVerificationError", "missing_header"),
+        edit_headers=_without("X-Alsoasked-Timestamp"),
+    ),
+    Recipe(
+        "body-over-cap",
+        "A body over a lowered cap through a stream or request form is WebhookBodyTooLargeError",
+        "v1.1-success",
+        _error("WebhookBodyTooLargeError"),
+        forms=["stream", "request"],
+        max_body_bytes=1024,
+    ),
+]
+
+
+def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
+    """Make one vector from its recipe."""
+    body = bodies[recipe.body]
+    signed_ts = recipe.signed_timestamp or recipe.timestamp
+    sign = recipe.sign or _default_sign
+    signature = sign(body, signed_ts)
+    headers = canonical_headers(signature, recipe.timestamp, environment=recipe.environment)
+    if recipe.edit_headers is not None:
+        headers = recipe.edit_headers(headers)
+    sent = recipe.tamper(body) if recipe.tamper else body
+    vector: dict[str, Any] = {
+        "$comment": "Generated by tools/vectors.py. Do not edit.",
+        "id": recipe.id,
+        "title": recipe.title,
+        "contract": ["2.11"],
+        "provenance": {
+            "kind": "synthetic",
+            "source": f"webhooks/bodies.php body {recipe.body}; plan section 2.15",
+        },
+        "body": {"base64": base64.b64encode(sent).decode("ascii"), "source": recipe.body},
+        "signingKey": recipe.verify_key,
+        "headers": headers,
+        "now": NOW,
+        "tolerance": TOLERANCE,
+        "forms": recipe.forms,
+        "maxBodyBytes": recipe.max_body_bytes,
+        "signedWith": {
+            "tool": "openssl mac -digest SHA384 -macopt key:<signing key> HMAC",
+            "message": "body + '.' + timestamp",
+            "signedTimestamp": signed_ts,
+        },
+        "expect": recipe.expect,
+    }
+    return vector
+
+
+def build_all() -> dict[str, dict[str, Any]]:
+    """Build every vector, keyed by id."""
+    bodies = php_bodies()
+    return {recipe.id: build_vector(recipe, bodies) for recipe in RECIPES}
+
+
+def check() -> list[str]:
+    """Return every problem with the committed vectors."""
+    problems: list[str] = []
+    try:
+        built = build_all()
+    except (CheckError, subprocess.CalledProcessError) as exc:
+        return [f"webhook vectors: can't rebuild: {exc}"]
+    committed = {p.stem: load_json(p) for p in VECTORS.glob("*.json")}
+    for name in sorted(set(committed) - set(built)):
+        problems.append(f"webhooks/vectors/{name}.json has no recipe in tools/vectors.py")  # noqa: PERF401 - a loop reads clearer here
+    for name, vector in built.items():
+        if committed.get(name) != vector:
+            problems.append(
+                f"webhooks/vectors/{name}.json is out of date; run `python tools/vectors.py build`"
+            )
+        signed = vector["signedWith"]["signedTimestamp"].encode("utf-8")
+        body = base64.b64decode(vector["body"]["base64"])
+        recipe = next(r for r in RECIPES if r.id == name)
+        if recipe.sign is None and recipe.tamper is None:
+            header = next(
+                (v for n, v in vector["headers"] if n.lower() == "x-alsoasked-signature"), None
+            )
+            expected = hmac.new(KEY.encode(), body + b"." + signed, hashlib.sha384).hexdigest()
+            if header is not None and header.lower()[:96] != expected and "signature" not in name:
+                problems.append(f"webhooks/vectors/{name}.json: hmac disagrees with openssl")
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the command line."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("command", choices=["build", "check"])
+    args = parser.parse_args(argv)
+    if args.command == "build":
+        VECTORS.mkdir(parents=True, exist_ok=True)
+        for old in VECTORS.glob("*.json"):
+            old.unlink()
+        for name, vector in build_all().items():
+            write_json(VECTORS / f"{name}.json", vector)
+        return 0
+    problems = check()
+    for problem in problems:
+        print(problem, file=sys.stderr)  # noqa: T201
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
