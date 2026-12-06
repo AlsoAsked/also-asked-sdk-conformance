@@ -327,7 +327,7 @@ def _check_bodies() -> list[str]:
         if p.is_file()
     }
     for name in sorted(on_disk - set(provenance)):
-        problems.append(f"scenarios/bodies/{name} has no entry in scenarios/bodies-provenance.json")  # noqa: PERF401 - a loop reads clearer here
+        problems.append(f"scenarios/bodies/{name} has no entry in scenarios/bodies-provenance.json")
     for name, entry in provenance.items():
         path = SCENARIOS / "bodies" / name
         if not path.is_file():

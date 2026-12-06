@@ -50,7 +50,7 @@ def check(  # noqa: C901 - one branch per contract rule
     }
     skip_reasons = {item["id"]: item.get("reason", "") for item in skips}
     for scenario_id in sorted(set(reported) - set(manifest_ids(manifest))):
-        problems.append(f"{scenario_id}: not in the manifest of the pinned contract")  # noqa: PERF401 - a loop reads clearer here
+        problems.append(f"{scenario_id}: not in the manifest of the pinned contract")
     for scenario_id, entry in sorted(expected.items()):
         result = reported.get(scenario_id)
         negative = "negative-control" in entry["tags"]
@@ -73,7 +73,7 @@ def check(  # noqa: C901 - one branch per contract rule
         elif not negative and status != "passed":
             problems.append(f"{scenario_id}: {status}: {result.get('reason', 'no reason given')}")
     for scenario_id in sorted(set(skip_reasons) - set(expected)):
-        problems.append(f"skips file names {scenario_id}, which isn't a scenario for {language}")  # noqa: PERF401 - a loop reads clearer here
+        problems.append(f"skips file names {scenario_id}, which isn't a scenario for {language}")
     return problems
 
 

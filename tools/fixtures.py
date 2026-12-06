@@ -95,7 +95,7 @@ def scan_text(where: str, text: str, allowed_hex: set[str]) -> list[str]:
             problems.append(f"{where}: email address at {domain}; use example.com")
     for match in HEX96.finditer(text):
         if match.group(0).lower() not in allowed_hex:
-            problems.append(  # noqa: PERF401 - a loop reads clearer here
+            problems.append(
                 f"{where}: a 96-hex string that isn't a synthetic signing key or a signature"
             )
     return problems

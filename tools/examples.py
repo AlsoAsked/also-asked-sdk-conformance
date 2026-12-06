@@ -65,7 +65,7 @@ def check() -> list[str]:
             continue
         document = load_json(path)
         for error in validator.iter_errors(document):
-            problems.append(  # noqa: PERF401 - a loop reads clearer here
+            problems.append(
                 f"examples/{path.name}: {'/'.join(map(str, error.absolute_path))}: "
                 f"{error.message[:200]}"
             )

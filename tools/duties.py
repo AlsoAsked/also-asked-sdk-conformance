@@ -42,7 +42,7 @@ def check() -> list[str]:
             problems.append(f"{where}: unknown fields {sorted(extra)}")
         for name in ("id", "repo", "action", "section"):
             if not duty.get(name):
-                problems.append(f"{where}: needs {name}")  # noqa: PERF401 - a loop reads clearer here
+                problems.append(f"{where}: needs {name}")
         if ("due" in duty) == ("trigger" in duty):
             problems.append(f"{where}: needs exactly one of due and trigger")
         for name in ("due", "remind_from", "done"):

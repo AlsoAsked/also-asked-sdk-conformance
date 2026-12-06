@@ -553,7 +553,7 @@ def check() -> list[str]:
         return [f"webhook vectors: can't rebuild: {exc}"]
     committed = {p.stem: load_json(p) for p in VECTORS.glob("*.json")}
     for name in sorted(set(committed) - set(built)):
-        problems.append(f"webhooks/vectors/{name}.json has no recipe in tools/vectors.py")  # noqa: PERF401 - a loop reads clearer here
+        problems.append(f"webhooks/vectors/{name}.json has no recipe in tools/vectors.py")
     for name, vector in built.items():
         if committed.get(name) != vector:
             problems.append(

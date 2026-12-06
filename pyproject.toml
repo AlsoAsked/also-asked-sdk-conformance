@@ -67,6 +67,8 @@ ignore = [
   # Google docstring convention.
   "D203",
   "D213",
+  # An append loop that also filters reads clearer than a comprehension passed to extend.
+  "PERF401",
 ]
 
 [tool.ruff.lint.pydocstyle]
