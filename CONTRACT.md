@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: unreleased (v0, before the `contract-v1.0.0` freeze). Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v0.1.0` (v0, before the `contract-v1.0.0` freeze). Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come

@@ -6,6 +6,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v0.1.0] - 2026-12-06
+
+The v0 contract the web repo's replay test reads (plan section 6 step 2). Not frozen: `contract-v1.0.0` is the freeze.
+
 ### Added
 
 - The shared lint configs, Vale config and shared blocks of `mise.toml`, `.editorconfig` and `.gitattributes` in `shared/`, with `tools/sync_shared.py` to copy and check them.
