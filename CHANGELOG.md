@@ -18,3 +18,4 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - The CI and release workflow templates with their check, and the release scripts `release.py`, `ci_green.py`, `notes.py`, `same_bytes.py`, `publish_draft.py` and `retire_betas.py`.
 - The weekly SDK health workflow and its checks, and the sandbox replay and mismatch tests.
 - The LLM eval protocol and tasks, the per-SDK and cross-SDK review checklists, and the README's contract-pin table, inventory and sandbox credit budgets.
+- CI runs `mise run lint` and `mise run test`, and CodeQL also analyses the Python.
