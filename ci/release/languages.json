@@ -1,0 +1,11 @@
+{
+  "$comment": "Where each SDK keeps its version constant, read by release.py. Proposed: the stub step (plan section 6 step 3) confirms each path and changes it here with a conformance patch tag.",
+  "languages": {
+    "php": { "file": "src/AlsoAskedClient.php", "pattern": "public const VERSION = '([^']+)';" },
+    "typescript": { "file": "src/version.ts", "pattern": "export const VERSION = '([^']+)';" },
+    "dotnet": { "file": "Directory.Build.props", "pattern": "<Version>([^<]+)</Version>" },
+    "python": { "file": "src/alsoasked/_version.py", "pattern": "^__version__ = \"([^\"]+)\"$" },
+    "rust": { "file": "Cargo.toml", "pattern": "^version = \"([^\"]+)\"$" },
+    "go": { "file": "version.go", "pattern": "const Version = \"([^\"]+)\"" }
+  }
+}
