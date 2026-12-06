@@ -1,0 +1,235 @@
+# Every dated or event-triggered duty of the SDK programme (plan sections 2 and 4.2).
+#
+# The weekly "SDK health" workflow runs `tools/duties.py report`: its summary lists duties due within 30 days and
+# trigger duties past their remind-from date, and the run fails when a duty is past its `due` date and not done.
+# The owner closes a duty by setting `done:` to the date it was done.
+#
+# Fields: id; repo; action; section (plan section); one of `due` (a date; fails the weekly run once past) or
+# `trigger` (an event, with an optional `remind_from` date); done (null or a date).
+
+duties:
+  - id: drop-go-1-26
+    repo: also-asked-go
+    trigger: Go 1.28 ships (about 2027-02)
+    remind_from: 2027-02-01
+    action: >-
+      In the first minor after Go 1.28 ships, move the go line to 1.27.0, test 1.27 and 1.28, update the matrix, the
+      new(false) note and the gremlins job, with a CHANGELOG entry.
+    section: "3"
+    done: null
+  - id: drop-node-22
+    repo: also-asked-typescript
+    due: 2027-04-30
+    action: Drop Node 22 in the first minor after 2027-04-30, with a CHANGELOG entry; the matrix moves to 24 and 26.
+    section: "3"
+    done: null
+  - id: drop-python-3-11
+    repo: also-asked-python
+    due: 2027-10-31
+    action: >-
+      Drop Python 3.11 in the first minor after 2027-10-31, with a CHANGELOG entry. The conformance repo's scripts and
+      mock server floor moves with it.
+    section: "3, 2"
+    done: null
+  - id: drop-php-8-3
+    repo: also-asked-php
+    due: 2027-12-31
+    action: >-
+      Drop PHP 8.3 in the first minor after 2027-12-31, with a CHANGELOG entry; the CI images and Symfony rows follow.
+    section: "3"
+    done: null
+  - id: rust-msrv-rule
+    repo: also-asked-rust
+    trigger: a dependency needs a newer Rust, or each stable release
+    action: >-
+      The MSRV rises only in a minor release with a CHANGELOG entry, and never to a version newer than six months
+      behind stable. Check at each dependency update.
+    section: "3"
+    done: null
+  - id: mutation-testing-after-1-0
+    repo: all SDKs
+    trigger: each SDK's 1.0.0 (PHP 2.0.0)
+    action: >-
+      Start weekly mutation testing from the SDK health workflow, advisory at first: Infection (PHP), Stryker 10.1.1
+      or later (TypeScript, after the short trial), Stryker.NET, mutmut, cargo-mutants, gremlins (Go 1.27 job only).
+      Commit the accepted-survivor baseline, then new survivors in the webhook, retry and error files fail the weekly
+      run (Go stays advisory).
+    section: "4.1, 4.2"
+    done: null
+  - id: typescript-next-compiler-job
+    repo: also-asked-typescript
+    trigger: TypeScript SDK 1.0.0
+    action: Add the advisory weekly consumer job on the newer of typescript@rc and typescript@beta; no nightly.
+    section: "3, 4.2"
+    done: null
+  - id: api-break-baselines
+    repo: all SDKs
+    trigger: each SDK's 1.0.0 (PHP 2.0.0)
+    action: >-
+      Make the API-break check gating from the 1.0.0 baseline: .NET PackageValidationBaselineVersion in the first commit
+      after the release, Rust clippy avoid-breaking-exported-api = true, TypeScript's api-extractor report current at
+      the tag, gorelease gating.
+    section: "4.1, 4.9, 3"
+    done: null
+  - id: roave-bc-check
+    repo: also-asked-php
+    trigger: PHP SDK 2.0.0
+    action: Start the roave BC check from 2.0.0; every src/ symbol outside the surface is @internal before then.
+    section: "3"
+    done: null
+  - id: jsr-after-npm-1-0
+    repo: also-asked-typescript
+    trigger: npm alsoasked 1.0.0
+    action: Create the JSR package under @alsoasked in the JSR UI, link the repo, and add `jsr publish --dry-run` to CI.
+    section: "3, 4.8"
+    done: null
+  - id: packagist-organisations
+    repo: also-asked-php
+    trigger: Packagist organisations can own packages
+    action: >-
+      Move the package to a Packagist organisation and adopt Packagist trusted publishing; checked 2026-12-05, not yet
+      possible.
+    section: "4.2"
+    done: null
+  - id: gremlins-pin
+    repo: also-asked-go
+    trigger: Go SDK 1.0.0 (with mutation testing)
+    action: Add gremlins v0.7.0 or later to Go's mise.toml; it needs Go 1.27, so it runs in the Go 1.27 job only.
+    section: "4.7"
+    done: null
+  - id: second-owner-pypi
+    repo: also-asked-python
+    trigger: the first PyPI upload (1.0.0b1)
+    action: Add jack.wakefield@alsoasked.com as an Owner of the alsoasked project on PyPI.
+    section: "6 step 1"
+    done: null
+  - id: second-owner-npm
+    repo: also-asked-typescript
+    trigger: the first npm upload (1.0.0-beta.1)
+    action: Add the second owner to the @alsoasked npm org with 2FA required, and confirm with `npm org ls alsoasked`.
+    section: "6 step 1"
+    done: null
+  - id: npm-package-2fa-setting
+    repo: also-asked-typescript
+    trigger: the first npm upload (1.0.0-beta.1)
+    action: Set "Require two-factor authentication and disallow tokens" on the alsoasked package.
+    section: "4.8"
+    done: null
+  - id: npm-stage-only-trusted-publisher
+    repo: also-asked-typescript
+    trigger: at most 2 days before 1.0.0 is staged
+    action: >-
+      Create the stage-only trusted publisher with `npm trust github alsoasked --repo
+      AlsoAsked/also-asked-typescript --file release.yml --env npm --allow-stage-publish` (owner's one-time code),
+      then check `npm trust list alsoasked`.
+    section: "4.8"
+    done: null
+  - id: second-owner-nuget
+    repo: also-asked-dotnet
+    trigger: the first nuget.org push (1.0.0-beta.1)
+    action: >-
+      Add the second person as a package owner of AlsoAsked; they create a standby trusted-publishing policy with the
+      same repo, workflow, nuget environment and the exact glob AlsoAsked.
+    section: "4.8, 6 step 1"
+    done: null
+  - id: nuget-policy-active
+    repo: also-asked-dotnet
+    trigger: before the first nuget.org push
+    action: >-
+      Confirm in the nuget.org UI that the trusted-publishing policy is active (not "temporarily active for 7 days").
+    section: "4.8"
+    done: null
+  - id: second-owner-crates
+    repo: also-asked-rust
+    trigger: the first crates.io publish (1.0.0-beta.1)
+    action: >-
+      Make both people user owners of alsoasked; add the trusted publisher (repo also-asked-rust, release.yml,
+      crates-io), turn on trusted-publishing-only and revoke the one-day token.
+    section: "4.8, 6 step 1"
+    done: null
+  - id: packagist-maintainers
+    repo: also-asked-php
+    trigger: before PHP 2.0.0
+    action: Individual Packagist maintainer accounts with 2FA for both people, retiring any shared login.
+    section: "6 step 1"
+    done: null
+  - id: signing-revisit
+    repo: all SDKs
+    trigger: a hardware security key exists
+    action: >-
+      Revisit tag and commit signing: an sk-ssh-ed25519 signing key that isn't the push key, a backup key, the public
+      key in each SDK's SECURITY.md, and Go's git verify-tag step.
+    section: "4.5"
+    done: null
+  - id: gh-token-scopes
+    repo: owner's machine
+    due: 2027-01-31
+    action: >-
+      Drop admin:public_key, admin:ssh_signing_key and admin:gpg_key from the everyday gh token; keep repo and
+      admin:org, and no workflow scope.
+    section: "4.5"
+    done: null
+  - id: retire-betas
+    repo: all SDKs with a beta
+    trigger: each SDK's 1.0.0
+    action: Run ci/release/retire_betas.py on 1.0 day (npm deprecate, PyPI and crates.io yank, NuGet unlist).
+    section: "4.9"
+    done: null
+  - id: delete-tag-ruleset-probe
+    repo: also-asked-tag-ruleset-probe
+    due: 2026-12-31
+    action: >-
+      Delete the archived throwaway repo from prompt 1 (the gh token has no delete_repo scope), and remove it from
+      RunsOn.
+    section: "4.3"
+    done: null
+  - id: locales-after-region-change
+    repo: also-asked-sdk-conformance
+    trigger: the spec drops cu and kp (plan section 7 (i), prompt 3)
+    action: Pin the spec commit with the region change, generate spec/locales.json and tag a conformance version.
+    section: "2.4, 7 (i)"
+    done: null
+  - id: server-test-fixtures
+    repo: also-asked-sdk-conformance
+    trigger: the web repo's server-test recordings (prompt 3)
+    action: Add the v1 and v1.1 webhook bodies recorded from the web server test, and the website-search v1.1 body.
+    section: "2.15"
+    done: null
+  - id: typescript-7-1
+    repo: also-asked-typescript
+    trigger: oxlint-tsgolint ships a 7.1.x build
+    action: Move TypeScript, oxlint and oxlint-tsgolint to 7.1 together in one change.
+    section: "3"
+    done: null
+  - id: basedpyright-exit-trigger
+    repo: also-asked-python
+    trigger: basedpyright lags an upstream pyright release by more than 60 days, or fails on a supported Python
+    action: >-
+      Switch the blocking second checker to upstream pyright strict, checksum-pinned in mise.lock, and move
+      --verifytypes with it.
+    section: "3"
+    done: null
+  - id: php-8-6-coverage
+    repo: also-asked-php
+    trigger: pcov or Xdebug ships a stable PHP 8.6 build
+    action: Move the coverage image from 8.5 to 8.6.
+    section: "3"
+    done: null
+  - id: go-encoding-json-v2
+    repo: also-asked-go
+    trigger: the Go floor reaches 1.27
+    action: Revisit encoding/json/v2, standard from Go 1.27.
+    section: "3"
+    done: null
+  - id: actions-lockfile
+    repo: all repos
+    trigger: the gh actions-lock CLI leaves 0.x and zizmor's support isn't experimental
+    action: Revisit GitHub's workflow lockfile; until then actions stay pinned to full commit SHAs.
+    section: "4.7"
+    done: null
+  - id: eval-key-rotation
+    repo: also-asked-sdk-eval
+    trigger: after each LLM eval sweep
+    action: Revoke the eval sandbox key and issue a new one, as prompt 1's sandbox-key procedure describes.
+    section: "2.16"
+    done: null
