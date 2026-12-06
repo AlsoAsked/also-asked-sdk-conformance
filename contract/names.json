@@ -339,7 +339,8 @@
       "cells": {
         "php": {
           "symbol": "environment",
-          "kind": "named argument"
+          "kind": "named argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "typescript": {
           "symbol": "environment",
@@ -353,7 +354,8 @@
         },
         "python": {
           "symbol": "environment",
-          "kind": "keyword argument"
+          "kind": "keyword argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "rust": {
           "symbol": "environment",
@@ -376,7 +378,8 @@
       "cells": {
         "php": {
           "symbol": "baseUrl",
-          "kind": "named argument"
+          "kind": "named argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "typescript": {
           "symbol": "baseUrl",
@@ -390,7 +393,8 @@
         },
         "python": {
           "symbol": "base_url",
-          "kind": "keyword argument"
+          "kind": "keyword argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "rust": {
           "symbol": "base_url",
@@ -414,7 +418,8 @@
       "cells": {
         "php": {
           "symbol": "requestTimeout",
-          "kind": "named argument"
+          "kind": "named argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "typescript": {
           "symbol": "requestTimeout",
@@ -428,7 +433,8 @@
         },
         "python": {
           "symbol": "request_timeout",
-          "kind": "keyword argument"
+          "kind": "keyword argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "rust": {
           "symbol": "request_timeout",
@@ -451,7 +457,8 @@
       "cells": {
         "php": {
           "symbol": "maxRetries",
-          "kind": "named argument"
+          "kind": "named argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "typescript": {
           "symbol": "maxRetries",
@@ -465,7 +472,8 @@
         },
         "python": {
           "symbol": "max_retries",
-          "kind": "keyword argument"
+          "kind": "keyword argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "rust": {
           "symbol": "max_retries",
@@ -488,7 +496,8 @@
       "cells": {
         "php": {
           "symbol": "maxRetryWait",
-          "kind": "named argument"
+          "kind": "named argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "typescript": {
           "symbol": "maxRetryWait",
@@ -502,7 +511,8 @@
         },
         "python": {
           "symbol": "max_retry_wait",
-          "kind": "keyword argument"
+          "kind": "keyword argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "rust": {
           "symbol": "max_retry_wait",
@@ -525,7 +535,8 @@
       "cells": {
         "php": {
           "symbol": "httpClient",
-          "kind": "named argument"
+          "kind": "named argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "typescript": {
           "symbol": "httpClient",
@@ -539,7 +550,8 @@
         },
         "python": {
           "symbol": "http_client",
-          "kind": "keyword argument"
+          "kind": "keyword argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "rust": {
           "symbol": "http_client",
@@ -563,7 +575,8 @@
       "cells": {
         "php": {
           "symbol": "userAgentSuffix",
-          "kind": "named argument"
+          "kind": "named argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "typescript": {
           "symbol": "userAgentSuffix",
@@ -577,7 +590,8 @@
         },
         "python": {
           "symbol": "user_agent_suffix",
-          "kind": "keyword argument"
+          "kind": "keyword argument",
+          "alsoOwners": ["ctor.fromEnv"]
         },
         "rust": {
           "symbol": "user_agent_suffix",
@@ -860,7 +874,8 @@
           "symbol": "terms",
           "kind": "parameter"
         }
-      }
+      },
+      "alsoOwners": ["op.startSearch"]
     },
     {
       "id": "input.language",
@@ -883,12 +898,14 @@
         "python": {
           "symbol": "language",
           "kind": "keyword argument",
-          "owner": "op.performSearch"
+          "owner": "op.performSearch",
+          "alsoOwners": ["op.startSearch"]
         },
         "rust": {
           "symbol": "language",
           "kind": "method",
-          "owner": "type.PerformSearchRequest"
+          "owner": "type.PerformSearchRequest",
+          "alsoOwners": ["type.StartSearchRequest"]
         },
         "go": {
           "symbol": "Language",
@@ -917,12 +934,14 @@
         "python": {
           "symbol": "region",
           "kind": "keyword argument",
-          "owner": "op.performSearch"
+          "owner": "op.performSearch",
+          "alsoOwners": ["op.startSearch"]
         },
         "rust": {
           "symbol": "region",
           "kind": "method",
-          "owner": "type.PerformSearchRequest"
+          "owner": "type.PerformSearchRequest",
+          "alsoOwners": ["type.StartSearchRequest"]
         },
         "go": {
           "symbol": "Region",
@@ -951,12 +970,14 @@
         "python": {
           "symbol": "depth",
           "kind": "keyword argument",
-          "owner": "op.performSearch"
+          "owner": "op.performSearch",
+          "alsoOwners": ["op.startSearch"]
         },
         "rust": {
           "symbol": "depth",
           "kind": "method",
-          "owner": "type.PerformSearchRequest"
+          "owner": "type.PerformSearchRequest",
+          "alsoOwners": ["type.StartSearchRequest"]
         },
         "go": {
           "symbol": "Depth",
@@ -985,12 +1006,14 @@
         "python": {
           "symbol": "fresh",
           "kind": "keyword argument",
-          "owner": "op.performSearch"
+          "owner": "op.performSearch",
+          "alsoOwners": ["op.startSearch"]
         },
         "rust": {
           "symbol": "fresh",
           "kind": "method",
-          "owner": "type.PerformSearchRequest"
+          "owner": "type.PerformSearchRequest",
+          "alsoOwners": ["type.StartSearchRequest"]
         },
         "go": {
           "symbol": "Fresh",
@@ -1019,12 +1042,14 @@
         "python": {
           "symbol": "notify_webhooks",
           "kind": "keyword argument",
-          "owner": "op.performSearch"
+          "owner": "op.performSearch",
+          "alsoOwners": ["op.startSearch"]
         },
         "rust": {
           "symbol": "notify_webhooks",
           "kind": "method",
-          "owner": "type.PerformSearchRequest"
+          "owner": "type.PerformSearchRequest",
+          "alsoOwners": ["type.StartSearchRequest"]
         },
         "go": {
           "symbol": "NotifyWebhooks",
@@ -1053,12 +1078,14 @@
         "python": {
           "symbol": "coordinates",
           "kind": "keyword argument",
-          "owner": "op.performSearch"
+          "owner": "op.performSearch",
+          "alsoOwners": ["op.startSearch"]
         },
         "rust": {
           "symbol": "coordinates",
           "kind": "method",
-          "owner": "type.PerformSearchRequest"
+          "owner": "type.PerformSearchRequest",
+          "alsoOwners": ["type.StartSearchRequest"]
         },
         "go": {
           "symbol": "Coordinates",
@@ -1087,12 +1114,14 @@
         "python": {
           "symbol": "idempotency_key",
           "kind": "keyword argument",
-          "owner": "op.performSearch"
+          "owner": "op.performSearch",
+          "alsoOwners": ["op.startSearch"]
         },
         "rust": {
           "symbol": "idempotency_key",
           "kind": "method",
-          "owner": "type.PerformSearchRequest"
+          "owner": "type.PerformSearchRequest",
+          "alsoOwners": ["type.StartSearchRequest"]
         },
         "go": {
           "symbol": "IdempotencyKey",
@@ -1188,15 +1217,18 @@
         "rust": {
           "symbol": "wait_timeout",
           "kind": "method",
-          "owner": "type.WaitForSearchRequest"
+          "owner": "type.WaitForSearchRequest",
+          "alsoOwners": ["type.PerformSearchRequest"]
         },
         "go": {
           "symbol": "alsoasked.WithWaitTimeout",
           "kind": "function",
           "owner": null,
-          "note": "returns a WaitOption"
+          "note": "returns a WaitOption",
+          "alsoOwners": []
         }
-      }
+      },
+      "alsoOwners": ["op.performSearch"]
     },
     {
       "id": "call.deadline",
@@ -1206,7 +1238,16 @@
       "cells": {
         "php": {
           "symbol": "deadline",
-          "kind": "named argument"
+          "kind": "named argument",
+          "alsoOwners": [
+            "op.getAccount",
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.iterateSearches"
+          ]
         },
         "typescript": {
           "note": "pass an AbortSignal, for example AbortSignal.timeout()"
@@ -1217,12 +1258,22 @@
         "python": {
           "symbol": "deadline",
           "kind": "keyword argument",
-          "note": "sync client only; the async client uses asyncio timeouts"
+          "note": "sync client only; the async client uses asyncio timeouts",
+          "alsoOwners": [
+            "op.getAccount",
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.iterateSearches"
+          ]
         },
         "rust": {
           "symbol": "deadline",
           "kind": "method",
-          "owner": "type.WaitForSearchRequest"
+          "owner": "type.WaitForSearchRequest",
+          "alsoOwners": ["type.PerformSearchRequest", "type.StartSearchRequest"]
         },
         "go": {
           "note": "use the context.Context deadline"
@@ -1241,11 +1292,29 @@
         },
         "typescript": {
           "symbol": "signal",
-          "kind": "option property"
+          "kind": "option property",
+          "alsoOwners": [
+            "op.getAccount",
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.iterateSearches"
+          ]
         },
         "dotnet": {
           "symbol": "cancellationToken",
-          "kind": "parameter"
+          "kind": "parameter",
+          "alsoOwners": [
+            "op.getAccount",
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.iterateSearches"
+          ]
         },
         "python": {
           "note": "asyncio task cancellation"
@@ -1256,7 +1325,16 @@
         "go": {
           "symbol": "ctx",
           "kind": "parameter",
-          "note": "the first parameter, a context.Context"
+          "note": "the first parameter, a context.Context",
+          "alsoOwners": [
+            "op.getAccount",
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.iterateSearches"
+          ]
         }
       }
     },
