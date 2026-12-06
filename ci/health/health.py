@@ -34,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT / "ci" / "release"))
 
-from common import API, ORG, fetch, request  # noqa: E402
+from common import API, ORG, request  # noqa: E402
 from same_bytes import expand_p2  # noqa: E402
 
 SDKS = ("php", "typescript", "dotnet", "python", "rust", "go")
@@ -343,5 +343,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-
-__all__ = ["fetch"]

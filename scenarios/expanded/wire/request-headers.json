@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "wire/request-headers",
   "title": "POST /search sends User-Agent, Accept, a JSON Content-Type and exactly one Idempotency-Key",
-  "description": "The User-Agent pattern also allows the suffix after a space.",
+  "description": "userAgentSuffix conformance-check/1.0 must end the User-Agent after one space.",
   "contract": ["2.3", "2.2"],
   "tags": ["synthetic", "wire-only"],
   "provenance": {
@@ -49,14 +49,14 @@
         "headers": {
           "required": {
             "Accept": "application/json",
-            "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
-            },
             "X-Api-Key": "$apiKey",
             "Content-Type": {
               "mediaType": "application/json"
             },
-            "Idempotency-Key": "$uuid4"
+            "Idempotency-Key": "$uuid4",
+            "User-Agent": {
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\) conformance-check/1\\.0$"
+            }
           },
           "forbidden": ["Content-Encoding", "X-Request-Id"],
           "exactlyOnce": ["Idempotency-Key"]

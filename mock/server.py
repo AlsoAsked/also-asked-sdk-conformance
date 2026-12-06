@@ -832,6 +832,9 @@ class Handler(socketserver.BaseRequestHandler):
                 record = request.record()
                 record["fault"] = "reset-before-write"
                 session.requests.append(record)
+                session.unchecked.append(
+                    f"exchange {exchange.id}: the request (the reset comes before it is read)"
+                )
                 exchange.key = request.first("Idempotency-Key")
             raise ConnectionReset
         self.read_body(sock, reader, request)

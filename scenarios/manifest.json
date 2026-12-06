@@ -51,8 +51,7 @@
       "file": "scenarios/expanded/faults/bad-encoding.json",
       "tags": ["synthetic", "wire-only"],
       "calls": ["op.getSearch"],
-      "cases": [],
-      "onlyFor": ["php", "typescript", "dotnet", "python", "go", "rust"]
+      "cases": []
     },
     {
       "id": "faults/reset-after-write-replay",
