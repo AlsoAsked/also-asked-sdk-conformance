@@ -320,8 +320,8 @@
               "type": "string"
             },
             "httpClient": {
-              "description": "Which client the runner injects: sdk (none), default (the stack's default), or a named form.",
-              "type": "string"
+              "description": "Which client the runner injects: sdk, the SDK's own (the same as leaving it out); default, the stack's default client; readme-form, each injected form the README or examples show; default-timeout-2s, the stack's default client with its own 2 s timeout (.NET HttpClient.Timeout).",
+              "enum": ["sdk", "default", "readme-form", "default-timeout-2s"]
             }
           }
         },

@@ -593,7 +593,9 @@ every request, and timeouts and no-redirect per request where the stack allows i
 - Locale constants come from `spec/locales.json`, named from the code in each language's form (`caseRules` in
   `names.json`, with the `const.Language.*` and `const.Region.*` rows as examples), each with the English name in its
   doc comment. `cu` and `kp` have no constants. Each SDK commits its generated constants with the ecosystem's
-  generated-file marker, and CI fails on drift.
+  generated-file marker, and CI fails on drift. `spec/locales.json` doesn't exist yet: `tools/spec.py` writes it from
+  the pinned spec's codes and the reviewed names in `spec/locale-names.json` once the pinned spec drops `cu` and `kp`
+  (plan section 7 (i)), and its check fails if the file appears before then.
 - `meta: ResponseMeta` sits on every top-level object a call returns (Account, SearchPage, Search) and is excluded
   from equality and serialisation, and absent on objects parsed from webhooks. For `performSearch` and
   `waitForSearch` it is the last response's, with `idempotencyKey` and `replayed` carried over from the POST.
@@ -709,29 +711,29 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | Class | Parent | Chosen when | `retryable` | Fields |
 |---|---|---|---|---|
 | `AlsoAskedError` |  | Base of every SDK error, except in Go and Rust | see the subclass | message, retryable |
-| `ConfigurationError` | `AlsoAskedError` | Bad key, unknown prefix, environment mismatch, blank webhook signing key, an option the stack can't honour | no | message, retryable |
-| `InvalidArgumentError` | `AlsoAskedError` | A call argument fails a local check; nothing sent | no | message, retryable, argument |
+| `ConfigurationError` | `AlsoAskedError` | Bad key, unknown prefix, environment mismatch, blank webhook signing key, an option the stack can't honour | `false` | message, retryable |
+| `InvalidArgumentError` | `AlsoAskedError` | A call argument fails a local check; nothing sent | `false` | message, retryable, argument |
 | `ApiError` | `AlsoAskedError` | Any other response: no type, unknown type, nginx, ALB or Cloudflare bodies, untyped 404 or 405, 413; also a non-2xx body that fails to decompress | true for 5xx except 525 and 526, else false | type, statusCode, message, requestId, rayId, requestIds, rayIds, attempts, retryAfter, rateLimit, credits, idempotencyKey, retryable, contentType, bodyExcerpt |
-| `AuthenticationError` | `ApiError` | `missing_api_key`, `api_access_disabled` (401), `invalid_api_key` (403) | no | as its parent |
-| `InsufficientPlanError` | `ApiError` | `insufficient_plan` (402) | no | as its parent |
-| `InsufficientCreditsError` | `ApiError` | `insufficient_credits` (402) | no | as its parent |
-| `BadRequestError` | `ApiError` | `invalid_body` (400) | no | as its parent |
-| `NotFoundError` | `ApiError` | `not_found` (404): the search isn't in the search history | no | as its parent |
-| `UnknownEndpointError` | `ApiError` | `unknown_endpoint` (404): no endpoint at the path, for example a base URL without `/v1.1` | no | as its parent |
-| `MethodNotAllowedError` | `ApiError` | `method_not_allowed` (405), with the `Allow` header | no | allow |
-| `ValidationError` | `ApiError` | `validation` (422), with `fieldErrors` holding wire field names | no | fieldErrors |
-| `IdempotencyKeyMismatchError` | `ApiError` | `idempotency_key_mismatch` (422; has no `errors` field) | no | as its parent |
-| `RateLimitError` | `ApiError` | `rate_limit_exceeded` or any 429 | yes | page |
-| `ServerError` | `ApiError` | `internal_server` (500) | yes | searchId |
-| `UnexpectedResponseError` | `AlsoAskedError` | A 3xx, or a complete 2xx body that isn't JSON or doesn't decode | no | statusCode, message, requestId, rayId, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt, location |
-| `ApiConnectionError` | `AlsoAskedError` | No response (connect, reset, TLS) after retries, or a 2xx body cut off or failing to decompress mid-transfer | yes | message, requestIds, rayIds, attempts, idempotencyKey, retryable, cause |
-| `ApiTimeoutError` | `ApiConnectionError` | `requestTimeout`, the body inactivity limit or the deadline expired with no response | yes | as its parent |
-| `SearchOutcomeUnknownError` | `AlsoAskedError` | POST /search ended without a 2xx after an ambiguous attempt, including when its 409 budget ran out | no | message, idempotencyKey, searchInputs, firstSentAt, retryBefore, attempts, requestId, rayId, requestIds, rayIds, retryable, cause |
-| `SearchWaitTimeoutError` | `AlsoAskedError` | `waitTimeout` or the deadline passed while the search was still running | no | message, searchId, lastSearch, idempotencyKey, retryable |
-| `SearchDeletedError` | `AlsoAskedError` | The wait helper saw `deleted: true` | no | message, searchId, idempotencyKey, retryable |
-| `WebhookVerificationError` | `AlsoAskedError` | Plan section 2.11, with a `reason` | no | message, reason, retryable |
-| `WebhookMalformedBodyError` | `AlsoAskedError` | Authentic body that is empty, not a JSON object, or undecodable | no | message, retryable |
-| `WebhookBodyTooLargeError` | `AlsoAskedError` | A webhook stream or request overload read more than its body cap | no | message, maxBodyBytes, retryable |
+| `AuthenticationError` | `ApiError` | `missing_api_key`, `api_access_disabled` (401), `invalid_api_key` (403) | `false` | as its parent |
+| `InsufficientPlanError` | `ApiError` | `insufficient_plan` (402) | `false` | as its parent |
+| `InsufficientCreditsError` | `ApiError` | `insufficient_credits` (402) | `false` | as its parent |
+| `BadRequestError` | `ApiError` | `invalid_body` (400) | `false` | as its parent |
+| `NotFoundError` | `ApiError` | `not_found` (404): the search isn't in the search history | `false` | as its parent |
+| `UnknownEndpointError` | `ApiError` | `unknown_endpoint` (404): no endpoint at the path, for example a base URL without `/v1.1` | `false` | as its parent |
+| `MethodNotAllowedError` | `ApiError` | `method_not_allowed` (405), with the `Allow` header | `false` | allow |
+| `ValidationError` | `ApiError` | `validation` (422), with `fieldErrors` holding wire field names | `false` | fieldErrors |
+| `IdempotencyKeyMismatchError` | `ApiError` | `idempotency_key_mismatch` (422; has no `errors` field) | `false` | as its parent |
+| `RateLimitError` | `ApiError` | `rate_limit_exceeded` or any 429 | `true` | page |
+| `ServerError` | `ApiError` | `internal_server` (500) | `true` | searchId |
+| `UnexpectedResponseError` | `AlsoAskedError` | A 3xx, or a complete 2xx body that isn't JSON or doesn't decode | `false` | statusCode, message, requestId, rayId, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt, location |
+| `ApiConnectionError` | `AlsoAskedError` | No response (connect, reset, TLS) after retries, or a 2xx body cut off or failing to decompress mid-transfer | `true` | message, requestIds, rayIds, attempts, idempotencyKey, retryable, cause |
+| `ApiTimeoutError` | `ApiConnectionError` | `requestTimeout`, the body inactivity limit or the deadline expired with no response | `true` | as its parent |
+| `SearchOutcomeUnknownError` | `AlsoAskedError` | POST /search ended without a 2xx after an ambiguous attempt, including when its 409 budget ran out | `false` | message, idempotencyKey, searchInputs, firstSentAt, retryBefore, attempts, requestId, rayId, requestIds, rayIds, retryable, cause |
+| `SearchWaitTimeoutError` | `AlsoAskedError` | `waitTimeout` or the deadline passed while the search was still running | `false` | message, searchId, lastSearch, idempotencyKey, retryable |
+| `SearchDeletedError` | `AlsoAskedError` | The wait helper saw `deleted: true` | `false` | message, searchId, idempotencyKey, retryable |
+| `WebhookVerificationError` | `AlsoAskedError` | Plan section 2.11, with a `reason` | `false` | message, reason, retryable |
+| `WebhookMalformedBodyError` | `AlsoAskedError` | Authentic body that is empty, not a JSON object, or undecodable | `false` | message, retryable |
+| `WebhookBodyTooLargeError` | `AlsoAskedError` | A webhook stream or request overload read more than its body cap | `false` | message, maxBodyBytes, retryable |
 
 #### Error types
 
@@ -928,8 +930,8 @@ The retry rule is by response class, not a closed status list.
 | `language` | `en` | `#/components/schemas/SearchRequestOptions/properties/language/default` |
 | `region` | `us` | `#/components/schemas/SearchRequestOptions/properties/region/default` |
 | `depth` | `2` | `#/components/schemas/SearchRequestOptions/properties/depth/default` |
-| `fresh` | `no` | `#/components/schemas/SearchRequestOptions/properties/fresh/default` |
-| `notifyWebhooks` | `yes` | `#/components/schemas/SearchRequestOptions/properties/notify_webhooks/default` |
+| `fresh` | ``false`` | `#/components/schemas/SearchRequestOptions/properties/fresh/default` |
+| `notifyWebhooks` | ``true`` | `#/components/schemas/SearchRequestOptions/properties/notify_webhooks/default` |
 | `listSearches.page` | `1` | `#/components/parameters/page/schema/default` |
 | `listSearches.count` | `10` | `#/components/parameters/count/schema/default` |
 | `listSearches.count.minimum` | `1` | `#/components/parameters/count/schema/minimum` |
@@ -980,7 +982,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   bound a search below about 100 s. It returns a complete search, including one with errored terms, or raises.
 - `startSearch` sends one POST with `async: true` and returns at once; its doc comment says the search isn't complete
   and points to webhooks and `waitForSearch`.
-- `waitForSearch(id)` sends its first GET at once, then polls on the same schedule.
+- `waitForSearch(id)` sends its first GET at once, then polls on the same schedule. This is a decision of this
+  contract, not of the plan: the schedule counts from the POST, and `waitForSearch` has none, so its clock starts with
+  its first GET (`helpers/wait-for-search`).
 - Poll schedule, fixed: wait 5, 10, 20 and 40 s between the first polls (after the POST, polls at 5, 15, 35 and 75 s),
   then every 60 s. Polls wait out `Retry-After` up to `waitTimeout` or the deadline, not bounded by `maxRetryWait`. A
   poll that still fails after the normal GET retries raises its error, which carries the search ID.
@@ -991,8 +995,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 ## History
 
 - `listSearches(page, count)` returns one `SearchPage` and sends only what the caller set.
-- `iterateSearches` requests `count=100` unless overridden, accepts a start page, skips IDs it already yielded, and
-  stops on an empty page or one shorter than `count`, never on `total`. It yields deleted items.
+- `iterateSearches` requests `count=100` unless overridden and sends `page` explicitly, `page=1` included, accepts a
+  start page, skips IDs it already yielded, and stops on an empty page or one shorter than `count`, never on `total`.
+  It yields deleted items.
 - A 429 is honoured up to `maxRetryWait`; beyond it (or at once with `maxRetryWait: 0`) it raises `RateLimitError`
   carrying the page, so iteration can resume. Iterator items carry no `meta`.
 - Rust's pager has an inherent `try_next()`; its `Stream` impl is behind the off-by-default `futures-03` feature.
@@ -1264,18 +1269,19 @@ response carries `Connection: close`, so request counts and bodies are exact in 
 
 | Route | What it does |
 |---|---|
-| `POST /_mock/sessions` | `{"scenario": id, "case": name}` or `{"example": name}`; returns `id`, `prefix`, `baseUrl` and the placeholder values |
+| `POST /_mock/sessions` | `{"scenario": id, "case": name}` or `{"example": name}`, with an optional `timeScale` in (0, 1] (default 1) that scales the server's real sleeps (`delayHeaders`, `bodyGap`, the timeout fault's hold); returns `id`, `prefix`, `baseUrl` and the placeholder values |
 | `GET /_mock/sessions/{id}` | The verdict: `passed`, `failures`, `unconsumed`, `unchecked` and the requests seen (API keys redacted) |
 | `DELETE /_mock/sessions/{id}` | Forget a session |
 | `GET /_mock/closed-port` | A loopback port with nothing listening |
 | `GET /_mock/connects`, `DELETE /_mock/connects` | The proxy `CONNECT` lines seen, and clearing them |
-| `POST /_mock/deliver` | Sign and deliver a webhook: `{"url", "signingKey", "kind"}` with kind `valid`, `tampered`, `stale`, `empty`, `other-environment` or `large` (`bytes`) |
+| `POST /_mock/deliver` | Sign and deliver a webhook: `{"url", "signingKey", "kind"}` with kind `valid`, `tampered`, `stale`, `empty`, `other-environment` or `large` (`bytes`); a delivery that can't connect answers 502 with `error` |
 | `GET /_mock/health` | Liveness |
 | `CONNECT host:port` | Recorded, then the connection is closed (the proxy case) |
 
-Deliveries copy production: Go-canonical header names, `Content-Length` always set and never chunked, no
-`Content-Encoding`, and `Expect: 100-Continue` on bodies of 1 MiB or more. Example sessions are permissive: routes
-answer by method and path in any order, each route's replies in turn (the last repeats), with no clock.
+Deliveries copy production: the webhook headers the spec declares, with Go-canonical names, `Content-Length` always
+set and never chunked, no `Content-Encoding`, and `Expect: 100-Continue` on bodies of 1 MiB or more. Example sessions
+are permissive: routes answer by method and path in any order, each route's replies in turn (the last repeats), with
+no clock.
 
 ## Examples
 
