@@ -134,12 +134,22 @@ def _type_of(model: str, wire: str, schema: dict[str, Any]) -> dict[str, Any]:  
     raise CheckError(msg)
 
 
-def missing_value(field_type: dict[str, Any], *, nullable: bool, wire: str) -> object:
-    """Return what a missing field decodes to (CONTRACT.md "Decoding").
+TYPE_DEFAULTS: dict[str, object] = {
+    "string": "",
+    "enum": "",
+    "boolean": False,
+    "integer": 0,
+    "number": 0,
+    "datetime": "1970-01-01T00:00:00Z",
+}
 
-    `id` is the one field whose absence fails decoding. Lists decode to an empty list, strings to ""
-    and booleans to false. Numbers, dates, enums and nested models have no neutral value, so a
-    missing one decodes to null and the model types it as nullable.
+
+def missing_value(field_type: dict[str, Any], *, nullable: bool, wire: str) -> object:
+    """Return what a missing field decodes to (CONTRACT.md "Decoding", owner decision 2026-12-06).
+
+    A field the spec makes nullable decodes to null. A non-nullable one decodes to its type's
+    default: "" for strings and enums (open enums keep the raw string), false, 0, an empty list,
+    and the Unix epoch for timestamps. `id` is the one field whose absence fails decoding.
     """
     if wire == "id":
         return "error"
@@ -148,11 +158,7 @@ def missing_value(field_type: dict[str, Any], *, nullable: bool, wire: str) -> o
         return []
     if nullable:
         return None
-    if kind == "string":
-        return ""
-    if kind == "boolean":
-        return False
-    return None
+    return TYPE_DEFAULTS.get(kind)
 
 
 def _field(model: str, wire: str, schema: dict[str, Any], *, required: bool) -> dict[str, Any]:
@@ -241,12 +247,16 @@ def build_models(spec: dict[str, Any]) -> dict[str, Any]:
                     "WebhookEvent", "event_type", event["properties"]["event_type"], required=True
                 ),
                 "concept": "type",
+                "missing": None,
+                "modelNullable": True,
                 "rename": "recorded exception: event_type becomes type; null for a v1 body",
             },
             {
                 **_field(
                     "WebhookEvent", "environment", event["properties"]["environment"], required=True
                 ),
+                "missing": None,
+                "modelNullable": True,
                 "rename": "null for a v1 body",
             },
             {

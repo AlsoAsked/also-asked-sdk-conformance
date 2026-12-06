@@ -206,7 +206,7 @@ def generate_constants(
                 }
             else:
                 cells[lang] = {"symbol": case}
-            if enum not in rule["stated"]:
+            if enum not in rule["stated"] and "*" not in rule["stated"]:
                 proposed.append(lang)
         row: dict[str, Any] = {
             "id": f"const.{enum}.{value}",
