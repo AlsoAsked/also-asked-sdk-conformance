@@ -1,0 +1,984 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AlsoAsked/also-asked-sdk-conformance/main/scenarios/schema/scenario.schema.json",
+  "title": "AlsoAsked SDK conformance scenario",
+  "description": "One scenario file (CONTRACT.md, \"Scenarios\"). Version 0.1 until the contract freeze makes it 1.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "title",
+    "contract",
+    "tags",
+    "provenance",
+    "steps",
+    "exchanges",
+    "expect"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "0.1"
+    },
+    "id": {
+      "$ref": "#/$defs/scenarioId"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "contract": {
+      "description": "Plan or CONTRACT.md sections this scenario proves.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9]+[a-z]?(\\.[0-9]+)*$"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "sandbox-verifiable",
+          "synthetic",
+          "in-process",
+          "wire-only",
+          "negative-control",
+          "local"
+        ]
+      }
+    },
+    "onlyFor": {
+      "description": "Languages that run this scenario; absent means all six.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/language"
+      }
+    },
+    "negativeControl": {
+      "description": "Required with the negative-control tag: what is wrong, so the scenario must be reported as failed.",
+      "type": "string",
+      "minLength": 1
+    },
+    "provenance": {
+      "$ref": "#/$defs/provenance"
+    },
+    "client": {
+      "$ref": "#/$defs/client"
+    },
+    "clock": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "serverOffset": {
+          "type": "number",
+          "description": "Seconds the server clock is ahead of the local clock."
+        }
+      }
+    },
+    "random": {
+      "description": "Values the randomness seam returns in turn, each in [0, 1); cycled. Default [0].",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "exclusiveMaximum": 1
+      }
+    },
+    "keys": {
+      "description": "Idempotency keys the key-generation seam returns in turn. Absent: the real generator.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/uuid4"
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "exchanges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/exchange"
+      }
+    },
+    "expect": {
+      "$ref": "#/$defs/expect"
+    },
+    "cases": {
+      "description": "Named variants of a wire case. A session opened with {scenario, case} merges the case over the scenario.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/case"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "tags": {
+            "contains": {
+              "const": "negative-control"
+            }
+          }
+        }
+      },
+      "then": {
+        "required": ["negativeControl"]
+      }
+    }
+  ],
+  "$defs": {
+    "scenarioId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*/[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "language": {
+      "enum": ["php", "typescript", "dotnet", "python", "rust", "go"]
+    },
+    "uuid4": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "concept": {
+      "description": "A concept ID from contract/names.json.",
+      "type": "string",
+      "pattern": "^(op|helper|client)\\.[A-Za-z]+(\\.[A-Za-z]+)*$"
+    },
+    "seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "duration": {
+      "description": "A duration option. The runner converts it to the language's unit (defaults.json durationUnits).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds"],
+      "properties": {
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "binding": {
+      "description": "A value taken from an earlier step: stepId.value.<path> or stepId.error.<path>, or a client value.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["$ref"],
+      "properties": {
+        "$ref": {
+          "type": "string",
+          "pattern": "^([A-Za-z0-9_-]+\\.(value|error)(\\.[A-Za-z0-9_]+)*|client\\.[A-Za-z]+)$"
+        }
+      }
+    },
+    "placeholder": {
+      "description": "Filled by the runner or the mock server (CONTRACT.md, \"Placeholders\").",
+      "enum": [
+        "$apiKey",
+        "$sandboxKey",
+        "$liveKey",
+        "$mockBaseUrl",
+        "$closedPortBaseUrl",
+        "$redirectTargetUrl",
+        "$mockProxyUrl",
+        "$uuid4",
+        "$any",
+        "$absent"
+      ]
+    },
+    "provenance": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "source"],
+          "properties": {
+            "kind": {
+              "const": "synthetic"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The docs page, spec pointer or plan section."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "commit", "test"],
+          "properties": {
+            "kind": {
+              "const": "server-test"
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{40}$"
+            },
+            "test": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "date", "request"],
+          "properties": {
+            "kind": {
+              "const": "recorded-sandbox"
+            },
+            "date": {
+              "type": "string",
+              "format": "date"
+            },
+            "request": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "client": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "construct": {
+          "enum": ["new", "fromEnv"],
+          "default": "new"
+        },
+        "apiKey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/placeholder"
+            }
+          ]
+        },
+        "env": {
+          "description": "Environment variables visible to fromEnv(). $mockBaseUrl is the session prefix.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "environment": {
+              "enum": ["live", "sandbox"]
+            },
+            "baseUrl": {
+              "type": "string"
+            },
+            "requestTimeout": {
+              "$ref": "#/$defs/duration"
+            },
+            "maxRetries": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maxRetryWait": {
+              "$ref": "#/$defs/duration"
+            },
+            "userAgentSuffix": {
+              "type": "string"
+            },
+            "httpClient": {
+              "description": "Which client the runner injects: sdk (none), default (the stack's default), or a named form.",
+              "type": "string"
+            }
+          }
+        },
+        "seams": {
+          "description": "Internal seams the runner sets (CONTRACT.md, \"Runners\").",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "bodyInactivityLimit": {
+              "$ref": "#/$defs/duration"
+            },
+            "webhookNow": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "call": {
+          "$ref": "#/$defs/concept"
+        },
+        "args": {
+          "type": "object"
+        },
+        "at": {
+          "$ref": "#/$defs/seconds",
+          "description": "Virtual time the step starts; default: after the previous step."
+        },
+        "parallel": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "call"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "call": {
+                "$ref": "#/$defs/concept"
+              },
+              "args": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "cancel": {
+          "type": "string",
+          "description": "Cancel the running step with this id at virtual time `at`."
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["call"],
+          "not": {
+            "anyOf": [
+              {
+                "required": ["parallel"]
+              },
+              {
+                "required": ["cancel"]
+              }
+            ]
+          }
+        },
+        {
+          "required": ["parallel"],
+          "not": {
+            "anyOf": [
+              {
+                "required": ["call"]
+              },
+              {
+                "required": ["cancel"]
+              }
+            ]
+          }
+        },
+        {
+          "required": ["cancel", "at"],
+          "not": {
+            "anyOf": [
+              {
+                "required": ["call"]
+              },
+              {
+                "required": ["parallel"]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "headerExpectations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "description": "Header name (case-insensitive) to its exact value, a placeholder, a binding or {\"pattern\": regex}.",
+          "type": "object",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/binding"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["pattern"],
+                "properties": {
+                  "pattern": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["mediaType"],
+                "properties": {
+                  "mediaType": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "forbidden": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "exactlyOnce": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "path"],
+      "properties": {
+        "method": {
+          "enum": ["GET", "POST", "DELETE", "PUT", "PATCH", "CONNECT"]
+        },
+        "path": {
+          "type": "string",
+          "description": "Path after the base URL's version path, for example /account."
+        },
+        "query": {
+          "description": "Exact query parameters; an empty object means no query string.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "headers": {
+          "$ref": "#/$defs/headerExpectations"
+        },
+        "body": {
+          "description": "Canonical JSON the body must equal after parsing, or null for no body.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["json"],
+              "properties": {
+                "json": {}
+              }
+            }
+          ]
+        },
+        "sameIdempotencyKeyAs": {
+          "type": "string",
+          "description": "An earlier exchange id."
+        },
+        "window": {
+          "description": "Virtual seconds since the scenario start within which the request must be sent (in-process pass only).",
+          "type": "array",
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/seconds"
+            },
+            {
+              "$ref": "#/$defs/seconds"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "timeToHeaders": {
+          "description": "The time-to-headers limit, in seconds, the SDK gave this attempt (from its transport seam).",
+          "$ref": "#/$defs/seconds"
+        }
+      }
+    },
+    "body": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["json"],
+          "properties": {
+            "json": {}
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text"],
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "description": "A byte-exact body under scenarios/bodies/, sent unchanged.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file"],
+          "properties": {
+            "file": {
+              "type": "string",
+              "pattern": "^bodies/[a-z0-9./-]+$"
+            }
+          }
+        },
+        {
+          "description": "A body the server generates: a search with `terms` terms, or `bytes` filler bytes.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["generated"],
+          "properties": {
+            "generated": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind"],
+              "properties": {
+                "kind": {
+                  "enum": ["search", "filler-html", "filler-bytes"]
+                },
+                "terms": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "depth": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "bytes": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "chunked": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reply": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "headers": {
+          "description": "Reply headers in order, as [name, value] pairs, so casing and duplicates are kept.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "body": {
+          "$ref": "#/$defs/body"
+        },
+        "encoding": {
+          "description": "Send the pre-encoded body of this name with Content-Encoding set.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["contentEncoding", "file"],
+          "properties": {
+            "contentEncoding": {
+              "enum": ["gzip", "br", "zstd"]
+            },
+            "file": {
+              "type": "string",
+              "pattern": "^bodies/encoded/[a-z0-9.-]+\\.b64$"
+            }
+          }
+        },
+        "fault": {
+          "enum": [
+            "reset-before-write",
+            "reset-after-write",
+            "timeout",
+            "truncated-body",
+            "bad-encoding"
+          ]
+        },
+        "delayHeaders": {
+          "$ref": "#/$defs/seconds"
+        },
+        "bodyGap": {
+          "$ref": "#/$defs/seconds"
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "overlay": {
+          "description": "Why this body breaks the strict spec overlay; it must also be in scenarios/overlay-allow.json.",
+          "type": "string"
+        }
+      }
+    },
+    "exchange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "request", "reply"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "step": {
+          "type": "string"
+        },
+        "lane": {
+          "description": "For parallel steps: requests are matched to lanes by Idempotency-Key, then in order within a lane.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "request": {
+          "$ref": "#/$defs/request"
+        },
+        "reply": {
+          "$ref": "#/$defs/reply"
+        }
+      }
+    },
+    "errorExpectation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "retryable"],
+      "properties": {
+        "class": {
+          "type": "string",
+          "description": "A class from contract/errors.json."
+        },
+        "type": {
+          "type": ["string", "null"]
+        },
+        "statusCode": {
+          "type": "integer"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "requestId": {
+          "type": "string"
+        },
+        "rayId": {
+          "type": "string"
+        },
+        "requestIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rayIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fieldErrors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field", "message"],
+            "properties": {
+              "field": {
+                "type": ["string", "null"]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "searchId": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "idempotencyKey": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/binding"
+            }
+          ]
+        },
+        "retryAfter": {
+          "$ref": "#/$defs/seconds"
+        },
+        "rateLimit": {
+          "$ref": "#/$defs/rateLimit"
+        },
+        "credits": {
+          "type": "integer"
+        },
+        "contentType": {
+          "type": "string"
+        },
+        "bodyExcerptLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "location": {
+          "type": "string"
+        },
+        "argument": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "object",
+          "description": "Other fields of the normalised error, partially matched."
+        },
+        "present": {
+          "$ref": "#/$defs/metaNames"
+        },
+        "absent": {
+          "$ref": "#/$defs/metaNames"
+        },
+        "messageContains": {
+          "$ref": "#/$defs/messageParts"
+        },
+        "messageNotContains": {
+          "$ref": "#/$defs/messageParts"
+        },
+        "secretsAbsent": {
+          "description": "The API key and signing key are absent from every string and serialised form, cause chain included.",
+          "type": "boolean"
+        }
+      }
+    },
+    "messageParts": {
+      "description": "Literal text, or a names.json concept in braces ({op.performSearch}) that the runner fills with its own name.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "metaNames": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": ["requestId", "rayId", "credits", "rateLimit", "retryAfter", "idempotencyKey"]
+      }
+    },
+    "rateLimit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["limit", "remaining", "resetAt"],
+      "properties": {
+        "limit": {
+          "type": "integer"
+        },
+        "remaining": {
+          "type": "integer"
+        },
+        "resetAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "Partial match against the normalised value (CONTRACT.md, \"Normalised values\")."
+        },
+        "meta": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "requestId": {
+              "type": "string"
+            },
+            "rayId": {
+              "type": "string"
+            },
+            "credits": {
+              "type": "integer"
+            },
+            "rateLimit": {
+              "$ref": "#/$defs/rateLimit"
+            },
+            "idempotencyKey": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/binding"
+                },
+                {
+                  "$ref": "#/$defs/placeholder"
+                }
+              ]
+            },
+            "replayed": {
+              "type": "boolean"
+            },
+            "present": {
+              "$ref": "#/$defs/metaNames"
+            },
+            "absent": {
+              "$ref": "#/$defs/metaNames"
+            }
+          }
+        },
+        "error": {
+          "$ref": "#/$defs/errorExpectation"
+        },
+        "cancelled": {
+          "type": "boolean",
+          "description": "The step ended by cancellation (native or the deadline option)."
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["value"]
+        },
+        {
+          "required": ["error"]
+        },
+        {
+          "required": ["cancelled"]
+        }
+      ]
+    },
+    "expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps", "noFurtherRequests"],
+      "properties": {
+        "construct": {
+          "$ref": "#/$defs/outcome"
+        },
+        "steps": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/outcome"
+          }
+        },
+        "elapsed": {
+          "description": "Total virtual seconds from the start to the last step's end (in-process pass).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": {
+            "min": {
+              "$ref": "#/$defs/seconds"
+            },
+            "max": {
+              "$ref": "#/$defs/seconds"
+            }
+          }
+        },
+        "noFurtherRequests": {
+          "type": "boolean"
+        },
+        "distinctIdempotencyKeys": {
+          "description": "Exchange ids whose Idempotency-Key values must all differ.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "proxySawConnect": {
+          "description": "Proxy case only: what the runner records; the README states it.",
+          "enum": ["record"]
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "client": {
+          "$ref": "#/$defs/client"
+        },
+        "exchanges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/exchange"
+          }
+        },
+        "expect": {
+          "$ref": "#/$defs/expect"
+        }
+      }
+    }
+  }
+}
