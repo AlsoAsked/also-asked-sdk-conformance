@@ -15,6 +15,7 @@
 # END shared
 # Byte-exact reply bodies: sent unchanged by the mock server, so git never converts them (plan section 4.7).
 scenarios/bodies/** -text
+webhooks/bodies/server-test/** -text
 spec/openapi.json linguist-generated=true
 spec/models.json linguist-generated=true
 spec/vale/** linguist-vendored=true

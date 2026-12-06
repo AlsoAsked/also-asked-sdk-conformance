@@ -8,6 +8,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `webhooks/bodies/server-test/`: the v1 and v1.1 webhook bodies of the same searches (full success at depth 3, a partly failed, a failed and a no-results search) and a website search's v1.1 body, recorded byte for byte by the web repo's `ConformanceWebhookBodiesTest`, with their provenance. The vectors that decode them are still in the backlog.
 - `spec/locales.json`, the 46 language and 234 region codes with their reviewed English names, which the SDKs generate their locale constants from. The spec is pinned to also-asked-api-specification e5b11fb, which drops the regions `cu` and `kp` (plan section 7 (i)); a stored search with either still decodes, as a raw string.
 
 ### Changed

@@ -1,0 +1,37 @@
+{
+  "$comment": "Webhook bodies recorded byte for byte by the web repo's server test (plan section 2.15, webhook vectors). Each search's v1 and v1.1 bodies come from the same fixed search through the webhook payload service, so they are the bytes production sends. The vectors that use them are written by the freeze (scenarios/backlog.json). Never reformat these files.",
+  "provenance": {
+    "kind": "server-test",
+    "commit": "d9895c96d671b7c39194d3e1d8c7841c1132493e",
+    "test": "Tests\\Feature\\PublicApi\\ConformanceWebhookBodiesTest"
+  },
+  "files": {
+    "failed-v1.1.json": {
+      "sha256": "20f4b13246cc17dc128b6d5ec080221f688b0fab8b8a9c43b60c7bdc8aac7197"
+    },
+    "failed-v1.json": {
+      "sha256": "9fb46af19d0a6690f74ef30d421ae6dd518c535c39a6ad0e11ea1d635faf64bd"
+    },
+    "full-success-depth-3-v1.1.json": {
+      "sha256": "d8a6952edf834c9b2943ea0d15108534f28add5e491886a953ed9b4aa092471c"
+    },
+    "full-success-depth-3-v1.json": {
+      "sha256": "89e8625bdf7a3cfbd70c4e241e78a067f8fcdc27ff8279e5e9e28c356d522ce4"
+    },
+    "no-results-v1.1.json": {
+      "sha256": "81d83c6d89ed2ceab2a00cb733c5b00e54d2dad7bfb8fa3bd208ad4709092fe3"
+    },
+    "no-results-v1.json": {
+      "sha256": "8793faa697120815b843f541ba243b6dc13b693b0c4646375377c5b6a8418314"
+    },
+    "partial-failure-v1.1.json": {
+      "sha256": "2e7da797ca3b968efe944fd1467e48bde7cb7cb7624192f62265c83709936d64"
+    },
+    "partial-failure-v1.json": {
+      "sha256": "8bb0b295db0a9cc835b9ee1efe699b89b066a8f439c946d881ab038ffc8934c7"
+    },
+    "website-search-v1.1.json": {
+      "sha256": "1f86bc3db3a81a59d11efa8535325fde87c175fc15d3495d35e6a13a4a005c85"
+    }
+  }
+}
