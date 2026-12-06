@@ -103,6 +103,11 @@ def cell(value: object) -> str:
     return str(value).replace("|", "\\|").replace("\n", " ")
 
 
+def _code_value(value: object) -> str:
+    """Render a JSON value as inline code: true, false, numbers and strings alike."""
+    return cell(value) if isinstance(value, bool) else f"`{cell(value)}`"
+
+
 def flag(value: object) -> str:
     """Render a yes-or-no property of a field (the decoding table's columns)."""
     if isinstance(value, bool):
@@ -277,7 +282,7 @@ def render_defaults(defaults: dict[str, Any]) -> str:
         for entry in defaults["limits"]
     ]
     server = [
-        [f"`{e['input']}`", f"`{cell(e['value'])}`", f"`{e['spec']}`"]
+        [f"`{e['input']}`", _code_value(e["value"]), f"`{e['spec']}`"]
         for e in defaults["serverDefaults"]
     ]
     units = [

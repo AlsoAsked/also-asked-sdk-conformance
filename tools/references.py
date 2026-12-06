@@ -22,12 +22,17 @@ Standard library only.
 from __future__ import annotations
 
 import email.utils
+import re
 from datetime import UTC, datetime
 from typing import Any
 
 from tools import expand
 from tools.common import ROOT, load_json
 
+IMF_FIXDATE = re.compile(
+    r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [0-9]{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) "
+    r"[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT"
+)
 META_NAMES = ("requestId", "rayId", "credits", "rateLimit", "retryAfter")
 RETRY_FAULTS = {
     "reset-before-write",
@@ -36,6 +41,7 @@ RETRY_FAULTS = {
     "truncated-body",
     "bad-encoding",
 }
+CONNECTION_FAULTS = {"reset-before-write", "reset-after-write", "timeout"}
 TERMINAL = {"success", "no_results", "error"}
 POLLING_CALLS = {"op.performSearch", "helper.waitForSearch"}
 EPSILON = 1e-6
@@ -54,6 +60,24 @@ def _headers(reply: dict[str, Any]) -> dict[str, str]:
 
 def _is_success(status: int | None) -> bool:
     return status is not None and HTTP_OK <= status < HTTP_REDIRECT
+
+
+def headers_received(reply: dict[str, Any], *, timed_out: bool = False) -> bool:
+    """Whether the SDK reads a reply's headers.
+
+    Not for a connection fault (the reset and timeout faults), nor for delayed headers when the
+    step ends in ApiTimeoutError (the delay is what timed out). A truncated or badly encoded body
+    still came with its headers.
+    """
+    return (
+        "status" in reply
+        and reply.get("fault") not in CONNECTION_FAULTS
+        and not (timed_out and "delayHeaders" in reply)
+    )
+
+
+def _succeeded(reply: dict[str, Any]) -> bool:
+    return _is_success(reply.get("status")) and reply.get("fault") not in RETRY_FAULTS
 
 
 def _is_literal(value: object) -> bool:
@@ -100,12 +124,19 @@ class Contract:
         return float(gaps[p - 1] if p <= len(gaps) else self.limits["pollInterval"])
 
 
-def retry_after_seconds(value: str, server_now: float) -> float | None:
-    """Return a Retry-After value in seconds from receipt (CONTRACT.md, "Rate limits")."""
-    if value.isdigit():
+def retry_after_seconds(value: str | None, server_now: float) -> float | None:
+    """Return a Retry-After value in seconds from receipt (CONTRACT.md, "Rate limits").
+
+    `^[0-9]+$` is seconds; an IMF-fixdate is measured against the response's `Date` (or the
+    server's time) and a past one is zero; anything else is unusable (None), and backoff applies.
+    """
+    if value is None:
+        return None
+    if re.fullmatch(r"[0-9]+", value):
         return float(value)
-    parsed = email.utils.parsedate_to_datetime(value) if value else None
-    return None if parsed is None else parsed.timestamp() - server_now
+    if not IMF_FIXDATE.fullmatch(value):
+        return None
+    return max(0.0, email.utils.parsedate_to_datetime(value).timestamp() - server_now)
 
 
 class ScenarioReferences:
@@ -135,7 +166,10 @@ class ScenarioReferences:
         return [e for e in self.scenario["exchanges"] if e.get("step") == step]
 
     def server_time(self, exchanges: list[dict[str, Any]], index: int) -> float:
-        """Return the server's time at an exchange: the last window start at or before it."""
+        """Return the server's time at an exchange: its reply's Date, else the last window start."""
+        date = _headers(exchanges[index]["reply"]).get("date")
+        if date is not None and IMF_FIXDATE.fullmatch(date):
+            return email.utils.parsedate_to_datetime(date).timestamp()
         offset = 0.0
         for exchange in exchanges[: index + 1]:
             window = exchange["request"].get("window")
@@ -156,16 +190,20 @@ class ScenarioReferences:
                 self.check_error(step, outcome["error"], exchanges)
         return self.problems
 
-    def _last_response(self, exchanges: list[dict[str, Any]]) -> tuple[int, dict[str, Any]] | None:
+    def _last_response(
+        self, exchanges: list[dict[str, Any]], *, timed_out: bool = False
+    ) -> tuple[int, dict[str, Any]] | None:
         for index in range(len(exchanges) - 1, -1, -1):
             reply = exchanges[index]["reply"]
-            if "status" in reply and reply.get("fault") not in RETRY_FAULTS:
+            if headers_received(reply, timed_out=timed_out):
                 return index, reply
         return None
 
-    def _derived(self, exchanges: list[dict[str, Any]]) -> dict[str, Any]:
+    def _derived(
+        self, exchanges: list[dict[str, Any]], *, timed_out: bool = False
+    ) -> dict[str, Any]:
         """Return the reference meta of the step's last response (names absent when not sent)."""
-        found = self._last_response(exchanges)
+        found = self._last_response(exchanges, timed_out=timed_out)
         if found is None:
             return {}
         index, reply = found
@@ -247,8 +285,11 @@ class ScenarioReferences:
         """Compare an error expectation with the attempts of the failing request."""
         label = f"expect.steps.{step}.error"
         fields = self.contract.fields.get(error["class"], set())
+        timed_out = error["class"] == "ApiTimeoutError"
         derived = {
-            name: value for name, value in self._derived(exchanges).items() if name in fields
+            name: value
+            for name, value in self._derived(exchanges, timed_out=timed_out).items()
+            if name in fields
         }
         self._compare(label, error, derived)
         listed = set(error.get("present", [])) | set(error.get("absent", []))
@@ -259,13 +300,22 @@ class ScenarioReferences:
             if name in META_NAMES and name not in fields:
                 self.problem(f"{label}.present lists {name}, which {error['class']} doesn't have")
         if exchanges:
+            # The failing request's attempts: after the step's last success (an earlier poll or
+            # page), with the failing request's method and path.
             last = exchanges[-1]["request"]
+            start = max(
+                (i + 1 for i, e in enumerate(exchanges[:-1]) if _succeeded(e["reply"])), default=0
+            )
             attempts = [
                 e
-                for e in exchanges
+                for e in exchanges[start:]
                 if (e["request"]["method"], e["request"]["path"]) == (last["method"], last["path"])
             ]
-            sent = [_headers(e["reply"]) for e in attempts if "status" in e["reply"]]
+            sent = [
+                _headers(e["reply"])
+                for e in attempts
+                if headers_received(e["reply"], timed_out=timed_out)
+            ]
             reference = {
                 "attempts": len(attempts),
                 "requestIds": [h["x-request-id"] for h in sent if "x-request-id" in h],
@@ -329,13 +379,18 @@ class ScenarioReferences:
                 elif status == 429:  # noqa: PLR2004
                     retries += 1
                     seconds = retry_after_seconds(
-                        headers.get("retry-after", ""), self.server_time(exchanges, index)
+                        headers.get("retry-after"), self.server_time(exchanges, index)
                     )
-                    wait = (seconds or 0.0) + self.contract.limits["retryAfterJitter"][1] * draw()
+                    jitter = self.contract.limits["retryAfterJitter"][1]
+                    wait = (
+                        self.contract.backoff(retries, draw())
+                        if seconds is None
+                        else seconds + jitter * draw()
+                    )
                 elif status == 409:  # noqa: PLR2004
                     conflicts += 1
                     seconds = retry_after_seconds(
-                        headers.get("retry-after", ""), self.server_time(exchanges, index)
+                        headers.get("retry-after"), self.server_time(exchanges, index)
                     )
                     wait = self.contract.conflict(conflicts, seconds or 0.0, draw())
                 elif _is_success(status) and self.calls.get(step) in POLLING_CALLS:

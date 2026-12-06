@@ -274,11 +274,11 @@ def spec_response(
     return response  # type: ignore[no-any-return]
 
 
-def _default_value(name: str, n: int, status: int, server_now: int) -> str | None:
+def _default_value(name: str, n: int, status: int, server_now: int, balance: str) -> str | None:
     lower = name.lower()
     values = {
         "x-request-id": request_id(n),
-        "x-alsoasked-credits": DEFAULT_CREDITS,
+        "x-alsoasked-credits": balance,
         "x-ratelimit-limit": str(RATE_LIMIT),
         "x-ratelimit-remaining": "0" if status == 429 else str(RATE_LIMIT - 1),  # noqa: PLR2004
         "x-ratelimit-reset": str(server_now + RATE_LIMIT_WINDOW),
@@ -307,6 +307,20 @@ class Expander:
         """Hold the spec and fixtures every source shares."""
         self.spec = spec
         self.fixtures = fixtures
+
+    def credits(self, reply: dict[str, Any], method: str, path: str) -> str:
+        """Return the credits header default: the account's own credits on GET /account.
+
+        The spec defines both as the same number (plan plus pay-as-you-go credits on live, the
+        sandbox credits on the sandbox), so one response can't disagree.
+        """
+        found = spec_operation(self.spec, method, path)
+        body = reply.get("body")
+        if found and found[1].get("operationId") == "getAccount" and isinstance(body, dict):
+            value = body.get("json", {})
+            if isinstance(value, dict) and isinstance(value.get("credits"), int):
+                return str(value["credits"])
+        return DEFAULT_CREDITS
 
     def body(self, body: object) -> object:
         """Resolve a fixture reference; any other body is copied."""
@@ -355,7 +369,7 @@ class Expander:
                 headers.append(["Content-Type", "application/json"])
         for name in (response or {}).get("headers", {}):
             lower = name.lower()
-            value = _default_value(name, n, status, server_now)
+            value = _default_value(name, n, status, server_now, self.credits(out, method, path))
             if lower not in ABSENT_UNLESS_GIVEN:
                 defaultable.add(lower)
             if lower in omit or (value is None and lower in given_names):

@@ -48,7 +48,8 @@ class ReplyDefaultsTest(unittest.TestCase):
             [
                 ["Content-Type", "application/json"],
                 ["X-Request-Id", expand.request_id(2)],
-                ["X-AlsoAsked-Credits", "995"],
+                # GET /account: the header is the account's own credits (110 in the spec example).
+                ["X-AlsoAsked-Credits", "110"],
                 ["X-RateLimit-Limit", "200"],
                 ["X-RateLimit-Remaining", "199"],
                 ["X-RateLimit-Reset", "1796126700"],
