@@ -80,6 +80,43 @@ class ReferencesTest(unittest.TestCase):
         )
         self.assertIsNone(references.retry_after_seconds("Tue Dec  1 12:00:30 2026", 1796126400))
 
+    def test_retries_follow_max_retries_and_max_retry_wait(self) -> None:
+        scenario = _scenario("lifecycle/poll-three-typed-500")
+        scenario["client"]["options"]["maxRetries"] = 1
+        self.assertIn("retry 2 is beyond maxRetries 1", _problems(scenario))
+        scenario = _scenario("lifecycle/poll-three-typed-500")
+        scenario["client"]["options"]["maxRetries"] = 3
+        self.assertIn("the script ends here, but the SDK retries", _problems(scenario))
+        scenario = _scenario("clock/rate-limit-within-max-retry-wait")
+        scenario["client"]["options"]["maxRetryWait"] = {"seconds": 1}
+        self.assertIn("beyond maxRetryWait 1 s", _problems(scenario))
+
+    def test_a_polls_429s_dont_count_against_max_retries(self) -> None:
+        scenario = _scenario("rate-limits/429-during-wait")
+        case = scenario["cases"]["three-429s-on-one-poll"]
+        merged = {**scenario, **{k: v for k, v in case.items() if k != "description"}}
+        self.assertEqual(_problems(merged), "")
+        merged["steps"][0]["call"] = "op.getSearch"
+        self.assertIn("retry 3 is beyond maxRetries 2", _problems(merged))
+
+    def test_a_reply_the_table_never_retries_isnt_retried(self) -> None:
+        scenario = _scenario("faults/reset-before-write")
+        scenario["exchanges"][0]["reply"] = {"status": 401, "headers": [], "body": None}
+        self.assertIn("a 401 is never retried", _problems(scenario))
+
+    def test_no_attempt_starts_past_the_calls_bound(self) -> None:
+        scenario = _scenario("idempotency/conflict-exhaustion-start-search")
+        extra = {**scenario["exchanges"][-1], "id": "x5"}
+        extra["request"] = {**extra["request"], "window": [17, 17.01]}
+        scenario["exchanges"].append(extra)
+        self.assertIn("past the call's bound at 15", _problems(scenario))
+
+    def test_poll_gaps_count_from_the_response_arrival(self) -> None:
+        scenario = _scenario("lifecycle/poll-gap-from-slow-response")
+        self.assertEqual(_problems(scenario), "")
+        scenario["exchanges"][1]["request"]["window"] = [5, 5.01]
+        self.assertIn("timing model gives 65", _problems(scenario))
+
     def test_jitter_draws_repeat_the_last_value_and_backoff_counts_the_429(self) -> None:
         scenario = _scenario("clock/jitter-draw-order")
         self.assertEqual(_problems(scenario), "")

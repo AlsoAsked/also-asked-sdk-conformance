@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/poll-gap-from-slow-response",
+  "title": "Poll gaps count from when the previous response arrived, not from when it was sent",
+  "description": "CONTRACT.md, \"Searching and waiting\" (triage B6, spike F-03): each poll gap starts when the previous response arrived, the POST's or the previous poll's (after its retries). The one-term synchronous POST is answered after 60 s (delayHeaders, standing for the server's synchronous wait) with a search that is still running, so the first poll is at 65 s, not 5 s. That poll's response takes 2 s, so the second poll is 10 s after it arrived, at 77 s. The delayed replies keep it out of the socket pass.",
+  "contract": ["2.8"],
+  "tags": ["synthetic", "in-process"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.8; triage B6 (2026-12-07)"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        },
+        "delayHeaders": 60
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [65, 65.01],
+        "timeToHeaders": 30
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        },
+        "delayHeaders": 2
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [77, 77.01],
+        "timeToHeaders": 30
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000003",
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "replayed": false
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 77,
+      "max": 77.05
+    }
+  }
+}

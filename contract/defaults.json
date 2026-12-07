@@ -24,7 +24,7 @@
       "type": "integer",
       "default": 2,
       "unit": "count",
-      "meaning": "Retries after no response, a 5xx or a 429; 0 turns retries off. 409 retries don't count."
+      "meaning": "Retries of one request after no response, a 5xx or a 429; 0 turns retries off. 409 retries and a poll's 429s don't count."
     },
     {
       "name": "maxRetryWait",
@@ -111,7 +111,7 @@
       "name": "startSearchConflictBudget",
       "value": 15,
       "unit": "s",
-      "meaning": "How long startSearch keeps retrying a 409; performSearch keeps going until waitTimeout or the deadline."
+      "meaning": "How long startSearch keeps retrying a 409, from the call's start; the last sleep is cut at it. performSearch keeps going until waitTimeout or the deadline."
     },
     {
       "name": "bodyInactivityLimit",
@@ -135,7 +135,7 @@
       "name": "pollGaps",
       "value": [5, 10, 20, 40],
       "unit": "s",
-      "meaning": "Waits between the first polls, from the POST (polls at 5, 15, 35 and 75 s)."
+      "meaning": "Waits before the first polls, each from the previous response's arrival (polls at 5, 15, 35 and 75 s after a POST answered at once)."
     },
     {
       "name": "pollInterval",

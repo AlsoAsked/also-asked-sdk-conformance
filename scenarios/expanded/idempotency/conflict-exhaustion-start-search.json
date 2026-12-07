@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "idempotency/conflict-exhaustion-start-search",
   "title": "startSearch retries a 409 for its 15 s budget, then raises SearchOutcomeUnknownError",
-  "description": "409 waits: min(conflictIntervalCap, max(Retry-After 1 s, conflictMinimumWait) x 2^(k-1)) plus the jitter, 0.5 s with random 0.5: 1.5, 2.5 and 4.5 s, so attempts at 0, 1.5, 4 and 8.5 s. The next wait, 8.5 s, would end at 17 s, past startSearchConflictBudget (15 s): the sleep stops at the budget and the call raises at 15 s, the rule CONTRACT.md states for waitTimeout and the deadline (contract question: it doesn't name the startSearch budget). Random 0.5 keeps every attempt off the 15 s boundary. Each reply sets Date to the second the mock reports for its window, so Retry-After is exactly 1 s after it. The 409 template adds that the key becomes usable again within 6 minutes.",
+  "description": "409 waits: min(conflictIntervalCap, max(Retry-After 1 s, conflictMinimumWait) x 2^(k-1)) plus the jitter, 0.5 s with random 0.5: 1.5, 2.5 and 4.5 s, so attempts at 0, 1.5, 4 and 8.5 s. The next wait, 8.5 s, would end at 17 s, past startSearchConflictBudget (15 s): the sleep stops at the budget and the call raises at 15 s, the rule CONTRACT.md states for waitTimeout and the deadline, with the budget measured from the call's start (triage B7). Random 0.5 keeps every attempt off the 15 s boundary. Each reply sets Date to the second the mock reports for its window, so Retry-After is exactly 1 s after it. The 409 template adds that the key becomes usable again within 6 minutes.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {

@@ -29,10 +29,13 @@ from __future__ import annotations
 import email.utils
 import re
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from tools import expand
 from tools.common import ROOT, load_json
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 IMF_FIXDATE = re.compile(
     r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [0-9]{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) "
@@ -169,6 +172,8 @@ class ScenarioReferences:
         self.start: int = expand.epoch(clock["start"])
         self.server_start: float = self.start + float(clock.get("serverOffset", 0))
         self.problems: list[str] = []
+        # The time-to-headers limit of an attempt that doesn't state one (tools/decisions.py).
+        self.limit_of: Callable[[dict[str, Any]], float] = lambda _exchange: 0.0
         self.calls = {
             call["id"]: call.get("call")
             for step in scenario["steps"]
@@ -206,6 +211,9 @@ class ScenarioReferences:
         from tools.decisions import Decisions  # noqa: PLC0415 - decisions imports this module
 
         decisions = Decisions(self)
+        self.limit_of = lambda exchange: decisions.time_to_headers(
+            exchange, self.scenario["exchanges"]
+        )
         self.check_defaults()
         self.check_windows()
         decisions.check_time_to_headers(self.scenario["exchanges"])
@@ -395,74 +403,222 @@ class ScenarioReferences:
                     f"{label}.retryBefore must be {expected}, the first attempt plus 24 hours"
                 )
 
-    def check_windows(self) -> None:  # noqa: C901 - one branch per timing rule
-        """Check every window against the timing model, step by step."""
-        randoms = list(self.scenario.get("random", [0]))
-        draws = 0
-
-        def draw() -> float:
-            nonlocal draws
-            value = randoms[min(draws, len(randoms) - 1)]
-            draws += 1
-            return float(value)
-
+    def check_windows(self) -> None:
+        """Check every window, and every retry, against the timing model, step by step."""
+        draws = _Draws(self.scenario.get("random", [0]))
         first_step = True
         for step in [s["id"] for s in self.scenario["steps"] if "call" in s]:
-            exchanges = self.step_exchanges(step)
-            retries = conflicts = polls = 0
-            previous: float | None = 0.0 if first_step else None
-            wait = 0.0
+            _StepModel(self, step, draws, first=first_step).run()
             first_step = False
-            for index, exchange in enumerate(exchanges):
-                window = exchange["request"].get("window")
-                if window is not None and previous is not None:
-                    expected = previous + wait
-                    if abs(window[0] - expected) > EPSILON:
-                        self.problem(
-                            f"exchange {exchange['id']}: window starts at {window[0]}; "
-                            f"the timing model gives {expected:g}"
-                        )
-                start = window[0] if window is not None else previous
-                reply = exchange["reply"]
-                duration = 0.0
-                if reply.get("fault") == "timeout":
-                    duration = float(exchange["request"].get("timeToHeaders", 0))
-                status = reply.get("status")
-                previous = None if start is None else start + duration
-                if index == len(exchanges) - 1:
-                    break
-                headers = _headers(reply)
-                # A non-2xx reply with a cut-off body is retried (or not) by its status.
-                retried_fault = reply.get("fault") in CONNECTION_FAULTS or (
-                    reply.get("fault") in RETRY_FAULTS and (status is None or _is_success(status))
-                )
-                if retried_fault or (status is not None and status >= 500):  # noqa: PLR2004
-                    retries += 1
-                    wait = self.contract.backoff(retries, draw())
-                elif status == 429:  # noqa: PLR2004
-                    retries += 1
-                    seconds = retry_after_seconds(
-                        headers.get("retry-after"), self.server_time(exchanges, index)
+
+
+class _Draws:
+    """The randomness seam: one draw per jittered sleep, in order, the last value repeating."""
+
+    def __init__(self, values: list[float]) -> None:
+        self.values = [float(value) for value in values]
+        self.count = 0
+
+    def take(self, *, consume: bool = True) -> float:
+        value = self.values[min(self.count, len(self.values) - 1)]
+        if consume:
+            self.count += 1
+        return value
+
+
+class _StepModel:
+    """Replays one call's exchanges through the timing and retry rules of CONTRACT.md.
+
+    Each attempt is sent when the previous response arrived (its send time plus any delayed
+    headers, or the time-to-headers limit when the delay or a timeout fault outlasted it, plus a
+    body gap) plus the wait the rules give: backoff, a 429's or 409's Retry-After with jitter, or
+    the poll gap. `maxRetries` counts no-response, 5xx and 429 retries of one request (a poll's
+    429 excepted), `maxRetryWait` bounds a 429's delay (polls excepted), and no attempt starts
+    after the call's bound: `waitTimeout` for the wait calls, the deadline, and for startSearch's
+    409 retries `startSearchConflictBudget`, each from the call's start.
+    """
+
+    def __init__(self, refs: ScenarioReferences, step: str, draws: _Draws, *, first: bool) -> None:
+        self.refs = refs
+        self.contract = refs.contract
+        self.step = step
+        self.draws = draws
+        self.exchanges = refs.step_exchanges(step)
+        self.call = refs.calls.get(step)
+        self.outcome: dict[str, Any] = refs.scenario["expect"]["steps"].get(step, {})
+        self.timed_out = self.outcome.get("error", {}).get("class") == "ApiTimeoutError"
+        options = refs.scenario.get("client", {}).get("options", {})
+        self.max_retries = int(options.get("maxRetries", self.contract.options["maxRetries"]))
+        wait = options.get("maxRetryWait")
+        self.max_retry_wait = float(
+            wait["seconds"] if wait is not None else self.contract.options["maxRetryWait"]
+        )
+        self.start: float | None = 0.0 if first else self._first_window()
+        self.bound = self._bound()
+
+    def _first_window(self) -> float | None:
+        window = self.exchanges[0]["request"].get("window") if self.exchanges else None
+        return float(window[0]) if window is not None else None
+
+    def _bound(self) -> float | None:
+        call: dict[str, Any] = next(
+            (s for s in self.refs.scenario["steps"] if s.get("id") == self.step), {}
+        )
+        args = call.get("args", {})
+        bounds = []
+        if isinstance(args.get("deadline"), dict):
+            bounds.append(float(args["deadline"]["seconds"]))
+        if self.call in POLLING_CALLS:
+            wait = args.get("waitTimeout")
+            bounds.append(
+                float(wait["seconds"]) if wait is not None else self.contract.options["waitTimeout"]
+            )
+        return min(bounds) if bounds else None
+
+    def arrival(self, exchange: dict[str, Any]) -> float:
+        """Return how long after its send an exchange's response arrived (or timed out)."""
+        request, reply = exchange["request"], exchange["reply"]
+        limit = request.get("timeToHeaders", self.refs.limit_of(exchange))
+        if reply.get("fault") == "timeout":
+            return float(limit)
+        delay = float(reply.get("delayHeaders", 0))
+        if delay and (self.timed_out or delay >= limit):
+            return float(limit)
+        return delay + float(reply.get("bodyGap", 0))
+
+    def kind(self, exchange: dict[str, Any]) -> str | None:
+        """Return how the SDK treats a failed reply: retry, rate (429), conflict (409) or None."""
+        reply = exchange["reply"]
+        fault, status = reply.get("fault"), reply.get("status")
+        limit = exchange["request"].get("timeToHeaders", self.refs.limit_of(exchange))
+        delayed = "delayHeaders" in reply and (self.timed_out or reply["delayHeaders"] >= limit)
+        if fault in CONNECTION_FAULTS or delayed:
+            return "retry"
+        if fault in RETRY_FAULTS and (status is None or _is_success(status)):
+            return "retry"
+        if status == 429:  # noqa: PLR2004
+            return "rate"
+        if status == 409:  # noqa: PLR2004
+            return "conflict"
+        if status is not None and status >= 500 and status not in {525, 526}:  # noqa: PLR2004
+            return "retry"
+        return None
+
+    def run(self) -> None:  # noqa: C901, PLR0912 - one branch per timing rule
+        """Walk the exchanges, checking windows, bounds and retry counts."""
+        retries = counted = conflicts = polls = 0
+        previous, wait = self.start, 0.0
+        for index, exchange in enumerate(self.exchanges):
+            request, reply = exchange["request"], exchange["reply"]
+            window = request.get("window")
+            if window is not None and previous is not None:
+                expected = previous + wait
+                if abs(window[0] - expected) > EPSILON:
+                    self.refs.problem(
+                        f"exchange {exchange['id']}: window starts at {window[0]}; "
+                        f"the timing model gives {expected:g}"
                     )
-                    jitter = self.contract.limits["retryAfterJitter"][1]
-                    wait = (
-                        self.contract.backoff(retries, draw())
-                        if seconds is None
-                        else seconds + jitter * draw()
-                    )
-                elif status == 409:  # noqa: PLR2004
-                    conflicts += 1
-                    seconds = retry_after_seconds(
-                        headers.get("retry-after"), self.server_time(exchanges, index)
-                    )
-                    wait = self.contract.conflict(conflicts, seconds or 0.0, draw())
-                elif _is_success(status) and self.calls.get(step) in POLLING_CALLS:
-                    retries = 0
+            self._check_bounds(exchange, conflicts)
+            sent = float(window[0]) if window is not None else previous
+            previous = None if sent is None else sent + self.arrival(exchange)
+            last = index == len(self.exchanges) - 1
+            kind = self.kind(exchange)
+            poll = self.call in POLLING_CALLS and request["method"] == "GET"
+            seconds = retry_after_seconds(
+                _headers(reply).get("retry-after"), self.refs.server_time(self.exchanges, index)
+            )
+            if kind is None:
+                if _succeeded(reply) and self.call in POLLING_CALLS:
                     polls += 1
                     wait = self.contract.poll_gap(polls)
                 else:
-                    retries = 0
                     wait = 0.0
+                retries = counted = 0
+                if not last and not _succeeded(reply) and self._same_request(index):
+                    self.refs.problem(
+                        f"exchange {self.exchanges[index + 1]['id']}: a {reply.get('status')} "
+                        "is never retried"
+                    )
+                continue
+            if kind == "conflict":
+                conflicts += 1
+                wait = self.contract.conflict(
+                    conflicts, seconds or 0.0, self.draws.take(consume=not last)
+                )
+                continue
+            n = retries + 1
+            if kind == "rate" and seconds is not None:
+                jitter = self.contract.limits["retryAfterJitter"][1]
+                wait = seconds + jitter * self.draws.take(consume=not last)
+            else:
+                wait = self.contract.backoff(n, self.draws.take(consume=not last))
+            counts = not (kind == "rate" and poll)
+            beyond = kind == "rate" and not poll and seconds is not None
+            beyond = beyond and seconds > self.max_retry_wait  # type: ignore[operator]
+            if last:
+                self._check_stopped(exchange, previous, wait, counted, counts=counts, beyond=beyond)
+                break
+            if not self._same_request(index):
+                continue
+            retries, counted = n, counted + counts
+            if counted > self.max_retries:
+                self.refs.problem(
+                    f"exchange {self.exchanges[index + 1]['id']}: retry {counted} is beyond "
+                    f"maxRetries {self.max_retries}"
+                )
+            if beyond:
+                self.refs.problem(
+                    f"exchange {self.exchanges[index + 1]['id']}: the 429's {seconds:g} s delay is "
+                    f"beyond maxRetryWait {self.max_retry_wait:g} s, so the SDK raises instead"
+                )
+
+    def _same_request(self, index: int) -> bool:
+        here, after = self.exchanges[index]["request"], self.exchanges[index + 1]["request"]
+        return (here["method"], here["path"]) == (after["method"], after["path"])
+
+    def _check_bounds(self, exchange: dict[str, Any], conflicts: int) -> None:
+        window = exchange["request"].get("window")
+        if window is None or self.start is None:
+            return
+        bounds = [] if self.bound is None else [self.bound]
+        if self.call == "op.startSearch" and conflicts:
+            bounds.append(self.contract.limits["startSearchConflictBudget"])
+        for bound in bounds:
+            if window[0] > self.start + bound + EPSILON:
+                self.refs.problem(
+                    f"exchange {exchange['id']}: window starts at {window[0]}, past the call's "
+                    f"bound at {self.start + bound:g}; the SDK sleeps until the bound, then raises"
+                )
+
+    def _check_stopped(
+        self,
+        exchange: dict[str, Any],
+        arrived: float | None,
+        wait: float,
+        counted: int,
+        *,
+        counts: bool,
+        beyond: bool,
+    ) -> None:
+        """Report a call whose script ends where the SDK would still retry."""
+        if "error" not in self.outcome or beyond:
+            return
+        if counts and counted >= self.max_retries:
+            return
+        cancelled = any(s.get("cancel") == self.step for s in self.refs.scenario["steps"])
+        if cancelled or self.outcome["error"]["class"] == "SearchWaitTimeoutError":
+            return
+        if (
+            arrived is not None
+            and self.start is not None
+            and self.bound is not None
+            and arrived + wait > self.start + self.bound + EPSILON
+        ):
+            return
+        self.refs.problem(
+            f"exchange {exchange['id']}: the script ends here, but the SDK retries "
+            f"(retry {counted + 1} of maxRetries {self.max_retries})"
+        )
 
 
 def check(scenario: dict[str, Any], where: str, contract: Contract | None = None) -> list[str]:

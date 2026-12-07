@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "rate-limits/429-during-wait",
   "title": "A poll's 429 is waited out up to waitTimeout, past maxRetryWait",
-  "description": "Polls wait out Retry-After up to waitTimeout, not bounded by maxRetryWait, and a poll's 429 isn't a failure (plan section 2.8, R3-162). The 429 at 5 s asks for 90 s, beyond the default maxRetryWait of 60 s, so the next poll is at 95 s (random 0: no jitter); 90 s is also longer than the next poll gap, so the poll schedule can't explain the wait. In the max-retries-zero case the poll's 429 is still waited out: it isn't a retry.",
+  "description": "Polls wait out Retry-After up to waitTimeout, not bounded by maxRetryWait, and a poll's 429 isn't a failure (plan section 2.8, R3-162). The 429 at 5 s asks for 90 s, beyond the default maxRetryWait of 60 s, so the next poll is at 95 s (random 0: no jitter); 90 s is also longer than the next poll gap, so the poll schedule can't explain the wait. In the max-retries-zero case the poll's 429 is still waited out, and in the three-429s-on-one-poll case three 429s on one poll pass the default maxRetries of 2: a poll's 429 doesn't count against maxRetries (CONTRACT.md, \"Searching and waiting\").",
   "contract": ["2.8", "2.10"],
   "tags": ["synthetic"],
   "provenance": {
@@ -129,6 +129,141 @@
           "environment": "sandbox",
           "baseUrl": "$mockBaseUrl",
           "maxRetries": 0
+        }
+      }
+    },
+    "three-429s-on-one-poll": {
+      "description": "The poll at 5 s gets three 429s in a row, each asking for 1 s, under the default maxRetries 2: a poll's 429 doesn't count against maxRetries (triage B5), so the third retry is still sent and the wait ends with the search at 8 s.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-running"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5, 5.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:06 GMT"]]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [6, 6.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:07 GMT"]]
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [7, 7.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:08 GMT"]]
+          }
+        },
+        {
+          "id": "x5",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [8, 8.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "success",
+              "isComplete": true,
+              "isDeleted": false,
+              "coordinates": {
+                "latitude": 51.5072,
+                "longitude": -0.1276
+              },
+              "createdAt": "2023-01-01T00:00:00Z",
+              "queries": [
+                {
+                  "term": "When to plant out broad beans?",
+                  "status": "success",
+                  "isSuccess": true,
+                  "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+                },
+                {
+                  "term": "How to grow broad beans?",
+                  "status": "no_results",
+                  "isSuccess": false,
+                  "resultsDepthFirst": []
+                },
+                {
+                  "term": "When to harvest broad beans?",
+                  "status": "error",
+                  "isSuccess": false,
+                  "resultsDepthFirst": []
+                }
+              ],
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000005",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        },
+        "noFurtherRequests": true,
+        "elapsed": {
+          "min": 8,
+          "max": 8.05
         }
       }
     }
