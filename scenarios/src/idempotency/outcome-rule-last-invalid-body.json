@@ -1,0 +1,101 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/outcome-rule-last-invalid-body",
+  "title": "Outcome rule: after a lost response, a 400 invalid_body proves no search exists and raises BadRequestError",
+  "description": "The app sends invalid_body only for a body that could never have created a search, so it proves that nothing exists under the key even though the first response was lost: the error matches the last response, BadRequestError, not SearchOutcomeUnknownError (plan 2.6, R3-134). Backoff with random 0: 0.5 s.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6 (R3-134)"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [0.5, 0.51],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 400,
+        "body": {
+          "fixture": "invalid-body"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "BadRequestError",
+          "type": "invalid_body",
+          "statusCode": 400,
+          "retryable": false,
+          "attempts": 2,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestIds": ["req_00000000000000000000000000000002"],
+          "rayIds": ["8f00000000000002-LHR"],
+          "messageNotContains": ["The search may have been created"],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0.5,
+      "max": 0.55
+    }
+  }
+}

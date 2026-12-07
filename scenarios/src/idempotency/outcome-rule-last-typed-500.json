@@ -1,0 +1,120 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/outcome-rule-last-typed-500",
+  "title": "Outcome rule: after an ambiguous 502, a typed 500 still leaves the outcome unknown",
+  "description": "maxRetries 1: two attempts. Cloudflare's 502 is an ambiguous 5xx, so the retry sends async: true. A typed internal_server 500 proves nothing after it: the SDK can't tell the app's from the nginx limiter's (plan 2.6, R3-134), even with every app header present. So the error is SearchOutcomeUnknownError, not ServerError. Backoff with random 0: 0.5 s.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6 (R3-134)"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 1
+    }
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 502,
+        "body": {
+          "text": "<!DOCTYPE html><html><head><title>alsoaskedapi.example | 502: Bad gateway</title></head><body><h1>Bad gateway</h1><p>Error code 502</p></body></html>"
+        },
+        "headers": [["Content-Type", "text/html; charset=UTF-8"]],
+        "outsideSpec": "Cloudflare's 502, which the API spec doesn't declare: Cloudflare sends it, not the API."
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [0.5, 0.51],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchOutcomeUnknownError",
+          "retryable": false,
+          "attempts": 2,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestIds": ["req_00000000000000000000000000000002"],
+          "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR"],
+          "messageContains": [
+            "{op.performSearch}",
+            "{input.idempotencyKey}",
+            "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+            "2 attempts",
+            "2026-12-02T12:00:00"
+          ],
+          "secretsAbsent": true,
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"],
+          "retryBefore": "2026-12-02T12:00:00Z"
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0.5,
+      "max": 0.55
+    }
+  }
+}

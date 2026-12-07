@@ -1,0 +1,114 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/outcome-rule-last-edge-403",
+  "title": "Outcome rule: after a lost response, an edge 403 raises SearchOutcomeUnknownError",
+  "description": "An untyped 403 is a block before the request reached the API (a Cloudflare page here: CF-Ray, no X-Request-Id or rate-limit headers), so it proves nothing about the lost first attempt: SearchOutcomeUnknownError. A 403 isn't retried. Backoff with random 0: 0.5 s.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6 (R3-134)"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [0.5, 0.51],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 403,
+        "body": {
+          "text": "<!DOCTYPE html><html><head><title>Attention Required! | Cloudflare</title></head><body><h1>Sorry, you have been blocked</h1></body></html>"
+        },
+        "headers": [["Content-Type", "text/html; charset=UTF-8"]],
+        "omitHeaders": [
+          "X-Request-Id",
+          "X-RateLimit-Limit",
+          "X-RateLimit-Remaining",
+          "X-RateLimit-Reset"
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchOutcomeUnknownError",
+          "retryable": false,
+          "attempts": 2,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestIds": [],
+          "rayIds": ["8f00000000000002-LHR"],
+          "messageContains": [
+            "{op.performSearch}",
+            "{input.idempotencyKey}",
+            "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+            "2 attempts",
+            "2026-12-02T12:00:00"
+          ],
+          "secretsAbsent": true,
+          "present": ["rayId"],
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+          "retryBefore": "2026-12-02T12:00:00Z"
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0.5,
+      "max": 0.55
+    }
+  }
+}
