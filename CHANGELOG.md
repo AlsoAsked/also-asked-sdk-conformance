@@ -43,6 +43,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Fixed
 
+- `wire/html-413` expects the X-Request-Id nginx adds to its own 413 (web `RequestIdDeploymentTest`), and `idempotency/keyed-sync-repeat-wait-fails-untyped-500` uses the app's real untyped 500 body, `{"message": "Server Error"}`.
 - `tools/sync_shared.py` writes an SDK's `biome.json` in Biome's own format, so `biome ci` accepts it.
 - `tools/readme_check.py` doesn't count a C# brace on its own line as a statement, and counts a `using var` declaration.
 
