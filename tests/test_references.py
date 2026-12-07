@@ -135,6 +135,29 @@ class ReferencesTest(unittest.TestCase):
         posted["expect"]["steps"]["s1"]["meta"]["absent"] = ["replayed"]
         self.assertIn("absent lists replayed, but the call sent a POST", _problems(posted))
 
+    def test_a_case_merges_its_client_one_level_deep(self) -> None:
+        scenario = {
+            "client": {"apiKey": "k", "options": {"environment": "sandbox", "maxRetries": 0}},
+            "exchanges": ["base"],
+            "expect": {"steps": {}},
+            "cases": {"c": {}},
+        }
+        merged = references.merge_case(scenario, {"client": {"options": {"maxRetries": 1}}})
+        self.assertEqual(merged["client"], {"apiKey": "k", "options": {"maxRetries": 1}})
+        self.assertEqual(merged["exchanges"], ["base"])
+        self.assertNotIn("cases", merged)
+        replaced = references.merge_case(
+            scenario, {"exchanges": [], "expect": {"steps": {"s": {}}}}
+        )
+        self.assertEqual((replaced["exchanges"], replaced["expect"]), ([], {"steps": {"s": {}}}))
+
+    def test_date_without_a_window_takes_the_last_earlier_window_across_steps(self) -> None:
+        scenario = _scenario("decoding/2xx-without-id")
+        refs = references.ScenarioReferences(references.Contract(), scenario, "test")
+        exchanges = refs.step_exchanges("s2")
+        scenario["exchanges"][0]["request"]["window"] = [7, 7.01]
+        self.assertEqual(refs.server_time(exchanges, 0), refs.server_start + 7)
+
     def test_jitter_draws_repeat_the_last_value_and_backoff_counts_the_429(self) -> None:
         scenario = _scenario("clock/jitter-draw-order")
         self.assertEqual(_problems(scenario), "")

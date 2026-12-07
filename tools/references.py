@@ -27,6 +27,7 @@ Standard library only.
 from __future__ import annotations
 
 import email.utils
+import importlib.util
 import re
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -238,15 +239,20 @@ class ScenarioReferences:
     def server_time(self, exchanges: list[dict[str, Any]], index: int) -> float:
         """Return the time a Retry-After date is measured against at an exchange.
 
-        That is its reply's Date, else the server's clock at the last window start; a reply that
-        omits Date gives the SDK only its local clock (CONTRACT.md, "Rate limits").
+        That is its reply's Date, else the server's clock at the last window start in script
+        order, across steps (0 without one), as the mock server sends it; a reply that omits Date
+        gives the SDK only its local clock (CONTRACT.md, "Rate limits" and "Runners").
         """
         reply = exchanges[index]["reply"]
         date = _headers(reply).get("date")
         if date is not None and IMF_FIXDATE.fullmatch(date):
             return email.utils.parsedate_to_datetime(date).timestamp()
         offset = 0.0
-        for exchange in exchanges[: index + 1]:
+        everything = self.scenario["exchanges"]
+        target = exchanges[index]
+        position = next((i for i, e in enumerate(everything) if e is target), None)
+        earlier = everything[: position + 1] if position is not None else exchanges[: index + 1]
+        for exchange in earlier:
             window = exchange["request"].get("window")
             if window is not None:
                 offset = float(window[0])
@@ -690,11 +696,30 @@ class _StepModel:
         )
 
 
+def _mock_server() -> Any:  # noqa: ANN401 - the mock server module, loaded from its file
+    spec = importlib.util.spec_from_file_location("mock_server", ROOT / "mock" / "server.py")
+    if spec is None or spec.loader is None:  # pragma: no cover - the file is in this repo
+        msg = "can't load mock/server.py"
+        raise ImportError(msg)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+MOCK = _mock_server()
+
+
+def merge_case(scenario: dict[str, Any], case: dict[str, Any]) -> dict[str, Any]:
+    """Merge a case over its scenario with the mock server's own rule (one shared helper)."""
+    merged: dict[str, Any] = MOCK.merge_case(scenario, case)
+    return merged
+
+
 def check(scenario: dict[str, Any], where: str, contract: Contract | None = None) -> list[str]:
     """Return the reference problems of an expanded scenario and each of its cases."""
     contract = contract or Contract()
     problems = ScenarioReferences(contract, scenario, where).check()
     for name, case in scenario.get("cases", {}).items():
-        merged = {**scenario, **{k: v for k, v in case.items() if k != "description"}}
+        merged = merge_case(scenario, case)
         problems.extend(ScenarioReferences(contract, merged, f"{where} case {name}").check())
     return problems

@@ -1405,6 +1405,10 @@ don't run them: their native deadline ends a call like a cancellation, which the
   request expectation is wrong (the server's verdict fails) or `outcome` when the expected outcome is (the runner
   fails).
 - `onlyFor` limits a scenario to some languages; absent means all six.
+- `cases` are named variants. A case is the scenario with the case merged over it: its `client` one level deep (each
+  of `construct`, `apiKey`, `env`, `options` and `seams` it gives replaces the scenario's whole), and its `exchanges`,
+  `expect` and `onlyFor` replacing the scenario's when given. The mock server and the reference checks share that one
+  function (`merge_case` in `mock/server.py`).
 - Exchanges are consumed in order, except those with a `lane`: a parallel call's first keyed request takes the next
   free lane, and later requests with the same `Idempotency-Key` stay in it; a request without a key (a poll, or a
   `waitForSearch` GET) takes the lane whose next unconsumed exchange has its method and path, the search ID telling
@@ -1527,7 +1531,8 @@ Scenarios run in process on virtual time, then once through the mock server (the
 the newest runtime), except `in-process` scenarios; `wire-only` scenarios and the wire cases run only through the
 server, in every matrix cell. In the socket pass the SDK keeps its virtual clock and sleep seams; the server checks
 order, method, path, headers and body, sends `Date` from the scenario's start plus the server offset plus the
-exchange's window start (for an exchange without a window, the last earlier exchange's), and doesn't check windows
+exchange's window start (for an exchange without a window, the last earlier window's in script order, across steps,
+else the scenario's start; lanes are in script order too), and doesn't check windows
 or time-to-headers. In-process runners synthesise `Date` by the same rule, and neither sends one for a reply whose
 `omitHeaders` lists `Date`. `Date` is therefore the time the request
 was due, not when the reply left: after a timeout fault or `delayHeaders` it is earlier than a real server's would be,

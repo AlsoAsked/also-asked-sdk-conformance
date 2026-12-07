@@ -133,7 +133,7 @@
       "$ref": "#/$defs/expect"
     },
     "cases": {
-      "description": "Named variants of a wire case. A session opened with {scenario, case} merges the case over the scenario.",
+      "description": "Named variants. A case merges over the scenario: client one level deep (each key the case gives replaces the scenario's), and exchanges, expect and onlyFor replacing the scenario's when given (merge_case in mock/server.py, which tools/references.py shares).",
       "type": "object",
       "additionalProperties": {
         "$ref": "#/$defs/case"
