@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "requests/environment-mismatch",
   "title": "An environment that doesn't match the key's prefix is a ConfigurationError",
-  "description": "CONTRACT.md, \"Configuration and secrets\": environment is an assertion; given and different from the key's, it is a ConfigurationError at construction, and the message never contains the key. The first case is the one the assertion exists for: tests pass environment sandbox, so a live key left in the environment fails locally before any request could spend live credits. No baseUrl is given, so the base URL would be inferred from the key; the client is never built, and the step is local.",
+  "description": "CONTRACT.md, \"Configuration and secrets\": environment is an assertion; given and different from the key's, it is a ConfigurationError at construction, and the message never contains the key. The first case is the one the assertion exists for: tests pass environment sandbox, so a live key left in the environment fails locally before any request could spend live credits. No baseUrl is given, so the base URL would be inferred from the key; the client is never built, and the step is local. The custom-base-url case gives one, which changes nothing: the environment is still inferred from the key's prefix and checked (triage B28).",
   "contract": ["2.2"],
   "tags": ["local", "synthetic"],
   "provenance": {
@@ -52,6 +52,16 @@
         "apiKey": "$sandboxKey",
         "options": {
           "environment": "live"
+        }
+      }
+    },
+    "custom-base-url": {
+      "description": "A live key with environment sandbox and a custom base URL: still a ConfigurationError, because a custom base URL turns off only base-URL inference and the prefix check (triage B28).",
+      "client": {
+        "apiKey": "$liveKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl"
         }
       }
     }

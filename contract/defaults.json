@@ -52,14 +52,14 @@
       "type": "enum",
       "default": null,
       "unit": null,
-      "meaning": "An assertion: inferred from the key prefix when unset."
+      "meaning": "An assertion: inferred from a known key prefix when unset (with a custom base URL too), else null."
     },
     {
       "name": "baseUrl",
       "type": "URL",
       "default": null,
       "unit": null,
-      "meaning": "Inferred from the key prefix when unset; a custom base URL turns off inference and the prefix check."
+      "meaning": "Inferred from the key prefix when unset; a custom base URL turns off base-URL inference and the prefix check, while environment is still inferred from a known prefix."
     },
     {
       "name": "httpClient",

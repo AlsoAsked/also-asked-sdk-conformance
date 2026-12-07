@@ -625,11 +625,16 @@ unlisted public member.
   `aa-sandbox-` gives `https://sandbox.alsoaskedapi.com/v1.1`. `environment` is an assertion: given and different
   from the key's, it is a `ConfigurationError`. A read-only `client.environment` is exposed. Tests pass
   `environment: sandbox`, so a live key in the environment fails locally.
-- An empty key, a key with whitespace or control characters, or an unknown prefix without `baseUrl` is a
-  `ConfigurationError` at construction, whose message never contains the key. A custom `baseUrl` turns off inference
-  and the prefix check.
+- An empty key, a key with whitespace or control characters (Unicode category Cc, DEL included), or an unknown
+  prefix without `baseUrl` is a `ConfigurationError` at construction, whose message never contains the key. A custom
+  `baseUrl` turns off base-URL inference and the prefix check, and nothing else: `environment` is still inferred from
+  a known key prefix, and a given `environment` that differs from it is still a `ConfigurationError`
+  (`requests/environment-mismatch`). `client.environment` is the option's value, else the one a known prefix gives,
+  else null (Python `None`, Go `""`; `requests/custom-base-url-any-key`).
 - `fromEnv()` reads `ALSOASKED_API_KEY` and treats a non-empty `ALSOASKED_BASE_URL` exactly as a `baseUrl` option,
-  with the same https and loopback rules; a `baseUrl` passed to `fromEnv()` wins. The key is never read implicitly.
+  with the same https and loopback rules; a `baseUrl` passed to `fromEnv()` wins, and then `ALSOASKED_BASE_URL` isn't
+  read at all, so an invalid value can't fail construction (`requests/from-env-base-url-option-wins`). The key is
+  never read implicitly.
 - The API key and the webhook signing key never appear in any string, debug, JSON or serialised form, error message
   or log line; anything that shows request headers redacts `X-Api-Key`. Each SDK marks them sensitive where it can
   (PHP `#[\SensitiveParameter]`). A conformance case stringifies and serialises the client and every error and asserts
@@ -652,7 +657,7 @@ unlisted public member.
 
 - Base URL = origin plus version path. The SDK removes one trailing slash and appends `/account`, `/search` and
   `/search/{id}` by concatenation, never by reference resolution. `https` is required; plain `http` only to a loopback
-  host (`localhost`, `127.0.0.0/8`, `::1`), with no opt-out. A base URL with an empty path is a `ConfigurationError`
+  host (`localhost`, `127.0.0.0/8`, `::1`; `0.0.0.0` isn't one), with no opt-out. A base URL with an empty path is a `ConfigurationError`
   whose message says to include `/v1.1`.
 - Redirects are never followed. A 3xx is an `UnexpectedResponseError` that names the `Location`.
 - Every request sends `Accept: application/json` and the User-Agent. POST /search also sends
@@ -1133,8 +1138,8 @@ The retry rule is by response class, not a closed status list.
 | `maxRetryWait` | duration | 60 | s | Longest 429 Retry-After slept before a retry; 0 is valid. Polls inside the wait calls are bounded by waitTimeout instead. |
 | `waitTimeout` | duration | 1200 | s | Overall bound of performSearch and waitForSearch, including reading the final body. |
 | `deadline` | point in time or duration | none | s | Overall bound per call where the language has no native deadline (PHP, sync Python, Rust). |
-| `environment` | enum | none |  | An assertion: inferred from the key prefix when unset. |
-| `baseUrl` | URL | none |  | Inferred from the key prefix when unset; a custom base URL turns off inference and the prefix check. |
+| `environment` | enum | none |  | An assertion: inferred from a known key prefix when unset (with a custom base URL too), else null. |
+| `baseUrl` | URL | none |  | Inferred from the key prefix when unset; a custom base URL turns off base-URL inference and the prefix check, while environment is still inferred from a known prefix. |
 | `httpClient` | the stack's client | none |  | Transport only; the SDK sets the URL, headers, timeouts and no-redirect per request. |
 | `userAgentSuffix` | string | none |  | Appended to the User-Agent after a space. |
 
@@ -1461,12 +1466,12 @@ URLs of the same shape. A request's `path` is the path after that base URL.
   forms: PHP `(string)` where the class is Stringable, `print_r` and `var_dump`; TypeScript `String()` and
   `util.inspect`; .NET `ToString()` and the debugger display; Python `str()` and `repr()`; Rust `{:?}` and `Display`
   where implemented; Go `%v`, `%+v` and `%#v`.
-- A generated `filler-html` body is the bytes `<html><body>` followed by `<p>Bad gateway.</p>` repeated, cut at
 - `client.options.httpClient` names the client the runner injects (the schema lists the values).
   `default-with-headers` is the stack's default client configured with its own default `User-Agent:
   injected-client/1.0` and `Accept: text/html`, where the stack has client-level default headers (Guzzle, Symfony,
-  httpx2, .NET `DefaultRequestHeaders`); the SDK's headers replace them.
-- A generated `filler-html` body is the bytes`x`. In-process runners build the same bytes.
+  httpx2, .NET `DefaultRequestHeaders`); the SDK's User-Agent and Accept replace them, each sent exactly once.
+- A generated `filler-html` body is the bytes `<html><body>` followed by `<p>Bad gateway.</p>` repeated, cut at
+  `bytes`; a `filler-bytes` body is `bytes` bytes of `x`. In-process runners build the same bytes.
 
 ### Normalised values
 
@@ -1482,7 +1487,8 @@ Runners compare outcomes against a normalised dump of what the call returned:
 - `deleteSearch` returns its ResponseMeta as the value; `iterateSearches` returns the list of yielded items;
   `newIdempotencyKey` a string; `verifyWebhook` the event; `signWebhookForTesting` an object of lowercase header names;
   construction (`expect.construct`) the object `{"environment": ..., "baseUrl": ..., "defaults": {...}}`, where
-  `baseUrl` is the base URL the client sends to and `defaults` the dump of its defaults through an internal seam:
+  `baseUrl` is the base URL the client sends to, `environment` is null when the client can't know it (Go's `""` dumps
+  as null), and `defaults` the dump of its defaults through an internal seam:
   every option of `contract/defaults.json` that has a default, every limit and `iterateSearchesCount`, keyed by name,
   durations in seconds. `tools/references.py` checks that an expected dump equals `defaults.json`.
 - Partial match: every key in the expected object must match the actual value recursively; lists must have the same

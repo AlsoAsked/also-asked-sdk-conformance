@@ -1250,6 +1250,9 @@
       "calls": ["op.getAccount"],
       "cases": [
         {
+          "name": "known-prefix"
+        },
+        {
           "name": "no-prefix"
         },
         {
@@ -1299,6 +1302,9 @@
       "tags": ["local", "synthetic"],
       "calls": ["helper.newIdempotencyKey"],
       "cases": [
+        {
+          "name": "custom-base-url"
+        },
         {
           "name": "live-key-asserted-sandbox"
         },

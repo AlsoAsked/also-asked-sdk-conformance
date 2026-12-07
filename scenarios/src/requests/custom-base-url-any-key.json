@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "requests/custom-base-url-any-key",
   "title": "A custom baseUrl accepts a key with any prefix and sends it unchanged",
-  "description": "CONTRACT.md, \"Configuration and secrets\": a custom baseUrl turns off inference and the prefix check (interface-footguns#6), so a gateway or proxy with its own keys works. The key, with no aa- prefix or an unknown one, is sent unchanged in X-Api-Key ($apiKey is the scenario's key). The scenario asserts nothing about client.environment, which the contract doesn't state for a key without a known prefix.",
+  "description": "CONTRACT.md, \"Configuration and secrets\": a custom baseUrl turns off base-URL inference and the prefix check (interface-footguns#6), so a gateway or proxy with its own keys works. The key, with no aa- prefix or an unknown one, is sent unchanged in X-Api-Key ($apiKey is the scenario's key). client.environment is still inferred from a known key prefix, so it is null for these keys (Python None, Go \"\", which the runner dumps as null; triage A7, spike F-23), and sandbox in the known-prefix case, a sandbox key on the same custom base URL.",
   "contract": ["2.2"],
   "tags": ["synthetic"],
   "provenance": {
@@ -52,7 +52,12 @@
         }
       }
     },
-    "noFurtherRequests": true
+    "noFurtherRequests": true,
+    "construct": {
+      "value": {
+        "environment": null
+      }
+    }
   },
   "cases": {
     "no-prefix": {
@@ -65,6 +70,30 @@
         "options": {
           "baseUrl": "$mockBaseUrl"
         }
+      }
+    },
+    "known-prefix": {
+      "description": "The sandbox key with the custom base URL and no environment option: environment sandbox, inferred from the prefix.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "baseUrl": "$mockBaseUrl"
+        }
+      },
+      "expect": {
+        "construct": {
+          "value": {
+            "environment": "sandbox"
+          }
+        },
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            }
+          }
+        },
+        "noFurtherRequests": true
       }
     }
   }
