@@ -33,7 +33,8 @@
   "onlyFor": ["typescript"],
   "reads": {
     "chunkBytes": 256,
-    "maxChunksRead": 0
+    "maxChunksRead": 0,
+    "cancelled": true
   },
   "signedWith": {
     "tool": "openssl mac -digest SHA384 -macopt key:<signing key> HMAC",
