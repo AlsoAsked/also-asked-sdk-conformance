@@ -78,6 +78,7 @@ BODIES: dict[str, dict[str, Any]] = {
     "non-object": {"json": [1, 2, 3]},
     "empty": {"raw": ""},
     "v1-unnormalisable": {"fixture": "webhook-v1-unnormalisable"},
+    "v1.1-unknown-fields": {"fixture": "webhook-event-unknown-fields"},
 }
 
 SEARCH_ID = "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
@@ -244,6 +245,8 @@ class Recipe:
     only_for: list[str] | None = None
     # How a request form's runner feeds the body, and how much of it may be read.
     reads: dict[str, Any] | None = None
+    # Why the body breaks the strict spec overlay on purpose; the check then requires it to.
+    overlay_exempt: str | None = None
 
 
 def _error(
@@ -617,7 +620,7 @@ RECIPES = [
         max_body_bytes=1024,
         content_length=True,
         only_for=["typescript"],
-        reads={"chunkBytes": 256, "maxChunksRead": 0},
+        reads={"chunkBytes": 256, "maxChunksRead": 0, "cancelled": True},
     ),
     Recipe(
         "request-over-cap-chunked",
@@ -629,6 +632,16 @@ RECIPES = [
         max_body_bytes=1024,
         only_for=["typescript"],
         reads={"chunkBytes": 256, "maxChunksRead": 5, "cancelled": True},
+    ),
+    Recipe(
+        "unknown-fields-every-level",
+        "Unknown fields of every JSON type at every level of a v1.1 body are ignored",
+        "v1.1-unknown-fields",
+        {"event": EVENT},
+        overlay_exempt=(
+            "Forward compatibility: fields the spec doesn't define yet, at every level, which "
+            "decoding ignores (plan section 2.4)"
+        ),
     ),
     Recipe(
         "v1-full-success-depth-3",
@@ -744,6 +757,8 @@ def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
         vector["onlyFor"] = recipe.only_for
     if recipe.reads is not None:
         vector["reads"] = recipe.reads
+    if recipe.overlay_exempt is not None:
+        vector["overlayExempt"] = recipe.overlay_exempt
     vector["signedWith"] = signed_with
     vector["expect"] = (
         recipe.expect if recipe.expect is not None else {"event": normalise.webhook_event(sent)}
@@ -813,9 +828,12 @@ def check_bodies(name: str, vector: dict[str, Any], checker: Any) -> list[str]: 
     problems: list[str] = []
     if "event_id" in body:
         failures = checker.overlay_failures(expand.pointer_get(checker.spec, EVENT_SCHEMA), body)
-        problems.extend(
-            f"{where}: body breaks the strict spec overlay at {f}" for f in failures[:1]
-        )
+        if "overlayExempt" not in vector:
+            problems.extend(
+                f"{where}: body breaks the strict spec overlay at {f}" for f in failures[:1]
+            )
+        elif not failures:
+            problems.append(f"{where}: overlayExempt is set, but the body passes the overlay")
     decoded = normalise.webhook_event(raw)
     problems.extend(
         f"{where}: {problem} (decoded from the body)"
@@ -849,7 +867,8 @@ def check_reads(name: str, vector: dict[str, Any]) -> list[str]:
 
     The TypeScript request overload refuses a Content-Length over the cap before reading, so no
     chunk is read; without one it counts while reading and stops at the first chunk that takes
-    the total past the cap, which is chunk floor(cap / chunkBytes) + 1 (plan section 3).
+    the total past the cap, which is chunk floor(cap / chunkBytes) + 1 (plan section 3). Either
+    way it cancels the body's reader.
     """
     reads = vector.get("reads")
     if reads is None:
@@ -868,6 +887,10 @@ def check_reads(name: str, vector: dict[str, Any]) -> list[str]:
         problems.append(
             f"{where}: reads.maxChunksRead is {reads['maxChunksRead']}; the cap gives {expected}"
         )
+    if reads.get("cancelled") is not True:
+        # The overload cancels the body's reader whenever it refuses, a Content-Length over the
+        # cap included (triage B33).
+        problems.append(f"{where}: reads.cancelled must be true: the overload cancels the reader")
     return problems
 
 

@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "helpers/verify-webhook",
   "title": "verifyWebhook verifies a signed v1.1 body and returns the event",
-  "description": "Runs webhooks/vectors/valid-v1-1.json through the raw-bytes form, with the vector's now on the internal clock seam.",
+  "description": "Runs webhooks/vectors/valid-v1-1.json through the raw-bytes form, with the vector's now on the internal clock seam. s2 verifies a v1.1 body with unknown fields of every JSON type at every level, which decoding ignores (vector unknown-fields-every-level; triage B34).",
   "contract": ["2.11"],
   "tags": ["local", "synthetic"],
   "provenance": {
@@ -29,12 +29,32 @@
       "args": {
         "vector": "valid-v1-1"
       }
+    },
+    {
+      "id": "s2",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "unknown-fields-every-level"
+      }
     }
   ],
   "exchanges": [],
   "expect": {
     "steps": {
       "s1": {
+        "value": {
+          "eventId": "4Jk2mQ9xVb7NzR1cT8yHp3LdWs6FgE0a",
+          "format": "v1.1",
+          "type": "search_succeeded",
+          "environment": "live",
+          "search": {
+            "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "status": "success",
+            "isComplete": true
+          }
+        }
+      },
+      "s2": {
         "value": {
           "eventId": "4Jk2mQ9xVb7NzR1cT8yHp3LdWs6FgE0a",
           "format": "v1.1",

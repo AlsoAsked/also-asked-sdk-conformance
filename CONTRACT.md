@@ -1301,10 +1301,15 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 - Result: `WebhookEvent {eventId, format, type, environment, search}`, `search` the same `Search` type `getSearch`
   returns. `type` and `environment` come only from the signed body (null for a v1 body); unsigned header values
   aren't exposed.
-- v1 bodies (no `event_id`) are parsed best-effort: `format: v1`, `eventId` null, each query's status derived from its
-  results, positions rebuilt from the tree, and the top-level copies of child results removed by comparing subtrees.
-  `queries` is empty unless the whole search succeeded. A v1 body that can't be normalised is a
-  `WebhookMalformedBodyError`.
+- v1 bodies (no `event_id`) are parsed best-effort: `format: v1`, `eventId`, `type` and `environment` null, each
+  query's status derived from its results (`success` when it has any; v1 can't tell `error` from `no_results`), and
+  positions rebuilt from the tree. v1 lists every child result again at the top level with its own subtree, so a
+  top-level result is a copy, and is removed, when its whole subtree equals a result nested anywhere under another
+  top-level result; a root is nobody's child, so every root stays whatever order v1 lists them in. `queries` is empty
+  unless the search's status is `success` and every query has results; a search whose `queries` is null stays null,
+  so `isComplete` reads the same. All four recorded v1 and v1.1 pairs follow this, the partial failure included
+  (`webhooks/v1-partial-failure`); plan section 2.11's "whole search succeeded" means exactly that. A v1 body that
+  can't be normalised is a `WebhookMalformedBodyError`.
 - `signWebhookForTesting(rawBody, signingKey, timestamp)` returns the headers and ships one sample v1.1 body, from its
   test-only home.
 - README handlers answer `WebhookVerificationError` with 401, `WebhookMalformedBodyError` with 2xx and a log line,
@@ -1595,17 +1600,21 @@ SHA-256 matches `webhooks/bodies/provenance.json` (those vectors have `server-te
 `openssl mac` over the exact bytes; `signedWith` records the synthetic key ID, whether the key was hex-decoded, the
 join order, the signed timestamp, the signature, whether a vector then edited the signature header, and for a
 tampered body the signed bytes, and the check recomputes every signature from that record with Python's hmac.
-v1.1 bodies of vectors that verify are validated against the strict spec overlay (v1 has no spec schema). A recorded
+v1.1 bodies of vectors that verify are validated against the strict spec overlay (v1 has no spec schema), except a
+vector whose recipe sets `overlayExempt` with the reason, which must break it (`unknown-fields-every-level`: unknown
+fields at every level, which decoding ignores; `helpers/verify-webhook` runs it). A recorded
 body's expected event is the whole model `tools/normalise.py` decodes, with the v1 normalisation of "Webhooks" for a
 v1 body, and the check requires each v1 vector's event to equal the v1.1 vector's of the same search with the v1
-differences applied: format `v1`; `eventId`, `type` and `environment` null; no queries unless every query succeeded.
+differences applied: format `v1`; `eventId`, `type` and `environment` null; no queries unless the search's status is
+`success` and every query has results.
 A vector expecting `WebhookMalformedBodyError` must have a body that decoding rejects. `python tools/vectors.py build`
 rewrites them.
 
 Two optional fields narrow a vector. `onlyFor` lists the languages that run it (absent: all six). `reads`, on a
 `request`-form vector, says how the runner feeds the body and how much may be read: the body is handed out in
 `chunkBytes` chunks, at most `maxChunksRead` chunks may be read, and `cancelled: true` requires the body's reader to
-have been cancelled. The check derives `maxChunksRead`: 0 when a `Content-Length` header (the body's length) is over
+have been cancelled, which both request-overload vectors set: the overload cancels the reader whenever it refuses,
+on a `Content-Length` over the cap too. The check derives `maxChunksRead`: 0 when a `Content-Length` header (the body's length) is over
 the cap, else `floor(maxBodyBytes / chunkBytes) + 1`, the first chunk past the cap.
 
 ### What the mock server can't reach

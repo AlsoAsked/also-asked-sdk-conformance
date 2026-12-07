@@ -10,10 +10,12 @@ each in pre-order. Standard library only.
 
 A webhook body without `event_id` is an API v1 body, normalised first (plan section 2.11): each
 query's status is derived from its results, the top-level copies of child results are removed by
-comparing subtrees, positions are rebuilt from the tree, and `queries` is empty unless the whole
-search succeeded. v1 lists every result with a parent ID at the top level, and root results store an
-empty parent ID, so each child result appears once nested under its parent and again at the top
-level with its own subtree (the web repo's LivePublicApiSearchResultsPresenter).
+comparing subtrees, positions are rebuilt from the tree, and `queries` is empty unless the search's
+status is `success` and every query has results (what plan section 2.11's "whole search
+succeeded" means; every recorded pair follows it). v1 lists every result with a parent ID at the
+top level, and root results store an empty parent ID, so each child result appears once nested
+under its parent and again at the top level with its own subtree (the web repo's
+LivePublicApiSearchResultsPresenter).
 """
 
 from __future__ import annotations
@@ -231,7 +233,8 @@ def v1_view_of(event: dict[str, Any]) -> dict[str, Any]:
     """Return the event a v1 body should normalise to, from the v1.1 event of the same search.
 
     The documented v1 differences (plan section 2.11): format v1; eventId, type and environment
-    null; and no queries unless the whole search succeeded (every query `success`).
+    null; and no queries unless the search's status is success and every query succeeded (has
+    results, so its derived status is `success`).
     """
     search = copy.deepcopy(event["search"])
     queries = search.get("queries") or []

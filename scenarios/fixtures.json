@@ -374,6 +374,50 @@
     "invalid-api-key": {
       "spec": "#/components/responses/ForbiddenError/content/application~1json/examples/InvalidApiKeyError/value",
       "note": "The 403 the API sends for a key it doesn't know."
+    },
+    "webhook-event-unknown-fields": {
+      "fixture": "webhook-event-accented",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/delivery",
+          "value": {
+            "attempt": 1,
+            "proxy": "webhook-sentry"
+          }
+        },
+        {
+          "op": "add",
+          "path": "/tags",
+          "value": ["synthetic"]
+        },
+        {
+          "op": "add",
+          "path": "/queries/0/reformulations",
+          "value": ["broad bean planting"]
+        },
+        {
+          "op": "add",
+          "path": "/queries/1/note",
+          "value": null
+        },
+        {
+          "op": "add",
+          "path": "/queries/0/results/0/source_rank",
+          "value": 3
+        },
+        {
+          "op": "add",
+          "path": "/queries/0/results/0/results/0/snippet_kind",
+          "value": "paragraph"
+        },
+        {
+          "op": "add",
+          "path": "/queries/0/results/0/results/0/results/0/verified",
+          "value": true
+        }
+      ],
+      "note": "Unknown fields of every JSON type at every level of a v1.1 webhook body (the envelope and search, a query, and results at depths 1, 2 and 3), which decoding ignores (plan section 2.4; triage B34)."
     }
   }
 }

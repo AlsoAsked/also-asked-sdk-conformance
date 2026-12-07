@@ -97,6 +97,23 @@ class DerivedChecksTest(unittest.TestCase):
         declared = _vector("request-over-cap-content-length")
         declared["headers"][0][1] = "100"
         self.assertIn("isn't the body's", "\n".join(vectors.check_reads("x", declared)))
+        refused = _vector("request-over-cap-content-length")
+        del refused["reads"]["cancelled"]
+        self.assertIn("reads.cancelled must be true", "\n".join(vectors.check_reads("x", refused)))
+
+    def test_an_overlay_exemption_needs_a_body_that_breaks_the_overlay(self) -> None:
+        from tools import scenarios  # noqa: PLC0415 - jsonschema is a dev dependency
+
+        checker = scenarios.Checker()
+        exempt = _vector("unknown-fields-every-level")
+        self.assertEqual(vectors.check_bodies("x", exempt, checker), [])
+        del exempt["overlayExempt"]
+        self.assertIn(
+            "breaks the strict spec overlay", "\n".join(vectors.check_bodies("x", exempt, checker))
+        )
+        valid = _vector("valid-v1-1")
+        valid["overlayExempt"] = "no reason"
+        self.assertIn("but the body passes", "\n".join(vectors.check_bodies("x", valid, checker)))
 
     def test_a_malformed_expectation_needs_an_undecodable_body(self) -> None:
         vector = _vector("valid-v1-1")
