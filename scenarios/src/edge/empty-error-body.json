@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "0.1",
+  "id": "edge/empty-error-body",
+  "title": "A 502 with an empty body and no Content-Type is an ApiError, after three attempts",
+  "description": "An empty body has no type, so the class is ApiError with the status, retried on GET like any 5xx (three attempts). There is no Content-Type, so contentType is absent; the html-or-empty message still names the status (what it says in place of the content type is a contract question in the report). No X-Request-Id: only Cloudflare's CF-Ray. Content-Length: 0 is sent.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.5 and 2.15; the bodies of 502s from the ALB and the tunnel weren't recorded (plan 8b)"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 502,
+        "body": null,
+        "outsideSpec": "An empty 502 from a proxy in front of nginx (for example the tunnel's connector when it can't reach the ALB)."
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "status": 502,
+        "body": null,
+        "outsideSpec": "An empty 502 from a proxy in front of nginx (for example the tunnel's connector when it can't reach the ALB)."
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [1.5, 1.51]
+      },
+      "reply": {
+        "status": 502,
+        "body": null,
+        "outsideSpec": "An empty 502 from a proxy in front of nginx (for example the tunnel's connector when it can't reach the ALB)."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiError",
+          "type": null,
+          "statusCode": 502,
+          "retryable": true,
+          "attempts": 3,
+          "rayId": "8f00000000000003-LHR",
+          "requestIds": [],
+          "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR", "8f00000000000003-LHR"],
+          "fields": {
+            "contentType": "$absent"
+          },
+          "messageContains": ["502", "8f00000000000003-LHR"],
+          "present": ["rayId"],
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 1.5,
+      "max": 1.55
+    }
+  }
+}

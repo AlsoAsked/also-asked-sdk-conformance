@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "0.1",
+  "id": "errors/invalid-body-400",
+  "title": "A 400 invalid_body on POST /search is a BadRequestError, never retried",
+  "description": "The app answers a request body that isn't valid JSON with a typed 400 invalid_body (since web a8b5034ae; before it, an untyped 400). The SDK always sends valid JSON, so this pins decoding: BadRequestError from the type (plan 2.5). A typed invalid_body proves no search exists under the key (plan 2.6), and the first attempt wasn't ambiguous, so it's the error itself, with the key, not retried.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "spec example InvalidBodyError; plan sections 2.5, 2.6 and 2.15"
+  },
+  "keys": ["1e3a5c7d-9f1b-4d3e-8a5c-7b9d1f3a5c7e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "1e3a5c7d-9f1b-4d3e-8a5c-7b9d1f3a5c7e"
+          }
+        }
+      },
+      "reply": {
+        "status": 400,
+        "body": {
+          "fixture": "invalid-body"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "BadRequestError",
+          "type": "invalid_body",
+          "statusCode": 400,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "idempotencyKey": "1e3a5c7d-9f1b-4d3e-8a5c-7b9d1f3a5c7e",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "messageContains": ["JSON parsing failed", "req_00000000000000000000000000000001"],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.01
+    }
+  }
+}

@@ -216,6 +216,37 @@ class DecisionsTest(unittest.TestCase):
         )
         self.assertIn("doesn't decode", _mutated("decoding/2xx-without-id", expect_value))
 
+    def test_a_cut_off_error_body_keeps_its_status_and_loses_its_type(self) -> None:
+        sid = "edge/truncated-error-body"
+        self.assertIn(
+            "calls for ApiError",
+            _mutated(sid, _set([*BEYOND_ERROR, "class"], "ApiConnectionError")),
+        )
+        self.assertIn(
+            "last reply gives None", _mutated(sid, _set([*BEYOND_ERROR, "type"], "internal_server"))
+        )
+        # A 2xx body cut off is still a broken transfer.
+        self.assertIn(
+            "calls for ApiConnectionError",
+            _mutated("wire/truncated-json", _set([*BEYOND_ERROR, "class"], "ApiError")),
+        )
+
+    def test_an_unknown_type_is_kept_raw(self) -> None:
+        sid = "errors/unknown-type-under-known-status"
+        self.assertIn(
+            "last reply gives 'api_key_expired'", _mutated(sid, _set([*BEYOND_ERROR, "type"], None))
+        )
+        self.assertIn(
+            "calls for ApiError",
+            _mutated(sid, _set([*BEYOND_ERROR, "class"], "AuthenticationError")),
+        )
+
+    def test_a_2xx_text_body_that_isnt_json_is_unexpected(self) -> None:
+        self.assertIn(
+            "calls for UnexpectedResponseError",
+            _mutated("errors/200-not-json", _set([*BEYOND_ERROR, "class"], "ApiError")),
+        )
+
     def test_a_webhook_event_follows_its_vector(self) -> None:
         event = ["expect", "steps", "s1", "value", "eventId"]
         self.assertIn("eventId", _mutated("helpers/verify-webhook", _set(event, "x")))

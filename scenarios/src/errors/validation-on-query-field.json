@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "0.1",
+  "id": "errors/validation-on-query-field",
+  "title": "A 422 on the query parameter count is a ValidationError naming count",
+  "description": "count is left to the server (plan 2.3), so count 101 is sent and the server's validator answers the spec's example: field `count`, the query parameter's name. Runs in process and on the socket; wire/identity-on-error has the same reply as a wire case about compression. Not retried.",
+  "contract": ["2.3", "2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "spec example ValidationError (GET /search with count 101); plan sections 2.5 and 2.15"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.listSearches",
+      "args": {
+        "count": 101
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "101"
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 30
+      },
+      "reply": {
+        "status": 422,
+        "body": {
+          "fixture": "validation-count"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ValidationError",
+          "type": "validation",
+          "statusCode": 422,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "fieldErrors": [
+            {
+              "field": "count",
+              "message": "value 101 must be less or equal to 100."
+            }
+          ],
+          "messageContains": ["req_00000000000000000000000000000001"],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.01
+    }
+  }
+}

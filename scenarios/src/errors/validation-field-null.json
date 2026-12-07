@@ -1,0 +1,104 @@
+{
+  "schemaVersion": "0.1",
+  "id": "errors/validation-field-null",
+  "title": "A 422 validation error whose field is null decodes to a FieldError with field null",
+  "description": "A typed validation 422 is a ValidationError whose fieldErrors keep the wire field names unchanged (plan 2.5). On POST /search the app's typed 422 proves no search exists under the key, and the first attempt wasn't ambiguous, so the error is the ValidationError itself, with the key, never retried (plan 2.6). The spec makes `field` nullable for a problem that isn't with one field (the server's PublicApiValidationException falls back to [{field: null, ...}], for example for a body that isn't an object); it decodes to null, never to \"\".",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.5 and 2.15; the field-null shape from the spec's FieldError.field description and review-findings request-ids-errors#6"
+  },
+  "keys": ["3f8a1c2e-6b4d-4e5f-9a7b-1c3d5e7f9a2b"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "3f8a1c2e-6b4d-4e5f-9a7b-1c3d5e7f9a2b"
+          }
+        }
+      },
+      "reply": {
+        "status": 422,
+        "body": {
+          "fixture": "validation-terms",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/message",
+              "value": "The request body must be a JSON object."
+            },
+            {
+              "op": "replace",
+              "path": "/errors",
+              "value": [
+                {
+                  "field": null,
+                  "message": "The request body must be a JSON object."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ValidationError",
+          "type": "validation",
+          "statusCode": 422,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "idempotencyKey": "3f8a1c2e-6b4d-4e5f-9a7b-1c3d5e7f9a2b",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "fieldErrors": [
+            {
+              "field": null,
+              "message": "The request body must be a JSON object."
+            }
+          ],
+          "messageContains": ["req_00000000000000000000000000000001"],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.01
+    }
+  }
+}

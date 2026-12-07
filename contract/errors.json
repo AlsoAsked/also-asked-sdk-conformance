@@ -59,7 +59,7 @@
     {
       "name": "ApiError",
       "parent": "AlsoAskedError",
-      "chosenWhen": "Any other response: no type, unknown type, nginx, ALB or Cloudflare bodies, untyped 404 or 405, 413; also a non-2xx body that fails to decompress",
+      "chosenWhen": "Any other response: no type, unknown type, nginx, ALB or Cloudflare bodies, untyped 404 or 405, 413; also a non-2xx body that is cut off or fails to decompress, which keeps its status and has no type",
       "retryable": "true for 5xx except 525 and 526, else false",
       "fields": [
         "type",

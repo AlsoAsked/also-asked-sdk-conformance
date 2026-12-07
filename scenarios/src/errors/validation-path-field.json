@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "0.1",
+  "id": "errors/validation-path-field",
+  "title": "A search ID that passes the local check but not the server's gets a 422 on the path field searchId",
+  "description": "The SDK checks only that a search ID is a non-empty run of ASCII letters and digits, with no length check (plan 2.3), so `abc123` is sent and the server's validator answers 422 with field `searchId`, the path parameter's name. ValidationError, fieldErrors unchanged, not retried.",
+  "contract": ["2.3", "2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.3, 2.5 and 2.15; the server's 422 on searchId is described in the web docs (docs/errors.md, review-findings request-ids-errors#5); the messages are synthetic"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "abc123"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/abc123",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 422,
+        "body": {
+          "fixture": "validation-count",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/message",
+              "value": "Value \"abc123\" for argument \"searchId\" is invalid for Request [get /search/{searchId}]."
+            },
+            {
+              "op": "replace",
+              "path": "/errors",
+              "value": [
+                {
+                  "field": "searchId",
+                  "message": "length 6 must be at least 32."
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ValidationError",
+          "type": "validation",
+          "statusCode": 422,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "fieldErrors": [
+            {
+              "field": "searchId",
+              "message": "length 6 must be at least 32."
+            }
+          ],
+          "messageContains": ["req_00000000000000000000000000000001"],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.01
+    }
+  }
+}

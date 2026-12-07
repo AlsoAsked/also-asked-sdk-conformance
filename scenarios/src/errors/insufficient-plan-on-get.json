@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "0.1",
+  "id": "errors/insufficient-plan-on-get",
+  "title": "A 402 insufficient_plan on GET is an InsufficientPlanError without a credits header",
+  "description": "The live API needs a Pro plan; the plan check runs before the credits middleware, so a GET's 402 has no X-AlsoAsked-Credits (the spec declares none for it): credits absent, request ID and rate limit present. insufficient_plan is an InsufficientPlanError, never retried (plan 2.5). A live key on a custom base URL: a custom baseUrl accepts any key (plan 2.2).",
+  "contract": ["2.4", "2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "spec example InsufficientPlanError; plan sections 2.4, 2.5 and 2.15"
+  },
+  "client": {
+    "apiKey": "$liveKey",
+    "options": {
+      "environment": "live",
+      "baseUrl": "$mockBaseUrl"
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 402,
+        "body": {
+          "fixture": "insufficient-plan"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "InsufficientPlanError",
+          "type": "insufficient_plan",
+          "statusCode": 402,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "messageContains": ["Pro plan", "req_00000000000000000000000000000001"],
+          "secretsAbsent": true,
+          "present": ["requestId", "rayId", "rateLimit"],
+          "absent": ["credits", "retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.01
+    }
+  }
+}

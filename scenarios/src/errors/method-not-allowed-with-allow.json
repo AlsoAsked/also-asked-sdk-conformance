@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "0.1",
+  "id": "errors/method-not-allowed-with-allow",
+  "title": "A typed 405 method_not_allowed is a MethodNotAllowedError carrying the Allow header",
+  "description": "Since web 622c08831 an API host answers a method no route accepts with the typed method_not_allowed body and the Allow header (plan 2.5). The class comes from the type; allow is the header's value. Not retried. The SDK's DELETE is a route today, so the 405 stands for a server where it isn't (synthetic). An unmatched route runs no route middleware, so there is no credits header; nginx adds the request ID and the limiter's rate limit.",
+  "contract": ["2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "web 7c7f73f20 app/PublicApi/Exceptions/PublicApiMethodNotAllowedException.php (default message, Allow joined with \", \") and PublicApiUnmatchedRouteResponse; plan sections 2.5 and 2.15"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 405,
+        "body": {
+          "json": {
+            "status": "method_not_allowed",
+            "message": "The endpoint at this path doesn't accept this HTTP method. The Allow header lists the methods that it accepts."
+          }
+        },
+        "headers": [
+          ["Allow", "GET, HEAD"],
+          ["X-Request-Id", "req_00000000000000000000000000000001"],
+          ["X-RateLimit-Limit", "200"],
+          ["X-RateLimit-Remaining", "199"],
+          ["X-RateLimit-Reset", "1796126700"]
+        ],
+        "outsideSpec": "The spec documents unknown_endpoint and method_not_allowed in the Error enum but declares no 405 on the operation."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "MethodNotAllowedError",
+          "type": "method_not_allowed",
+          "statusCode": 405,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "fields": {
+            "allow": "GET, HEAD"
+          },
+          "messageContains": [
+            "doesn't accept this HTTP method",
+            "req_00000000000000000000000000000001"
+          ],
+          "present": ["requestId", "rayId", "rateLimit"],
+          "absent": ["credits", "retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.01
+    }
+  }
+}
