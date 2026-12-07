@@ -6,6 +6,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.0.0] - 2026-12-07
+
+The frozen contract v1 (plan section 6 step 3): the complete scenario set of plan section 2.15, the names table proven by the six signature-only stubs and accepted by the owner, the error table, options and defaults, the README template, the CI and release templates, and the eval tasks. From here a contract change goes through the versioned process in CONTRACT.md, "Versions".
+
 ### Added
 
 - Names-table rows the six stubs need, all proposed for the owner's review: the arguments `arg.searchId`, `arg.page`, `arg.count`, `arg.rawBody`, `arg.headers`, `arg.signingKey` and `arg.timestamp`; the constructors of `SearchOptions`, .NET's options and `Coordinates`; `helper.sampleWebhookBody`, the sample body the test helper ships with; .NET's `WebhookSigner` class; `SearchInputs` for .NET, Go and Rust; and the other members (`member.*`): PHP's v1 `Client::create`, Go's `APIError.Is` and `Account.Format`, Rust's `ClientBuilder::build`, `Transport::send`, `SearchPager::try_next`, the builders' `key()`, `as_str()` and `Error::kind()`, TypeScript's `WebhookRequest` members, and Rust's default features `rustls` and `webhooks`.
