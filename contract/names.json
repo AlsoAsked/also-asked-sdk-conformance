@@ -1285,7 +1285,7 @@
           "alsoOwners": ["type.PerformSearchRequest", "type.StartSearchRequest"]
         },
         "go": {
-          "note": "use the context.Context deadline"
+          "note": "use the context.Context deadline; it gives the deadline option's error classes, wrapping context.DeadlineExceeded"
         }
       },
       "note": "Only where the language has no native deadline."

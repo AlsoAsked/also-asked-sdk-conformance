@@ -763,7 +763,7 @@
       "tags": ["synthetic"],
       "calls": ["op.performSearch"],
       "cases": [],
-      "onlyFor": ["php", "python", "rust"]
+      "onlyFor": ["php", "python", "rust", "go"]
     },
     {
       "id": "lifecycle/deadline-ends-429-sleep-before-ambiguous",
@@ -771,7 +771,7 @@
       "tags": ["synthetic"],
       "calls": ["op.performSearch"],
       "cases": [],
-      "onlyFor": ["php", "python", "rust"]
+      "onlyFor": ["php", "python", "rust", "go"]
     },
     {
       "id": "lifecycle/deadline-option-error-carries-key",
@@ -789,7 +789,7 @@
           "name": "synchronous-post"
         }
       ],
-      "onlyFor": ["php", "python", "rust"]
+      "onlyFor": ["php", "python", "rust", "go"]
     },
     {
       "id": "lifecycle/delete-429-then-not-found",
