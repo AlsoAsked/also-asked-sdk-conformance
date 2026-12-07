@@ -4,10 +4,10 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/deadline-ends-429-sleep-after-ambiguous",
   "title": "A deadline that ends a 429 sleep after an ambiguous POST raises SearchOutcomeUnknownError with the key",
-  "description": "R3 Q49 and R3-120: deadline 10 s, so the first POST is async. Its response is lost (ambiguous), the retry 0.5 s later (backoff, random 0) gets a 429 asking for 30 s, and the deadline cuts that sleep. An earlier attempt was ambiguous, so the error is SearchOutcomeUnknownError carrying the key, not RateLimitError. Only PHP, Python and Rust have a deadline option (plan section 2.6; Python's sync client only, Rust's request builders); Go, .NET, TypeScript and async Python bound a call with their native deadline or cancellation instead, which the cancel scenarios cover. The deadline counts from the step's start (CONTRACT.md, \"Scenario sources\").",
+  "description": "R3 Q49 and R3-120: deadline 10 s, so the first POST is async. Its response is lost (ambiguous), the retry 0.5 s later (backoff, random 0) gets a 429 asking for 30 s, and the deadline cuts that sleep. An earlier attempt was ambiguous, so the error is SearchOutcomeUnknownError carrying the key, not RateLimitError. PHP, Python's sync client and Rust's request builders take a deadline option (plan section 2.6), and Go's context deadline gives the same error classes (triage B12), so all four run it; .NET, TypeScript and async Python end a call on their native deadline like a cancellation, which the cancel scenarios cover. The deadline counts from the step's start (CONTRACT.md, \"Scenario sources\").",
   "contract": ["2.6", "2.5"],
   "tags": ["synthetic"],
-  "onlyFor": ["php", "python", "rust"],
+  "onlyFor": ["php", "python", "rust", "go"],
   "provenance": {
     "kind": "synthetic",
     "source": "plan section 2.6"

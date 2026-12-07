@@ -154,7 +154,7 @@ unlisted public member.
 | `type.StartSearchRequest` | type |  |  |  |  |  | `alsoasked::StartSearchRequest` (struct) |  |
 | `type.WaitForSearchRequest` | type |  |  |  |  |  | `alsoasked::WaitForSearchRequest` (struct) |  |
 | `call.waitTimeout` | call option | `helper.waitForSearch`, `op.performSearch` | `waitTimeout` (named argument) | `waitTimeout` (option property) | `waitTimeout` (parameter) | `wait_timeout` (keyword argument) | `wait_timeout` (method) on `type.WaitForSearchRequest` also on `type.PerformSearchRequest` | `alsoasked.WithWaitTimeout` (function) top level also on ; returns a WaitOption |
-| `call.deadline` | call option | `helper.waitForSearch` | `deadline` (named argument) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | pass an AbortSignal, for example AbortSignal.timeout() | pass a CancellationToken | `deadline` (keyword argument) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches`; sync client only; the async client uses asyncio timeouts | `deadline` (method) on `type.WaitForSearchRequest` also on `type.PerformSearchRequest`, `type.StartSearchRequest` | use the context.Context deadline |
+| `call.deadline` | call option | `helper.waitForSearch` | `deadline` (named argument) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | pass an AbortSignal, for example AbortSignal.timeout() | pass a CancellationToken | `deadline` (keyword argument) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches`; sync client only; the async client uses asyncio timeouts | `deadline` (method) on `type.WaitForSearchRequest` also on `type.PerformSearchRequest`, `type.StartSearchRequest` | use the context.Context deadline; it gives the deadline option's error classes, wrapping context.DeadlineExceeded |
 | `call.cancellation` | call option | `helper.waitForSearch` | none: PHP calls are synchronous | `signal` (option property) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | `cancellationToken` (parameter) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | asyncio task cancellation | drop the future | `ctx` (parameter) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches`; the first parameter, a context.Context |
 | `arg.searchId` | parameter | `op.getSearch`, `op.deleteSearch`, `helper.waitForSearch` | `searchId` (named argument) | `searchId` | `searchId` | `search_id` | `search_id` | `searchID` |
 | `arg.page` | parameter | `op.listSearches`, `helper.iterateSearches` | `page` (named argument) | `page` (option property) | `page` | `page` (keyword argument) | `page` | `page` |
@@ -1042,7 +1042,11 @@ The retry rule is by response class, not a closed status list.
   `waitForSearch`) and the remaining deadline the SDK can read. The body inactivity limit bounds each gap without
   body bytes. `waitTimeout` bounds `performSearch` and `waitForSearch` including the final body. `deadline` bounds a
   whole call (attempts, body reads, retries and sleeps) where the language has no native deadline: PHP, sync Python
-  and Rust's builder. Go, .NET, TypeScript and async Python use their native deadline and cancellation.
+  and Rust's builder. Go, .NET, TypeScript and async Python use their native deadline and cancellation. Go's context
+  deadline gives the same error classes as the `deadline` option (the rules below), each wrapping
+  `context.DeadlineExceeded`; the SDK tells a deadline from a cancel by comparing its clock seam with `ctx.Deadline()`,
+  never by `ctx.Err()`. A .NET token, an `AbortSignal` and an asyncio timeout end the call like a cancellation, because
+  they can't tell the SDK it was a deadline.
 - Every call accepts the language's native cancellation; sleeps and polls honour it. Cancelling neither stops nor
   refunds a search, and an auto-generated key is lost on cancellation unless the caller read or supplied it.
 - A deadline that ends a 429 sleep raises the last response's `RateLimitError`, unless an earlier POST /search attempt
@@ -1313,7 +1317,10 @@ Durations in the client options and the arguments (`requestTimeout`, `maxRetryWa
 arithmetic, never through an SDK helper, so an SDK that reads a duration in another unit fails
 (`options/duration-wrong-unit`). A `deadline` argument counts from the step's start; where the option takes a point in
 time, the runner adds it to the virtual clock. Scenarios with a `deadline` argument are `onlyFor` PHP, Python (run on
-the sync client) and Rust, the languages with the option.
+the sync client), Rust and Go. A Go runner gives the call a context whose `Deadline()` is the step's start plus the
+deadline on the virtual clock, and cancels it when the virtual clock reaches that time (a derived context then reports
+`context.Canceled`, which is why the SDK compares its clock with `ctx.Deadline()`). .NET, TypeScript and async Python
+don't run them: their native deadline ends a call like a cancellation, which the cancel scenarios cover.
 
 - Tags: `sandbox-verifiable` or `synthetic`; `in-process` (a timeout fault or a slow reply, left out of the socket
   pass); `wire-only` (behaviour below the transport seam, run only through the server); `local` (no requests);
