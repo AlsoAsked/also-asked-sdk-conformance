@@ -8,7 +8,8 @@ from the retry table in CONTRACT.md, "Retries, timeouts and deadlines", and `con
 - every POST /search attempt after the first of a call reuses its key, every attempt after an
   ambiguous one sends `async: true`, and the first POST of `performSearch` is synchronous exactly
   for one term with every effective bound at or above serverSynchronousWait + asyncFirstMargin;
-- `timeToHeaders` is the configured `requestTimeout`, else the default for the attempt;
+- `timeToHeaders` is the configured `requestTimeout`, else the default for the attempt, or the
+  call's remaining `deadline` when that is lower;
 - an expected `value` is what the scripted reply decodes to (`tools/normalise.py`).
 
 A decision the script can't settle (a local error, a wait-call error, a call without exchanges)
@@ -39,6 +40,7 @@ HTTP_TOO_MANY = 429
 HTTP_REDIRECT = 300
 HTTP_ERROR = 400
 HTTP_SERVER = 500
+EPSILON = 1e-6
 SEARCH_CALLS = {"op.getSearch", "op.performSearch", "op.startSearch", "helper.waitForSearch"}
 MODEL_OF_CALL = {
     "op.getAccount": "Account",
@@ -214,11 +216,29 @@ class Decisions:
             _seconds(args.get("deadline")),
             self.request_timeout,
         ]
-        one_term = len(args.get("terms", [])) == 1
+        terms = args.get("terms", [])
+        one_term = isinstance(terms, str) or len(terms) == 1  # a bare string is one term
         return not (one_term and all(bound is None or bound >= threshold for bound in bounds))
 
+    def remaining_deadline(
+        self, exchange: dict[str, Any], exchanges: list[dict[str, Any]]
+    ) -> float | None:
+        """Return the call's deadline left when an attempt is sent, or None without one.
+
+        The `deadline` argument counts from the call's start, which is its first exchange's
+        window start; without windows the remaining time can't be derived.
+        """
+        step = exchange.get("step")
+        deadline = _seconds(self.steps.get(step or "", {}).get("args", {}).get("deadline"))
+        window = exchange["request"].get("window")
+        first = next((e for e in exchanges if e.get("step") == step), exchange)
+        start = first["request"].get("window")
+        if deadline is None or window is None or start is None:
+            return None
+        return deadline - (float(window[0]) - float(start[0]))
+
     def check_time_to_headers(self, exchanges: list[dict[str, Any]]) -> None:
-        """Check each attempt's time-to-headers limit against the options and defaults."""
+        """Check each attempt's time-to-headers limit against the options, defaults and deadline."""
         defaults = self.refs.contract.options["requestTimeout"]
         for exchange in exchanges:
             request = exchange["request"]
@@ -231,7 +251,10 @@ class Decisions:
             expected = self.request_timeout or (
                 defaults["synchronousPerformSearchPost"] if synchronous else defaults["other"]
             )
-            if request["timeToHeaders"] != expected:
+            remaining = self.remaining_deadline(exchange, exchanges)
+            if remaining is not None:
+                expected = min(expected, remaining)
+            if abs(request["timeToHeaders"] - expected) > EPSILON:
                 self.refs.problem(
                     f"exchange {exchange['id']}: timeToHeaders is {request['timeToHeaders']}; "
                     f"the options give {expected:g}"

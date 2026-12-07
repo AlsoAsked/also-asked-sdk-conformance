@@ -11,6 +11,8 @@ scripted replies and compare it with the expectation:
   `rateLimit` and `retryAfter` in one of them, consistently with the class's fields in errors.json
   and the last response's headers.
 - `retryBefore` of SearchOutcomeUnknownError is the first attempt plus idempotencyKeyRetention.
+- A defaults dump expected at construction (`expect.construct.value.defaults`) equals
+  contract/defaults.json: every option with a default, every limit and iterateSearchesCount.
 - Windows follow the timing model of CONTRACT.md, "Retries, timeouts and deadlines": backoff
   `min(backoffCap, backoffBase * 2^(n-1)) * (0.5 + 0.5 r)`, a 429's Retry-After plus jitter `r`,
   a 409's `min(conflictIntervalCap, max(Retry-After, conflictMinimumWait) * 2^(k-1)) + r`, the
@@ -94,6 +96,7 @@ class Contract:
         defaults = load_json(ROOT / "contract" / "defaults.json")
         self.options = {entry["name"]: entry["default"] for entry in defaults["options"]}
         self.limits = {entry["name"]: entry["value"] for entry in defaults["limits"]}
+        self.iterate_searches_count: int = defaults["iterateSearchesCount"]
         classes = {
             entry["name"]: entry
             for entry in load_json(ROOT / "contract" / "errors.json")["classes"]
@@ -122,6 +125,18 @@ class Contract:
         """Return the gap before the p-th poll (1-based) after the first request."""
         gaps = self.limits["pollGaps"]
         return float(gaps[p - 1] if p <= len(gaps) else self.limits["pollInterval"])
+
+    def defaults_dump(self) -> dict[str, Any]:
+        """Return the defaults dump a client built without options must give (CONTRACT.md).
+
+        Every option with a default, every limit and iterateSearchesCount, keyed by name, with
+        durations in seconds.
+        """
+        return {
+            **{name: value for name, value in self.options.items() if value is not None},
+            **self.limits,
+            "iterateSearchesCount": self.iterate_searches_count,
+        }
 
 
 def retry_after_seconds(value: str | None, server_now: float) -> float | None:
@@ -182,6 +197,7 @@ class ScenarioReferences:
         from tools.decisions import Decisions  # noqa: PLC0415 - decisions imports this module
 
         decisions = Decisions(self)
+        self.check_defaults()
         self.check_windows()
         decisions.check_time_to_headers(self.scenario["exchanges"])
         outcomes = self.scenario["expect"]["steps"]
@@ -200,6 +216,24 @@ class ScenarioReferences:
                 self.check_error(step, outcome["error"], exchanges)
                 decisions.check_error(step, outcome["error"], exchanges)
         return self.problems
+
+    def check_defaults(self) -> None:
+        """Compare an expected defaults dump at construction with contract/defaults.json."""
+        value = self.scenario["expect"].get("construct", {}).get("value")
+        if not isinstance(value, dict) or "defaults" not in value:
+            return
+        expected = self.contract.defaults_dump()
+        dumped = value["defaults"]
+        for name in sorted(set(expected) | set(dumped)):
+            if name not in dumped:
+                self.problem(f"expect.construct.value.defaults lacks {name} (defaults.json)")
+            elif name not in expected:
+                self.problem(f"expect.construct.value.defaults.{name} isn't in defaults.json")
+            elif dumped[name] != expected[name]:
+                self.problem(
+                    f"expect.construct.value.defaults.{name} is {dumped[name]!r}; "
+                    f"defaults.json gives {expected[name]!r}"
+                )
 
     def _last_response(
         self, exchanges: list[dict[str, Any]], *, timed_out: bool = False

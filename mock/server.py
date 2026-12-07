@@ -234,6 +234,27 @@ def api_key_for(client: dict[str, Any]) -> str | None:
     return key if isinstance(key, str) else None
 
 
+def api_prefix_for(session_id: str, client: dict[str, Any]) -> str:
+    """Return the path prefix a session serves: the scenario's base URL path, or /s/<id>/v1.1.
+
+    A base URL (the `baseUrl` option, else `ALSOASKED_BASE_URL`) that starts with `$mockSessionUrl`
+    or `$mockBaseUrl` and goes on with literal text serves that path, one trailing slash removed,
+    as the SDK removes it (CONTRACT.md, "Requests"). Any other base URL gets the default.
+    """
+    root = f"/s/{session_id}"
+    base = client.get("options", {}).get("baseUrl")
+    if base is None:
+        base = client.get("env", {}).get("ALSOASKED_BASE_URL")
+    if isinstance(base, str):
+        for placeholder, path in (
+            ("$mockSessionUrl", root),
+            ("$mockBaseUrl", root + VERSION_PATH),
+        ):
+            if base.startswith(placeholder):
+                return path + base[len(placeholder) :].removesuffix("/")
+    return root + VERSION_PATH
+
+
 def http_date(epoch: float) -> str:
     """Format an IMF-fixdate."""
     return email.utils.formatdate(epoch, usegmt=True)
@@ -285,6 +306,7 @@ class Session:
         self.scenario_id: str | None = body.get("scenario")
         self.case: str | None = body.get("case")
         self.route_counts: dict[int, int] = {}
+        self.api_prefix = f"/s/{session_id}{VERSION_PATH}"
         if self.example_name is not None:
             self.mode = "example"
             self.document = server.repo.example(self.example_name)
@@ -311,6 +333,7 @@ class Session:
             client = {**client, **chosen.get("client", {})}
             exchanges = chosen.get("exchanges", exchanges)
         self.client = client
+        self.api_prefix = api_prefix_for(session_id, client)
         self.exchanges = [Exchange(spec, i) for i, spec in enumerate(exchanges)]
         clock = scenario.get("clock", {})
         self.clock_start = parse_rfc3339(clock["start"]) if "start" in clock else time.time()
@@ -327,8 +350,8 @@ class Session:
 
     @property
     def prefix(self) -> str:
-        """The session's path prefix, ending in the version path."""
-        return f"/s/{self.id}{VERSION_PATH}"
+        """The session's path prefix: /s/<id>/v1.1, or the path its scenario's base URL gives."""
+        return self.api_prefix
 
     def describe(self) -> dict[str, Any]:
         """Return what POST /_mock/sessions answers."""
@@ -338,7 +361,8 @@ class Session:
             "prefix": self.prefix,
             "baseUrl": base + self.prefix,
             "placeholders": {
-                "$mockBaseUrl": base + self.prefix,
+                "$mockBaseUrl": f"{base}/s/{self.id}{VERSION_PATH}",
+                "$mockSessionUrl": f"{base}/s/{self.id}",
                 "$redirectTargetUrl": self.redirect_target(),
                 "$mockProxyUrl": base,
                 "$sandboxKey": SANDBOX_KEY,
@@ -756,8 +780,8 @@ class Handler(socketserver.BaseRequestHandler):
                 b'{"message":"mock server: no such session"}',
             )
             return
-        rest = match.group("rest") if match else None
-        if rest is None or (not rest.startswith(VERSION_PATH + "/") and rest != VERSION_PATH):
+        prefix = session.prefix
+        if path != prefix and not path.startswith(prefix + "/"):
             self.read_body(sock, reader, request)
             body = json.dumps(
                 {"status": "unknown_endpoint", "message": "The endpoint doesn't exist."}
@@ -767,10 +791,10 @@ class Handler(socketserver.BaseRequestHandler):
                 session.requests.append(request.record())
                 if session.mode == "scenario":
                     session.failures.append(
-                        f"request outside the version path: {request.method} {request.target}"
+                        f"request outside the base URL's path: {request.method} {request.target}"
                     )
             return
-        api_path = rest[len(VERSION_PATH) :] or "/"
+        api_path = path[len(prefix) :] or "/"
         query = urllib.parse.parse_qs(
             urllib.parse.urlsplit(request.target).query, keep_blank_values=True
         )
@@ -1385,7 +1409,7 @@ class ScriptedClient:
             self.check_reply(scenario, exchange, status, response_headers, data, error)
         return self.control("GET", f"/_mock/sessions/{created['id']}")
 
-    def check_reply(  # noqa: C901 - one branch per contract rule
+    def check_reply(  # noqa: C901, PLR0912 - one branch per contract rule
         self,
         scenario: dict[str, Any],
         exchange: dict[str, Any],
@@ -1444,6 +1468,11 @@ class ScriptedClient:
             _check(json.loads(data) == body["json"], f"{where}: JSON body differs")
         elif "file" in body:
             _check(data == self.server.repo.body(body["file"]), f"{where}: file body differs")
+        elif "generated" in body and body["generated"]["kind"] != "search":
+            _check(
+                len(data) == body["generated"].get("bytes", 0),
+                f"{where}: generated filler is {len(data)} bytes",
+            )
         elif "generated" in body:
             parsed = json.loads(data)
             terms = body["generated"].get("terms", 1)

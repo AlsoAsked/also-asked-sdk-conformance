@@ -11,6 +11,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - `tools/surface.py`, the SDK names check: it compares an SDK's exported names (a surface file each SDK's own extractor writes) with `contract/names.json` both ways, after inheritance and with every enum value, and renders the concept-by-language matrix from the six SDKs' surface files.
 - `tools/snippets.py --target` and `--no-coverage`, so the stub step's README drafts (quick start, errors and the webhook handler) are checked against their example regions before every concept has one.
 - `alsoOwners` in `contract/names.json`: the client options are also arguments of `fromEnv()` in PHP and Python, the search inputs also belong to `startSearch`, `waitTimeout` also to `performSearch`, and the cancellation and `deadline` arguments to every operation.
+- Scenario features for the request scenarios: the `$mockSessionUrl` placeholder, and base URLs built on it or on `$mockBaseUrl` with a path after it, which the mock server serves; tagged argument values (`{"$number": "NaN"}`, Python's `{"$set": [...]}`); construction errors that stop before the steps; `secretsAbsent` and `stringFormsOmit` on outcomes; an `argument` given as a `{concept}` or a pattern; the injected client `default-with-headers`; and a defaults dump at construction, which `tools/references.py` compares with `defaults.json`. `timeToHeaders` is the call's remaining `deadline` when that is lower than `requestTimeout`.
 
 ## [contract-v0.2.0] - 2026-12-06
 
