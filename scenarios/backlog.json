@@ -462,41 +462,6 @@
       "what": "a duration read in the wrong unit fails (section 2.1) [R2-41]"
     },
     {
-      "id": "decoding/extra-field-every-level",
-      "section": "2.15",
-      "what": "an extra field at every level"
-    },
-    {
-      "id": "decoding/null-lists",
-      "section": "2.15",
-      "what": "null lists decode to empty lists"
-    },
-    {
-      "id": "decoding/success-query-results-null",
-      "section": "2.15",
-      "what": "a success query with results: null: empty list, isSuccess true, no error (R3-97)"
-    },
-    {
-      "id": "decoding/error-query-with-results",
-      "section": "2.15",
-      "what": "an error query with non-null results, kept as decoded (R3-103)"
-    },
-    {
-      "id": "decoding/merged-terms",
-      "section": "2.15",
-      "what": "terms [\" a\", \"a \"] whose response has one query with term a (R3-100)"
-    },
-    {
-      "id": "decoding/coordinates-integer-and-zero",
-      "section": "2.15",
-      "what": "coordinates 52 and 0"
-    },
-    {
-      "id": "decoding/deleted-history-rows",
-      "section": "2.15",
-      "what": "deleted history rows"
-    },
-    {
       "id": "decoding/iterator-page-shift",
       "section": "2.15",
       "what": "an iterator page shift: already-yielded IDs are skipped"
