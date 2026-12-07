@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/missing-fields-search",
+  "title": "A Search with every field but id missing decodes without error",
+  "description": "A 2xx never fails on a missing field other than id (plan section 2.4). Each field decodes to its CONTRACT.md \"Decoding\" value: the nullable language, region, coordinates, status, depth, cached and cachedAt to null; deleted to false; createdAt and updatedAt to the Unix epoch; queries to an empty list. isComplete is false: status is null, which isn't a known status, and the wire queries wasn't non-null.",
+  "contract": ["2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4; CONTRACT.md \"Decoding\""
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            { "op": "remove", "path": "/language" },
+            { "op": "remove", "path": "/region" },
+            { "op": "remove", "path": "/latitude" },
+            { "op": "remove", "path": "/longitude" },
+            { "op": "remove", "path": "/status" },
+            { "op": "remove", "path": "/deleted" },
+            { "op": "remove", "path": "/depth" },
+            { "op": "remove", "path": "/cached" },
+            { "op": "remove", "path": "/created_at" },
+            { "op": "remove", "path": "/updated_at" },
+            { "op": "remove", "path": "/cached_at" },
+            { "op": "remove", "path": "/queries" }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "language": null,
+          "region": null,
+          "coordinates": null,
+          "status": null,
+          "deleted": false,
+          "depth": null,
+          "cached": null,
+          "createdAt": "1970-01-01T00:00:00Z",
+          "updatedAt": "1970-01-01T00:00:00Z",
+          "cachedAt": null,
+          "queries": [],
+          "isComplete": false,
+          "isDeleted": false,
+          "resultsDepthFirst": []
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "absent": ["idempotencyKey"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

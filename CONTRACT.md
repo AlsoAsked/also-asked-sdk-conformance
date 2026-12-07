@@ -1255,7 +1255,8 @@ fewer scenarios than the manifest.
   plus `idempotencyKeyRetention`; and every `window` against the timing model of "Retries, timeouts and deadlines"
   (backoff, the 429 and 409 waits with jitter from `random`, the poll gaps, and a timeout's time to headers).
   `tools/decisions.py` adds the decisions behind them: the error class, `type`, `statusCode` and `retryable` the last
-  reply calls for (with SearchOutcomeUnknownError after an ambiguous POST /search attempt), key reuse and `async:
+  reply calls for (with SearchOutcomeUnknownError after an ambiguous POST /search attempt, and UnexpectedResponseError
+  for a complete 2xx JSON body that isn't an object or lacks an `id` its model needs), key reuse and `async:
   true` on retries after an ambiguous attempt, a synchronous first POST exactly for one term within the bounds,
   `timeToHeaders` from the options, and each expected `value` against what the reply (or webhook vector) decodes to
   through `spec/models.json` (`tools/normalise.py`). Attempt counts against `maxRetries` and `maxRetryWait`, and

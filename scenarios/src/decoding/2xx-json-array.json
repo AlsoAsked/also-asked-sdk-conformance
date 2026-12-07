@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/2xx-json-array",
+  "title": "A 2xx whose body is a JSON array is an UnexpectedResponseError",
+  "description": "Every 2xx body the SDK decodes is a JSON object; a JSON array doesn't decode, so it is an UnexpectedResponseError (plan section 2.5, R3-121), not retryable and never retried. getSearch gets an array holding one object with the search's id, so an SDK that unwraps the first element fails; getAccount and listSearches get an empty array, so an SDK that reads a page as its list of items fails.",
+  "contract": ["2.4", "2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.4 and 2.5"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s3",
+      "call": "op.listSearches"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "json": [{ "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba" }]
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "json": []
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "json": []
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "UnexpectedResponseError",
+          "statusCode": 200,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "contentType": "application/json",
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "UnexpectedResponseError",
+          "statusCode": 200,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000002",
+          "credits": 995,
+          "contentType": "application/json",
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      },
+      "s3": {
+        "error": {
+          "class": "UnexpectedResponseError",
+          "statusCode": 200,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000003",
+          "contentType": "application/json",
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

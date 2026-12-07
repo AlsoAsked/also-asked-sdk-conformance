@@ -467,46 +467,6 @@
       "what": "an extra field at every level"
     },
     {
-      "id": "decoding/missing-fields-search",
-      "section": "2.15",
-      "what": "every field other than id missing on Search"
-    },
-    {
-      "id": "decoding/missing-fields-query",
-      "section": "2.15",
-      "what": "every field missing on Query"
-    },
-    {
-      "id": "decoding/missing-fields-result",
-      "section": "2.15",
-      "what": "every field missing on Result"
-    },
-    {
-      "id": "decoding/missing-fields-account",
-      "section": "2.15",
-      "what": "every field other than id missing on Account"
-    },
-    {
-      "id": "decoding/missing-fields-page",
-      "section": "2.15",
-      "what": "every field missing on SearchPage"
-    },
-    {
-      "id": "decoding/missing-fields-summary",
-      "section": "2.15",
-      "what": "every field other than id missing on SearchSummary"
-    },
-    {
-      "id": "decoding/2xx-without-id",
-      "section": "2.15",
-      "what": "a 2xx without id: UnexpectedResponseError (R3-121)"
-    },
-    {
-      "id": "decoding/2xx-json-array",
-      "section": "2.15",
-      "what": "a 2xx JSON array: UnexpectedResponseError"
-    },
-    {
       "id": "decoding/null-lists",
       "section": "2.15",
       "what": "null lists decode to empty lists"

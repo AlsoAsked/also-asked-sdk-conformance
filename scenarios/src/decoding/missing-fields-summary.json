@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/missing-fields-summary",
+  "title": "A SearchSummary with every field but id missing decodes without error",
+  "description": "Every field but id is removed from the second history item (plan section 2.4). The nullable language, region, coordinates, status, depth, cached and cachedAt decode to null, deleted to false, createdAt and updatedAt to the Unix epoch and terms to an empty list (CONTRACT.md \"Decoding\"); isDeleted is false. The other items are unchanged.",
+  "contract": ["2.4", "2.9"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4; CONTRACT.md \"Decoding\""
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.listSearches"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list",
+          "patch": [
+            { "op": "remove", "path": "/results/1/language" },
+            { "op": "remove", "path": "/results/1/region" },
+            { "op": "remove", "path": "/results/1/latitude" },
+            { "op": "remove", "path": "/results/1/longitude" },
+            { "op": "remove", "path": "/results/1/status" },
+            { "op": "remove", "path": "/results/1/deleted" },
+            { "op": "remove", "path": "/results/1/depth" },
+            { "op": "remove", "path": "/results/1/cached" },
+            { "op": "remove", "path": "/results/1/created_at" },
+            { "op": "remove", "path": "/results/1/updated_at" },
+            { "op": "remove", "path": "/results/1/cached_at" },
+            { "op": "remove", "path": "/results/1/terms" }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "total": 32,
+          "page": 1,
+          "results": [
+            {
+              "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba",
+              "isDeleted": true
+            },
+            {
+              "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+              "language": null,
+              "region": null,
+              "coordinates": null,
+              "status": null,
+              "deleted": false,
+              "depth": null,
+              "cached": null,
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null,
+              "terms": [],
+              "isDeleted": false
+            },
+            {
+              "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL",
+              "status": "success"
+            },
+            {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "success"
+            }
+          ]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

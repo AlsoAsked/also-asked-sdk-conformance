@@ -31,6 +31,7 @@ def rfc3339(value: str) -> str:
 
 
 def _pre_order(results: list[dict[str, Any]]) -> list[list[int]]:
+    """Return the positions of decoded results in pre-order (a missing position decodes to [])."""
     out: list[list[int]] = []
     for result in results:
         out.append(list(result["position"]))
@@ -101,7 +102,7 @@ class Normaliser:
             ]
         if name == "Query":
             out["isSuccess"] = out.get("status") == "success"
-            out["resultsDepthFirst"] = _pre_order(wire.get("results") or [])
+            out["resultsDepthFirst"] = _pre_order(out["results"])
 
 
 def mismatches(actual: object, expected: object, path: str = "value") -> list[str]:

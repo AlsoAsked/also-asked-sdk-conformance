@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/missing-fields-account",
+  "title": "An Account with every field but id missing decodes without error",
+  "description": "A 2xx never fails on a missing field other than id (plan section 2.4). No Account field is nullable, so each decodes to its type's default (CONTRACT.md \"Decoding\"): name, email and planType to \"\", credits, planCredits and payAsYouGoCredits to 0, creditsResetAt and registeredAt to the Unix epoch. X-AlsoAsked-Credits keeps its default of 995 because the body has no credits to copy; Account.credits comes from the body only, so the value says 0 and meta isn't asserted on credits.",
+  "contract": ["2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4; CONTRACT.md \"Decoding\""
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account",
+          "patch": [
+            { "op": "remove", "path": "/name" },
+            { "op": "remove", "path": "/email" },
+            { "op": "remove", "path": "/plan_type" },
+            { "op": "remove", "path": "/credits" },
+            { "op": "remove", "path": "/web_credits" },
+            { "op": "remove", "path": "/api_credits" },
+            { "op": "remove", "path": "/credits_reset_at" },
+            { "op": "remove", "path": "/registered_at" }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
+          "name": "",
+          "email": "",
+          "planType": "",
+          "credits": 0,
+          "planCredits": 0,
+          "payAsYouGoCredits": 0,
+          "creditsResetAt": "1970-01-01T00:00:00Z",
+          "registeredAt": "1970-01-01T00:00:00Z"
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "absent": ["idempotencyKey"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

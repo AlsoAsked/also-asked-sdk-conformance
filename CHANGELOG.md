@@ -11,6 +11,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - `tools/surface.py`, the SDK names check: it compares an SDK's exported names (a surface file each SDK's own extractor writes) with `contract/names.json` both ways, after inheritance and with every enum value, and renders the concept-by-language matrix from the six SDKs' surface files.
 - `tools/snippets.py --target` and `--no-coverage`, so the stub step's README drafts (quick start, errors and the webhook handler) are checked against their example regions before every concept has one.
 - `alsoOwners` in `contract/names.json`: the client options are also arguments of `fromEnv()` in PHP and Python, the search inputs also belong to `startSearch`, `waitTimeout` also to `performSearch`, and the cancellation and `deadline` arguments to every operation.
+- Decoding scenarios with every field but `id` missing on Search, SearchSummary and Account and every field missing on Query, Result and SearchPage, each field decoding to its CONTRACT.md "Decoding" value, and a 2xx without `id` (missing or null) or with a JSON array body, an `UnexpectedResponseError`. `tools/decisions.py` now derives that class for a complete 2xx JSON body that doesn't decode, and `tools/normalise.py` builds `resultsDepthFirst` from the decoded results, so a result without `position` lists `[]` instead of failing the check.
 
 ## [contract-v0.2.0] - 2026-12-06
 
