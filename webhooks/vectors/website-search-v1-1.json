@@ -103,7 +103,8 @@
                         "aiOverview": false,
                         "aiOverviewHrefs": [],
                         "aiOverviewPageTitles": [],
-                        "results": []
+                        "results": [],
+                        "resultsDepthFirst": []
                       },
                       {
                         "question": "What not to plant with broad beans?",
@@ -114,9 +115,11 @@
                         "aiOverview": false,
                         "aiOverviewHrefs": [],
                         "aiOverviewPageTitles": [],
-                        "results": []
+                        "results": [],
+                        "resultsDepthFirst": []
                       }
-                    ]
+                    ],
+                    "resultsDepthFirst": [[1, 1, 1], [1, 1, 2]]
                   },
                   {
                     "question": "Do broad beans need to be dried before planting?",
@@ -127,9 +130,11 @@
                     "aiOverview": false,
                     "aiOverviewHrefs": [],
                     "aiOverviewPageTitles": [],
-                    "results": []
+                    "results": [],
+                    "resultsDepthFirst": []
                   }
-                ]
+                ],
+                "resultsDepthFirst": [[1, 1], [1, 1, 1], [1, 1, 2], [1, 2]]
               },
               {
                 "question": "How deep do you plant broad beans?",
@@ -150,9 +155,11 @@
                     "aiOverview": false,
                     "aiOverviewHrefs": [],
                     "aiOverviewPageTitles": [],
-                    "results": []
+                    "results": [],
+                    "resultsDepthFirst": []
                   }
-                ]
+                ],
+                "resultsDepthFirst": [[2, 1]]
               }
             ],
             "isSuccess": true,

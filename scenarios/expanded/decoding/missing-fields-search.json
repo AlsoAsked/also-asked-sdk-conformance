@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "decoding/missing-fields-search",
   "title": "A Search with every field but id missing decodes without error",
-  "description": "A 2xx never fails on a missing field other than id (plan section 2.4). Each field decodes to its CONTRACT.md \"Decoding\" value: the nullable language, region, coordinates, status, depth, cached and cachedAt to null; deleted to false; createdAt and updatedAt to the Unix epoch; queries to an empty list. isComplete is false: status is null, which isn't a known status, and the wire queries wasn't non-null.",
+  "description": "A 2xx never fails on a missing field other than id (plan section 2.4). Each field decodes to its CONTRACT.md \"Decoding\" value: the nullable language, region, coordinates, status, depth, cached and cachedAt to null; deleted to false; createdAt and updatedAt to the Unix epoch; queries to an empty list. isComplete is false: a null status counts as unknown (triage B19), and the wire queries wasn't non-null.",
   "contract": ["2.4"],
   "tags": ["synthetic"],
   "provenance": {

@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "decoding/extra-field-every-level",
   "title": "Unknown fields are ignored at every level of every response",
-  "description": "Unknown fields are ignored at every level (plan section 2.4): a new server field never breaks decoding. Each unknown field has a different JSON type (object, array, string, number, boolean, null), so a decoder that skips only scalars fails. s1: Search, two Query objects and Result objects at depths 1 and 3. s2: Account. s3: SearchPage and one SearchSummary. s4: an error body and one entry of its errors list (FieldError), still a ValidationError with its fieldErrors. The webhook event level isn't covered here: it needs a webhook vector with unknown fields, which webhooks/vectors doesn't have yet.",
+  "description": "Unknown fields are ignored at every level (plan section 2.4): a new server field never breaks decoding. Each unknown field has a different JSON type (object, array, string, number, boolean, null), so a decoder that skips only scalars fails. s1: Search, two Query objects and Result objects at depths 1 and 3. s2: Account. s3: SearchPage and one SearchSummary. s4: an error body and one entry of its errors list (FieldError), still a ValidationError with its fieldErrors. The webhook event level isn't covered here: it needs a webhook vector with unknown fields, which webhooks/vectors doesn't have yet. s1 also asserts resultsDepthFirst on Result: the result's descendants in pre-order, without the result itself (triage B18).",
   "contract": ["2.4", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
@@ -462,7 +462,23 @@
               "term": "When to plant out broad beans?",
               "status": "success",
               "isSuccess": true,
-              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]],
+              "results": [
+                {
+                  "position": [1],
+                  "resultsDepthFirst": [[1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]],
+                  "results": [
+                    {
+                      "position": [1, 1],
+                      "resultsDepthFirst": [[1, 1, 1], [1, 1, 2], [1, 1, 3]]
+                    },
+                    {
+                      "position": [1, 2],
+                      "resultsDepthFirst": []
+                    }
+                  ]
+                }
+              ]
             },
             {
               "term": "How to grow broad beans?",

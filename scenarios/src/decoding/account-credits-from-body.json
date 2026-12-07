@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/account-credits-from-body",
+  "title": "Account.credits comes from the body, never from X-AlsoAsked-Credits",
+  "description": "Triage B20: Account.credits is the body's credits; the X-AlsoAsked-Credits header is only meta.credits. The spec and the server keep the two equal on GET /account, so this synthetic reply makes them differ to tell them apart: the header says 42 and the body 110, so the value has 110 and meta 42. In the header-absent case the reply has no credits header, so meta.credits is absent while Account.credits is still 110.",
+  "contract": ["2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4; triage B20 (2026-12-07)"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        },
+        "headers": [["X-AlsoAsked-Credits", "42"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
+          "credits": 110
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "credits": 42
+        }
+      }
+    },
+    "noFurtherRequests": true
+  },
+  "cases": {
+    "header-differs": {
+      "description": "X-AlsoAsked-Credits 42, body credits 110."
+    },
+    "header-absent": {
+      "description": "No X-AlsoAsked-Credits header.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "omitHeaders": ["X-AlsoAsked-Credits"]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
+              "credits": 110
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["credits"]
+            }
+          }
+        },
+        "noFurtherRequests": true
+      }
+    }
+  }
+}

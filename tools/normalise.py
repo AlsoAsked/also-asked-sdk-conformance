@@ -4,8 +4,9 @@ The reference checks use this to confirm that a scenario's expected `value` is w
 reply decodes to, through the model manifest `spec/models.json`, so an expectation can't drift from
 its body. It also checks that each webhook vector's expected event matches its body. Only what the
 contract defines is produced: concept field names, RFC 3339 UTC times with `Z`, `coordinates`,
-`isComplete`, `isDeleted`, `isSuccess` and `resultsDepthFirst` on Search and Query. Standard library
-only.
+`isComplete`, `isDeleted`, `isSuccess`, and `resultsDepthFirst` on Search (its queries' lists in
+order), Query (its results and their descendants) and Result (its descendants, without itself),
+each in pre-order. Standard library only.
 
 A webhook body without `event_id` is an API v1 body, normalised first (plan section 2.11): each
 query's status is derived from its results, the top-level copies of child results are removed by
@@ -115,6 +116,9 @@ class Normaliser:
             ]
         if name == "Query":
             out["isSuccess"] = out.get("status") == "success"
+            out["resultsDepthFirst"] = _pre_order(out["results"])
+        if name == "Result":
+            # The result's descendants, without itself: the same meaning as on Search and Query.
             out["resultsDepthFirst"] = _pre_order(out["results"])
 
 
@@ -278,7 +282,8 @@ def _object_mismatches(actual: object, expected: dict[str, Any], path: str) -> l
     problems = []
     for key, item in expected.items():
         if item == "$absent":
-            if key in actual:
+            # Absent or null (CONTRACT.md, "Placeholders"): dumps list nullable fields as null.
+            if actual.get(key) is not None:
                 problems.append(f"{path}.{key} is present")
         elif key not in actual:
             problems.append(f"{path}.{key} isn't in the decoded value")

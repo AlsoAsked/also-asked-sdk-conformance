@@ -139,3 +139,19 @@ class RecordedBodiesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HelpersAndPlaceholdersTest(unittest.TestCase):
+    def test_a_results_depth_first_lists_its_descendants_without_itself(self) -> None:
+        body = _v1_body([{"term": "t", "results": [A, B]}])
+        search = _event(body)["search"]
+        root = search["queries"][0]["results"][0]
+        self.assertEqual(root["position"], [1])
+        self.assertEqual(root["resultsDepthFirst"], [[1, 1], [1, 1, 1], [1, 2]])
+        self.assertEqual(root["results"][1]["resultsDepthFirst"], [])
+        self.assertEqual(search["resultsDepthFirst"], [[1], [1, 1], [1, 1, 1], [1, 2], [2], [2, 1]])
+
+    def test_absent_matches_a_missing_key_and_a_null(self) -> None:
+        self.assertEqual(normalise.mismatches({"a": None}, {"a": "$absent"}), [])
+        self.assertEqual(normalise.mismatches({}, {"a": "$absent"}), [])
+        self.assertEqual(normalise.mismatches({"a": 1}, {"a": "$absent"}), ["value.a is present"])
