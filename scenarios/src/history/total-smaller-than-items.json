@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "0.1",
+  "id": "history/total-smaller-than-items",
+  "title": "iterateSearches keeps going past total until a short page",
+  "description": "iterateSearches stops on an empty page or one shorter than count, never on total (plan section 2.9). With count 2, every page says total 1, yet page 1 is full (two items), so the iterator asks for page 2, which holds one item and ends the walk. Three items are yielded, more than total; an SDK that pages by total would stop after page 1.",
+  "contract": ["2.9"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.9 (R3-121)"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.iterateSearches",
+      "args": {
+        "count": 2
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "2",
+          "page": "1"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list-newest-two",
+          "patch": [{ "op": "replace", "path": "/total", "value": 1 }]
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "2",
+          "page": "2"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list-oldest-two",
+          "patch": [
+            { "op": "remove", "path": "/results/1" },
+            { "op": "replace", "path": "/total", "value": 1 },
+            { "op": "replace", "path": "/page", "value": 2 }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": [
+          {
+            "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba"
+          },
+          {
+            "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6"
+          },
+          {
+            "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL"
+          }
+        ]
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/out-of-range-page",
+  "title": "A page past the end of the history decodes to an empty page",
+  "description": "page has a minimum of 1 and no maximum in the spec, so a page past the last one is a 200 with no items, carrying the requested page and the real total (synthetic: the server's page echo is assumed). s1: listSearches sends page 99 and only page, as the caller set it (plan section 2.9), and returns the empty page without error. s2: iterateSearches from start page 99 sends count=100 and page=99, stops on the empty page and yields nothing.",
+  "contract": ["2.4", "2.9"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.4 and 2.9"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.listSearches",
+      "args": {
+        "page": 99
+      }
+    },
+    {
+      "id": "s2",
+      "call": "helper.iterateSearches",
+      "args": {
+        "page": 99
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "page": "99"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list-empty",
+          "patch": [{ "op": "replace", "path": "/page", "value": 99 }]
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "100",
+          "page": "99"
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list-empty",
+          "patch": [{ "op": "replace", "path": "/page", "value": 99 }]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "results": [],
+          "total": 32,
+          "page": 99
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001"
+        }
+      },
+      "s2": {
+        "value": []
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

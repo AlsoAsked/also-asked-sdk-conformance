@@ -462,31 +462,6 @@
       "what": "a duration read in the wrong unit fails (section 2.1) [R2-41]"
     },
     {
-      "id": "decoding/iterator-page-shift",
-      "section": "2.15",
-      "what": "an iterator page shift: already-yielded IDs are skipped"
-    },
-    {
-      "id": "decoding/out-of-range-page",
-      "section": "2.15",
-      "what": "an out-of-range page"
-    },
-    {
-      "id": "history/start-page",
-      "section": "2.15",
-      "what": "iterateSearches from a start page"
-    },
-    {
-      "id": "history/total-smaller-than-items",
-      "section": "2.15",
-      "what": "total smaller than the items: keeps going until a short or empty page"
-    },
-    {
-      "id": "history/full-last-page-then-empty",
-      "section": "2.15",
-      "what": "a full last page then an empty page"
-    },
-    {
       "id": "requests/golden-body-minimal",
       "section": "2.15",
       "what": "golden body: minimal"
