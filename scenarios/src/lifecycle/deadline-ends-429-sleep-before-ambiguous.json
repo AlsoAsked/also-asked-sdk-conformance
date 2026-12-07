@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/deadline-ends-429-sleep-before-ambiguous",
+  "title": "A deadline that ends a 429 sleep before any ambiguous attempt raises that 429's RateLimitError",
+  "description": "R3 Q49: deadline 10 s, below 100 s, so the first POST is async. Its 429 asks for 30 s (within maxRetryWait), the sleep is cut at the deadline, and the error is the last response's RateLimitError, not ApiTimeoutError, with attempts 1 and the call's key. A 429 isn't ambiguous, so no SearchOutcomeUnknownError. Only PHP, Python and Rust have a deadline option (plan section 2.6; Python's sync client only, Rust's request builders); Go, .NET, TypeScript and async Python bound a call with their native deadline or cancellation instead, which the cancel scenarios cover. The deadline counts from the step's start (CONTRACT.md, \"Scenario sources\").",
+  "contract": ["2.6", "2.10"],
+  "tags": ["synthetic"],
+  "onlyFor": ["php", "python", "rust"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "deadline": {
+          "seconds": 10
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:30 GMT"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "RateLimitError",
+          "type": "rate_limit_exceeded",
+          "statusCode": 429,
+          "retryable": true,
+          "attempts": 1,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "retryAfter": 30,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 0,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+          "absent": ["credits"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 10,
+      "max": 10.05
+    }
+  }
+}

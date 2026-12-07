@@ -242,6 +242,70 @@
         }
       ],
       "note": "Page 2 with count 4: one older search, a page shorter than count (total stays the example's 32)."
+    },
+    "not-found": {
+      "spec": "#/components/responses/NotFoundError/content/application~1json/examples/default/value"
+    },
+    "search-deleted": {
+      "fixture": "search",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/language",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/region",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/latitude",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/longitude",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/status",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/depth",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/cached",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/cached_at",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/queries",
+          "value": null
+        },
+        {
+          "op": "replace",
+          "path": "/deleted",
+          "value": true
+        },
+        {
+          "op": "replace",
+          "path": "/updated_at",
+          "value": "2023-01-02T00:00:00+00:00"
+        }
+      ],
+      "note": "The search after deleteSearch: deleted true, every option and queries null."
     }
   }
 }

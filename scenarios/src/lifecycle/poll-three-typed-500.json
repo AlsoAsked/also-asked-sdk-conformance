@@ -1,0 +1,129 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/poll-three-typed-500",
+  "title": "A poll that gets three typed 500s under maxRetries 2 raises ServerError carrying the search ID",
+  "description": "R3-120: a poll follows the normal GET retries. The poll at 5 s and its two retries (backoff 0.5 s and 1 s with random 0) all get internal_server, so performSearch raises that ServerError with the search ID and the key; attempts counts the poll's three attempts only.",
+  "contract": ["2.8", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.8"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?", "How to grow broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?", "How to grow broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5.5, 5.51]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [6.5, 6.51]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ServerError",
+          "type": "internal_server",
+          "statusCode": 500,
+          "retryable": true,
+          "attempts": 3,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestId": "req_00000000000000000000000000000004",
+          "requestIds": [
+            "req_00000000000000000000000000000002",
+            "req_00000000000000000000000000000003",
+            "req_00000000000000000000000000000004"
+          ],
+          "rayIds": ["8f00000000000002-LHR", "8f00000000000003-LHR", "8f00000000000004-LHR"],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 6.5,
+      "max": 6.55
+    }
+  }
+}

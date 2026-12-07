@@ -1,0 +1,115 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/deadline-ends-429-sleep-after-ambiguous",
+  "title": "A deadline that ends a 429 sleep after an ambiguous POST raises SearchOutcomeUnknownError with the key",
+  "description": "R3 Q49 and R3-120: deadline 10 s, so the first POST is async. Its response is lost (ambiguous), the retry 0.5 s later (backoff, random 0) gets a 429 asking for 30 s, and the deadline cuts that sleep. An earlier attempt was ambiguous, so the error is SearchOutcomeUnknownError carrying the key, not RateLimitError. Only PHP, Python and Rust have a deadline option (plan section 2.6; Python's sync client only, Rust's request builders); Go, .NET, TypeScript and async Python bound a call with their native deadline or cancellation instead, which the cancel scenarios cover. The deadline counts from the step's start (CONTRACT.md, \"Scenario sources\").",
+  "contract": ["2.6", "2.5"],
+  "tags": ["synthetic"],
+  "onlyFor": ["php", "python", "rust"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "deadline": {
+          "seconds": 10
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [0.5, 0.51],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:30 GMT"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchOutcomeUnknownError",
+          "retryable": false,
+          "attempts": 2,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestId": "req_00000000000000000000000000000002",
+          "requestIds": ["req_00000000000000000000000000000002"],
+          "rayIds": ["8f00000000000002-LHR"],
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 0,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+          "absent": ["credits"],
+          "retryBefore": "2026-12-02T12:00:00Z",
+          "messageContains": [
+            "{op.performSearch}",
+            "{input.idempotencyKey}",
+            "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+            "2 attempts"
+          ],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 10,
+      "max": 10.05
+    }
+  }
+}

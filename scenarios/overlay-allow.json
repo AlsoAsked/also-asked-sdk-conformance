@@ -1,4 +1,15 @@
 {
   "$comment": "Scripted replies whose JSON body breaks the strict spec overlay on purpose (forward-compatibility cases). Each entry names the scenario, the exchange and why.",
-  "allow": []
+  "allow": [
+    {
+      "scenario": "lifecycle/unknown-status-queries-null",
+      "exchange": "x1",
+      "reason": "Search status paused, outside the spec's enum: the forward-compatibility case of an unknown status (plan section 2.8)."
+    },
+    {
+      "scenario": "lifecycle/unknown-status-queries-set",
+      "exchange": "x1",
+      "reason": "Search status paused, outside the spec's enum: the forward-compatibility case of an unknown status (plan section 2.8)."
+    }
+  ]
 }

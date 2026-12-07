@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/delete-429-then-not-found",
+  "title": "A DELETE 429 then a typed not_found raises NotFoundError with no confirming GET",
+  "description": "Plan section 2.6: only a retry after no response or a 5xx makes not_found a possible success; a 429 proves the first DELETE never reached the app, so the not_found is final. The retry waits the 429's 2 s (random 0).",
+  "contract": ["2.6", "2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:02 GMT"]]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [2, 2.01]
+      },
+      "reply": {
+        "status": 404,
+        "body": {
+          "fixture": "not-found"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "NotFoundError",
+          "type": "not_found",
+          "statusCode": 404,
+          "retryable": false,
+          "attempts": 2,
+          "requestId": "req_00000000000000000000000000000002",
+          "requestIds": [
+            "req_00000000000000000000000000000001",
+            "req_00000000000000000000000000000002"
+          ],
+          "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR"],
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:02Z"
+          },
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 2,
+      "max": 2.05
+    }
+  }
+}
