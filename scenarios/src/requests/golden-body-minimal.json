@@ -1,0 +1,115 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/golden-body-minimal",
+  "title": "A search with only terms sends only terms and async",
+  "description": "Golden request bodies, compared as parsed JSON (CONTRACT.md, \"Requests\"): unset optional inputs are left out, never sent as null, so the server applies its defaults (\"Server defaults\" in the options table). performSearch with one term sends async false and startSearch async true; nothing else, and no results_format, which no SDK exposes. The key goes in the Idempotency-Key header, never the body.",
+  "contract": ["2.3", "2.8"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.3 and 2.15 (golden request bodies)"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e", "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.startSearch",
+      "args": {
+        "terms": [
+          "When to plant out broad beans?",
+          "How to grow broad beans?",
+          "When to harvest broad beans?"
+        ]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": [
+              "When to plant out broad beans?",
+              "How to grow broad beans?",
+              "When to harvest broad beans?"
+            ],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isComplete": true
+        },
+        "meta": {
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "pending",
+          "isComplete": false
+        },
+        "meta": {
+          "idempotencyKey": "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/request-timeout-45",
+  "title": "requestTimeout 45 s applies to every request, the POST of a one-term performSearch included",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": when requestTimeout is set it applies to every request, so getAccount, the POST and the poll each get 45 s to headers (R3-152). 45 s is below serverSynchronousWait plus asyncFirstMargin (100 s), so the one-term performSearch can't wait out a synchronous POST and starts with async true, then polls 5 s after the POST (CONTRACT.md, \"Searching and waiting\"). The value is seconds; each runner converts it to its language's unit, so an SDK reading it in the wrong unit fails the timeToHeaders checks.",
+  "contract": ["2.6", "2.8", "2.15"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.6 and 2.15 (R3-152)"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "requestTimeout": {
+        "seconds": 45
+      }
+    }
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s2",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "timeToHeaders": 45
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 45,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01],
+        "timeToHeaders": 45
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isComplete": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 5,
+      "max": 5.05
+    }
+  }
+}

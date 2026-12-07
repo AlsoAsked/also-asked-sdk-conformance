@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/environment-mismatch",
+  "title": "An environment that doesn't match the key's prefix is a ConfigurationError",
+  "description": "CONTRACT.md, \"Configuration and secrets\": environment is an assertion; given and different from the key's, it is a ConfigurationError at construction, and the message never contains the key. The first case is the one the assertion exists for: tests pass environment sandbox, so a live key left in the environment fails locally before any request could spend live credits. No baseUrl is given, so the base URL would be inferred from the key; the client is never built, and the step is local.",
+  "contract": ["2.2"],
+  "tags": ["local", "synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.2 and 2.15"
+  },
+  "client": {
+    "apiKey": "$liveKey",
+    "options": {
+      "environment": "sandbox"
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.newIdempotencyKey"
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "construct": {
+      "error": {
+        "class": "ConfigurationError",
+        "retryable": false,
+        "messageNotContains": ["conformance0000000000000000000000000000"],
+        "secretsAbsent": true,
+        "present": [],
+        "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+      }
+    },
+    "steps": {},
+    "noFurtherRequests": true
+  },
+  "cases": {
+    "live-key-asserted-sandbox": {
+      "description": "A live key with environment sandbox."
+    },
+    "sandbox-key-asserted-live": {
+      "description": "A sandbox key with environment live.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "live"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/webhook-key-absent-from-errors",
+  "title": "The webhook signing key is absent from every webhook error and its string forms",
+  "description": "CONTRACT.md, \"Configuration and secrets\": the webhook signing key never appears in any string, debug, JSON or serialised form or error message. Each step runs one webhook vector (webhooks/vectors/) through verifyWebhook's raw-bytes form and expects its error, with the vector's signingKey absent from the error, its message and its cause chain in every form the language has (the forms listed in requests/secrets-redaction). The vectors cover every verification reason (missing_header, invalid_timestamp, invalid_signature_format, signature_mismatch, timestamp_outside_tolerance), a key that looks like an API key (whose mismatch message carries the hint but not the key), a malformed authentic body (WebhookMalformedBodyError, whose JSON parser error must not quote the key) and a key with a trailing space (ConfigurationError at once, the key absent trimmed or not). The cap error (WebhookBodyTooLargeError) exists only on the stream and request forms; the body-over-cap vector, which every vector run checks with secretsAbsent, covers it. The reasons and classes repeat the vectors' own expectations.",
+  "contract": ["2.2", "2.11"],
+  "tags": ["local", "synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.2, 2.11 and 2.15"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "missing-timestamp-header"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "timestamp-plus-sign"
+      }
+    },
+    {
+      "id": "s3",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "signature-non-hex"
+      }
+    },
+    {
+      "id": "s4",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "tampered-body"
+      }
+    },
+    {
+      "id": "s5",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "wrong-key"
+      }
+    },
+    {
+      "id": "s6",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "api-key-as-signing-key"
+      }
+    },
+    {
+      "id": "s7",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "tolerance-301-past"
+      }
+    },
+    {
+      "id": "s8",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "signed-non-object-body"
+      }
+    },
+    {
+      "id": "s9",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "signed-unnormalisable-v1-body"
+      }
+    },
+    {
+      "id": "s10",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "signing-key-trailing-space"
+      }
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "WebhookVerificationError",
+          "retryable": false,
+          "reason": "missing_header",
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "WebhookVerificationError",
+          "retryable": false,
+          "reason": "invalid_timestamp",
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s3": {
+        "error": {
+          "class": "WebhookVerificationError",
+          "retryable": false,
+          "reason": "invalid_signature_format",
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s4": {
+        "error": {
+          "class": "WebhookVerificationError",
+          "retryable": false,
+          "reason": "signature_mismatch",
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s5": {
+        "error": {
+          "class": "WebhookVerificationError",
+          "retryable": false,
+          "reason": "signature_mismatch",
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s6": {
+        "error": {
+          "class": "WebhookVerificationError",
+          "retryable": false,
+          "reason": "signature_mismatch",
+          "messageContains": ["API key"],
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s7": {
+        "error": {
+          "class": "WebhookVerificationError",
+          "retryable": false,
+          "reason": "timestamp_outside_tolerance",
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s8": {
+        "error": {
+          "class": "WebhookMalformedBodyError",
+          "retryable": false,
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s9": {
+        "error": {
+          "class": "WebhookMalformedBodyError",
+          "retryable": false,
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s10": {
+        "error": {
+          "class": "ConfigurationError",
+          "retryable": false,
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

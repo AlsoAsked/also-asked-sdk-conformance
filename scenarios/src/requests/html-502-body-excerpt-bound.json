@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/html-502-body-excerpt-bound",
+  "title": "A 200 KB HTML 502 keeps only bodyExcerptLength code points in bodyExcerpt",
+  "description": "CONTRACT.md, \"Errors\": an untyped response is an ApiError with contentType and bodyExcerpt, the first bodyExcerptLength code points of the body (500 in defaults.json), decoded as UTF-8 with replacement. A proxy's 502 can be large; the error keeps exactly 500 code points, not the 204,800-byte page, and its message is the html-or-empty text naming the status and content type. The body is the generated filler-html page (CONTRACT.md, \"Construction, arguments and forms\"), so fields.bodyExcerpt is its first 500 characters. A 5xx is retryable; maxRetries is 0, so there is one attempt.",
+  "contract": ["2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.5 and 2.15 (defaults.json bodyExcerptLength)"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 502,
+        "body": {
+          "generated": {
+            "kind": "filler-html",
+            "bytes": 204800
+          }
+        },
+        "outsideSpec": "A 502 from a proxy in front of the API; the spec declares no 502.",
+        "headers": [["Content-Type", "text/html"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiError",
+          "type": null,
+          "statusCode": 502,
+          "retryable": true,
+          "attempts": 1,
+          "contentType": "text/html",
+          "bodyExcerptLength": 500,
+          "fields": {
+            "bodyExcerpt": "<html><body><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gatewa"
+          },
+          "messageContains": ["502", "text/html"],
+          "present": ["rayId"],
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

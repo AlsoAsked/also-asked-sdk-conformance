@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/unknown-key-prefix",
+  "title": "A key with an unknown prefix and no baseUrl is a ConfigurationError",
+  "description": "CONTRACT.md, \"Configuration and secrets\": the base URL is inferred from the key prefix, the live or the sandbox one (aa-sandbox-); an unknown prefix without baseUrl is a ConfigurationError at construction, whose message never contains the key. The prefix is matched exactly, dash included. Passing environment doesn't help: it is an assertion about the key, never a source of the base URL. Nothing is sent.",
+  "contract": ["2.2"],
+  "tags": ["local", "synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.2 and 2.15 (interface-footguns#6)"
+  },
+  "client": {
+    "apiKey": "aa-staging-conformance0000000000000000000000000000"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.newIdempotencyKey"
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "construct": {
+      "error": {
+        "class": "ConfigurationError",
+        "retryable": false,
+        "messageNotContains": ["conformance0000000000000000000000000000"],
+        "secretsAbsent": true,
+        "present": [],
+        "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+      }
+    },
+    "steps": {},
+    "noFurtherRequests": true
+  },
+  "cases": {
+    "unknown-aa-prefix": {
+      "description": "aa-staging-..."
+    },
+    "no-prefix": {
+      "description": "A key without any aa- prefix.",
+      "client": {
+        "apiKey": "conformance0000000000000000000000000000"
+      }
+    },
+    "prefix-without-dash": {
+      "description": "aa-sandbox followed directly by the key: not the aa-sandbox- prefix.",
+      "client": {
+        "apiKey": "aa-sandboxconformance0000000000000000000000000000"
+      }
+    },
+    "with-environment": {
+      "description": "The same unknown prefix with environment sandbox and no baseUrl.",
+      "client": {
+        "apiKey": "aa-staging-conformance0000000000000000000000000000",
+        "options": {
+          "environment": "sandbox"
+        }
+      }
+    }
+  }
+}

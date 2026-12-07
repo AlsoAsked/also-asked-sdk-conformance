@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/defaults-dump",
+  "title": "A client built with only a key dumps the defaults of contract/defaults.json and the inferred base URL",
+  "description": "CONTRACT.md, \"Normalised values\": construction's value includes baseUrl, the base URL the client sends to, and defaults, a dump of the client's defaults through an internal seam: every option of defaults.json that has a default (requestTimeout for a synchronous POST /search and for everything else, maxRetries, maxRetryWait, waitTimeout), every limit, and iterateSearchesCount, keyed by name, durations in seconds. The runner converts its native durations (time.Duration, TimeSpan, std::time::Duration, TypeScript milliseconds) to seconds, so a constant in the wrong unit fails here even where no timing scenario reaches it. tools/references.py checks that the expected dump equals defaults.json, so a change to defaults.json without this scenario fails the repository check. The client gets no options, so the base URL is inferred from the key prefix (CONTRACT.md, \"Configuration and secrets\"): the sandbox host for a sandbox key, the live host for a live key. The one step is local, so neither host is contacted.",
+  "contract": ["2.6", "2.2", "2.15"],
+  "tags": ["local", "synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.2, 2.6 and 2.15; contract/defaults.json"
+  },
+  "client": {
+    "apiKey": "$sandboxKey"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.newIdempotencyKey"
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "construct": {
+      "value": {
+        "environment": "sandbox",
+        "baseUrl": "https://sandbox.alsoaskedapi.com/v1.1",
+        "defaults": {
+          "requestTimeout": {
+            "synchronousPerformSearchPost": 130,
+            "other": 30
+          },
+          "maxRetries": 2,
+          "maxRetryWait": 60,
+          "waitTimeout": 1200,
+          "backoffBase": 1,
+          "backoffCap": 8,
+          "retryAfterJitter": [0, 1],
+          "conflictMinimumWait": 1,
+          "conflictIntervalCap": 30,
+          "startSearchConflictBudget": 15,
+          "bodyInactivityLimit": 30,
+          "serverSynchronousWait": 90,
+          "asyncFirstMargin": 10,
+          "pollGaps": [5, 10, 20, 40],
+          "pollInterval": 60,
+          "bodyExcerptLength": 500,
+          "webhookMaxBodyBytes": 1073741824,
+          "webhookTolerance": 300,
+          "idempotencyKeyRetention": 86400,
+          "idempotencyKeyClaimTimeout": 360,
+          "iterateSearchesCount": 100
+        }
+      }
+    },
+    "steps": {
+      "s1": {
+        "value": "$uuid4"
+      }
+    },
+    "noFurtherRequests": true
+  },
+  "cases": {
+    "sandbox-key": {
+      "description": "A sandbox key: the sandbox base URL."
+    },
+    "live-key": {
+      "description": "A live key: the live base URL. Nothing is sent.",
+      "client": {
+        "apiKey": "$liveKey"
+      },
+      "expect": {
+        "construct": {
+          "value": {
+            "environment": "live",
+            "baseUrl": "https://alsoaskedapi.com/v1.1",
+            "defaults": {
+              "requestTimeout": {
+                "synchronousPerformSearchPost": 130,
+                "other": 30
+              },
+              "maxRetries": 2,
+              "maxRetryWait": 60,
+              "waitTimeout": 1200,
+              "backoffBase": 1,
+              "backoffCap": 8,
+              "retryAfterJitter": [0, 1],
+              "conflictMinimumWait": 1,
+              "conflictIntervalCap": 30,
+              "startSearchConflictBudget": 15,
+              "bodyInactivityLimit": 30,
+              "serverSynchronousWait": 90,
+              "asyncFirstMargin": 10,
+              "pollGaps": [5, 10, 20, 40],
+              "pollInterval": 60,
+              "bodyExcerptLength": 500,
+              "webhookMaxBodyBytes": 1073741824,
+              "webhookTolerance": 300,
+              "idempotencyKeyRetention": 86400,
+              "idempotencyKeyClaimTimeout": 360,
+              "iterateSearchesCount": 100
+            }
+          }
+        },
+        "steps": {
+          "s1": {
+            "value": "$uuid4"
+          }
+        },
+        "noFurtherRequests": true
+      }
+    }
+  }
+}

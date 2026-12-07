@@ -1,0 +1,380 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/headers-on-every-request",
+  "title": "Every request of every operation sends Accept and no Content-Encoding or X-Request-Id; every POST sends a JSON Content-Type",
+  "description": "CONTRACT.md, \"Requests\" (R3-98): every request sends Accept: application/json and the User-Agent and never Content-Encoding or X-Request-Id; POST /search also sends Content-Type with media type application/json, set by the SDK (a charset parameter is fine); GET and DELETE send no Content-Type and no Idempotency-Key. tools/expand.py already merges these expectations into every request of every scenario, so each scenario checks them on the requests it makes; this one makes every kind of request in one run, in process and through the mock server: each operation and helper, a GET with a query string, a DELETE, startSearch's POST, and performSearch's POST together with its retry after a reset (the retry rebuilds the request, which is where a header set only on the first attempt goes missing), then the GETs of waitForSearch and iterateSearches. The headers are listed in the source too, so the scenario keeps its meaning if the defaults change. wire/request-headers covers the same headers on the socket with an injected client and a userAgentSuffix.",
+  "contract": ["2.3", "2.2"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.3 and 2.15 (R3-98)"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e", "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e"],
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s2",
+      "call": "op.listSearches",
+      "args": {
+        "page": 2,
+        "count": 5
+      }
+    },
+    {
+      "id": "s3",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s4",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s5",
+      "call": "op.startSearch",
+      "args": {
+        "terms": [
+          "When to plant out broad beans?",
+          "How to grow broad beans?",
+          "When to harvest broad beans?"
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    },
+    {
+      "id": "s7",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s8",
+      "call": "helper.iterateSearches"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Accept": "application/json"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id", "Content-Type", "Idempotency-Key"]
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "page": "2",
+          "count": "5"
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Accept": "application/json"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id", "Content-Type", "Idempotency-Key"]
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/page",
+              "value": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Accept": "application/json"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id", "Content-Type", "Idempotency-Key"]
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search"
+        }
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s4",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Accept": "application/json"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id", "Content-Type", "Idempotency-Key"]
+        }
+      },
+      "reply": {
+        "status": 204,
+        "body": null
+      }
+    },
+    {
+      "id": "x5",
+      "step": "s5",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": [
+              "When to plant out broad beans?",
+              "How to grow broad beans?",
+              "When to harvest broad beans?"
+            ],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "Content-Type": {
+              "mediaType": "application/json"
+            },
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id"]
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    },
+    {
+      "id": "x6",
+      "step": "s6",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "Content-Type": {
+              "mediaType": "application/json"
+            },
+            "Idempotency-Key": "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id"]
+        }
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x7",
+      "step": "s6",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x6",
+        "window": [0.5, 0.51],
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "Content-Type": {
+              "mediaType": "application/json"
+            },
+            "Idempotency-Key": "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id"]
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        },
+        "headers": [["Idempotent-Replayed", "true"]]
+      }
+    },
+    {
+      "id": "x8",
+      "step": "s7",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0.5, 0.51],
+        "headers": {
+          "required": {
+            "Accept": "application/json"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id", "Content-Type", "Idempotency-Key"]
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search"
+        }
+      }
+    },
+    {
+      "id": "x9",
+      "step": "s8",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "page": "1",
+          "count": "100"
+        },
+        "window": [0.5, 0.51],
+        "headers": {
+          "required": {
+            "Accept": "application/json"
+          },
+          "forbidden": ["Content-Encoding", "X-Request-Id", "Content-Type", "Idempotency-Key"]
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        }
+      },
+      "s2": {
+        "value": {
+          "page": 2,
+          "total": 32
+        }
+      },
+      "s3": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isComplete": true
+        }
+      },
+      "s4": {
+        "value": {
+          "requestId": "req_00000000000000000000000000000004"
+        }
+      },
+      "s5": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "pending"
+        },
+        "meta": {
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "replayed": false
+        }
+      },
+      "s6": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isComplete": true
+        },
+        "meta": {
+          "idempotencyKey": "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e",
+          "replayed": true
+        }
+      },
+      "s7": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isComplete": true
+        }
+      },
+      "s8": {
+        "value": [
+          {
+            "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba"
+          },
+          {
+            "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6"
+          },
+          {
+            "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL"
+          },
+          {
+            "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+          }
+        ]
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

@@ -370,6 +370,10 @@
         }
       ],
       "note": "The search after deleteSearch: deleted true, every option and queries null."
+    },
+    "invalid-api-key": {
+      "spec": "#/components/responses/ForbiddenError/content/application~1json/examples/InvalidApiKeyError/value",
+      "note": "The 403 the API sends for a key it doesn't know."
     }
   }
 }

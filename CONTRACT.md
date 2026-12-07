@@ -1186,12 +1186,46 @@ the sync client) and Rust, the languages with the option.
 | `$liveKey` | `aa-live-` followed by `conformance0000000000000000000000000000` |
 | `$apiKey` | The API key the scenario's client sends |
 | `$mockBaseUrl` | The session's base URL (`http://127.0.0.1:<port>/s/<id>/v1.1`) |
+| `$mockSessionUrl` | The session's URL without the version path (`http://127.0.0.1:<port>/s/<id>`) |
 | `$closedPortBaseUrl` | A base URL on a closed loopback port (`GET /_mock/closed-port`) |
 | `$redirectTargetUrl` | A URL on another host name of the same server; a request to it fails the session |
 | `$mockProxyUrl` | The server's own URL, for `HTTPS_PROXY` |
 | `$uuid4` | Any lowercase UUID v4 |
 | `$any` | Any value |
 | `$absent` | The key is absent or null |
+
+A `baseUrl` option or an `env` value may start with `$mockBaseUrl` or `$mockSessionUrl` and go on with literal text
+(`$mockBaseUrl/`, `$mockSessionUrl/gateway/v1.1`): the runner replaces the placeholder and keeps the text, and the
+session serves that path, with one trailing slash removed as the SDK removes it. In process the runner picks its own
+URLs of the same shape. A request's `path` is the path after that base URL.
+
+### Construction, arguments and forms
+
+- When `expect.construct` is an error, construction must raise it, and the runner stops there: the steps don't run.
+  Scenarios that test construction alone use one `helper.newIdempotencyKey` step, which sends nothing, so a client
+  built by mistake still makes no request.
+- Step arguments use the concept input names (`terms`, `searchId`, `coordinates` as `{latitude, longitude}`,
+  `idempotencyKey`, `language`, `region`, `depth`, `fresh`, `notifyWebhooks`, `page`, `count`). `waitTimeout` and
+  `deadline` are `{"seconds": n}`; the deadline counts from the call's start and is the `deadline` option in PHP, sync
+  Python and Rust and the context deadline in Go. Values JSON can't hold are tagged objects: `{"$number": "NaN"}`,
+  `{"$number": "Infinity"}` and `{"$number": "-Infinity"}` for IEEE floating-point values, and (Python only)
+  `{"$set": [...]}` and `{"$frozenset": [...]}`. `terms` given as a string is a bare string, not a list.
+- An InvalidArgumentError's `argument` is matched as literal text, a `{concept}` placeholder filled from the SDK's
+  names (`{input.terms}`), or `{"pattern": regex}` for a parameter the names table has no row for, such as the search
+  ID.
+- `secretsAbsent` on an outcome with a value (and on `expect.construct`, where it covers the client) means the API key
+  and the webhook signing key appear in none of the value's string, debug, JSON or serialised forms ("Configuration
+  and secrets" lists them per language); on an error it covers the error and its cause chain.
+- `stringFormsOmit` names concept fields of the value whose values must not appear in its string, debug and repr
+  forms: PHP `(string)` where the class is Stringable, `print_r` and `var_dump`; TypeScript `String()` and
+  `util.inspect`; .NET `ToString()` and the debugger display; Python `str()` and `repr()`; Rust `{:?}` and `Display`
+  where implemented; Go `%v`, `%+v` and `%#v`.
+- A generated `filler-html` body is the bytes `<html><body>` followed by `<p>Bad gateway.</p>` repeated, cut at
+- `client.options.httpClient` names the client the runner injects (the schema lists the values).
+  `default-with-headers` is the stack's default client configured with its own default `User-Agent:
+  injected-client/1.0` and `Accept: text/html`, where the stack has client-level default headers (Guzzle, Symfony,
+  httpx2, .NET `DefaultRequestHeaders`); the SDK's headers replace them.
+- A generated `filler-html` body is the bytes`x`. In-process runners build the same bytes.
 
 ### Normalised values
 
@@ -1204,7 +1238,10 @@ Runners compare outcomes against a normalised dump of what the call returned:
   fractional part unless it is non-zero; durations are seconds; enums are their raw strings.
 - `deleteSearch` returns its ResponseMeta as the value; `iterateSearches` returns the list of yielded items;
   `newIdempotencyKey` a string; `verifyWebhook` the event; `signWebhookForTesting` an object of lowercase header names;
-  construction (`expect.construct`) the object `{"environment": ...}`.
+  construction (`expect.construct`) the object `{"environment": ..., "baseUrl": ..., "defaults": {...}}`, where
+  `baseUrl` is the base URL the client sends to and `defaults` the dump of its defaults through an internal seam:
+  every option of `contract/defaults.json` that has a default, every limit and `iterateSearchesCount`, keyed by name,
+  durations in seconds. `tools/references.py` checks that an expected dump equals `defaults.json`.
 - Partial match: every key in the expected object must match the actual value recursively; lists must have the same
   length and match element by element; `$uuid4`, `$any` and `$absent` match as in the placeholder table.
 

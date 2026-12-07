@@ -208,6 +208,7 @@
         "$sandboxKey",
         "$liveKey",
         "$mockBaseUrl",
+        "$mockSessionUrl",
         "$closedPortBaseUrl",
         "$redirectTargetUrl",
         "$mockProxyUrl",
@@ -320,8 +321,14 @@
               "type": "string"
             },
             "httpClient": {
-              "description": "Which client the runner injects: sdk, the SDK's own (the same as leaving it out); default, the stack's default client; readme-form, each injected form the README or examples show; default-timeout-2s, the stack's default client with its own 2 s timeout (.NET HttpClient.Timeout).",
-              "enum": ["sdk", "default", "readme-form", "default-timeout-2s"]
+              "description": "Which client the runner injects: sdk, the SDK's own (the same as leaving it out); default, the stack's default client; readme-form, each injected form the README or examples show; default-timeout-2s, the stack's default client with its own 2 s timeout (.NET HttpClient.Timeout); default-with-headers, the stack's default client configured with its own default headers User-Agent injected-client/1.0 and Accept text/html (where the stack has client-level default headers).",
+              "enum": [
+                "sdk",
+                "default",
+                "readme-form",
+                "default-timeout-2s",
+                "default-with-headers"
+              ]
             }
           }
         },
@@ -832,7 +839,22 @@
           "type": "string"
         },
         "argument": {
-          "type": "string"
+          "description": "InvalidArgumentError: the parameter in the SDK's own spelling, as literal text, a names.json concept in braces ({input.terms}) the runner fills with its own name, or {\"pattern\": regex} for a parameter the names table has no row for (a search ID).",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["pattern"],
+              "properties": {
+                "pattern": {
+                  "type": "string"
+                }
+              }
+            }
+          ]
         },
         "fields": {
           "type": "object",
@@ -942,6 +964,19 @@
         "cancelled": {
           "type": "boolean",
           "description": "The step ended by cancellation (native or the deadline option)."
+        },
+        "secretsAbsent": {
+          "description": "With a value: the API key and the signing key are absent from every string and serialised form of the value, and for expect.construct of the client (CONTRACT.md, \"Configuration and secrets\", lists the forms). An error uses error.secretsAbsent.",
+          "type": "boolean"
+        },
+        "stringFormsOmit": {
+          "description": "Concept field names of the value whose values must not appear in its string, debug and repr forms (CONTRACT.md, \"Configuration and secrets\", lists the forms).",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
         }
       },
       "oneOf": [

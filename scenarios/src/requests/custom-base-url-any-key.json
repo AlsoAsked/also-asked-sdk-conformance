@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/custom-base-url-any-key",
+  "title": "A custom baseUrl accepts a key with any prefix and sends it unchanged",
+  "description": "CONTRACT.md, \"Configuration and secrets\": a custom baseUrl turns off inference and the prefix check (interface-footguns#6), so a gateway or proxy with its own keys works. The key, with no aa- prefix or an unknown one, is sent unchanged in X-Api-Key ($apiKey is the scenario's key). The scenario asserts nothing about client.environment, which the contract doesn't state for a key without a known prefix.",
+  "contract": ["2.2"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.2 and 2.15 (interface-footguns#6)"
+  },
+  "client": {
+    "apiKey": "conformance-gateway-key-0001",
+    "options": {
+      "baseUrl": "$mockBaseUrl"
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "X-Api-Key": "$apiKey"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  },
+  "cases": {
+    "no-prefix": {
+      "description": "conformance-gateway-key-0001"
+    },
+    "unknown-aa-prefix": {
+      "description": "aa-staging-conformance0000000000000000000000000000",
+      "client": {
+        "apiKey": "aa-staging-conformance0000000000000000000000000000",
+        "options": {
+          "baseUrl": "$mockBaseUrl"
+        }
+      }
+    }
+  }
+}

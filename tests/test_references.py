@@ -192,6 +192,30 @@ class DecisionsTest(unittest.TestCase):
         tth = ["exchanges", 0, "request", "timeToHeaders"]
         self.assertIn("the options give 30", _mutated("operations/get-account", _set(tth, 130)))
 
+    def test_time_to_headers_is_the_remaining_deadline_when_lower(self) -> None:
+        sid = "requests/deadline-below-request-timeout"
+        poll = ["exchanges", 1, "request", "timeToHeaders"]
+        self.assertIn("the options give 15", _mutated(sid, _set(poll, 30)))
+        post = ["exchanges", 0, "request", "timeToHeaders"]
+        self.assertIn("the options give 20", _mutated(sid, _set(post, 30)))
+
+    def test_a_bare_string_counts_as_one_term(self) -> None:
+        self.assertEqual(_problems(_scenario("requests/bare-string-terms")), "")
+        first = ["exchanges", 0, "request", "body", "json", "async"]
+        self.assertIn(
+            "contract gives False", _mutated("requests/bare-string-terms", _set(first, True))
+        )
+
+    def test_a_defaults_dump_must_equal_defaults_json(self) -> None:
+        sid = "requests/defaults-dump"
+        retries = ["expect", "construct", "value", "defaults", "maxRetries"]
+        self.assertIn("defaults.json gives 2", _mutated(sid, _set(retries, 3)))
+
+        def drop(scenario: dict[str, Any]) -> None:
+            del scenario["expect"]["construct"]["value"]["defaults"]["pollInterval"]
+
+        self.assertIn("lacks pollInterval", _mutated(sid, drop))
+
     def test_values_follow_the_decoded_body(self) -> None:
         plan_credits = ["expect", "steps", "s1", "value", "planCredits"]
         self.assertIn(
