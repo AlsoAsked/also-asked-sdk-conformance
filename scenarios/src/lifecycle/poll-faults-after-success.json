@@ -116,7 +116,10 @@
           "rayIds": [],
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
-          "secretsAbsent": true
+          "secretsAbsent": true,
+          "messageContains": [
+            "No response; last attempt sent at 2026-12-01T12:00:16Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
+          ]
         }
       }
     },

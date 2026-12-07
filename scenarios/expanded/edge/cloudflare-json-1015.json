@@ -218,7 +218,9 @@
           "requestIds": [],
           "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR", "8f00000000000003-LHR"],
           "retryAfter": 30,
-          "messageContains": ["1015", "30 seconds", "8f00000000000003"],
+          "messageContains": [
+            "Cloudflare returned error 1015 (429). Ray ID 8f00000000000003-LHR. Retry after 30 seconds."
+          ],
           "present": ["rayId", "retryAfter"],
           "absent": ["requestId", "credits", "rateLimit"]
         }

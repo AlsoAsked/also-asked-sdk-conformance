@@ -1,0 +1,340 @@
+"""Render the error messages contract/errors.json defines and check scenarios' message parts.
+
+A scenario's `messageContains` and `messageNotContains` are substrings of the message an SDK
+builds from errors.json's templates, untyped shapes, call forms and request-ID sentence. This
+module renders that message from the script with one SDK's names (Python's, `REFERENCE`), fills the
+expectation's `{concept}` and `{call.<name>}` parts the same way, and reports a part the rendered
+message doesn't hold, or holds when it mustn't. Where errors.json has no message for a situation
+(a connection error, a redirect, local errors), only the request-ID sentence is rendered, and only
+parts that name a request or Ray ID are checked against it. It also checks that each call form
+names the SDK's own call and input (names.json). Standard library only.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from typing import TYPE_CHECKING, Any
+
+from tools.common import ROOT, load_json
+
+if TYPE_CHECKING:
+    from tools.references import ScenarioReferences
+
+REFERENCE = "python"
+PLACEHOLDER = re.compile(r"\{([A-Za-z]+(?:\.[A-Za-z0-9_]+)*)\}")
+# The names.json rows each call form must name in its language.
+CALL_FORM_NAMES = {
+    "performSearchWithKey": ("op.performSearch", "input.idempotencyKey"),
+    "waitForSearch": ("helper.waitForSearch",),
+}
+CONNECTION_FAULTS = {"reset-before-write", "reset-after-write", "timeout"}
+CUT_OFF = {"truncated-body", "bad-encoding"}
+NO_TEMPLATE = {
+    "ApiConnectionError",
+    "ApiTimeoutError",
+    "ConfigurationError",
+    "InvalidArgumentError",
+    "WebhookVerificationError",
+    "WebhookMalformedBodyError",
+    "WebhookBodyTooLargeError",
+}
+HTTP_REDIRECT = 300
+HTTP_ERROR = 400
+SEARCH_ID_OR_RAY = re.compile(r"^(req_|8f|Request IDs: |No request ID; |No response; )")
+
+
+def _symbols() -> dict[str, dict[str, str]]:
+    rows = load_json(ROOT / "contract" / "names.json")["rows"]
+    out: dict[str, dict[str, str]] = {}
+    for row in rows:
+        for lang, cell in row.get("cells", {}).items():
+            if isinstance(cell, dict) and "symbol" in cell:
+                out.setdefault(row["id"], {})[lang] = str(cell["symbol"]).rsplit(".", 1)[-1]
+    return out
+
+
+class Messages:
+    """errors.json's message parts, with one language's names filled in."""
+
+    def __init__(self, language: str = REFERENCE) -> None:
+        """Read errors.json and names.json."""
+        self.language = language
+        self.errors = load_json(ROOT / "contract" / "errors.json")
+        self.templates = {name: entry["text"] for name, entry in self.errors["templates"].items()}
+        self.forms = {k: v for k, v in self.errors["callForms"].items() if k != "$comment"}
+        self.symbols = _symbols()
+
+    def fill(self, text: str, values: dict[str, Any]) -> str:
+        """Fill a template's placeholders: values first, then call forms and names.json names."""
+
+        def replace(match: re.Match[str]) -> str:
+            name = match.group(1)
+            if name in values:
+                return str(values[name])
+            if name.startswith("call.") and name[5:] in self.forms:
+                return self.fill(self.forms[name[5:]][self.language], values)
+            symbol = self.symbols.get(name, {}).get(self.language)
+            return symbol if symbol is not None else match.group(0)
+
+        return PLACEHOLDER.sub(replace, text)
+
+    def call_form_problems(self) -> list[str]:
+        """Each call form exists in every language and names that language's call and input."""
+        problems = []
+        languages = load_json(ROOT / "contract" / "names.json")["languages"]
+        for name, rows in CALL_FORM_NAMES.items():
+            forms = self.forms.get(name, {})
+            for lang in languages:
+                form = forms.get(lang)
+                if form is None:
+                    problems.append(f"contract/errors.json callForms.{name} has no {lang} form")
+                    continue
+                for row in rows:
+                    symbol = self.symbols.get(row, {}).get(lang)
+                    if symbol is not None and symbol not in form:
+                        problems.append(
+                            f"contract/errors.json callForms.{name}.{lang} doesn't name {symbol}"
+                        )
+        for name in self.forms:
+            if name not in CALL_FORM_NAMES:
+                problems.append(f"contract/errors.json callForms.{name} has no names check")
+        return problems
+
+
+def _headers(reply: dict[str, Any]) -> dict[str, str]:
+    return {name.lower(): value for name, value in reply.get("headers", [])}
+
+
+def _json(reply: dict[str, Any]) -> object:
+    body = reply.get("body")
+    if reply.get("fault") in CUT_OFF:
+        return None
+    if isinstance(body, dict) and "json" in body:
+        return body["json"]
+    if isinstance(body, dict) and str(body.get("file", "")).endswith(".json"):
+        return load_json(ROOT / "scenarios" / body["file"])
+    return None
+
+
+def _ray_id(headers: dict[str, str], body: object) -> str | None:
+    """Return a reply's Ray ID: the CF-Ray header, else a Cloudflare JSON body's ray_id."""
+    ray = headers.get("cf-ray")
+    if ray is None and isinstance(body, dict) and isinstance(body.get("ray_id"), str):
+        ray = str(body["ray_id"])
+    return ray
+
+
+class MessageCheck:
+    """Renders the message one error expectation calls for and checks its message parts."""
+
+    def __init__(self, refs: ScenarioReferences, messages: Messages) -> None:
+        """Share the reference checks' scenario and problem list."""
+        self.refs = refs
+        self.messages = messages
+
+    def check(self, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]) -> None:
+        """Compare an error's messageContains and messageNotContains with its message."""
+        wants = error.get("messageContains", [])
+        refuses = error.get("messageNotContains", [])
+        if not exchanges or not (wants or refuses):
+            return
+        attempts = self.refs.failing_attempts(exchanges)
+        values = self.values(error, exchanges, attempts)
+        suffix = self.suffix(values, attempts)
+        main = self.main(error, exchanges, values)
+        label = f"expect.steps.{step}.error"
+        if main is None:
+            # No template for this situation: only the request-ID sentence is known.
+            for part in wants:
+                filled = self.messages.fill(part, values)
+                if SEARCH_ID_OR_RAY.match(filled) and filled not in suffix:
+                    self.refs.problem(
+                        f"{label}.messageContains {part!r} isn't in the request-ID sentence "
+                        f"{suffix!r}"
+                    )
+            return
+        message = f"{main} {suffix}"
+        for part in wants:
+            filled = self.messages.fill(part, values)
+            if filled not in message:
+                self.refs.problem(
+                    f"{label}.messageContains {part!r} isn't in the message errors.json gives: "
+                    f"{message!r}"
+                )
+        for part in refuses:
+            filled = self.messages.fill(part, values)
+            if filled in message:
+                self.refs.problem(
+                    f"{label}.messageNotContains {part!r} is in the message errors.json gives: "
+                    f"{message!r}"
+                )
+
+    def values(
+        self,
+        error: dict[str, Any],
+        exchanges: list[dict[str, Any]],
+        attempts: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """Return the placeholder values the script gives."""
+        from tools.references import iso, retry_after_seconds  # noqa: PLC0415 - imports this
+
+        last = exchanges[-1]
+        reply = last["reply"]
+        headers = _headers(reply)
+        body = _json(reply)
+        values: dict[str, Any] = {
+            "statusCode": reply.get("status"),
+            "attempts": len(attempts),
+            "method": last["request"]["method"],
+            "path": last["request"]["path"],
+        }
+        if "content-type" in headers:
+            values["contentType"] = headers["content-type"]
+        if isinstance(body, dict):
+            for key in ("message", "error_code"):
+                if key in body:
+                    values[f"body.{key}"] = body[key]
+        ray = _ray_id(headers, body)
+        if ray is not None:
+            values["rayId"] = ray
+        index = exchanges.index(last)
+        seconds = retry_after_seconds(
+            headers.get("retry-after"), self.refs.server_time(exchanges, index)
+        )
+        if seconds is not None:
+            values["retryAfterSeconds"] = math.ceil(seconds)
+        sent_key = self.key(error, exchanges)
+        if sent_key is not None:
+            values["idempotencyKey"] = sent_key
+        if "searchId" in error:
+            values["searchId"] = error["searchId"]
+        elif isinstance(body, dict) and isinstance(body.get("id"), str):
+            values["searchId"] = body["id"]
+        first = exchanges[0]["request"].get("window")
+        start = self.refs.start + (first[0] if first else 0)
+        values["retryBefore"] = iso(start + self.refs.contract.limits["idempotencyKeyRetention"])
+        return values
+
+    def key(self, error: dict[str, Any], exchanges: list[dict[str, Any]]) -> str | None:
+        """Return the idempotency key a call sent: the expectation's, the script's or the seam's."""
+        key = error.get("idempotencyKey")
+        if isinstance(key, str):
+            return key
+        post = next((e for e in exchanges if e["request"]["method"] == "POST"), None)
+        sent = (post or {}).get("request", {}).get("headers", {}).get("required", {})
+        key = sent.get("Idempotency-Key")
+        if isinstance(key, str) and not key.startswith("$"):
+            return key
+        keys = self.refs.scenario.get("keys") or []
+        return str(keys[0]) if keys else None
+
+    def suffix(self, values: dict[str, Any], attempts: list[dict[str, Any]]) -> str:
+        """Return the request-ID sentence that ends the message."""
+        from tools.references import headers_received, iso  # noqa: PLC0415 - imports this
+
+        templates = self.messages.templates
+        answered = [e for e in attempts if headers_received(e["reply"])]
+        ids = [
+            _headers(e["reply"])["x-request-id"]
+            for e in answered
+            if "x-request-id" in _headers(e["reply"])
+        ]
+        last = attempts[-1] if attempts else None
+        window = last["request"].get("window") if last else None
+        sent_at = self.refs.start + (float(window[0]) if window else 0.0)
+        times = dict(values)
+        if ids:
+            return self.messages.fill(
+                templates["suffix.requestIds"], {"requestIds": ", ".join(ids)}
+            )
+        if answered:
+            reply = answered[-1]["reply"]
+            arrived = sent_at + float(reply.get("delayHeaders", 0))
+            times["lastResponseAt"] = iso(math.floor(arrived))
+            name = "suffix.noRequestId" if "rayId" in values else "suffix.noRequestOrRayId"
+            return self.messages.fill(templates[name], times)
+        times["lastAttemptAt"] = iso(math.floor(sent_at))
+        return self.messages.fill(templates["suffix.noResponse"], times)
+
+    def main(  # noqa: PLR0911 - one branch per template
+        self, error: dict[str, Any], exchanges: list[dict[str, Any]], values: dict[str, Any]
+    ) -> str | None:
+        """Return the message before the request-ID sentence, or None without a template."""
+        from tools.decisions import Decisions  # noqa: PLC0415 - imports references
+
+        templates = self.messages.templates
+        fill = self.messages.fill
+        cls = error["class"]
+        last = exchanges[-1]
+        reply = last["reply"]
+        if cls in NO_TEMPLATE:
+            return None
+        if cls == "SearchOutcomeUnknownError":
+            name = "SearchOutcomeUnknownError.409" if reply.get("status") == 409 else cls  # noqa: PLR2004
+            return fill(templates[name], values)
+        if cls == "SearchWaitTimeoutError":
+            return fill(templates[cls], values)
+        if cls == "SearchDeletedError":
+            replayed = last["request"]["method"] == "POST"
+            return fill(templates["SearchDeletedError.replayed" if replayed else cls], values)
+        if cls == "UnexpectedResponseError":
+            decisions = Decisions(self.refs)
+            posts = [e for e in exchanges if e["request"]["method"] == "POST"]
+            if posts and any(decisions.ambiguous(e["reply"]) for e in posts[:-1]):
+                return fill(templates["UnexpectedResponseError.afterAmbiguous"], values)
+            return None
+        status = reply.get("status")
+        if status is None or reply.get("fault") in CONNECTION_FAULTS or status < HTTP_ERROR:
+            return None
+        return self.response_message(cls, reply, values)
+
+    def response_message(self, cls: str, reply: dict[str, Any], values: dict[str, Any]) -> str:
+        """Return the message of a response error: typed by template, untyped by shape."""
+        templates = self.messages.templates
+        fill = self.messages.fill
+        body = _json(reply)
+        typed = isinstance(body, dict) and isinstance(body.get("status"), str)
+        known = typed and str(body["status"]) in self.messages.errors["types"]  # type: ignore[index]
+        if known:
+            if cls == "RateLimitError":
+                name = (
+                    "RateLimitError"
+                    if "retryAfterSeconds" in values
+                    else "RateLimitError.noRetryAfter"
+                )
+                return fill(templates[name], values)
+            return fill(templates.get(cls, "{body.message}"), values)
+        return fill(self.shape(reply, body, values)["message"], values)
+
+    def shape(  # noqa: PLR0911 - one return per shape, in the table's order
+        self, reply: dict[str, Any], body: object, values: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Return the first untyped shape that matches a reply."""
+        shapes: dict[str, dict[str, Any]] = {
+            entry["shape"]: entry for entry in self.messages.errors["untypedMessages"]
+        }
+        status = reply.get("status")
+        has_message = isinstance(body, dict) and isinstance(body.get("message"), str)
+        string_status = isinstance(body, dict) and isinstance(body.get("status"), str)
+        integer_status = isinstance(body, dict) and isinstance(body.get("status"), int)
+        if has_message and not string_status:
+            return shapes["laravel-json"]
+        if has_message and string_status:
+            return shapes["unknown-type"]
+        if integer_status and status == 429 and "retryAfterSeconds" in values:  # noqa: PLR2004
+            return shapes["cloudflare-json-429"]
+        if integer_status:
+            return shapes["cloudflare-json"]
+        if status in {404, 405}:
+            return shapes["untyped-404-405"]
+        if status == 403:  # noqa: PLR2004
+            return shapes["untyped-403"]
+        if "contentType" not in values:
+            return shapes["no-content-type"]
+        return shapes["html-or-empty"]
+
+
+def check() -> list[str]:
+    """Return the call-form problems."""
+    return Messages().call_form_problems()

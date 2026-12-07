@@ -881,7 +881,7 @@
       }
     },
     "messageParts": {
-      "description": "Literal text, or a names.json concept in braces ({op.performSearch}) that the runner fills with its own name.",
+      "description": "Literal text, a names.json concept in braces ({op.performSearch}) that the runner fills with its own name, or {call.<name>}, filled with the language's call form from contract/errors.json callForms and the error expectation's searchId or idempotencyKey.",
       "type": "array",
       "items": {
         "type": "string"

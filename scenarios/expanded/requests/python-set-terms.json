@@ -52,7 +52,8 @@
           "retryable": false,
           "argument": "{input.terms}",
           "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": ["{input.terms}"]
         }
       },
       "s2": {
@@ -61,7 +62,8 @@
           "retryable": false,
           "argument": "{input.terms}",
           "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": ["{input.terms}"]
         }
       }
     },

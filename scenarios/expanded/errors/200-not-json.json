@@ -79,7 +79,9 @@
           "rayIds": [],
           "contentType": "text/html; charset=utf-8",
           "bodyExcerptLength": 168,
-          "messageContains": ["200", "text/html", "2026-12-01T12:00:00", "/account"],
+          "messageContains": [
+            "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
+          ],
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }

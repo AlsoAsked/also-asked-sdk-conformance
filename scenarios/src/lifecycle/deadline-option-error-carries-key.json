@@ -276,7 +276,7 @@
                   "isComplete": false
                 }
               },
-              "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{op.waitForSearch}"],
+              "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{call.waitForSearch}"],
               "secretsAbsent": true
             }
           }
