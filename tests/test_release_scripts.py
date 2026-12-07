@@ -84,6 +84,20 @@ class ReleaseScriptsTest(unittest.TestCase):
             self.assertTrue(problems)
             self.assertTrue(any("`runner` block differs" in p for p in problems), problems)
 
+    def test_an_unpinned_action_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            workflows = Path(tmp)
+            (workflows / "ci.yml").write_text(
+                "steps:\n"
+                "  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n"
+                "  - uses: actions/setup-go@v7\n"
+                "  - uses: ./.github/actions/local\n",
+                encoding="utf-8",
+            )
+            problems = check_template.check_pins(workflows)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("actions/setup-go@v7", problems[0])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,7 +7,8 @@ It checks `.github/workflows/ci.yml` against `ci/ci-template.yml` and, when it e
 `.github/workflows/release.yml` against `ci/release/template.yml`: every marked block must equal the
 template's block of that name once the common indentation is removed, and the required blocks must
 be present. It also checks that the template's gh download is the linux-x64 entry of the repo's
-mise.lock. Standard library only.
+mise.lock, and that every `uses:` line of the repo's workflows is one of the template's `# PIN`
+lines exactly (one SHA per action across the repos). Standard library only.
 """
 
 from __future__ import annotations
@@ -89,6 +90,31 @@ def check_gh_pin(lock: Path) -> list[str]:
     return problems
 
 
+PIN = re.compile(r"^# PIN (?P<uses>\S+@[0-9a-f]{40} # v\S+)$", re.MULTILINE)
+USES = re.compile(r"^\s*(?:-\s+)?uses:\s*(?P<uses>.+?)\s*$", re.MULTILINE)
+
+
+def pinned_actions() -> set[str]:
+    """Return the `action@sha # vX.Y.Z` lines the CI template pins."""
+    return {match.group("uses") for match in PIN.finditer(CI_TEMPLATE.read_text(encoding="utf-8"))}
+
+
+def check_pins(workflows: Path) -> list[str]:
+    """Every `uses:` of the repo's workflows is a pinned action, or a local `./` action."""
+    pins = pinned_actions()
+    problems = []
+    for path in sorted(workflows.glob("*.y*ml")):
+        for match in USES.finditer(path.read_text(encoding="utf-8")):
+            uses = match.group("uses")
+            if uses.startswith("./") or uses in pins:
+                continue
+            problems.append(
+                f"{path}: `uses: {uses}` isn't a `# PIN` line of ci/ci-template.yml; "
+                "pin the action there first"
+            )
+    return problems
+
+
 def check_repo(repo: Path) -> list[str]:
     """Return every problem of a repo's workflows."""
     workflows = repo / ".github" / "workflows"
@@ -97,6 +123,7 @@ def check_repo(repo: Path) -> list[str]:
     if release.exists():
         problems += check_file(release, RELEASE_TEMPLATE, REQUIRED["release.yml"])
     problems += check_gh_pin(repo / "mise.lock")
+    problems += check_pins(workflows)
     return problems
 
 
