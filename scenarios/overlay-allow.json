@@ -45,6 +45,11 @@
       "scenario": "edge/laravel-500-message-on-get",
       "exchange": "x3",
       "reason": "Laravel's untyped {message} body, which has no status field."
+    },
+    {
+      "scenario": "errors/unknown-type-under-known-status",
+      "exchange": "x1",
+      "reason": "A type the pinned spec's Error enum doesn't list."
     }
   ]
 }

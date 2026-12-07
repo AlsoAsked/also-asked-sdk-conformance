@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "0.1",
+  "id": "errors/unknown-type-under-known-status",
+  "title": "An unknown type under a known status is an ApiError keeping the raw type, not the status's class",
+  "description": "Classes are chosen only by the error type; an unknown type is a generic ApiError with the HTTP status (plan 2.5), so a 403 with a type the SDK doesn't know is not AuthenticationError. type keeps the body's status string (errors.json: the body's status when it is a string), so callers can match a new type before the SDK knows it. A 4xx isn't retried. The message for a typed body the SDK doesn't know is a contract question in the report, so only the request ID is asserted.",
+  "contract": ["2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.5 and 2.15; the type api_key_expired is invented"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 403,
+        "body": {
+          "json": {
+            "status": "api_key_expired",
+            "message": "The API key has expired. Create a new API key."
+          }
+        },
+        "overlay": "A type the pinned spec's Error enum doesn't list (forward compatibility)."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiError",
+          "type": "api_key_expired",
+          "statusCode": 403,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "messageContains": ["req_00000000000000000000000000000001"],
+          "present": ["requestId", "rayId", "rateLimit"],
+          "absent": ["credits", "retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.01
+    }
+  }
+}
