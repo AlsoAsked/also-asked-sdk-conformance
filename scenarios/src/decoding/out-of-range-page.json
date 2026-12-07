@@ -41,7 +41,13 @@
         "status": 200,
         "body": {
           "fixture": "search-list-empty",
-          "patch": [{ "op": "replace", "path": "/page", "value": 99 }]
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/page",
+              "value": 99
+            }
+          ]
         }
       }
     },
@@ -60,7 +66,13 @@
         "status": 200,
         "body": {
           "fixture": "search-list-empty",
-          "patch": [{ "op": "replace", "path": "/page", "value": 99 }]
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/page",
+              "value": 99
+            }
+          ]
         }
       }
     }
@@ -80,7 +92,6 @@
       "s2": {
         "value": []
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

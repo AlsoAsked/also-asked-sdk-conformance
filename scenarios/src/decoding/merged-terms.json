@@ -61,7 +61,13 @@
         "status": 200,
         "body": {
           "fixture": "search-one-term",
-          "patch": [{ "op": "replace", "path": "/queries/0/term", "value": "a" }]
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/queries/0/term",
+              "value": "a"
+            }
+          ]
         }
       }
     }
@@ -88,7 +94,6 @@
         }
       }
     },
-    "noFurtherRequests": true,
     "elapsed": {
       "min": 5,
       "max": 5.05

@@ -51,8 +51,16 @@
         "body": {
           "fixture": "search",
           "patch": [
-            { "op": "replace", "path": "/latitude", "value": 52 },
-            { "op": "replace", "path": "/longitude", "value": 0 }
+            {
+              "op": "replace",
+              "path": "/latitude",
+              "value": 52
+            },
+            {
+              "op": "replace",
+              "path": "/longitude",
+              "value": 0
+            }
           ]
         }
       }
@@ -70,8 +78,16 @@
         "body": {
           "fixture": "search",
           "patch": [
-            { "op": "replace", "path": "/latitude", "value": 0 },
-            { "op": "replace", "path": "/longitude", "value": 0 }
+            {
+              "op": "replace",
+              "path": "/latitude",
+              "value": 0
+            },
+            {
+              "op": "replace",
+              "path": "/longitude",
+              "value": 0
+            }
           ]
         }
       }
@@ -89,8 +105,16 @@
         "body": {
           "fixture": "search",
           "patch": [
-            { "op": "replace", "path": "/latitude", "value": 52 },
-            { "op": "replace", "path": "/longitude", "value": null }
+            {
+              "op": "replace",
+              "path": "/latitude",
+              "value": 52
+            },
+            {
+              "op": "replace",
+              "path": "/longitude",
+              "value": null
+            }
           ]
         }
       }
@@ -108,9 +132,21 @@
         "body": {
           "fixture": "search-list",
           "patch": [
-            { "op": "replace", "path": "/results/1/latitude", "value": 0 },
-            { "op": "replace", "path": "/results/1/longitude", "value": 52 },
-            { "op": "replace", "path": "/results/2/latitude", "value": null }
+            {
+              "op": "replace",
+              "path": "/results/1/latitude",
+              "value": 0
+            },
+            {
+              "op": "replace",
+              "path": "/results/1/longitude",
+              "value": 52
+            },
+            {
+              "op": "replace",
+              "path": "/results/2/latitude",
+              "value": null
+            }
           ]
         }
       }
@@ -170,7 +206,6 @@
           ]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

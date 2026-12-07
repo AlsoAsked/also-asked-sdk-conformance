@@ -47,8 +47,7 @@
           "absent": ["rateLimit", "retryAfter"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   },
   "cases": {
     "no-reset": {

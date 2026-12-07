@@ -35,7 +35,13 @@
         "status": 200,
         "body": {
           "fixture": "search-list-newest-two",
-          "patch": [{ "op": "replace", "path": "/total", "value": 4 }]
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/total",
+              "value": 4
+            }
+          ]
         }
       }
     },
@@ -56,10 +62,24 @@
         "body": {
           "fixture": "search-list",
           "patch": [
-            { "op": "remove", "path": "/results/3" },
-            { "op": "remove", "path": "/results/0" },
-            { "op": "replace", "path": "/total", "value": 5 },
-            { "op": "replace", "path": "/page", "value": 2 }
+            {
+              "op": "remove",
+              "path": "/results/3"
+            },
+            {
+              "op": "remove",
+              "path": "/results/0"
+            },
+            {
+              "op": "replace",
+              "path": "/total",
+              "value": 5
+            },
+            {
+              "op": "replace",
+              "path": "/page",
+              "value": 2
+            }
           ]
         }
       }
@@ -81,11 +101,28 @@
         "body": {
           "fixture": "search-list",
           "patch": [
-            { "op": "remove", "path": "/results/2" },
-            { "op": "remove", "path": "/results/1" },
-            { "op": "remove", "path": "/results/0" },
-            { "op": "replace", "path": "/total", "value": 5 },
-            { "op": "replace", "path": "/page", "value": 3 }
+            {
+              "op": "remove",
+              "path": "/results/2"
+            },
+            {
+              "op": "remove",
+              "path": "/results/1"
+            },
+            {
+              "op": "remove",
+              "path": "/results/0"
+            },
+            {
+              "op": "replace",
+              "path": "/total",
+              "value": 5
+            },
+            {
+              "op": "replace",
+              "path": "/page",
+              "value": 3
+            }
           ]
         }
       }
@@ -113,7 +150,6 @@
           }
         ]
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

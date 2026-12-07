@@ -27,7 +27,6 @@
           "x-alsoasked-signature": "$any"
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

@@ -158,7 +158,6 @@
         }
       }
     },
-    "noFurtherRequests": true,
     "distinctIdempotencyKeys": ["x1", "x2", "x3"]
   }
 }

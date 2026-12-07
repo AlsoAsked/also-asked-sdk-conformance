@@ -60,7 +60,6 @@
         "cancelled": true
       }
     },
-    "noFurtherRequests": true,
     "elapsed": {
       "min": 10,
       "max": 10.05

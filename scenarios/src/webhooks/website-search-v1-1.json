@@ -44,7 +44,6 @@
           }
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

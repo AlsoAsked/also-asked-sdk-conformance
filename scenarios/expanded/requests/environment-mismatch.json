@@ -39,8 +39,7 @@
         "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
       }
     },
-    "steps": {},
-    "noFurtherRequests": true
+    "steps": {}
   },
   "cases": {
     "live-key-asserted-sandbox": {

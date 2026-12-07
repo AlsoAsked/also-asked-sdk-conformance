@@ -46,7 +46,7 @@
           "required": {
             "Accept": "application/json",
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey"
           },
@@ -96,7 +96,7 @@
           "required": {
             "Accept": "application/json",
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey"
           },
@@ -135,7 +135,7 @@
           "required": {
             "Accept": "application/json",
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey"
           },
@@ -337,11 +337,10 @@
         },
         "meta": {
           "requestId": "req_00000000000000000000000000000003",
-          "absent": ["idempotencyKey"]
+          "absent": ["idempotencyKey", "replayed"]
         }
       }
     },
-    "noFurtherRequests": true,
     "elapsed": {
       "min": 95,
       "max": 95.05
@@ -378,7 +377,7 @@
               "required": {
                 "Accept": "application/json",
                 "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
                 },
                 "X-Api-Key": "$apiKey"
               },
@@ -428,7 +427,7 @@
               "required": {
                 "Accept": "application/json",
                 "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
                 },
                 "X-Api-Key": "$apiKey"
               },
@@ -467,7 +466,7 @@
               "required": {
                 "Accept": "application/json",
                 "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
                 },
                 "X-Api-Key": "$apiKey"
               },
@@ -506,7 +505,7 @@
               "required": {
                 "Accept": "application/json",
                 "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
                 },
                 "X-Api-Key": "$apiKey"
               },
@@ -545,7 +544,7 @@
               "required": {
                 "Accept": "application/json",
                 "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
                 },
                 "X-Api-Key": "$apiKey"
               },
@@ -747,11 +746,10 @@
             },
             "meta": {
               "requestId": "req_00000000000000000000000000000005",
-              "absent": ["idempotencyKey"]
+              "absent": ["idempotencyKey", "replayed"]
             }
           }
         },
-        "noFurtherRequests": true,
         "elapsed": {
           "min": 8,
           "max": 8.05

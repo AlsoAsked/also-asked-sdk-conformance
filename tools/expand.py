@@ -48,7 +48,9 @@ RATE_LIMIT_WINDOW = 300
 # Declared headers that have no default and are absent unless the source gives them.
 ABSENT_UNLESS_GIVEN = {"idempotent-replayed"}
 USER_AGENT = {
-    "pattern": r"^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \([^)]+\)( .+)?$"
+    "pattern": (
+        r"^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \([^ /()]+/[^ ()]+\)( .+)?$"
+    )
 }
 REQUEST_HEADERS: dict[str, dict[str, Any]] = {
     "GET": {

@@ -138,7 +138,6 @@
           "replayed": false
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

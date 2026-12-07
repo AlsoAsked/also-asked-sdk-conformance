@@ -45,8 +45,7 @@
           "isComplete": true
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   },
   "cases": {
     "gzip": {

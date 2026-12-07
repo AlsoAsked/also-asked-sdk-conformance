@@ -93,7 +93,7 @@
         "headers": {
           "required": {
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey",
             "Accept": "application/json"
@@ -142,7 +142,7 @@
         "headers": {
           "required": {
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey",
             "Accept": "application/json"
@@ -251,7 +251,7 @@
         "headers": {
           "required": {
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey",
             "Accept": "application/json"
@@ -427,7 +427,7 @@
         "headers": {
           "required": {
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey",
             "Accept": "application/json"
@@ -469,7 +469,7 @@
         "headers": {
           "required": {
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey",
             "Accept": "application/json",
@@ -528,7 +528,7 @@
         "headers": {
           "required": {
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey",
             "Accept": "application/json",
@@ -562,7 +562,7 @@
         "headers": {
           "required": {
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey",
             "Accept": "application/json",
@@ -730,7 +730,7 @@
         "headers": {
           "required": {
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey",
             "Accept": "application/json"
@@ -910,7 +910,7 @@
         "headers": {
           "required": {
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey",
             "Accept": "application/json"
@@ -1075,7 +1075,6 @@
           }
         ]
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

@@ -189,7 +189,6 @@
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

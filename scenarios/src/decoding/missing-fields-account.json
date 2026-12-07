@@ -30,14 +30,38 @@
         "body": {
           "fixture": "account",
           "patch": [
-            { "op": "remove", "path": "/name" },
-            { "op": "remove", "path": "/email" },
-            { "op": "remove", "path": "/plan_type" },
-            { "op": "remove", "path": "/credits" },
-            { "op": "remove", "path": "/web_credits" },
-            { "op": "remove", "path": "/api_credits" },
-            { "op": "remove", "path": "/credits_reset_at" },
-            { "op": "remove", "path": "/registered_at" }
+            {
+              "op": "remove",
+              "path": "/name"
+            },
+            {
+              "op": "remove",
+              "path": "/email"
+            },
+            {
+              "op": "remove",
+              "path": "/plan_type"
+            },
+            {
+              "op": "remove",
+              "path": "/credits"
+            },
+            {
+              "op": "remove",
+              "path": "/web_credits"
+            },
+            {
+              "op": "remove",
+              "path": "/api_credits"
+            },
+            {
+              "op": "remove",
+              "path": "/credits_reset_at"
+            },
+            {
+              "op": "remove",
+              "path": "/registered_at"
+            }
           ]
         }
       }
@@ -62,7 +86,6 @@
           "absent": ["idempotencyKey"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

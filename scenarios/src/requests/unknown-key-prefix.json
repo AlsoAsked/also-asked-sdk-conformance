@@ -30,8 +30,7 @@
         "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
       }
     },
-    "steps": {},
-    "noFurtherRequests": true
+    "steps": {}
   },
   "cases": {
     "unknown-aa-prefix": {

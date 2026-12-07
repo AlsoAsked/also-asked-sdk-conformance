@@ -48,13 +48,21 @@
         "body": {
           "fixture": "search",
           "patch": [
-            { "op": "replace", "path": "/queries/0/results/0/ai_overview_hrefs", "value": null },
+            {
+              "op": "replace",
+              "path": "/queries/0/results/0/ai_overview_hrefs",
+              "value": null
+            },
             {
               "op": "replace",
               "path": "/queries/0/results/0/ai_overview_page_titles",
               "value": null
             },
-            { "op": "replace", "path": "/queries/0/results/0/results/0/results", "value": null }
+            {
+              "op": "replace",
+              "path": "/queries/0/results/0/results/0/results",
+              "value": null
+            }
           ]
         }
       }
@@ -86,7 +94,13 @@
         "status": 200,
         "body": {
           "fixture": "search-list",
-          "patch": [{ "op": "replace", "path": "/results/1/terms", "value": null }]
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/results/1/terms",
+              "value": null
+            }
+          ]
         }
       }
     },
@@ -102,7 +116,13 @@
         "status": 200,
         "body": {
           "fixture": "search-list",
-          "patch": [{ "op": "replace", "path": "/results", "value": null }]
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/results",
+              "value": null
+            }
+          ]
         }
       }
     }
@@ -186,7 +206,6 @@
           "page": 1
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

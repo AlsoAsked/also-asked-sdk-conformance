@@ -30,9 +30,18 @@
         "body": {
           "fixture": "search-list",
           "patch": [
-            { "op": "remove", "path": "/results" },
-            { "op": "remove", "path": "/total" },
-            { "op": "remove", "path": "/page" }
+            {
+              "op": "remove",
+              "path": "/results"
+            },
+            {
+              "op": "remove",
+              "path": "/total"
+            },
+            {
+              "op": "remove",
+              "path": "/page"
+            }
           ]
         }
       }
@@ -50,7 +59,6 @@
           "requestId": "req_00000000000000000000000000000001"
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

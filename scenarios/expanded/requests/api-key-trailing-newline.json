@@ -40,8 +40,7 @@
         "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
       }
     },
-    "steps": {},
-    "noFurtherRequests": true
+    "steps": {}
   },
   "cases": {
     "trailing-newline": {
@@ -87,8 +86,7 @@
             "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
           }
         },
-        "steps": {},
-        "noFurtherRequests": true
+        "steps": {}
       }
     },
     "control-character": {

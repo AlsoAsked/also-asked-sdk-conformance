@@ -61,6 +61,11 @@ class CheckResultsTest(unittest.TestCase):
     def test_all_good(self) -> None:
         self.assertEqual(run(results(), "python", "1.0.0"), [])
 
+    def test_an_optional_contract_commit_must_be_40_hex(self) -> None:
+        self.assertEqual(run({**results(), "contractCommit": "0" * 40}), [])
+        problems = run({**results(), "contractCommit": "main"})
+        self.assertIn("contractCommit 'main' isn't a 40-hex commit", "\n".join(problems))
+
     def test_negative_control_reported_passed_fails(self) -> None:
         bad = results(**{"controls/wrong-outcome-expectation": PASSED})
         problems = run(bad, "python", "1.0.0")

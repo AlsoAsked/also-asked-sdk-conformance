@@ -46,7 +46,6 @@
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

@@ -39,8 +39,7 @@
         "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
       }
     },
-    "steps": {},
-    "noFurtherRequests": true
+    "steps": {}
   },
   "cases": {
     "non-loopback-host": {
@@ -115,8 +114,7 @@
           "s1": {
             "value": "$uuid4"
           }
-        },
-        "noFurtherRequests": true
+        }
       }
     },
     "loopback-range-accepted": {
@@ -138,8 +136,7 @@
           "s1": {
             "value": "$uuid4"
           }
-        },
-        "noFurtherRequests": true
+        }
       }
     },
     "ipv6-loopback-accepted": {
@@ -161,8 +158,7 @@
           "s1": {
             "value": "$uuid4"
           }
-        },
-        "noFurtherRequests": true
+        }
       }
     }
   }

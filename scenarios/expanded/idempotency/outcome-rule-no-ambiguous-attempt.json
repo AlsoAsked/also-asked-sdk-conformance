@@ -52,7 +52,7 @@
           "required": {
             "Accept": "application/json",
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey",
             "Content-Type": {
@@ -105,7 +105,6 @@
         }
       }
     },
-    "noFurtherRequests": true,
     "elapsed": {
       "min": 0,
       "max": 0.05
@@ -136,7 +135,7 @@
               "required": {
                 "Accept": "application/json",
                 "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
                 },
                 "X-Api-Key": "$apiKey",
                 "Content-Type": {
@@ -179,7 +178,6 @@
             }
           }
         },
-        "noFurtherRequests": true,
         "elapsed": {
           "min": 0,
           "max": 0.05
@@ -207,7 +205,7 @@
               "required": {
                 "Accept": "application/json",
                 "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
                 },
                 "X-Api-Key": "$apiKey",
                 "Content-Type": {
@@ -257,7 +255,7 @@
               "required": {
                 "Accept": "application/json",
                 "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
                 },
                 "X-Api-Key": "$apiKey",
                 "Content-Type": {
@@ -309,7 +307,6 @@
             }
           }
         },
-        "noFurtherRequests": true,
         "elapsed": {
           "min": 0.5,
           "max": 0.55

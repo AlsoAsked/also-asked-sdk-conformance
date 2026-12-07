@@ -73,7 +73,6 @@
           "present": ["requestId", "rayId"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

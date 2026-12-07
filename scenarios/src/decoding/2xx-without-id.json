@@ -173,8 +173,7 @@
           "absent": ["retryAfter"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   },
   "cases": {
     "missing": {

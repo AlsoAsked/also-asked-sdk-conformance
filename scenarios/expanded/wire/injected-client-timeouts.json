@@ -45,7 +45,7 @@
           "required": {
             "Accept": "application/json",
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey"
           },
@@ -91,8 +91,7 @@
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   },
   "cases": {
     "request-timeout": {
@@ -122,7 +121,7 @@
               "required": {
                 "Accept": "application/json",
                 "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
                 },
                 "X-Api-Key": "$apiKey"
               },
@@ -164,8 +163,7 @@
               "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
             }
           }
-        },
-        "noFurtherRequests": true
+        }
       },
       "onlyFor": ["python"]
     },
@@ -193,7 +191,7 @@
               "required": {
                 "Accept": "application/json",
                 "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
                 },
                 "X-Api-Key": "$apiKey"
               },

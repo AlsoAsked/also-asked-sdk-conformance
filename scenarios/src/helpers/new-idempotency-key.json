@@ -28,7 +28,6 @@
       "s2": {
         "value": "$uuid4"
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }
