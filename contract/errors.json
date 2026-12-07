@@ -242,7 +242,7 @@
       "name": "type",
       "type": "string or null",
       "on": "ApiError",
-      "meaning": "The body's `status` when it is a string"
+      "meaning": "The body's `status` when it is a string, an unknown type kept as the raw string"
     },
     {
       "name": "statusCode",

@@ -296,6 +296,24 @@ class DecisionsTest(unittest.TestCase):
 
         self.assertIn("expected 2 items", _mutated("helpers/iterate-searches", shorter))
 
+    def test_a_history_walk_stops_on_a_short_page_by_its_wire_length(self) -> None:
+        sid = "decoding/iterator-page-shift"
+        self.assertEqual(_problems(_scenario(sid)), "")
+
+        def stop_after_page_two(scenario: dict[str, Any]) -> None:
+            del scenario["exchanges"][2]
+
+        self.assertIn("page 2 is full", _mutated(sid, stop_after_page_two))
+        page = ["exchanges", 1, "request", "query", "page"]
+        self.assertIn("the walk is at page 2", _mutated(sid, _set(page, "3")))
+        self.assertIn(
+            "calls for UnexpectedResponseError",
+            _mutated(
+                "decoding/2xx-without-id",
+                _set(["expect", "steps", "s4", "error", "class"], "ApiError"),
+            ),
+        )
+
     def test_a_missing_field_decodes_to_the_manifest_value(self) -> None:
         position = ["expect", "steps", "s1", "value", "queries", 0, "resultsDepthFirst", 5]
         self.assertIn(
