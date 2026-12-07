@@ -335,7 +335,7 @@ class Checker:
                 f"{label}: allow-listed in overlay-allow.json but the body passes the overlay"
             )
 
-    def check_reply_headers(
+    def check_reply_headers(  # noqa: C901 - one branch per contract rule
         self, label: str, reply: dict[str, Any], response: dict[str, Any], operation: str
     ) -> list[str]:
         """Check a reply's headers against the spec both ways; return the deliberate departures."""
@@ -348,7 +348,14 @@ class Checker:
         departures = []
         for name, _ in reply.get("headers", []):
             if name.lower() not in declared and name.lower() not in STANDARD_HEADERS:
-                self.problems.append(f"{label}: header {name} isn't declared for {operation}")
+                # A header the spec doesn't declare, such as Cloudflare's Retry-After on a 500,
+                # is a departure that outsideSpec must explain.
+                departures.append(name)
+                if "outsideSpec" not in reply:
+                    self.problems.append(
+                        f"{label}: header {name} isn't declared for {operation}; "
+                        "give the reply an outsideSpec reason"
+                    )
         for lower, (name, schema) in declared.items():
             if lower in sent:
                 problem = header_value_problem(sent[lower], schema)

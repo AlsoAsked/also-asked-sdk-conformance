@@ -384,7 +384,11 @@ class ScenarioReferences:
                 if index == len(exchanges) - 1:
                     break
                 headers = _headers(reply)
-                if reply.get("fault") in RETRY_FAULTS or (status is not None and status >= 500):  # noqa: PLR2004
+                # A non-2xx reply with a cut-off body is retried (or not) by its status.
+                retried_fault = reply.get("fault") in CONNECTION_FAULTS or (
+                    reply.get("fault") in RETRY_FAULTS and (status is None or _is_success(status))
+                )
+                if retried_fault or (status is not None and status >= 500):  # noqa: PLR2004
                     retries += 1
                     wait = self.contract.backoff(retries, draw())
                 elif status == 429:  # noqa: PLR2004

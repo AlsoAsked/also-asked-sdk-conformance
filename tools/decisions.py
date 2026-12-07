@@ -4,8 +4,11 @@
 from the retry table in CONTRACT.md, "Retries, timeouts and deadlines", and `contract/errors.json`:
 
 - the error class, `type`, `statusCode` and `retryable` the last reply calls for, including
-  SearchOutcomeUnknownError after an ambiguous POST /search attempt and UnexpectedResponseError
-  for a complete 2xx JSON body that isn't an object or has no `id` where the model needs one;
+  SearchOutcomeUnknownError after an ambiguous POST /search attempt, an untyped ApiError (or a
+  RateLimitError for a 429) for a non-2xx body cut off or failing to decompress, and
+  UnexpectedResponseError for a complete 2xx text body that isn't JSON or a complete 2xx JSON
+  body that isn't an object or has no `id` where the model needs one; `type` is the body's
+  `status` string, an unknown type included;
 - every POST /search attempt after the first of a call reuses its key, every attempt after an
   ambiguous one sends `async: true`, and the first POST of `performSearch` is synchronous exactly
   for one term with every effective bound at or above serverSynchronousWait + asyncFirstMargin;
@@ -20,6 +23,7 @@ from __future__ import annotations
 
 import base64
 import itertools
+import json
 from typing import TYPE_CHECKING, Any
 
 from tools.common import ROOT, CheckError, load_json
@@ -58,10 +62,24 @@ def _json_body(reply: dict[str, Any]) -> object:
 
 
 def _status_type(reply: dict[str, Any]) -> str | None:
+    if reply.get("fault") in CUT_OFF:
+        return None
     body = _json_body(reply)
     if isinstance(body, dict) and isinstance(body.get("status"), str):
         return str(body["status"])
     return None
+
+
+def _text_not_json(reply: dict[str, Any]) -> bool:
+    """Whether a reply's complete body is text that isn't JSON (a 2xx like that can't decode)."""
+    body = reply.get("body")
+    if reply.get("fault") is not None or not isinstance(body, dict) or "text" not in body:
+        return False
+    try:
+        json.loads(body["text"])
+    except ValueError:
+        return True
+    return False
 
 
 def _seconds(value: object) -> float | None:
@@ -90,9 +108,13 @@ class Decisions:
     def ambiguous(self, reply: dict[str, Any], *, timed_out: bool = False) -> bool:
         """Whether a POST /search attempt's reply leaves the outcome unknown (the retry table)."""
         fault = reply.get("fault")
-        if fault in NO_RESPONSE | CUT_OFF or (timed_out and "delayHeaders" in reply):
-            return True
         status = reply.get("status", 0)
+        if (
+            fault in NO_RESPONSE
+            or (fault in CUT_OFF and status < HTTP_REDIRECT)
+            or (timed_out and "delayHeaders" in reply)
+        ):
+            return True
         if status == HTTP_CONFLICT:
             return True
         return (
@@ -127,13 +149,15 @@ class Decisions:
     def response_class(self, reply: dict[str, Any], *, timed_out: bool) -> str | None:
         """Return the error class a final reply calls for on its own (no POST rule)."""
         fault = reply.get("fault")
+        status = reply.get("status")
         if fault == "timeout" or (timed_out and ("delayHeaders" in reply or "bodyGap" in reply)):
             return "ApiTimeoutError"
-        if fault in NO_RESPONSE | CUT_OFF:
+        # A 2xx body cut off or failing to decompress is a broken transfer; a non-2xx one keeps its
+        # status and loses its type (_status_type), so the status fallbacks below classify it.
+        if fault in NO_RESPONSE or (fault in CUT_OFF and (status or 0) < HTTP_REDIRECT):
             return "ApiConnectionError"
-        status = reply.get("status")
         if status is None or status < HTTP_REDIRECT:
-            return None
+            return "UnexpectedResponseError" if _text_not_json(reply) else None
         if status < HTTP_ERROR:
             return "UnexpectedResponseError"
         typed = self.errors["types"].get(_status_type(reply) or "")
@@ -195,7 +219,8 @@ class Decisions:
                 f"{label}.statusCode is {error['statusCode']}; the last reply is {status}"
             )
         if "type" in error and "type" in fields:
-            wire_type = _status_type(last) if _status_type(last) in self.errors["types"] else None
+            # The body's status when it is a string, an unknown type included (errors.json fields).
+            wire_type = _status_type(last)
             if error["type"] != wire_type:
                 self.refs.problem(
                     f"{label}.type is {error['type']!r}; the last reply gives {wire_type!r}"
