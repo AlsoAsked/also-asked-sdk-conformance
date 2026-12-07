@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "edge/cloudflare-json-1015",
   "title": "Cloudflare's 1015 is a 429 whose seconds Retry-After is slept out, then a RateLimitError",
-  "description": "Error 1015 arrives as a 429 with Cloudflare's JSON (integer status, so no type). An untyped 429 is still a RateLimitError (the one status fallback, plan 2.5). Its seconds-form Retry-After of 30 is within maxRetryWait (60 s), so each retry sleeps 30 s plus the jitter (0 with random 0) and maxRetries 2 gives three attempts at 0, 30 and 60 s. The 429 has none of the limiter's headers, so rateLimit is absent, and no X-Request-Id. The message states the wait in whole seconds and names error code 1015 (see the report's contract question on which text applies). The zone has no Cloudflare rate-limit rules today (plan 8b), so this guards a future rule.",
+  "description": "Error 1015 arrives as a 429 with Cloudflare's JSON (integer status, so no type). An untyped 429 is still a RateLimitError (the one status fallback, plan 2.5). Its seconds-form Retry-After of 30 is within maxRetryWait (60 s), so each retry sleeps 30 s plus the jitter (0 with random 0) and maxRetries 2 gives three attempts at 0, 30 and 60 s. The 429 has none of the limiter's headers, so rateLimit is absent, and no X-Request-Id. The message is the cloudflare-json-429 shape (triage B22): what Cloudflare returned, its Ray ID and the wait in whole seconds. The zone has no Cloudflare rate-limit rules today (plan 8b), so this guards a future rule.",
   "contract": ["2.5", "2.6", "2.10"],
   "tags": ["synthetic"],
   "provenance": {

@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "edge/empty-error-body",
   "title": "A 502 with an empty body and no Content-Type is an ApiError, after three attempts",
-  "description": "An empty body has no type, so the class is ApiError with the status, retried on GET like any 5xx (three attempts). There is no Content-Type, so contentType is absent; the html-or-empty message still names the status (what it says in place of the content type is a contract question in the report). No X-Request-Id: only Cloudflare's CF-Ray. Content-Length: 0 is sent.",
+  "description": "An empty body has no type, so the class is ApiError with the status, retried on GET like any 5xx (three attempts). There is no Content-Type, so contentType is absent and the message says the response had an empty body (the no-content-type shape, triage B23). No X-Request-Id: only Cloudflare's CF-Ray. Content-Length: 0 is sent.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {

@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "errors/unknown-type-under-known-status",
   "title": "An unknown type under a known status is an ApiError keeping the raw type, not the status's class",
-  "description": "Classes are chosen only by the error type; an unknown type is a generic ApiError with the HTTP status (plan 2.5), so a 403 with a type the SDK doesn't know is not AuthenticationError. type keeps the body's status string (errors.json: the body's status when it is a string), so callers can match a new type before the SDK knows it. A 4xx isn't retried. The message for a typed body the SDK doesn't know is a contract question in the report, so only the request ID is asserted.",
+  "description": "Classes are chosen only by the error type; an unknown type is a generic ApiError with the HTTP status (plan 2.5), so a 403 with a type the SDK doesn't know is not AuthenticationError. type keeps the body's status string (errors.json: the body's status when it is a string), so callers can match a new type before the SDK knows it. A 4xx isn't retried. A body with an unknown type and a string message gives that message (the unknown-type shape, triage B23), then the request-ID sentence.",
   "contract": ["2.5"],
   "tags": ["synthetic"],
   "provenance": {

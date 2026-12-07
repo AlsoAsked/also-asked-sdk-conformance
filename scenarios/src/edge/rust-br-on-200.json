@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "edge/rust-br-on-200",
   "title": "Rust: a 200 that still has Content-Encoding br is an UnexpectedResponseError, with no decode attempt",
-  "description": "Rust enables reqwest's gzip feature only, never sets Accept-Encoding itself, and errors when a response still has Content-Encoding (plan 2.4, R3-156). reqwest leaves a br body and its header alone, so the core sees Content-Encoding: br on a complete 200 and fails without decoding it: a complete 2xx body it can't decode, so UnexpectedResponseError, not retried. The body is the pre-encoded br search body, sent as a byte-exact file so the server sends it whatever the request's Accept-Encoding. The error has the 200's metadata. Which class and message this case gets is a contract question in the report.",
+  "description": "Rust enables reqwest's gzip feature only, never sets Accept-Encoding itself, and errors when a response still has Content-Encoding (plan 2.4, R3-156). reqwest leaves a br body and its header alone, so the core sees Content-Encoding: br on a complete 200 and fails without decoding it: a complete 2xx body it can't decode, so UnexpectedResponseError, not retried. The body is the pre-encoded br search body, sent as a byte-exact file so the server sends it whatever the request's Accept-Encoding. The error has the 200's metadata. The owner settled the class and that the message names the encoding (triage B16).",
   "contract": ["2.4", "2.5"],
   "tags": ["synthetic"],
   "onlyFor": ["rust"],

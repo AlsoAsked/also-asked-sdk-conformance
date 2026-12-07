@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "edge/truncated-error-body",
   "title": "A 5xx whose body is cut off is an untyped ApiError with its status, retried on GET",
-  "description": "The server sends Content-Length for the whole typed internal_server body, half of it, then closes. The status and headers arrived, so the error keeps the status 500 and the response metadata, but the cut-off JSON has no usable type: ApiError with type null, not ServerError and not ApiConnectionError, which is for a 2xx body cut off (errors.json, ApiError; the report raises this as a contract question). A 500 is retried on GET: three attempts.",
+  "description": "The server sends Content-Length for the whole typed internal_server body, half of it, then closes. The status and headers arrived, so the error keeps the status 500 and the response metadata, but the cut-off JSON has no usable type: ApiError with type null, not ServerError and not ApiConnectionError, which is for a 2xx body cut off (errors.json, ApiError; triage B13). A 500 is retried on GET: three attempts.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
