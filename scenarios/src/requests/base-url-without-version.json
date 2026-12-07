@@ -1,0 +1,123 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/base-url-without-version",
+  "title": "A base URL without the version path gets unknown_endpoint and a message to include /v1.1",
+  "description": "CONTRACT.md, \"Requests\" and the UnknownEndpointError template: a base URL whose path lacks the version (here the session's URL without /v1.1, a non-empty path, so construction accepts it) reaches no endpoint, and the API hosts answer any unknown path with a typed 404 unknown_endpoint. The error is UnknownEndpointError, whose message is the body's message followed by the advice to include the API version. The 404 isn't retried, and on POST /search it isn't ambiguous: no attempt was, so the error matches the last response (no SearchOutcomeUnknownError). The spec declares no 404 on these operations, since the path is outside them; the replies carry X-Request-Id and CF-Ray as the API hosts send on every response.",
+  "contract": ["2.3", "2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.3, 2.5 and 2.15 (base URL without the version path)"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockSessionUrl"
+    }
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s2",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 404,
+        "body": {
+          "json": {
+            "status": "unknown_endpoint",
+            "message": "The endpoint doesn't exist."
+          }
+        },
+        "headers": [["X-Request-Id", "req_00000000000000000000000000000001"]],
+        "outsideSpec": "The path /account without /v1.1 is outside every operation; the API hosts answer it with unknown_endpoint (plan section 2.5)."
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 404,
+        "body": {
+          "json": {
+            "status": "unknown_endpoint",
+            "message": "The endpoint doesn't exist."
+          }
+        },
+        "headers": [["X-Request-Id", "req_00000000000000000000000000000002"]],
+        "outsideSpec": "The path /search without /v1.1 is outside every operation; the API hosts answer it with unknown_endpoint (plan section 2.5)."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "UnknownEndpointError",
+          "type": "unknown_endpoint",
+          "statusCode": 404,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000001",
+          "rayId": "8f00000000000001-LHR",
+          "messageContains": [
+            "The endpoint doesn't exist.",
+            "Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1."
+          ],
+          "present": ["requestId", "rayId"],
+          "absent": ["credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "UnknownEndpointError",
+          "type": "unknown_endpoint",
+          "statusCode": 404,
+          "retryable": false,
+          "attempts": 1,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestId": "req_00000000000000000000000000000002",
+          "messageContains": ["Check that the base URL includes the API version"],
+          "present": ["requestId", "rayId"],
+          "absent": ["credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

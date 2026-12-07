@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/golden-body-zero-coordinates-no-webhooks",
+  "title": "Coordinates 0,0 and notifyWebhooks false are sent, not dropped as unset",
+  "description": "CONTRACT.md, \"Requests\": false and 0 are sent when the caller set them. A truthiness check (`if latitude:`, `?:`, omitempty on a float or bool) would drop latitude 0, longitude 0, notify_webhooks false and fresh false, and the server would search from its default location and send webhooks. The reply carries the same 0,0, which decodes to coordinates {0, 0}, not null: coordinates is null only when the wire values are null.",
+  "contract": ["2.3", "2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.3 and 2.15 (golden request bodies)"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "fresh": false,
+        "notifyWebhooks": false,
+        "coordinates": {
+          "latitude": 0,
+          "longitude": 0
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "fresh": false,
+            "notify_webhooks": false,
+            "latitude": 0,
+            "longitude": 0,
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/latitude",
+              "value": 0
+            },
+            {
+              "op": "replace",
+              "path": "/longitude",
+              "value": 0
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "coordinates": {
+            "latitude": 0,
+            "longitude": 0
+          },
+          "isComplete": true
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

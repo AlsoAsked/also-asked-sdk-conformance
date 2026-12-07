@@ -1,0 +1,181 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/base-url-with-prefix",
+  "title": "A base URL with a path prefix before the version keeps the prefix on every path",
+  "description": "CONTRACT.md, \"Requests\": the SDK appends /account, /search and /search/{id} to the base URL by concatenation, never by reference resolution. The base URL has a prefix in front of the version path (a gateway mounted at /gateway/alsoasked), so resolving \"/account\" against it would drop the whole path and resolving \"account\" would drop /v1.1; either sends the request outside the session's path, which the mock server answers with unknown_endpoint and fails. Every operation's path form is sent once.",
+  "contract": ["2.3"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.3 and 2.15 (base URL with a prefix)"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockSessionUrl/gateway/alsoasked/v1.1"
+    }
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s2",
+      "call": "op.listSearches"
+    },
+    {
+      "id": "s3",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s4",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s5",
+      "call": "op.startSearch",
+      "args": {
+        "terms": [
+          "When to plant out broad beans?",
+          "How to grow broad beans?",
+          "When to harvest broad beans?"
+        ]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search"
+        }
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s4",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 204,
+        "body": null
+      }
+    },
+    {
+      "id": "x5",
+      "step": "s5",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": [
+              "When to plant out broad beans?",
+              "How to grow broad beans?",
+              "When to harvest broad beans?"
+            ],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        }
+      },
+      "s2": {
+        "value": {
+          "total": 32,
+          "page": 1
+        }
+      },
+      "s3": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isComplete": true
+        }
+      },
+      "s4": {
+        "value": {
+          "requestId": "req_00000000000000000000000000000004"
+        }
+      },
+      "s5": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "pending"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

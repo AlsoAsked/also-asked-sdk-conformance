@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/golden-body-every-field",
+  "title": "A search with every input set sends each one under its wire name",
+  "description": "Golden request bodies, compared as parsed JSON (CONTRACT.md, \"Requests\"): every search input the caller sets is sent under its wire name (notifyWebhooks as notify_webhooks, coordinates as latitude and longitude), including a value equal to the server default (notifyWebhooks true, fresh false), and depth is a JSON integer token, never 3.0 (the mock compares integer fields only as integers). The caller's idempotencyKey goes in the header and never in the body. s2 passes the raw codes zh-CN and hk, which the SDK sends unchanged, and a non-ASCII term, which the UTF-8 JSON body carries.",
+  "contract": ["2.3", "2.1", "2.7"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.3 and 2.15 (golden request bodies)"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "language": "en",
+        "region": "gb",
+        "depth": 3,
+        "fresh": true,
+        "notifyWebhooks": true,
+        "coordinates": {
+          "latitude": 51.5072,
+          "longitude": -0.1276
+        },
+        "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.startSearch",
+      "args": {
+        "terms": ["如何种植蚕豆？", "When to harvest broad beans?"],
+        "language": "zh-CN",
+        "region": "hk",
+        "depth": 1,
+        "fresh": false,
+        "notifyWebhooks": false,
+        "coordinates": {
+          "latitude": 22.3193,
+          "longitude": 114.1694
+        },
+        "idempotencyKey": "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "language": "en",
+            "region": "gb",
+            "depth": 3,
+            "fresh": true,
+            "notify_webhooks": true,
+            "latitude": 51.5072,
+            "longitude": -0.1276,
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["如何种植蚕豆？", "When to harvest broad beans?"],
+            "language": "zh-CN",
+            "region": "hk",
+            "depth": 1,
+            "fresh": false,
+            "notify_webhooks": false,
+            "latitude": 22.3193,
+            "longitude": 114.1694,
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "region": "gb",
+          "depth": 3,
+          "isComplete": true
+        },
+        "meta": {
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "replayed": false
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "pending",
+          "isComplete": false
+        },
+        "meta": {
+          "idempotencyKey": "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e",
+          "replayed": false
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

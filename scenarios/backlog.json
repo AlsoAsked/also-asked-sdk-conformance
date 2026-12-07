@@ -562,61 +562,6 @@
       "what": "a full last page then an empty page"
     },
     {
-      "id": "requests/golden-body-minimal",
-      "section": "2.15",
-      "what": "golden body: minimal"
-    },
-    {
-      "id": "requests/golden-body-every-field",
-      "section": "2.15",
-      "what": "golden body: every field"
-    },
-    {
-      "id": "requests/golden-body-zero-coordinates-no-webhooks",
-      "section": "2.15",
-      "what": "golden body: 0,0 coordinates with notifyWebhooks false"
-    },
-    {
-      "id": "requests/bare-string-terms",
-      "section": "2.15",
-      "what": "a bare-string terms sent as one term (interface-footguns#10)"
-    },
-    {
-      "id": "requests/base-url-with-prefix",
-      "section": "2.15",
-      "what": "base URL with a prefix"
-    },
-    {
-      "id": "requests/base-url-trailing-slash",
-      "section": "2.15",
-      "what": "base URL with a trailing slash"
-    },
-    {
-      "id": "requests/base-url-without-version",
-      "section": "2.15",
-      "what": "base URL without the version path: the 404 with the include /v1.1 message"
-    },
-    {
-      "id": "requests/base-url-empty-path",
-      "section": "2.15",
-      "what": "an empty path rejected at construction [R2-45]"
-    },
-    {
-      "id": "requests/plain-http-non-loopback",
-      "section": "2.15",
-      "what": "plain http to a non-loopback host rejected, zero requests [R2-70]"
-    },
-    {
-      "id": "requests/from-env-non-loopback-http",
-      "section": "2.15",
-      "what": "ALSOASKED_BASE_URL a non-loopback http URL: ConfigurationError, zero requests"
-    },
-    {
-      "id": "requests/from-env-base-url-option-wins",
-      "section": "2.15",
-      "what": "a baseUrl passed to fromEnv() wins over ALSOASKED_BASE_URL"
-    },
-    {
       "id": "requests/api-key-trailing-newline",
       "section": "2.15",
       "what": "an API key ending in a newline: ConfigurationError, zero requests, key absent [R2-65]"

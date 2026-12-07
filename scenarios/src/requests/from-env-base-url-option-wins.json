@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/from-env-base-url-option-wins",
+  "title": "A baseUrl passed to fromEnv wins over ALSOASKED_BASE_URL",
+  "description": "CONTRACT.md, \"Configuration and secrets\": a baseUrl passed to fromEnv() wins over ALSOASKED_BASE_URL (R3-110). ALSOASKED_BASE_URL points at a closed loopback port, so a client that used it would get ApiConnectionError instead of the account. In the env-not-validated case ALSOASKED_BASE_URL is a plain http URL to a host that isn't loopback, which would be a ConfigurationError if it were read: when the option is given, the variable isn't consulted at all.",
+  "contract": ["2.2"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.2 and 2.15 (R3-110, R3 Q76)"
+  },
+  "client": {
+    "construct": "fromEnv",
+    "env": {
+      "ALSOASKED_API_KEY": "$sandboxKey",
+      "ALSOASKED_BASE_URL": "$closedPortBaseUrl"
+    },
+    "options": {
+      "baseUrl": "$mockBaseUrl"
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "construct": {
+      "value": {
+        "environment": "sandbox"
+      }
+    },
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  },
+  "cases": {
+    "env-reachable": {
+      "description": "ALSOASKED_BASE_URL is a closed loopback port; the option's base URL is used."
+    },
+    "env-not-validated": {
+      "description": "ALSOASKED_BASE_URL is http://api.example.test/v1.1, which isn't read when the option is given.",
+      "client": {
+        "construct": "fromEnv",
+        "env": {
+          "ALSOASKED_API_KEY": "$sandboxKey",
+          "ALSOASKED_BASE_URL": "http://api.example.test/v1.1"
+        },
+        "options": {
+          "baseUrl": "$mockBaseUrl"
+        }
+      }
+    }
+  }
+}

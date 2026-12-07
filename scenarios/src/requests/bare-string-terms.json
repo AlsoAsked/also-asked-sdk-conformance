@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/bare-string-terms",
+  "title": "A bare string as terms is one term, never split into characters",
+  "description": "CONTRACT.md, \"Requests\": a bare string is one term (interface-footguns#10). The args give terms as a string, not a list. In Python a str is a Sequence and iterating it gives characters, so list(terms) would send 30 one-character terms; PHP and TypeScript accept string|list the same way. Only those three run it: .NET (IReadOnlyList<string>), Go ([]string) and Rust reject a bare string at compile time.",
+  "contract": ["2.3"],
+  "tags": ["synthetic"],
+  "onlyFor": ["php", "python", "typescript"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.3 and 2.15 (interface-footguns#10)"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": "When to plant out broad beans?"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "queries": [
+            {
+              "term": "When to plant out broad beans?",
+              "isSuccess": true
+            }
+          ],
+          "isComplete": true
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}
