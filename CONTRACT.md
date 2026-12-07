@@ -1384,7 +1384,8 @@ A source is an expanded scenario with the parts the spec or the contract already
   `2026-12-01T12:00:00Z` (epoch 1796126400) with no server offset.
 
 A scenario has: the client config; steps, each a call by concept ID with arguments that may be bound to an earlier
-step's result or error (`{"$ref": "s1.error.idempotencyKey"}`), N parallel calls, or a cancel of a running step at
+step's result, error or meta (`{"$ref": "s1.error.idempotencyKey"}`, `s1.meta.idempotencyKey`; a binding to a value
+the step didn't produce fails the run), N parallel calls, or a cancel of a running step at
 virtual time T; a script of exchanges (request expectations and a scripted reply or fault); a virtual clock; the
 expected outcome of each step; and tags.
 
@@ -1405,7 +1406,10 @@ don't run them: their native deadline ends a call like a cancellation, which the
   fails).
 - `onlyFor` limits a scenario to some languages; absent means all six.
 - Exchanges are consumed in order, except those with a `lane`: a parallel call's first keyed request takes the next
-  free lane, and later requests with the same `Idempotency-Key` stay in it.
+  free lane, and later requests with the same `Idempotency-Key` stay in it; a request without a key (a poll, or a
+  `waitForSearch` GET) takes the lane whose next unconsumed exchange has its method and path, the search ID telling
+  the calls apart, so concurrent calls give different search IDs (`parallel/concurrent-wait-for-search`). In process,
+  the runner may instead bind a lane to the calling task; either way the same exchanges answer the same call.
 - Request expectations: method; path after the version path; exact `query` (an empty object means no query string);
   required headers (exact value, `{"pattern": regex}`, `{"mediaType": type}`, a placeholder or a binding), forbidden
   headers and headers sent exactly once; the JSON body, compared under the spec's request body schema (`number`

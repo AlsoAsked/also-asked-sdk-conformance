@@ -1,0 +1,123 @@
+{
+  "schemaVersion": "0.1",
+  "id": "parallel/concurrent-wait-for-search",
+  "title": "Two concurrent waitForSearch calls on one client keep their own poll schedules",
+  "description": "Triage B37 (spike F-17): parallel lanes match a keyed request by its Idempotency-Key and a poll, which has no key, by the search ID in its path. p1 waits for 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba, which is still running at its first GET and complete at the poll 5 s later; p2 waits for 7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6, complete at once. Both first GETs go out at the start in either order; each GET takes the lane whose next exchange has its path.",
+  "contract": ["2.8", "2.15"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.8 and 2.15; triage B37 (2026-12-07)"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "parallel": [
+        {
+          "id": "p1",
+          "call": "helper.waitForSearch",
+          "args": {
+            "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+          }
+        },
+        {
+          "id": "p2",
+          "call": "helper.waitForSearch",
+          "args": {
+            "searchId": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6"
+          }
+        }
+      ]
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "lane": 1,
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "lane": 1,
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "lane": 2,
+      "request": {
+        "method": "GET",
+        "path": "/search/7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/id",
+              "value": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "p1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002"
+        }
+      },
+      "p2": {
+        "value": {
+          "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+          "status": "success",
+          "isComplete": true
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000003"
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 5,
+      "max": 5.05
+    }
+  }
+}
