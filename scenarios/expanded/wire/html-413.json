@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "wire/html-413",
   "title": "An HTML 413 is an ApiError with the status and content type",
-  "description": "A 413 isn't ambiguous: nginx refused the body before the app saw it.",
+  "description": "A 413 isn't ambiguous: nginx refused the body before the app saw it. nginx adds its X-Request-Id to every response it sends, its own 413 included (web 7c7f73f20 default.conf `add_header X-Request-Id ... always`, and RequestIdDeploymentTest's 'a body over the size limit' case), but no X-RateLimit-* or credits (testATooLargeBodyHasNoRateLimitOrCreditsHeaders).",
   "contract": ["2.5", "2.14"],
   "tags": ["synthetic", "wire-only"],
   "provenance": {
@@ -68,7 +68,11 @@
           "text": "<html>\r\n<head><title>413 Request Entity Too Large</title></head>\r\n<body>\r\n<center><h1>413 Request Entity Too Large</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
         },
         "outsideSpec": "nginx refuses an oversized body with an HTML 413 before the API sees it.",
-        "headers": [["CF-Ray", "8f00000000000001-LHR"], ["Content-Type", "text/html"]]
+        "headers": [
+          ["CF-Ray", "8f00000000000001-LHR"],
+          ["Content-Type", "text/html"],
+          ["X-Request-Id", "req_00000000000000000000000000000001"]
+        ]
       }
     }
   ],
@@ -82,8 +86,8 @@
           "retryable": false,
           "contentType": "text/html",
           "messageContains": ["413", "text/html"],
-          "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
-          "present": ["rayId"]
+          "absent": ["credits", "rateLimit", "retryAfter"],
+          "present": ["requestId", "rayId"]
         }
       }
     },

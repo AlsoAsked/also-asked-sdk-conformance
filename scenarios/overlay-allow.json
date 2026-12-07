@@ -150,6 +150,11 @@
       "scenario": "lifecycle/unknown-status-queries-set",
       "exchange": "x1",
       "reason": "Search status paused, outside the spec's enum: the forward-compatibility case of an unknown status (plan section 2.8)."
+    },
+    {
+      "scenario": "idempotency/keyed-sync-repeat-wait-fails-untyped-500",
+      "exchange": "x1",
+      "reason": "The app's untyped 500, {\"message\": \"Server Error\"}, with no status: the spec's Error schema requires one, and the SDK treats the reply as ambiguous (plan section 2.6, R3-77)."
     }
   ]
 }

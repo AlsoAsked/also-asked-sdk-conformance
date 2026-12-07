@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "idempotency/keyed-sync-repeat-wait-fails-untyped-500",
   "title": "A keyed synchronous repeat whose wait fails with an untyped 500 is resent with async: true and gets the running search replayed",
-  "description": "The caller repeats a search with its stored key while the first request's search is still running. The server's synchronous wait for it fails; since the web fix of plan section 7 (i) that is an untyped 500 (R3-77), which is ambiguous, so the resend sends async: true with the same key and gets the running search replayed without a second charge. performSearch then polls it, first 5 s after that POST. The exact untyped form waits on the web fix; any untyped 500 is ambiguous, so the scenario uses an HTML body that passed the rate limiter (X-Request-Id and X-RateLimit-*, no credits). Backoff with random 0: 0.5 s.",
+  "description": "The caller repeats a search with its stored key while the first request's search is still running. The server's synchronous wait for it fails; since the web fix of plan section 7 (i) that is an untyped 500 (R3-77), which is ambiguous, so the resend sends async: true with the same key and gets the running search replayed without a second charge. performSearch then polls it, first 5 s after that POST. The reply is the app's untyped 500, `{\"message\": \"Server Error\"}`, as the web test LivePublicApiSynchronousSearchTest::testAFailedWaitForARepeatLeavesTheSearchRunning asserts at web 7c7f73f20 (nginx's search-wait refuse() sends the same body); it passed the rate limiter, so it has X-Request-Id and X-RateLimit-* but no credits. Backoff with random 0: 0.5 s.",
   "contract": ["2.5", "2.6", "2.7", "2.8"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "plan section 2.5 (R3-77)"
+    "source": "plan section 2.5 (R3-77); reply body from web 7c7f73f20 tests/Feature/PublicApi/Live/LivePublicApiSynchronousSearchTest.php testAFailedWaitForARepeatLeavesTheSearchRunning"
   },
   "random": [0],
   "steps": [
@@ -44,9 +44,10 @@
       "reply": {
         "status": 500,
         "body": {
-          "text": "<html>\n<head><title>500 Internal Server Error</title></head>\n<body>\n<center><h1>500 Internal Server Error</h1></center>\n<hr><center>nginx</center>\n</body>\n</html>\n"
+          "json": {
+            "message": "Server Error"
+          }
         },
-        "headers": [["Content-Type", "text/html"]],
         "omitHeaders": ["X-AlsoAsked-Credits"]
       }
     },
