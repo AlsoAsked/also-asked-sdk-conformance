@@ -266,7 +266,8 @@
       "note": "The spec's support address is replaced, because fixtures hold example.com addresses only."
     },
     "insufficient-plan": {
-      "spec": "#/components/responses/InsufficientPlanError/content/application~1json/examples/default/value"
+      "spec": "#/components/responses/InsufficientPlanError/content/application~1json/examples/default/value",
+      "note": "The POST /search 402 example; GET operations have their own InsufficientPlanError response."
     },
     "insufficient-credits": {
       "spec": "#/components/responses/PaymentRequiredError/content/application~1json/examples/InsufficientCreditsError/value"
