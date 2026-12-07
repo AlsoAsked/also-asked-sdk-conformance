@@ -724,8 +724,9 @@ callers to set `AllowAutoRedirect = false`.
 - Compression: PHP sends `Accept-Encoding: gzip` when ext-zlib is loaded and decodes only when the response says
   `Content-Encoding: gzip` and the body starts with `1f 8b`. .NET sends `Accept-Encoding: gzip` on every request and
   wraps the stream in GZipStream when the response still carries `Content-Encoding: gzip`. Go, TypeScript and Python
-  never set the header; the stack negotiates and decodes. Rust enables reqwest's `gzip` feature only, and its core
-  errors if a response still has `Content-Encoding`.
+  never set the header; the stack negotiates and decodes. Rust enables reqwest's `gzip` feature only, and a
+  response that still has `Content-Encoding` (a `br` 200, say) is an `UnexpectedResponseError`, never retried, whose
+  message names the encoding (`edge/rust-br-on-200`).
 - Unknown fields are ignored at every level; strict decoding happens only in tests of these fixtures. Any JSON number
   is accepted (`52`, not only `52.0`). Null lists become empty lists. A 2xx never fails on a missing or null field
   other than `id`; "Decoding" states what each missing field decodes to.
@@ -832,7 +833,8 @@ empty list.
 
 Specific classes are chosen only by the error type: the body's `status` field when the body is a JSON object and
 `status` is a string. A response with no type or an unknown type is a generic `ApiError` carrying the HTTP status; the
-one status fallback is an untyped 429, which is still a `RateLimitError`. Bodies are parsed leniently as any JSON
+one status fallback is an untyped 429, which is still a `RateLimitError`. An unknown type is kept as the raw string in
+`type`, so callers can still branch on a type the SDK doesn't know yet (`errors/unknown-type-under-known-status`). Bodies are parsed leniently as any JSON
 value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 
 - Hierarchy: everything extends `AlsoAskedError`, except in Go and Rust. Classes for responses extend `ApiError`.
@@ -917,7 +919,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 
 | Field | Type | On | Meaning |
 |---|---|---|---|
-| `type` | string or null | ApiError | The body's `status` when it is a string |
+| `type` | string or null | ApiError | The body's `status` when it is a string, an unknown type kept as the raw string |
 | `statusCode` | integer | ApiError, UnexpectedResponseError | HTTP status of the last response |
 | `message` | string | every error | Message per the templates and untyped shapes below; never contains the API key or the signing key |
 | `fieldErrors` | list of FieldError | ValidationError | The body's `errors`, wire field names unchanged; empty when absent |
@@ -1036,7 +1038,8 @@ The retry rule is by response class, not a closed status list.
 - DELETE: a typed `not_found` on a retry that followed no response or a 5xx (never a 429) counts as success, after one
   GET confirms `deleted: true`. A 404 on the first attempt is always `NotFoundError`. The confirming GET isn't one
   of the DELETE's attempts: `deleteSearch` returns the ResponseMeta of the DELETE's last response, and when the GET
-  doesn't show `deleted: true` it raises the DELETE's `NotFoundError`, with the DELETE's attempts and IDs.
+  doesn't show `deleted: true`, or fails itself, it raises the DELETE's `NotFoundError`, with the DELETE's attempts and
+  IDs (`lifecycle/delete-not-found-after-lost-response-unconfirmed`).
 - `requestTimeout` is measured to the response headers per attempt. Each attempt's time-to-headers limit is the
   smallest of `requestTimeout` (or its default for the attempt), the remaining `waitTimeout` (in `performSearch` and
   `waitForSearch`) and the remaining deadline the SDK can read. The body inactivity limit bounds each gap without
@@ -1188,7 +1191,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 - `listSearches(page, count)` returns one `SearchPage` and sends only what the caller set.
 - `iterateSearches` requests `count=100` unless overridden and sends `page` explicitly, `page=1` included, accepts a
   start page, skips IDs it already yielded, and stops on an empty page or one shorter than `count`, never on `total`.
-  It yields deleted items.
+  A page is full by its length on the wire, not by how many of its items were new, so a page that only repeats items
+  after a shift still leads to the next one (`decoding/iterator-page-shift`). It yields deleted items. One item
+  without `id` fails the whole call, `listSearches` and `iterateSearches` alike (`decoding/2xx-without-id`).
 - A 429 is honoured up to `maxRetryWait`; beyond it (or at once with `maxRetryWait: 0`) it raises `RateLimitError`
   carrying the page, so iteration can resume. Iterator items carry no `meta`.
 - Rust's pager has an inherent `try_next()`; its `Stream` impl is behind the off-by-default `futures-03` feature.

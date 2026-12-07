@@ -54,6 +54,7 @@ WEBHOOK_CALLS = {"helper.verifyWebhook", "helper.verifyWebhook.request"}
 MODEL_OF_CALL = {
     "op.getAccount": "Account",
     "op.listSearches": "SearchPage",
+    "helper.iterateSearches": "SearchPage",
     **dict.fromkeys(SEARCH_CALLS, "Search"),
 }
 
@@ -362,6 +363,74 @@ class Decisions:
                     f"the options give {expected:g}"
                 )
 
+    def history_pages(
+        self, step: str, exchanges: list[dict[str, Any]]
+    ) -> list[dict[str, Any]] | None:
+        """Return the pages a successful iterateSearches walk read, checking how it walked.
+
+        Pages are requested in turn from the start page, and the walk stops on the first page
+        shorter than `count` by its length on the wire, however many of its items were new
+        (CONTRACT.md, "History"). None when a page doesn't decode: the call fails as a whole.
+        """
+        args = self.steps.get(step, {}).get("args", {})
+        count = int(args.get("count", self.refs.contract.iterate_searches_count))
+        pages = [e for e in exchanges if e["reply"].get("status") == HTTP_OK]
+        start = args.get("page", 1)
+        if not isinstance(start, int):
+            # A binding (an earlier error's page): the walk starts where the script's first page is.
+            first = pages[0]["request"].get("query", {}).get("page", "1") if pages else "1"
+            start = int(first)
+        page_number = start
+        out = []
+        for index, exchange in enumerate(pages):
+            reason = self.undecodable(step, exchange["reply"])
+            if reason is not None:
+                self.refs.problem(
+                    f"expect.steps.{step}.value: exchange {exchange['id']}: {reason}, so the walk "
+                    "raises UnexpectedResponseError"
+                )
+                return None
+            body = _json_body(exchange["reply"])
+            results = body.get("results") if isinstance(body, dict) else None
+            results = results if isinstance(results, list) else []
+            sent = exchange["request"].get("query", {}).get("page")
+            if sent is not None and sent != str(page_number):
+                self.refs.problem(
+                    f"exchange {exchange['id']}: asks for page {sent}; the walk is at page "
+                    f"{page_number}"
+                )
+            full = len(results) >= count
+            last = index == len(pages) - 1
+            if not last and not full:
+                self.refs.problem(
+                    f"exchange {exchange['id']}: page {page_number} holds {len(results)} of "
+                    f"{count} items, which ends the walk; the script asks for another page"
+                )
+            if last and full:
+                self.refs.problem(
+                    f"exchange {exchange['id']}: page {page_number} is full ({count} items on "
+                    "the wire), so the walk asks for the next page"
+                )
+            out.append(body if isinstance(body, dict) else {})
+            page_number += 1
+        return out
+
+    def history_items(
+        self, step: str, exchanges: list[dict[str, Any]]
+    ) -> list[dict[str, Any]] | None:
+        """Return the items an iterateSearches walk yields: each ID once, in page order."""
+        pages = self.history_pages(step, exchanges)
+        if pages is None:
+            return None
+        items: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for page in pages:
+            for item in page.get("results", []):
+                if item["id"] not in seen:
+                    seen.add(item["id"])
+                    items.append(self.normaliser.model("SearchSummary", item))
+        return items
+
     def check_value(self, step: str, value: object, exchanges: list[dict[str, Any]]) -> None:
         """Compare an expected value with what the scripted reply or vector decodes to."""
         call = self.steps.get(step, {})
@@ -371,18 +440,9 @@ class Decisions:
             vector = load_json(ROOT / "webhooks" / "vectors" / f"{call['args']['vector']}.json")
             decoded = webhook_event(base64.b64decode(vector["body"]["base64"]), self.normaliser)
         elif concept == "helper.iterateSearches":
-            items: list[Any] = []
-            seen: set[str] = set()
-            for exchange in exchanges:
-                page = (
-                    _json_body(exchange["reply"])
-                    if exchange["reply"].get("status") == HTTP_OK
-                    else None
-                )
-                for item in (page or {}).get("results", []) if isinstance(page, dict) else []:
-                    if item["id"] not in seen:
-                        seen.add(item["id"])
-                        items.append(self.normaliser.model("SearchSummary", item))
+            items = self.history_items(step, exchanges)
+            if items is None:
+                return
             decoded = items
         elif concept in MODEL_OF_CALL and exchanges:
             reason = self.undecodable(step, exchanges[-1]["reply"])

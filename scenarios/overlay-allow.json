@@ -37,6 +37,11 @@
       "reason": "A history item without id, or with id null in the null case: UnexpectedResponseError (plan section 2.4)."
     },
     {
+      "scenario": "decoding/2xx-without-id",
+      "exchange": "x4",
+      "reason": "A history item without id on an iterateSearches page, or with id null in the null case: UnexpectedResponseError for the whole call (triage B15)."
+    },
+    {
       "scenario": "decoding/extra-field-every-level",
       "exchange": "x1",
       "reason": "Unknown fields on Search, Query and Result are ignored (plan section 2.4)."

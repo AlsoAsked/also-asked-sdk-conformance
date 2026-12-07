@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "decoding/2xx-without-id",
   "title": "A 2xx whose search, account or history item has no id is an UnexpectedResponseError",
-  "description": "id is the one field a 2xx can't do without (plan section 2.4, R3-121; CONTRACT.md \"Decoding\"): a complete 2xx body that doesn't decode is an UnexpectedResponseError (plan section 2.5), not retryable and never retried, so each call sends one request. A SearchPage holding one SearchSummary without an id fails as a whole; the SDK doesn't drop the item. The cases remove id (missing) and set it to null (null), since a null id is no more usable than a missing one.",
+  "description": "id is the one field a 2xx can't do without (plan section 2.4, R3-121; CONTRACT.md \"Decoding\"): a complete 2xx body that doesn't decode is an UnexpectedResponseError (plan section 2.5), not retryable and never retried, so each call sends one request. A SearchPage holding one SearchSummary without an id fails as a whole, in listSearches and in iterateSearches (s4, triage B15); the SDK doesn't drop the item. The cases remove id (missing) and set it to null (null), since a null id is no more usable than a missing one.",
   "contract": ["2.4", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
@@ -24,6 +24,10 @@
     {
       "id": "s3",
       "call": "op.listSearches"
+    },
+    {
+      "id": "s4",
+      "call": "helper.iterateSearches"
     }
   ],
   "exchanges": [
@@ -40,7 +44,12 @@
         "status": 200,
         "body": {
           "fixture": "search",
-          "patch": [{ "op": "remove", "path": "/id" }]
+          "patch": [
+            {
+              "op": "remove",
+              "path": "/id"
+            }
+          ]
         }
       }
     },
@@ -56,7 +65,12 @@
         "status": 200,
         "body": {
           "fixture": "account",
-          "patch": [{ "op": "remove", "path": "/id" }]
+          "patch": [
+            {
+              "op": "remove",
+              "path": "/id"
+            }
+          ]
         }
       }
     },
@@ -72,7 +86,36 @@
         "status": 200,
         "body": {
           "fixture": "search-list",
-          "patch": [{ "op": "remove", "path": "/results/2/id" }]
+          "patch": [
+            {
+              "op": "remove",
+              "path": "/results/2/id"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s4",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "100",
+          "page": "1"
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list",
+          "patch": [
+            {
+              "op": "remove",
+              "path": "/results/2/id"
+            }
+          ]
         }
       }
     }
@@ -117,6 +160,18 @@
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }
+      },
+      "s4": {
+        "error": {
+          "class": "UnexpectedResponseError",
+          "statusCode": 200,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000004",
+          "contentType": "application/json",
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
       }
     },
     "noFurtherRequests": true
@@ -141,7 +196,13 @@
             "status": 200,
             "body": {
               "fixture": "search",
-              "patch": [{ "op": "replace", "path": "/id", "value": null }]
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/id",
+                  "value": null
+                }
+              ]
             }
           }
         },
@@ -157,7 +218,13 @@
             "status": 200,
             "body": {
               "fixture": "account",
-              "patch": [{ "op": "replace", "path": "/id", "value": null }]
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/id",
+                  "value": null
+                }
+              ]
             }
           }
         },
@@ -173,7 +240,38 @@
             "status": 200,
             "body": {
               "fixture": "search-list",
-              "patch": [{ "op": "replace", "path": "/results/2/id", "value": null }]
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/results/2/id",
+                  "value": null
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s4",
+          "request": {
+            "method": "GET",
+            "path": "/search",
+            "query": {
+              "count": "100",
+              "page": "1"
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-list",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/results/2/id",
+                  "value": null
+                }
+              ]
             }
           }
         }

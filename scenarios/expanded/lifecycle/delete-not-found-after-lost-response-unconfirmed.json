@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/delete-not-found-after-lost-response-unconfirmed",
   "title": "A DELETE whose retry gets not_found raises NotFoundError when the GET doesn't show deleted: true",
-  "description": "Plan section 2.6: the not_found on the retry counts as success only after one GET confirms deleted: true. Here the GET shows the search not deleted (or, in the get-not-found case, gets a 404 itself), so deleteSearch raises the DELETE's NotFoundError: attempts and IDs are the DELETE's two attempts (the reset one had no response), and the GET isn't counted.",
+  "description": "Plan section 2.6: the not_found on the retry counts as success only after one GET confirms deleted: true. Here the GET shows the search not deleted (or, in the get-not-found case, gets a 404 itself; in the get-fails case, Cloudflare's 526, triage B17), so deleteSearch raises the DELETE's NotFoundError: attempts and IDs are the DELETE's two attempts (the reset one had no response), and the GET isn't counted.",
   "contract": ["2.6", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
@@ -399,6 +399,121 @@
               ["X-RateLimit-Limit", "200"],
               ["X-RateLimit-Remaining", "199"],
               ["X-RateLimit-Reset", "1796126700"],
+              ["CF-Ray", "8f00000000000003-LHR"]
+            ]
+          }
+        }
+      ]
+    },
+    "get-fails": {
+      "description": "The confirming GET fails: Cloudflare's 526, which is never retried.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "DELETE",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [0, 0.01],
+            "body": null,
+            "headers": {
+              "required": {
+                "Accept": "application/json",
+                "User-Agent": {
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                },
+                "X-Api-Key": "$apiKey"
+              },
+              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "DELETE",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [0.5, 0.51],
+            "body": null,
+            "headers": {
+              "required": {
+                "Accept": "application/json",
+                "User-Agent": {
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                },
+                "X-Api-Key": "$apiKey"
+              },
+              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+            }
+          },
+          "reply": {
+            "status": 404,
+            "body": {
+              "json": {
+                "status": "not_found",
+                "message": "The requested resource could not be found."
+              }
+            },
+            "headers": [
+              ["Content-Type", "application/json"],
+              ["X-Request-Id", "req_00000000000000000000000000000002"],
+              ["X-AlsoAsked-Credits", "995"],
+              ["X-RateLimit-Limit", "200"],
+              ["X-RateLimit-Remaining", "199"],
+              ["X-RateLimit-Reset", "1796126700"],
+              ["CF-Ray", "8f00000000000002-LHR"]
+            ]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0.5, 0.51],
+            "body": null,
+            "headers": {
+              "required": {
+                "Accept": "application/json",
+                "User-Agent": {
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                },
+                "X-Api-Key": "$apiKey"
+              },
+              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+            }
+          },
+          "reply": {
+            "status": 526,
+            "body": {
+              "json": {
+                "type": "https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-526/",
+                "title": "Error 526: Invalid SSL certificate",
+                "status": 526,
+                "detail": "Cloudflare could not validate the SSL certificate of the origin server.",
+                "instance": "8f00000000000003",
+                "error_code": 526,
+                "error_name": "invalid_ssl_certificate",
+                "error_category": "ssl",
+                "ray_id": "8f00000000000003",
+                "timestamp": "2026-12-01T12:00:00Z",
+                "zone": "sandbox.alsoaskedapi.com",
+                "cloudflare_error": true,
+                "retryable": false,
+                "owner_action_required": true,
+                "what_you_should_do": "**Do not retry.** The website operator must install a valid certificate on the origin.",
+                "footer": "This error was generated by Cloudflare on behalf of the website owner."
+              }
+            },
+            "outsideSpec": "Cloudflare's 526 on the confirming GET: the origin's certificate failed validation, so the GET can't confirm the deletion. Not retryable, so no Retry-After.",
+            "headers": [
+              ["Content-Type", "application/json; charset=utf-8"],
               ["CF-Ray", "8f00000000000003-LHR"]
             ]
           }
