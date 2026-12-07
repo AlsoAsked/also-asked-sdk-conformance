@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/wait-deadline-mid-sleep",
+  "title": "waitTimeout ending during a poll sleep raises SearchWaitTimeoutError at the bound",
+  "description": "waitTimeout 30 s, measured from the start of the call (plan section 2.8). After the polls at 0, 5 and 15 s the next is due at 35 s, past the bound, so the SDK sleeps until 30 s and raises (CONTRACT.md: a sleep that would end past waitTimeout sleeps until the bound, then raises). The error carries the search ID and the last search seen.",
+  "contract": ["2.8", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.8"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "waitTimeout": {
+          "seconds": 30
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [15, 15.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchWaitTimeoutError",
+          "retryable": false,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "requestId": "req_00000000000000000000000000000003",
+          "rayId": "8f00000000000003-LHR",
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:15Z"
+          },
+          "credits": 995,
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"],
+          "fields": {
+            "lastSearch": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "running",
+              "isComplete": false
+            }
+          },
+          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{op.waitForSearch}"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 30,
+      "max": 30.05
+    }
+  }
+}

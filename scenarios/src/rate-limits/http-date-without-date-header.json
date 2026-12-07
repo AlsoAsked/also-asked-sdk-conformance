@@ -1,0 +1,72 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rate-limits/http-date-without-date-header",
+  "title": "An HTTP-date Retry-After on a reply without Date is measured against the local clock",
+  "description": "The reply omits Date (omitHeaders), so the SDK measures the Retry-After of 12:00:04 against its own clock, 12:00:00 at the start: a 4 s wait. An SDK that needs Date to use the date form treats it as unusable and backs off (0.5 s) instead.",
+  "contract": ["2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.10"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:04 GMT"]],
+        "omitHeaders": ["Date"]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [4, 4.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002"
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 4,
+      "max": 4.05
+    }
+  }
+}

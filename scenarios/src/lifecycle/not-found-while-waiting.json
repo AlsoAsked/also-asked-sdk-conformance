@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/not-found-while-waiting",
+  "title": "A poll that gets a 404 raises NotFoundError at once, carrying the search ID",
+  "description": "Stop rule of plan section 2.8: a 404 raises NotFoundError without a retry or another poll. attempts counts only the failing poll (the first GET succeeded).",
+  "contract": ["2.8", "2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.8"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01]
+      },
+      "reply": {
+        "status": 404,
+        "body": {
+          "fixture": "not-found"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "NotFoundError",
+          "type": "not_found",
+          "statusCode": 404,
+          "retryable": false,
+          "attempts": 1,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "requestId": "req_00000000000000000000000000000002",
+          "requestIds": ["req_00000000000000000000000000000002"],
+          "rayIds": ["8f00000000000002-LHR"],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 5,
+      "max": 5.05
+    }
+  }
+}

@@ -140,6 +140,16 @@
       "scenario": "errors/unknown-type-under-known-status",
       "exchange": "x1",
       "reason": "A type the pinned spec's Error enum doesn't list."
+    },
+    {
+      "scenario": "lifecycle/unknown-status-queries-null",
+      "exchange": "x1",
+      "reason": "Search status paused, outside the spec's enum: the forward-compatibility case of an unknown status (plan section 2.8)."
+    },
+    {
+      "scenario": "lifecycle/unknown-status-queries-set",
+      "exchange": "x1",
+      "reason": "Search status paused, outside the spec's enum: the forward-compatibility case of an unknown status (plan section 2.8)."
     }
   ]
 }

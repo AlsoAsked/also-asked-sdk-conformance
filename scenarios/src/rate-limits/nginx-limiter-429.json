@@ -1,0 +1,164 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rate-limits/nginx-limiter-429",
+  "title": "The real nginx limiter 429 is a RateLimitError with remaining 0 and no credits",
+  "description": "nginx answers before PHP: the Lua sets X-RateLimit-Remaining, -Limit and -Reset (now + the 300 s window), then Retry-After (the limiter's http.TimeFormat date, when the earliest counted request leaves the window) and Content-Type, and prints the body byte for byte (bodies/nginx/rate-limit-exceeded.json, the spec's example with nginx's spacing). The server's add_header ... always lines add the security headers and X-Request-Id; PHP never runs, so there is no X-AlsoAsked-Credits, and nginx's gzip filter, like Cloudflare's compression (checked 2026-12-03), compresses only 200, 403 and 404 responses, so the body is never compressed. CF-Ray stands for the Cloudflare edge; its other edge headers and nginx's Server header aren't part of the source and are left out. The Retry-After of 12:04:00 is beyond maxRetryWait (60 s), so the SDK raises at once; in the within-max-retry-wait case it is 12:00:42, slept out.",
+  "contract": ["2.10", "2.15"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "Built from the limiter branch of the access_by_lua_block in also-asked-web docker-images/also-asked-web-server-template/nginx/default.conf (web commit 22c6fedc06247bc25bfcfca6ce2606e1ef9a259b) and also-asked-rate-limiter nginx/main.go at 5ec4d02c7402b334ac0ab1147ec73cada0642309, the commit the web image pins; plan sections 2.10 and 2.15 [R2-23]"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "file": "bodies/nginx/rate-limit-exceeded.json"
+        },
+        "defaultHeaders": false,
+        "headers": [
+          ["Content-Type", "application/json"],
+          ["X-RateLimit-Remaining", "0"],
+          ["X-RateLimit-Limit", "200"],
+          ["X-RateLimit-Reset", "1796126700"],
+          ["Retry-After", "Tue, 01 Dec 2026 12:04:00 GMT"],
+          ["X-Content-Type-Options", "nosniff"],
+          ["Referrer-Policy", "no-referrer-when-downgrade"],
+          ["Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload"],
+          ["X-Frame-Options", "DENY"],
+          ["Permissions-Policy", "interest-cohort=()"],
+          ["Cache-Control", "no-store"],
+          ["Content-Security-Policy", "frame-ancestors 'none'"],
+          ["X-XSS-Protection", "1; mode=block"],
+          ["X-Request-Id", "req_00000000000000000000000000000001"],
+          ["CF-Ray", "8f00000000000001-LHR"]
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "RateLimitError",
+          "type": "rate_limit_exceeded",
+          "statusCode": 429,
+          "retryable": true,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 0,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "retryAfter": 240,
+          "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+          "absent": ["credits"],
+          "messageContains": ["The rate limit has been exceeded.", "240 seconds"],
+          "messageNotContains": ["12:05"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.05
+    }
+  },
+  "cases": {
+    "beyond-max-retry-wait": {
+      "description": "Retry-After 240 s: RateLimitError at once."
+    },
+    "within-max-retry-wait": {
+      "description": "Retry-After 42 s: slept out, then the account.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "file": "bodies/nginx/rate-limit-exceeded.json"
+            },
+            "defaultHeaders": false,
+            "headers": [
+              ["Content-Type", "application/json"],
+              ["X-RateLimit-Remaining", "0"],
+              ["X-RateLimit-Limit", "200"],
+              ["X-RateLimit-Reset", "1796126700"],
+              ["Retry-After", "Tue, 01 Dec 2026 12:00:42 GMT"],
+              ["X-Content-Type-Options", "nosniff"],
+              ["Referrer-Policy", "no-referrer-when-downgrade"],
+              ["Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload"],
+              ["X-Frame-Options", "DENY"],
+              ["Permissions-Policy", "interest-cohort=()"],
+              ["Cache-Control", "no-store"],
+              ["Content-Security-Policy", "frame-ancestors 'none'"],
+              ["X-XSS-Protection", "1; mode=block"],
+              ["X-Request-Id", "req_00000000000000000000000000000001"],
+              ["CF-Ray", "8f00000000000001-LHR"]
+            ]
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [42, 42.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000002"
+            }
+          }
+        },
+        "noFurtherRequests": true,
+        "elapsed": {
+          "min": 42,
+          "max": 42.05
+        }
+      }
+    }
+  }
+}

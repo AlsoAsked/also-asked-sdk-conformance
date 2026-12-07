@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/unknown-status-queries-null",
+  "title": "An unknown search status with queries null isn't complete: polling continues",
+  "description": "Stop rule of plan section 2.8: an unknown status counts as complete only when queries is non-null. The first GET has status paused and queries null, so the SDK polls again at 5 s.",
+  "contract": ["2.8", "2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.8"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/status",
+              "value": "paused"
+            }
+          ]
+        },
+        "overlay": "Search status paused, outside the spec's enum: a status a later API version could add."
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "isDeleted": false,
+          "coordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          },
+          "createdAt": "2023-01-01T00:00:00Z",
+          "queries": [
+            {
+              "term": "When to plant out broad beans?",
+              "status": "success",
+              "isSuccess": true,
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            },
+            {
+              "term": "How to grow broad beans?",
+              "status": "no_results",
+              "isSuccess": false,
+              "resultsDepthFirst": []
+            },
+            {
+              "term": "When to harvest broad beans?",
+              "status": "error",
+              "isSuccess": false,
+              "resultsDepthFirst": []
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002",
+          "absent": ["idempotencyKey"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 5,
+      "max": 5.05
+    }
+  }
+}

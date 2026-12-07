@@ -1,0 +1,115 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rate-limits/429-on-page-n-within",
+  "title": "iterateSearches sleeps out a 429 on page 2 within maxRetryWait and goes on",
+  "description": "count 4, so the spec's four-item page 1 is full and the iterator asks for page 2. Its 429 asks for 5 s, within maxRetryWait, so the iterator sleeps 5 s (random 0) and asks again; page 2 has one item, shorter than count, so iteration stops (plan section 2.9).",
+  "contract": ["2.9", "2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.9"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.iterateSearches",
+      "args": {
+        "count": 4
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "4",
+          "page": "1"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "4",
+          "page": "2"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:05 GMT"]]
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "4",
+          "page": "2"
+        },
+        "window": [5, 5.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list-page-2"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": [
+          {
+            "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba",
+            "isDeleted": true
+          },
+          {
+            "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+            "isDeleted": false
+          },
+          {
+            "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL",
+            "isDeleted": false
+          },
+          {
+            "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "isDeleted": false
+          },
+          {
+            "id": "4R7mZq2Lk8Xw1Bv5Nc3Hd6Tj9Pf0Ys2G",
+            "isDeleted": false
+          }
+        ]
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 5,
+      "max": 5.05
+    }
+  }
+}

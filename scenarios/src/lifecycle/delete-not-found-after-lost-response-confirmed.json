@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/delete-not-found-after-lost-response-confirmed",
+  "title": "A DELETE whose retry gets not_found succeeds once one GET confirms deleted: true",
+  "description": "Plan section 2.6: the first DELETE's response is lost (or a 5xx in the after-500 case), so the retry's typed not_found may mean the first attempt deleted the search. One GET confirms deleted: true and deleteSearch succeeds. Its value is the ResponseMeta of the DELETE's last response (the not_found); the confirming GET isn't one of its attempts.",
+  "contract": ["2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "status": 404,
+        "body": {
+          "fixture": "not-found"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-deleted"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "requestId": "req_00000000000000000000000000000002",
+          "rayId": "8f00000000000002-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          }
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0.5,
+      "max": 0.55
+    }
+  },
+  "cases": {
+    "after-lost-response": {
+      "description": "The first DELETE is reset after the write."
+    },
+    "after-500": {
+      "description": "The first DELETE gets a typed 500.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "DELETE",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "DELETE",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 404,
+            "body": {
+              "fixture": "not-found"
+            }
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-deleted"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

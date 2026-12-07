@@ -1,0 +1,233 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rate-limits/malformed-retry-after",
+  "title": "A malformed Retry-After is unusable: the SDK backs off, never trusting a lenient parser",
+  "description": "Retry-After is either ^[0-9]+$ seconds or an IMF-fixdate (CONTRACT.md, \"Rate limits\"); anything else gets the backoff, 0.5 s with random 0. Each case is a value some lenient parser accepts, so a parser other than the contract's sleeps a different time and misses the window.",
+  "contract": ["2.10", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.10"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "2026-12-01T12:00:30Z"]],
+        "outsideSpec": "A malformed Retry-After: An RFC 3339 time, which lenient parsers (JavaScript Date.parse, .NET DateTime.Parse, PHP strtotime) read as 30 s. It matches neither ^[0-9]+$ nor an IMF-fixdate, so the SDK backs off instead."
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002"
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0.5,
+      "max": 0.55
+    }
+  },
+  "cases": {
+    "rfc3339": {
+      "description": "Retry-After '2026-12-01T12:00:30Z'."
+    },
+    "imf-fixdate-without-gmt": {
+      "description": "Retry-After 'Tue, 01 Dec 2026 12:00:30'.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:30"]],
+            "outsideSpec": "A malformed Retry-After: An IMF-fixdate without GMT, which lenient parsers read as 30 s in some zone. It matches neither ^[0-9]+$ nor an IMF-fixdate, so the SDK backs off instead."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "decimal-seconds": {
+      "description": "Retry-After '1.5'.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "1.5"]],
+            "outsideSpec": "A malformed Retry-After: Decimal seconds, which a float parser reads as 1.5 s. It matches neither ^[0-9]+$ nor an IMF-fixdate, so the SDK backs off instead."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "negative-seconds": {
+      "description": "Retry-After '-5'.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "-5"]],
+            "outsideSpec": "A malformed Retry-After: Negative seconds, which an integer parser reads as -5 and clamps to 0 s. It matches neither ^[0-9]+$ nor an IMF-fixdate, so the SDK backs off instead."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "duration-text": {
+      "description": "Retry-After '30s'.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "30s"]],
+            "outsideSpec": "A malformed Retry-After: A duration string, which Go's time.ParseDuration reads as 30 s. It matches neither ^[0-9]+$ nor an IMF-fixdate, so the SDK backs off instead."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

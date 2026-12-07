@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/poll-retry-after-past-wait-deadline",
+  "title": "A poll's Retry-After past waitTimeout ends the wait at the bound with SearchWaitTimeoutError",
+  "description": "R2-74: the poll at 5 s gets a 429 asking for 120 s. Polls wait out Retry-After up to waitTimeout (60 s here), not maxRetryWait, so the SDK sleeps until 60 s and raises SearchWaitTimeoutError carrying the search ID, with the 429's retryAfter and rateLimit.",
+  "contract": ["2.8", "2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.8"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "waitTimeout": {
+          "seconds": 60
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:02:05 GMT"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchWaitTimeoutError",
+          "retryable": false,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "requestId": "req_00000000000000000000000000000002",
+          "rayId": "8f00000000000002-LHR",
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 0,
+            "resetAt": "2026-12-01T12:05:05Z"
+          },
+          "retryAfter": 120,
+          "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+          "absent": ["credits"],
+          "fields": {
+            "lastSearch": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "running",
+              "isComplete": false
+            }
+          },
+          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{op.waitForSearch}"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 60,
+      "max": 60.05
+    }
+  }
+}

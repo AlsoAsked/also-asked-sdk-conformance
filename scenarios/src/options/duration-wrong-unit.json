@@ -1,0 +1,215 @@
+{
+  "schemaVersion": "0.1",
+  "id": "options/duration-wrong-unit",
+  "title": "Every duration option is read in its documented unit",
+  "description": "R2-41: requestTimeout 7.5 s, maxRetryWait 5 s and waitTimeout 20 s, each given to the SDK in its language's unit (CONTRACT.md, \"Durations per language\": seconds in PHP and Python, milliseconds in TypeScript, the native type in .NET, Rust and Go). The runner converts the scenario's seconds with that table, never with an SDK helper, so an SDK that reads a different unit gets a value 1000 times too large or too small and fails in either direction: every attempt's timeToHeaders must be 7.5 s; s1's 429 asks for 3 s and must be slept, which fails a maxRetryWait read too small, and s2's asks for 6 s and must raise at once, which fails one read too large; s3's wait starts at 3 s and must end 20 s later, at 23 s, after the polls at 3, 8 and 18 s: not at once and not with another poll.",
+  "contract": ["2.1", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.1"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "requestTimeout": {
+        "seconds": 7.5
+      },
+      "maxRetryWait": {
+        "seconds": 5
+      }
+    }
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s2",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s3",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "waitTimeout": {
+          "seconds": 20
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "timeToHeaders": 7.5
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:03 GMT"]]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [3, 3.01],
+        "timeToHeaders": 7.5
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [3, 3.01],
+        "timeToHeaders": 7.5
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:09 GMT"]]
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [3, 3.01],
+        "timeToHeaders": 7.5
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x5",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [8, 8.01],
+        "timeToHeaders": 7.5
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x6",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [18, 18.01],
+        "timeToHeaders": 7.5
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002"
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "RateLimitError",
+          "type": "rate_limit_exceeded",
+          "statusCode": 429,
+          "retryable": true,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000003",
+          "requestIds": ["req_00000000000000000000000000000003"],
+          "rayIds": ["8f00000000000003-LHR"],
+          "retryAfter": 6,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 0,
+            "resetAt": "2026-12-01T12:05:03Z"
+          },
+          "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+          "absent": ["credits"]
+        }
+      },
+      "s3": {
+        "error": {
+          "class": "SearchWaitTimeoutError",
+          "retryable": false,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "requestId": "req_00000000000000000000000000000006",
+          "rayId": "8f00000000000006-LHR",
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:18Z"
+          },
+          "credits": 995,
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"],
+          "fields": {
+            "lastSearch": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "running",
+              "isComplete": false
+            }
+          },
+          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{op.waitForSearch}"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 23,
+      "max": 23.05
+    }
+  }
+}

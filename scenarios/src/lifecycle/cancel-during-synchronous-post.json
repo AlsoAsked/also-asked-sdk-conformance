@@ -1,0 +1,69 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/cancel-during-synchronous-post",
+  "title": "Cancelling during a synchronous POST /search sends no further requests",
+  "description": "One term, so performSearch sends a synchronous POST (time to headers 130 s); the server holds it (delayHeaders 60 s stands for its synchronous wait) and the cancel at 10 s ends the call: no retry with the key and no poll. Native cancellation, or for PHP and sync Python the runner's cancel seam; the delayed reply keeps it out of the socket pass.",
+  "contract": ["2.6", "2.8"],
+  "tags": ["synthetic", "in-process"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    },
+    {
+      "id": "c1",
+      "cancel": "s1",
+      "at": 10
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        },
+        "delayHeaders": 60
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "cancelled": true
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 10,
+      "max": 10.05
+    }
+  }
+}

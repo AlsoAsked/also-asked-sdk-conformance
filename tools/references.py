@@ -166,8 +166,13 @@ class ScenarioReferences:
         return [e for e in self.scenario["exchanges"] if e.get("step") == step]
 
     def server_time(self, exchanges: list[dict[str, Any]], index: int) -> float:
-        """Return the server's time at an exchange: its reply's Date, else the last window start."""
-        date = _headers(exchanges[index]["reply"]).get("date")
+        """Return the time a Retry-After date is measured against at an exchange.
+
+        That is its reply's Date, else the server's clock at the last window start; a reply that
+        omits Date gives the SDK only its local clock (CONTRACT.md, "Rate limits").
+        """
+        reply = exchanges[index]["reply"]
+        date = _headers(reply).get("date")
         if date is not None and IMF_FIXDATE.fullmatch(date):
             return email.utils.parsedate_to_datetime(date).timestamp()
         offset = 0.0
@@ -175,7 +180,8 @@ class ScenarioReferences:
             window = exchange["request"].get("window")
             if window is not None:
                 offset = float(window[0])
-        return self.server_start + offset
+        omitted = {str(name).lower() for name in reply.get("omitHeaders", [])}
+        return (self.start if "date" in omitted else self.server_start) + offset
 
     def check(self) -> list[str]:
         """Run every reference check on the scenario."""
@@ -190,6 +196,11 @@ class ScenarioReferences:
             decisions.check_posts(step, self.step_exchanges(step), timed_out=timed_out)
         for step, outcome in outcomes.items():
             exchanges = self.step_exchanges(step)
+            if self.calls.get(step) == "op.deleteSearch":
+                # The GET that confirms a not_found isn't one of the DELETE's attempts: the value
+                # and an error carry the DELETE's response (CONTRACT.md, "Retries, timeouts and
+                # deadlines").
+                exchanges = [e for e in exchanges if e["request"]["method"] == "DELETE"]
             if "meta" in outcome:
                 self.check_meta(step, outcome["meta"], exchanges)
             if "value" in outcome and self.calls.get(step) == "op.deleteSearch":

@@ -1,0 +1,259 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rate-limits/429-on-page-n-beyond",
+  "title": "A 429 on page 2 beyond maxRetryWait raises RateLimitError carrying the page, and iteration resumes there",
+  "description": "R2-38: the 429 on page 2 asks for 30 s, beyond maxRetryWait 10 s, so the iterator raises at once with page 2 (attempts 1: page 1's request succeeded and isn't counted). Step s2 resumes from the error's page and gets page 2 only. In the max-retry-wait-zero case any wait is beyond maxRetryWait (plan section 2.9: \"at once with maxRetryWait: 0\").",
+  "contract": ["2.9", "2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.9"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetryWait": {
+        "seconds": 10
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.iterateSearches",
+      "args": {
+        "count": 4
+      }
+    },
+    {
+      "id": "s2",
+      "call": "helper.iterateSearches",
+      "args": {
+        "count": 4,
+        "page": {
+          "$ref": "s1.error.page"
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "4",
+          "page": "1"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "4",
+          "page": "2"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:30 GMT"]]
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "4",
+          "page": "2"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list-page-2"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "RateLimitError",
+          "type": "rate_limit_exceeded",
+          "statusCode": 429,
+          "retryable": true,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000002",
+          "requestIds": ["req_00000000000000000000000000000002"],
+          "rayIds": ["8f00000000000002-LHR"],
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 0,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "retryAfter": 30,
+          "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+          "absent": ["credits"],
+          "page": 2,
+          "messageContains": ["30 seconds"],
+          "secretsAbsent": true
+        }
+      },
+      "s2": {
+        "value": [
+          {
+            "id": "4R7mZq2Lk8Xw1Bv5Nc3Hd6Tj9Pf0Ys2G",
+            "isDeleted": false
+          }
+        ]
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.05
+    }
+  },
+  "cases": {
+    "max-retry-wait-ten": {
+      "description": "maxRetryWait 10 s, Retry-After 30 s."
+    },
+    "max-retry-wait-zero": {
+      "description": "maxRetryWait 0, Retry-After 5 s.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "maxRetryWait": {
+            "seconds": 0
+          }
+        }
+      },
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search",
+            "query": {
+              "count": "4",
+              "page": "1"
+            },
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-list"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search",
+            "query": {
+              "count": "4",
+              "page": "2"
+            },
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:05 GMT"]]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search",
+            "query": {
+              "count": "4",
+              "page": "2"
+            },
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-list-page-2"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "RateLimitError",
+              "type": "rate_limit_exceeded",
+              "statusCode": 429,
+              "retryable": true,
+              "attempts": 1,
+              "requestId": "req_00000000000000000000000000000002",
+              "requestIds": ["req_00000000000000000000000000000002"],
+              "rayIds": ["8f00000000000002-LHR"],
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 0,
+                "resetAt": "2026-12-01T12:05:00Z"
+              },
+              "retryAfter": 5,
+              "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+              "absent": ["credits"],
+              "page": 2,
+              "messageContains": ["5 seconds"],
+              "secretsAbsent": true
+            }
+          },
+          "s2": {
+            "value": [
+              {
+                "id": "4R7mZq2Lk8Xw1Bv5Nc3Hd6Tj9Pf0Ys2G",
+                "isDeleted": false
+              }
+            ]
+          }
+        },
+        "noFurtherRequests": true,
+        "elapsed": {
+          "min": 0,
+          "max": 0.05
+        }
+      }
+    }
+  }
+}

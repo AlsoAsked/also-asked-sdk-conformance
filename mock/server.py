@@ -866,7 +866,8 @@ class Handler(socketserver.BaseRequestHandler):
             if value == "$redirectTargetUrl":
                 value = session.redirect_target()  # noqa: PLW2901
             headers.append((name, value))
-        if not any(name.lower() == "date" for name, _ in headers):
+        omitted = {str(name).lower() for name in reply.get("omitHeaders", [])}
+        if "date" not in omitted and not any(name.lower() == "date" for name, _ in headers):
             at = session.virtual_time(exchange) if exchange is not None else 0.0
             headers.append(("Date", http_date(session.clock_start + session.clock_offset + at)))
         fault = reply.get("fault")
@@ -1385,7 +1386,7 @@ class ScriptedClient:
             self.check_reply(scenario, exchange, status, response_headers, data, error)
         return self.control("GET", f"/_mock/sessions/{created['id']}")
 
-    def check_reply(  # noqa: C901 - one branch per contract rule
+    def check_reply(  # noqa: C901, PLR0912 - one branch per contract rule
         self,
         scenario: dict[str, Any],
         exchange: dict[str, Any],
@@ -1416,7 +1417,10 @@ class ScriptedClient:
         )
         lower = {name.lower(): value for name, value in headers}
         _check(lower.get("connection") == "close", f"{where}: no Connection: close")
-        _check("date" in lower, f"{where}: no Date")
+        if "date" in {str(name).lower() for name in reply.get("omitHeaders", [])}:
+            _check("date" not in lower, f"{where}: sent a Date the reply omits")
+        else:
+            _check("date" in lower, f"{where}: no Date")
         encoding = reply.get("encoding")
         if encoding is not None:
             _check(
