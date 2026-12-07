@@ -210,6 +210,30 @@
         }
       ],
       "note": "A v1 body (no event_id) whose queries can't be normalised."
+    },
+    "invalid-body": {
+      "spec": "#/components/responses/InvalidBodyError/content/application~1json/examples/default/value"
+    },
+    "insufficient-credits": {
+      "spec": "#/components/responses/PaymentRequiredError/content/application~1json/examples/InsufficientCreditsError/value"
+    },
+    "insufficient-plan": {
+      "spec": "#/components/responses/PaymentRequiredError/content/application~1json/examples/InsufficientPlanError/value",
+      "note": "The POST /search 402 example; GET operations have their own InsufficientPlanError response."
+    },
+    "api-access-disabled": {
+      "spec": "#/components/responses/UnauthorizedError/content/application~1json/examples/ApiAccessDisabledError/value",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/message",
+          "value": "Your API access has been disabled. Please contact us through live chat or email support@example.com for more information."
+        }
+      ],
+      "note": "The spec's message names a real support address; fixtures use example.com (tools/fixtures.py)."
+    },
+    "idempotency-key-mismatch": {
+      "spec": "#/components/responses/PerformSearchUnprocessableError/content/application~1json/examples/IdempotencyKeyMismatchError/value"
     }
   }
 }
