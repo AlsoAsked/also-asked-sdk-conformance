@@ -247,7 +247,7 @@ def generate_value_objects(
                 "kind": "class",
                 "section": "2.4",
                 "cells": {lang: {"symbol": symbol}},
-                "proposed": [lang],
+                **({} if rules.get("stated") else {"proposed": [lang]}),
                 "note": f"The type of a {enum} response property; members are valueObjectMember.*.",
             }
         )

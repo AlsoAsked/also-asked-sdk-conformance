@@ -9,7 +9,8 @@ source of truth and the files SDK checks read; `python tools/contract.py check` 
 Edit the JSON, then run `python tools/contract.py write`.
 
 Each language keeps its idioms (casing, async style, error mechanism, cancellation). Names and behaviour are otherwise
-the same. A cell marked `(p)` is a recommendation that awaits the owner's review before the freeze.
+the same. A cell marked `(p)` is a recommendation that awaits the owner's review; the owner accepted every one on
+2026-12-07, so none remain.
 
 ## Versions
 
@@ -105,9 +106,9 @@ unlisted public member.
 | `ctor.builder` | static method | `type.AlsoAskedClient` |  |  |  |  | `builder` |  |
 | `prop.environment` | property | `type.AlsoAskedClient` | `environment` (method) | `environment` | `Environment` | `environment` | `environment` (method) | `Environment` (method) |
 | `method.close` | method | `type.AlsoAskedClient` | `close` | `close` | `Dispose`; IDisposable | `close`; the client is also a context manager | dropping the client closes it | `Close` |
-| `ctor.SearchOptions` | constructor | `type.SearchOptions` | `__construct` (p) |  | `.ctor` (p) |  |  | none: a struct literal, &alsoasked.SearchOptions{Depth: 3}; nil for no options (p) |
-| `ctor.ClientOptions` | constructor | `type.ClientOptions` |  |  | `.ctor` (p) |  |  |  |
-| `ctor.Coordinates` | constructor | `model.Coordinates` | `__construct` (p) | an object literal, { latitude, longitude } (p) | `.ctor` (p) | the dataclass constructor, Coordinates(latitude=..., longitude=...), keyword-only (p) | `new` (static method) (p) | a struct literal, &alsoasked.Coordinates{Latitude: 51.5, Longitude: -0.12} (p) |
+| `ctor.SearchOptions` | constructor | `type.SearchOptions` | `__construct` |  | `.ctor` |  |  | none: a struct literal, &alsoasked.SearchOptions{Depth: 3}; nil for no options |
+| `ctor.ClientOptions` | constructor | `type.ClientOptions` |  |  | `.ctor` |  |  |  |
+| `ctor.Coordinates` | constructor | `model.Coordinates` | `__construct` | an object literal, { latitude, longitude } | `.ctor` | the dataclass constructor, Coordinates(latitude=..., longitude=...), keyword-only | `new` (static method) | a struct literal, &alsoasked.Coordinates{Latitude: 51.5, Longitude: -0.12} |
 
 #### Client options
 
@@ -155,13 +156,13 @@ unlisted public member.
 | `call.waitTimeout` | call option | `helper.waitForSearch`, `op.performSearch` | `waitTimeout` (named argument) | `waitTimeout` (option property) | `waitTimeout` (parameter) | `wait_timeout` (keyword argument) | `wait_timeout` (method) on `type.WaitForSearchRequest` also on `type.PerformSearchRequest` | `alsoasked.WithWaitTimeout` (function) top level also on ; returns a WaitOption |
 | `call.deadline` | call option | `helper.waitForSearch` | `deadline` (named argument) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | pass an AbortSignal, for example AbortSignal.timeout() | pass a CancellationToken | `deadline` (keyword argument) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches`; sync client only; the async client uses asyncio timeouts | `deadline` (method) on `type.WaitForSearchRequest` also on `type.PerformSearchRequest`, `type.StartSearchRequest` | use the context.Context deadline |
 | `call.cancellation` | call option | `helper.waitForSearch` | none: PHP calls are synchronous | `signal` (option property) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | `cancellationToken` (parameter) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | asyncio task cancellation | drop the future | `ctx` (parameter) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches`; the first parameter, a context.Context |
-| `arg.searchId` | parameter | `op.getSearch`, `op.deleteSearch`, `helper.waitForSearch` | `searchId` (named argument) (p) | `searchId` (p) | `searchId` (p) | `search_id` (p) | `search_id` (p) | `searchID` (p) |
-| `arg.page` | parameter | `op.listSearches`, `helper.iterateSearches` | `page` (named argument) (p) | `page` (option property) (p) | `page` (p) | `page` (keyword argument) (p) | `page` (p) | `page` (p) |
-| `arg.count` | parameter | `op.listSearches`, `helper.iterateSearches` | `count` (named argument) (p) | `count` (option property) (p) | `count` (p) | `count` (keyword argument) (p) | `count` (p) | `count` (p) |
-| `arg.rawBody` | parameter | `helper.verifyWebhook`, `helper.signWebhookForTesting` | `rawBody` (named argument) (p) | `rawBody` (p) | `rawBody` (p) | `raw_body` (p) | `raw_body` (p) | `rawBody` (p) |
-| `arg.headers` | parameter | `helper.verifyWebhook` | `headers` (named argument) (p) | `headers` (p) | `headers` also on `helper.verifyWebhook.request` (p) | `headers` (p) | `headers` (p) | `headers` (p) |
-| `arg.signingKey` | parameter | `helper.verifyWebhook`, `helper.signWebhookForTesting` | `signingKey` (named argument) (p) | `signingKey` also on `helper.signWebhookForTesting`, `helper.verifyWebhook.request` (p) | `signingKey` also on `helper.signWebhookForTesting`, `helper.verifyWebhook.request` (p) | `signing_key` (p) | `signing_key` (p) | `signingKey` also on `helper.signWebhookForTesting`, `helper.verifyWebhook.request` (p) |
-| `arg.timestamp` | parameter | `helper.signWebhookForTesting` | `timestamp` (named argument) (p) | `timestamp` (p) | `timestamp` (p) | `timestamp` (p) | `timestamp` (p) | `timestamp` (p) |
+| `arg.searchId` | parameter | `op.getSearch`, `op.deleteSearch`, `helper.waitForSearch` | `searchId` (named argument) | `searchId` | `searchId` | `search_id` | `search_id` | `searchID` |
+| `arg.page` | parameter | `op.listSearches`, `helper.iterateSearches` | `page` (named argument) | `page` (option property) | `page` | `page` (keyword argument) | `page` | `page` |
+| `arg.count` | parameter | `op.listSearches`, `helper.iterateSearches` | `count` (named argument) | `count` (option property) | `count` | `count` (keyword argument) | `count` | `count` |
+| `arg.rawBody` | parameter | `helper.verifyWebhook`, `helper.signWebhookForTesting` | `rawBody` (named argument) | `rawBody` | `rawBody` | `raw_body` | `raw_body` | `rawBody` |
+| `arg.headers` | parameter | `helper.verifyWebhook` | `headers` (named argument) | `headers` | `headers` also on `helper.verifyWebhook.request` | `headers` | `headers` | `headers` |
+| `arg.signingKey` | parameter | `helper.verifyWebhook`, `helper.signWebhookForTesting` | `signingKey` (named argument) | `signingKey` also on `helper.signWebhookForTesting`, `helper.verifyWebhook.request` | `signingKey` also on `helper.signWebhookForTesting`, `helper.verifyWebhook.request` | `signing_key` | `signing_key` | `signingKey` also on `helper.signWebhookForTesting`, `helper.verifyWebhook.request` |
+| `arg.timestamp` | parameter | `helper.signWebhookForTesting` | `timestamp` (named argument) | `timestamp` | `timestamp` | `timestamp` | `timestamp` | `timestamp` |
 
 #### Webhooks and testing
 
@@ -170,11 +171,11 @@ unlisted public member.
 | `helper.verifyWebhook` | free function |  | `verify` (static method) on `type.Webhooks` | `verifyWebhook` | `Verify` (static method) on `type.Webhooks` | `alsoasked.verify_webhook` | `alsoasked::verify_webhook` | `alsoasked.VerifyWebhook` |
 | `helper.verifyWebhook.request` | free function |  |  | `verifyWebhook` overloads `helper.verifyWebhook` | `VerifyAsync` (static method) on `type.Webhooks` |  |  | `alsoasked.VerifyWebhookRequest` |
 | `type.Webhooks` | class |  | `AlsoAsked\Api\Webhooks` |  | `AlsoAsked.Webhooks` |  |  |  |
-| `type.WebhookRequest` | type |  |  | `WebhookRequest` (p) |  |  |  |  |
-| `helper.signWebhookForTesting` | free function |  | `sign` (static method) on `module.testing` | `signWebhookForTesting` on `module.testing` | `SignWebhookForTesting` (static method) on `type.WebhookSigner` (p) | `alsoasked.testing.sign_webhook_for_testing` | `alsoasked::testing::sign_webhook_for_testing` | `alsoaskedtest.SignWebhookForTesting` |
+| `type.WebhookRequest` | type |  |  | `WebhookRequest` |  |  |  |  |
+| `helper.signWebhookForTesting` | free function |  | `sign` (static method) on `module.testing` | `signWebhookForTesting` on `module.testing` | `SignWebhookForTesting` (static method) on `type.WebhookSigner` | `alsoasked.testing.sign_webhook_for_testing` | `alsoasked::testing::sign_webhook_for_testing` | `alsoaskedtest.SignWebhookForTesting` |
 | `module.testing` | module |  | `AlsoAsked\Api\Testing\WebhookSigner` (class) | `alsoasked/testing` (subpath export) | `AlsoAsked.Testing` (namespace) | `alsoasked.testing` | `alsoasked::testing` | `github.com/AlsoAsked/also-asked-go/alsoaskedtest` (package) |
-| `helper.sampleWebhookBody` | free function |  | `sampleBody` (static method) on `module.testing` (p) | `sampleWebhookBody` on `module.testing` (p) | `SampleBody` (property) on `type.WebhookSigner` (p) | `alsoasked.testing.SAMPLE_WEBHOOK_BODY` (constant) (p) | `alsoasked::testing::SAMPLE_WEBHOOK_BODY` (constant) (p) | `alsoaskedtest.SampleWebhookBody` (function) (p) |
-| `type.WebhookSigner` | class |  |  |  | `AlsoAsked.Testing.WebhookSigner` (p) |  |  |  |
+| `helper.sampleWebhookBody` | free function |  | `sampleBody` (static method) on `module.testing` | `sampleWebhookBody` on `module.testing` | `SampleBody` (property) on `type.WebhookSigner` | `alsoasked.testing.SAMPLE_WEBHOOK_BODY` (constant) | `alsoasked::testing::SAMPLE_WEBHOOK_BODY` (constant) | `alsoaskedtest.SampleWebhookBody` (function) |
+| `type.WebhookSigner` | class |  |  |  | `AlsoAsked.Testing.WebhookSigner` |  |  |  |
 
 #### Models
 
@@ -293,26 +294,26 @@ unlisted public member.
 | `enum.WebhookVerificationReason` | enum |  | `AlsoAsked\Api\Enum\WebhookVerificationReason` | `WebhookVerificationReason` | `AlsoAsked.WebhookVerificationReason` | `alsoasked.WebhookVerificationReason` | `alsoasked::WebhookVerificationReason` | `alsoasked.WebhookVerificationReason` |
 | `enum.Language` | enum |  | `AlsoAsked\Api\Enum\Language` | `Language` | `AlsoAsked.Language` | `alsoasked.Language` | `alsoasked::Language` | `alsoasked.Language` |
 | `enum.Region` | enum |  | `AlsoAsked\Api\Enum\Region` | `Region` | `AlsoAsked.Region` | `alsoasked.Region` | `alsoasked::Region` | `alsoasked.Region` |
-| `valueObject.Language` | class |  | `AlsoAsked\Api\Enum\LanguageValue` (p) |  |  |  |  |  |
-| `valueObject.Region` | class |  | `AlsoAsked\Api\Enum\RegionValue` (p) |  |  |  |  |  |
-| `valueObject.SearchStatus` | class |  | `AlsoAsked\Api\Enum\SearchStatusValue` (p) |  |  |  |  |  |
-| `valueObject.QueryStatus` | class |  | `AlsoAsked\Api\Enum\QueryStatusValue` (p) |  |  |  |  |  |
-| `valueObject.PlanType` | class |  | `AlsoAsked\Api\Enum\PlanTypeValue` (p) |  |  |  |  |  |
-| `valueObject.WebhookFormat` | class |  | `AlsoAsked\Api\Enum\WebhookFormatValue` (p) |  |  |  |  |  |
-| `valueObject.WebhookEventType` | class |  | `AlsoAsked\Api\Enum\WebhookEventTypeValue` (p) |  |  |  |  |  |
-| `valueObject.Environment` | class |  | `AlsoAsked\Api\Enum\EnvironmentValue` (p) |  |  |  |  |  |
-| `const.Language.zh-CN` | enum case | `enum.Language` | `ZhCN` | `ZH_CN` | `ZhCN` | `ZH_CN` | `ZH_CN` (p) | `alsoasked.LanguageZhCN` (constant) top level |
-| `const.Region.gb` | enum case | `enum.Region` | `Gb` | `GB` | `Gb` | `GB` | `GB` (p) | `alsoasked.RegionGB` (constant) top level |
-| `const.SearchStatus.no_results` | enum case | `enum.SearchStatus` | `NoResults` | `NO_RESULTS` | `NoResults` | `NO_RESULTS` | `NO_RESULTS` (p) | `alsoasked.SearchStatusNoResults` (constant) top level |
-| `const.QueryStatus.no_results` | enum case | `enum.QueryStatus` | `NoResults` | `NO_RESULTS` | `NoResults` | `NO_RESULTS` | `NO_RESULTS` (p) | `alsoasked.QueryStatusNoResults` (constant) top level |
-| `const.PlanType.free` | enum case | `enum.PlanType` | `Free` | `FREE` | `Free` | `FREE` | `FREE` (p) | `alsoasked.PlanTypeFree` (constant) top level |
-| `const.WebhookFormat.v1.1` | enum case | `enum.WebhookFormat` | `V11` | `V1_1` | `V11` | `V1_1` | `V1_1` (p) | `alsoasked.WebhookFormatV11` (constant) top level |
-| `const.WebhookEventType.search_created` | enum case | `enum.WebhookEventType` | `SearchCreated` | `SEARCH_CREATED` | `SearchCreated` | `SEARCH_CREATED` | `SEARCH_CREATED` (p) | `alsoasked.WebhookEventTypeSearchCreated` (constant) top level |
-| `const.Environment.live` | enum case | `enum.Environment` | `Live` | `LIVE` | `Live` | `LIVE` | `LIVE` (p) | `alsoasked.EnvironmentLive` (constant) top level |
-| `const.WebhookVerificationReason.missing_header` | enum case | `enum.WebhookVerificationReason` | `MissingHeader` | `MISSING_HEADER` | `MissingHeader` | `MISSING_HEADER` | `MissingHeader` (p) | `alsoasked.WebhookVerificationReasonMissingHeader` (constant) top level |
-| `valueObjectMember.value` | property | `valueObject.*` | `value` (p) |  |  |  |  |  |
-| `valueObjectMember.case` | property | `valueObject.*` | `case` (p) |  |  |  |  |  |
-| `valueObjectMember.is` | method | `valueObject.*` | `is` (p) |  |  |  |  |  |
+| `valueObject.Language` | class |  | `AlsoAsked\Api\Enum\LanguageValue` |  |  |  |  |  |
+| `valueObject.Region` | class |  | `AlsoAsked\Api\Enum\RegionValue` |  |  |  |  |  |
+| `valueObject.SearchStatus` | class |  | `AlsoAsked\Api\Enum\SearchStatusValue` |  |  |  |  |  |
+| `valueObject.QueryStatus` | class |  | `AlsoAsked\Api\Enum\QueryStatusValue` |  |  |  |  |  |
+| `valueObject.PlanType` | class |  | `AlsoAsked\Api\Enum\PlanTypeValue` |  |  |  |  |  |
+| `valueObject.WebhookFormat` | class |  | `AlsoAsked\Api\Enum\WebhookFormatValue` |  |  |  |  |  |
+| `valueObject.WebhookEventType` | class |  | `AlsoAsked\Api\Enum\WebhookEventTypeValue` |  |  |  |  |  |
+| `valueObject.Environment` | class |  | `AlsoAsked\Api\Enum\EnvironmentValue` |  |  |  |  |  |
+| `const.Language.zh-CN` | enum case | `enum.Language` | `ZhCN` | `ZH_CN` | `ZhCN` | `ZH_CN` | `ZH_CN` | `alsoasked.LanguageZhCN` (constant) top level |
+| `const.Region.gb` | enum case | `enum.Region` | `Gb` | `GB` | `Gb` | `GB` | `GB` | `alsoasked.RegionGB` (constant) top level |
+| `const.SearchStatus.no_results` | enum case | `enum.SearchStatus` | `NoResults` | `NO_RESULTS` | `NoResults` | `NO_RESULTS` | `NO_RESULTS` | `alsoasked.SearchStatusNoResults` (constant) top level |
+| `const.QueryStatus.no_results` | enum case | `enum.QueryStatus` | `NoResults` | `NO_RESULTS` | `NoResults` | `NO_RESULTS` | `NO_RESULTS` | `alsoasked.QueryStatusNoResults` (constant) top level |
+| `const.PlanType.free` | enum case | `enum.PlanType` | `Free` | `FREE` | `Free` | `FREE` | `FREE` | `alsoasked.PlanTypeFree` (constant) top level |
+| `const.WebhookFormat.v1.1` | enum case | `enum.WebhookFormat` | `V11` | `V1_1` | `V11` | `V1_1` | `V1_1` | `alsoasked.WebhookFormatV11` (constant) top level |
+| `const.WebhookEventType.search_created` | enum case | `enum.WebhookEventType` | `SearchCreated` | `SEARCH_CREATED` | `SearchCreated` | `SEARCH_CREATED` | `SEARCH_CREATED` | `alsoasked.WebhookEventTypeSearchCreated` (constant) top level |
+| `const.Environment.live` | enum case | `enum.Environment` | `Live` | `LIVE` | `Live` | `LIVE` | `LIVE` | `alsoasked.EnvironmentLive` (constant) top level |
+| `const.WebhookVerificationReason.missing_header` | enum case | `enum.WebhookVerificationReason` | `MissingHeader` | `MISSING_HEADER` | `MissingHeader` | `MISSING_HEADER` | `MissingHeader` | `alsoasked.WebhookVerificationReasonMissingHeader` (constant) top level |
+| `valueObjectMember.value` | property | `valueObject.*` | `value` |  |  |  |  |  |
+| `valueObjectMember.case` | property | `valueObject.*` | `case` |  |  |  |  |  |
+| `valueObjectMember.is` | method | `valueObject.*` | `is` |  |  |  |  |  |
 
 #### Errors
 
@@ -343,15 +344,15 @@ unlisted public member.
 | `error.WebhookVerificationError` | error class |  | `AlsoAsked\Api\Exception\WebhookVerificationException` | `WebhookVerificationError` | `AlsoAsked.WebhookVerificationException` | `alsoasked.WebhookVerificationError` | `WebhookVerification` (enum variant) on `type.ErrorKind` | `alsoasked.WebhookVerificationError` (struct); returned as a pointer |
 | `error.WebhookMalformedBodyError` | error class |  | `AlsoAsked\Api\Exception\WebhookMalformedBodyException` | `WebhookMalformedBodyError` | `AlsoAsked.WebhookMalformedBodyException` | `alsoasked.WebhookMalformedBodyError` | `WebhookMalformedBody` (enum variant) on `type.ErrorKind` | `alsoasked.WebhookMalformedBodyError` (struct); returned as a pointer |
 | `error.WebhookBodyTooLargeError` | error class |  | `AlsoAsked\Api\Exception\WebhookBodyTooLargeException` | `WebhookBodyTooLargeError` | `AlsoAsked.WebhookBodyTooLargeException` | `alsoasked.WebhookBodyTooLargeError` | `WebhookBodyTooLarge` (enum variant) on `type.ErrorKind` | `alsoasked.WebhookBodyTooLargeError` (struct); returned as a pointer |
-| `type.SearchInputs` | type |  |  |  | `AlsoAsked.SearchInputs` (class) (p) |  | `alsoasked::SearchInputs` (struct) (p) | `alsoasked.SearchInputs` (struct) (p) |
-| `searchInputs.terms` | property | `type.SearchInputs` |  |  | `Terms` (p) |  | `terms` (field) (p) | `Terms` (field) (p) |
-| `searchInputs.options` | property | `type.SearchInputs` |  |  | `Options` (p) |  |  | `Options` (field) (p) |
-| `searchInputs.language` | property | `type.SearchInputs` |  |  |  |  | `language` (field) (p) |  |
-| `searchInputs.region` | property | `type.SearchInputs` |  |  |  |  | `region` (field) (p) |  |
-| `searchInputs.depth` | property | `type.SearchInputs` |  |  |  |  | `depth` (field) (p) |  |
-| `searchInputs.fresh` | property | `type.SearchInputs` |  |  |  |  | `fresh` (field) (p) |  |
-| `searchInputs.notifyWebhooks` | property | `type.SearchInputs` |  |  |  |  | `notify_webhooks` (field) (p) |  |
-| `searchInputs.coordinates` | property | `type.SearchInputs` |  |  |  |  | `coordinates` (field) (p) |  |
+| `type.SearchInputs` | type |  | `AlsoAsked\Api\SearchInputs` (class) | `SearchInputs` (type) | `AlsoAsked.SearchInputs` (class) | `alsoasked.SearchInputs` (class) | `alsoasked::SearchInputs` (struct) | `alsoasked.SearchInputs` (struct) |
+| `searchInputs.terms` | property | `type.SearchInputs` | `terms` | `terms` | `Terms` | `terms` | `terms` (field) | `Terms` (field) |
+| `searchInputs.options` | property | `type.SearchInputs` | `options` | `options` | `Options` |  |  | `Options` (field) |
+| `searchInputs.language` | property | `type.SearchInputs` |  |  |  | `language` | `language` (field) |  |
+| `searchInputs.region` | property | `type.SearchInputs` |  |  |  | `region` | `region` (field) |  |
+| `searchInputs.depth` | property | `type.SearchInputs` |  |  |  | `depth` | `depth` (field) |  |
+| `searchInputs.fresh` | property | `type.SearchInputs` |  |  |  | `fresh` | `fresh` (field) |  |
+| `searchInputs.notifyWebhooks` | property | `type.SearchInputs` |  |  |  | `notify_webhooks` | `notify_webhooks` (field) |  |
+| `searchInputs.coordinates` | property | `type.SearchInputs` |  |  |  | `coordinates` | `coordinates` (field) |  |
 
 #### Error fields
 
@@ -390,17 +391,17 @@ unlisted public member.
 
 | ID | Kind | Owner | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|---|---|
-| `member.v1Client.create` | static method | `type.v1Client` | `create` (p) |  |  |  |  |  |
-| `member.APIError.is` | method | `error.ApiError` |  |  |  |  |  | `Is` (p) |
-| `member.Account.format` | method | `model.Account` |  |  |  |  |  | `Format` (p) |
-| `member.ClientBuilder.build` | method | `type.ClientBuilder` |  |  |  |  | `build` (p) |  |
-| `member.Transport.send` | method | `type.Transport` |  |  |  |  | `send` (p) |  |
-| `member.SearchPager.tryNext` | method | `type.SearchPager` |  |  |  |  | `try_next` (p) |  |
-| `member.searchRequest.key` | method | `type.PerformSearchRequest` |  |  |  |  | `key` also on `type.StartSearchRequest` (p) |  |
-| `member.asStr` | method | `enum.*` |  |  |  |  | `as_str` also on `type.IdempotencyKey` (p) |  |
-| `member.Error.kind` | method | `error.AlsoAskedError` |  |  |  |  | `kind` (p) |  |
-| `member.WebhookRequest.headers` | property | `type.WebhookRequest` |  | `headers` (p) |  |  |  |  |
-| `member.WebhookRequest.body` | property | `type.WebhookRequest` |  | `body` (p) |  |  |  |  |
+| `member.v1Client.create` | static method | `type.v1Client` | `create` |  |  |  |  |  |
+| `member.APIError.is` | method | `error.ApiError` |  |  |  |  |  | `Is` |
+| `member.Account.format` | method | `model.Account` |  |  |  |  |  | `Format` |
+| `member.ClientBuilder.build` | method | `type.ClientBuilder` |  |  |  |  | `build` |  |
+| `member.Transport.send` | method | `type.Transport` |  |  |  |  | `send` |  |
+| `member.SearchPager.tryNext` | method | `type.SearchPager` |  |  |  |  | `try_next` |  |
+| `member.searchRequest.key` | method | `type.PerformSearchRequest` |  |  |  |  | `key` also on `type.StartSearchRequest` |  |
+| `member.asStr` | method | `enum.*` |  |  |  |  | `as_str` also on `type.IdempotencyKey` |  |
+| `member.Error.kind` | method | `error.AlsoAskedError` |  |  |  |  | `kind` |  |
+| `member.WebhookRequest.headers` | property | `type.WebhookRequest` |  | `headers` |  |  |  |  |
+| `member.WebhookRequest.body` | property | `type.WebhookRequest` |  | `body` |  |  |  |  |
 
 #### Per-language allow-list (plan section 2.13)
 
@@ -418,8 +419,8 @@ unlisted public member.
 | `helper.isAlsoAskedError` | free function |  |  | `isAlsoAskedError` |  |  |  |  |
 | `type.v1Client` | class |  | `AlsoAsked\Api\Client` |  |  |  |  |  |
 | `feature.futures-03` | feature |  |  |  |  |  | `futures-03` |  |
-| `feature.rustls` | feature |  |  |  |  |  | `rustls` (p) |  |
-| `feature.webhooks` | feature |  |  |  |  |  | `webhooks` (p) |  |
+| `feature.rustls` | feature |  |  |  |  |  | `rustls` |  |
+| `feature.webhooks` | feature |  |  |  |  |  | `webhooks` |  |
 
 #### Signatures
 
@@ -529,7 +530,7 @@ unlisted public member.
 | `type.AlsoAskedClient` | Go and Rust drop the package-name stutter (plan section 2.1). |
 | `type.AsyncAlsoAskedClient` | Python only: asyncio client with the same members as AlsoAskedClient. |
 | `ctor.fromEnv` | Reads ALSOASKED_API_KEY and, if set, ALSOASKED_BASE_URL. .NET's name is settled (R3 Q45). |
-| `prop.environment` | Read-only. PHP, Rust and Go expose it as a method. Proposed: null (Python None, Go "") for a custom base URL with no environment option and a key without a known prefix. |
+| `prop.environment` | Read-only. PHP, Rust and Go expose it as a method. Inferred from a known key prefix even with a custom base URL; null (Python None, Go "") when no environment option was given and the key has no known prefix. |
 | `method.close` | Optional; closes only what the SDK created. |
 | `option.baseUrl` | .NET BaseUrl is a System.Uri (R3 Q50); Go WithBaseURL (plan section 2.1). |
 | `option.httpClient` | The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust Transport, Go *http.Client. |
@@ -592,15 +593,15 @@ unlisted public member.
 | `ctor.Coordinates` | Callers build Coordinates for the coordinates input, so its constructor is public where the language has one. |
 | `helper.sampleWebhookBody` | The one sample v1.1 body the test helper ships with (plan section 2.11), in the test-only home. |
 | `type.WebhookSigner` | C# has no free functions, so the test signer is a static class in AlsoAsked.Testing. |
-| `type.SearchInputs` | The type of SearchOutcomeUnknownError's searchInputs: the terms and options as sent, for the safe resend (plan section 2.5). |
+| `type.SearchInputs` | The type of SearchOutcomeUnknownError's searchInputs in every SDK: the terms and options as sent, for the safe resend (plan section 2.5). PHP, TypeScript, .NET and Go hold terms and a SearchOptions; Python and Rust hold terms and each input. |
 | `searchInputs.terms` | The terms as sent, in order. |
 | `searchInputs.options` | The search options as sent. |
-| `searchInputs.language` | Rust has no SearchOptions type, so SearchInputs holds each input as sent. |
-| `searchInputs.region` | Rust has no SearchOptions type, so SearchInputs holds each input as sent. |
-| `searchInputs.depth` | Rust has no SearchOptions type, so SearchInputs holds each input as sent. |
-| `searchInputs.fresh` | Rust has no SearchOptions type, so SearchInputs holds each input as sent. |
-| `searchInputs.notifyWebhooks` | Rust has no SearchOptions type, so SearchInputs holds each input as sent. |
-| `searchInputs.coordinates` | Rust has no SearchOptions type, so SearchInputs holds each input as sent. |
+| `searchInputs.language` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
+| `searchInputs.region` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
+| `searchInputs.depth` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
+| `searchInputs.fresh` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
+| `searchInputs.notifyWebhooks` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
+| `searchInputs.coordinates` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
 | `member.v1Client.create` | Throws with a pointer to UPGRADE.md [R2-53]. |
 | `member.APIError.is` | Lets errors.Is(err, alsoasked.ErrRateLimit) match an *APIError by its class. |
 | `member.Account.format` | Keeps email and name out of %v, %+v and %#v (plan section 2.2). |
