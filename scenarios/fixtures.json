@@ -210,6 +210,45 @@
         }
       ],
       "note": "A v1 body (no event_id) whose queries can't be normalised."
+    },
+    "search-list-newest-two": {
+      "fixture": "search-list",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/results/3"
+        },
+        {
+          "op": "remove",
+          "path": "/results/2"
+        }
+      ],
+      "note": "The history example's two newest items (the deleted one, then 7T1a...); page and total as the example's, for the scenario to patch."
+    },
+    "search-list-oldest-two": {
+      "fixture": "search-list",
+      "patch": [
+        {
+          "op": "remove",
+          "path": "/results/1"
+        },
+        {
+          "op": "remove",
+          "path": "/results/0"
+        }
+      ],
+      "note": "The history example's two oldest items (8A6W..., then 9J1V...); page and total as the example's, for the scenario to patch."
+    },
+    "search-list-empty": {
+      "fixture": "search-list",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/results",
+          "value": []
+        }
+      ],
+      "note": "A history page with no items, as past the last page; page and total as the example's, for the scenario to patch."
     }
   }
 }
