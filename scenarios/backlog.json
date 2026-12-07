@@ -562,61 +562,6 @@
       "what": "a full last page then an empty page"
     },
     {
-      "id": "requests/headers-on-every-request",
-      "section": "2.15",
-      "what": "Content-Encoding and X-Request-Id forbidden on every request, Content-Type on every POST, in process (R3-98)"
-    },
-    {
-      "id": "requests/user-agent-and-accept-injected",
-      "section": "2.15",
-      "what": "User-Agent and Accept on an injected client, in process"
-    },
-    {
-      "id": "requests/secrets-redaction",
-      "section": "2.15",
-      "what": "redaction of the API key in every string and serialised form"
-    },
-    {
-      "id": "requests/webhook-key-absent-from-errors",
-      "section": "2.15",
-      "what": "the webhook signing key absent from every webhook error and its string form"
-    },
-    {
-      "id": "requests/account-string-forms",
-      "section": "2.15",
-      "what": "Account string, debug and repr forms without email and name"
-    },
-    {
-      "id": "requests/html-502-body-excerpt-bound",
-      "section": "2.15",
-      "what": "a 200 KB HTML 502 whose bodyExcerpt is at the defaults.json bound"
-    },
-    {
-      "id": "requests/untyped-html-405",
-      "section": "2.15",
-      "what": "an untyped HTML 405 (R3-156)"
-    },
-    {
-      "id": "requests/default-timeouts",
-      "section": "2.15",
-      "what": "one-term performSearch and getAccount under the defaults: 130 s and 30 s limits"
-    },
-    {
-      "id": "requests/request-timeout-45",
-      "section": "2.15",
-      "what": "requestTimeout 45 s: 45 s on both"
-    },
-    {
-      "id": "requests/deadline-below-request-timeout",
-      "section": "2.15",
-      "what": "a remaining deadline below requestTimeout: the deadline (R3-152)"
-    },
-    {
-      "id": "requests/defaults-dump",
-      "section": "2.15",
-      "what": "a defaults dump compared with defaults.json"
-    },
-    {
       "id": "webhooks/v1-full-success-depth-3",
       "section": "2.15",
       "what": "server-test: signed API v1 body, full success at depth 3 with top-level copies of child results (expected model, positions, de-duplication); body recorded in webhooks/bodies/server-test/full-success-depth-3-v1.json"

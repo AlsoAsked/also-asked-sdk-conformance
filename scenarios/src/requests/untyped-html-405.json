@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/untyped-html-405",
+  "title": "An untyped HTML 405 is an ApiError saying the API didn't send it, not MethodNotAllowedError",
+  "description": "CONTRACT.md, \"Errors\" (R3-156): classes are chosen only by the error type, so a 405 without a string status is a generic ApiError, never MethodNotAllowedError. The API hosts answer a wrong method with a typed method_not_allowed, so an untyped 405 came from something in front of the API, and its message is the untyped-404-405 text: the API didn't send this response; check the base URL and the HTTP method. A 405 is never retried (the client keeps the default maxRetries 2, and there is one attempt), and on POST /search it isn't ambiguous, so the error is the same ApiError carrying the key. The body is shorter than bodyExcerptLength, so bodyExcerpt is all of it.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.5 and 2.15 (R3-156)"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 405,
+        "body": {
+          "text": "<html>\r\n<head><title>405 Not Allowed</title></head>\r\n<body>\r\n<center><h1>405 Not Allowed</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+        },
+        "outsideSpec": "nginx in front of the API refused the method with its own HTML 405; the spec declares no 405, which the app sends typed as method_not_allowed.",
+        "headers": [["Content-Type", "text/html"]]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 405,
+        "body": {
+          "text": "<html>\r\n<head><title>405 Not Allowed</title></head>\r\n<body>\r\n<center><h1>405 Not Allowed</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+        },
+        "outsideSpec": "nginx in front of the API refused the method with its own HTML 405; the spec declares no 405, which the app sends typed as method_not_allowed.",
+        "headers": [["Content-Type", "text/html"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiError",
+          "type": null,
+          "statusCode": 405,
+          "retryable": false,
+          "attempts": 1,
+          "contentType": "text/html",
+          "bodyExcerptLength": 150,
+          "fields": {
+            "bodyExcerpt": "<html>\r\n<head><title>405 Not Allowed</title></head>\r\n<body>\r\n<center><h1>405 Not Allowed</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+          },
+          "messageContains": ["405", "Check the base URL and the HTTP method."],
+          "present": ["rayId"],
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "ApiError",
+          "type": null,
+          "statusCode": 405,
+          "retryable": false,
+          "attempts": 1,
+          "contentType": "text/html",
+          "bodyExcerptLength": 150,
+          "fields": {
+            "bodyExcerpt": "<html>\r\n<head><title>405 Not Allowed</title></head>\r\n<body>\r\n<center><h1>405 Not Allowed</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+          },
+          "messageContains": ["405", "Check the base URL and the HTTP method."],
+          "present": ["rayId"],
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/deadline-below-request-timeout",
+  "title": "An attempt gets the call's remaining deadline when that is lower than requestTimeout",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": the deadline bounds the whole call, attempts included, so each attempt's time to headers is the lower of requestTimeout and the deadline left (R3-152). performSearch runs with a 20 s deadline and the default requestTimeout: 20 s is below 100 s, so the one-term POST is async (30 s by default) and gets 20 s; the polls at 5 s and 15 s get the 15 s and 5 s left. The deadline argument counts from the call's start (CONTRACT.md, \"Construction, arguments and forms\"). Only the SDKs whose deadline the SDK can read run it: PHP and sync Python (the deadline option), Rust (the request builder's deadline) and Go (the context deadline, which the Go runner reads from the attempt's context). TypeScript, .NET and async Python take a native signal or token with no readable deadline.",
+  "contract": ["2.6", "2.8", "2.15"],
+  "tags": ["synthetic"],
+  "onlyFor": ["php", "python", "rust", "go"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.6 and 2.15 (R3-152)"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "deadline": {
+          "seconds": 20
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 20,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01],
+        "timeToHeaders": 15
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [15, 15.01],
+        "timeToHeaders": 5
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isComplete": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 15,
+      "max": 15.05
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/account-string-forms",
+  "title": "Account's string, debug and repr forms leave out email and name",
+  "description": "CONTRACT.md, \"Configuration and secrets\": Account's string, debug and repr forms leave out email and name (completeness#9), so logging an account doesn't log personal data. The fields still decode and stay readable as properties (the value has both); only the forms omit them. stringFormsOmit lists the fields whose values (mantis.toboggan@example.com and Mantis Toboggan in the spec's example) must not appear in: PHP (string) where Account is Stringable, print_r and var_dump (through __debugInfo); TypeScript String() and util.inspect; .NET ToString() (a record's generated PrintMembers includes every property) and the debugger display; Python str() and repr(); Rust {:?} and Display where implemented; Go %v, %+v and %#v. The rule names only these forms, so JSON and serialisation aren't checked here.",
+  "contract": ["2.2", "2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.2 and 2.15 (completeness#9)"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
+          "name": "Mantis Toboggan",
+          "email": "mantis.toboggan@example.com"
+        },
+        "stringFormsOmit": ["email", "name"]
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

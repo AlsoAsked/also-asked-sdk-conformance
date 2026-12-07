@@ -1,0 +1,139 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/user-agent-and-accept-injected",
+  "title": "An injected client still sends the SDK's User-Agent and Accept, each exactly once",
+  "description": "CONTRACT.md, \"Configuration and secrets\" and \"Injected clients\": the User-Agent (also-asked-<lang>/<version> (<runtime>/<version>), then a space and userAgentSuffix) and Accept: application/json are set on every request, including through an injected client, which supplies only the transport. The default request expectations (tools/expand.py) check both on the SDK-owned client; this scenario checks them on injected clients, in process and through the mock server, and requires each header exactly once, so a stack that appends its own value as a second header fails. The default-with-headers case injects a client configured with its own default User-Agent injected-client/1.0 and Accept text/html (Guzzle and Symfony headers options, httpx2 headers, .NET DefaultRequestHeaders); the SDK's values replace them, never merge with them. Stacks without client-level default headers (fetch, Go net/http, Rust's Transport) don't run that case. wire/request-headers has the socket-only form with the default client.",
+  "contract": ["2.2", "2.3"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.2, 2.3 and 2.15"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "userAgentSuffix": "conformance-check/1.0",
+      "httpClient": "default"
+    }
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s2",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "User-Agent": {
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\) conformance-check/1\\.0$"
+            }
+          },
+          "exactlyOnce": ["Accept", "User-Agent"]
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Accept": "application/json",
+            "User-Agent": {
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\) conformance-check/1\\.0$"
+            },
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          },
+          "exactlyOnce": ["Accept", "User-Agent"]
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isComplete": true
+        }
+      }
+    },
+    "noFurtherRequests": true
+  },
+  "cases": {
+    "default": {
+      "description": "The stack's default client, injected."
+    },
+    "readme-form": {
+      "description": "Each injected form the README or examples show.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "userAgentSuffix": "conformance-check/1.0",
+          "httpClient": "readme-form"
+        }
+      }
+    },
+    "default-with-headers": {
+      "description": "The stack's default client with its own default User-Agent and Accept.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "userAgentSuffix": "conformance-check/1.0",
+          "httpClient": "default-with-headers"
+        }
+      },
+      "onlyFor": ["php", "dotnet", "python"]
+    }
+  }
+}
