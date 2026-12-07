@@ -998,7 +998,8 @@ The retry rule is by response class, not a closed status list.
 | 3xx | Never | Never |
 | 400, 401, 402, 403, 404, 422 | Never (DELETE 404: below) | Never |
 
-- `maxRetries` covers no-response, 5xx and 429 retries. `maxRetryWait` applies to 429s only, and only a delay beyond
+- `maxRetries` covers no-response, 5xx and 429 retries of one request, except a poll's 429s (below, "Searching and
+  waiting"). `maxRetryWait` applies to 429s only, and only a delay beyond
   it raises: `maxRetryWait: 0` still retries a 429 whose delay is 0 (`rate-limits/max-retry-wait-zero`).
 - A 5xx's `Retry-After` (Cloudflare adds 30 to 120 s to some) doesn't set the wait: 5xx retries use backoff, so the
   blocking times below hold, and the error still reports the parsed value as `retryAfter`. Only a 429's and a 409's
@@ -1014,7 +1015,8 @@ The retry rule is by response class, not a closed status list.
   (`clock/jitter-draw-order`).
 - 409 is counted separately from `maxRetries`: retry n waits `min(conflictIntervalCap, max(Retry-After,
   conflictMinimumWait) × 2^(n−1))` plus the Retry-After jitter. `performSearch` keeps retrying a 409 until
-  `waitTimeout` or the deadline; `startSearch` stops after `startSearchConflictBudget`. When either runs out, the SDK
+  `waitTimeout` or the deadline; `startSearch` stops after `startSearchConflictBudget`, measured from the call's start
+  like `waitTimeout`: its last sleep is cut at the budget, then it raises. When either runs out, the SDK
   raises `SearchOutcomeUnknownError`, whose message adds that the key becomes usable again within 6 minutes.
 - A bounded sleep (backoff, 409, 429 or poll) that would end past `waitTimeout` or the deadline sleeps until the bound,
   then raises.
@@ -1053,7 +1055,7 @@ The retry rule is by response class, not a closed status list.
 | Option | Type | Default | Unit | Meaning |
 |---|---|---|---|---|
 | `requestTimeout` | duration | synchronousPerformSearchPost: 130 s; other: 30 s | s | Per attempt, to the response headers. When set, it applies to every request. The remaining waitTimeout and deadline cap it. |
-| `maxRetries` | integer | 2 | count | Retries after no response, a 5xx or a 429; 0 turns retries off. 409 retries don't count. |
+| `maxRetries` | integer | 2 | count | Retries of one request after no response, a 5xx or a 429; 0 turns retries off. 409 retries and a poll's 429s don't count. |
 | `maxRetryWait` | duration | 60 | s | Longest 429 Retry-After slept before a retry; 0 is valid. Polls inside the wait calls are bounded by waitTimeout instead. |
 | `waitTimeout` | duration | 1200 | s | Overall bound of performSearch and waitForSearch, including reading the final body. |
 | `deadline` | point in time or duration | none | s | Overall bound per call where the language has no native deadline (PHP, sync Python, Rust). |
@@ -1082,11 +1084,11 @@ The retry rule is by response class, not a closed status list.
 | `retryAfterJitter` | 0, 1 | s | Uniform positive jitter added to every Retry-After sleep; maxRetryWait is checked against the un-jittered delay. |
 | `conflictMinimumWait` | 1 | s | A 409 waits max(Retry-After, this) with backoff. |
 | `conflictIntervalCap` | 30 | s | Largest wait between 409 retries, so each 409 costs few rate-limit requests. |
-| `startSearchConflictBudget` | 15 | s | How long startSearch keeps retrying a 409; performSearch keeps going until waitTimeout or the deadline. |
+| `startSearchConflictBudget` | 15 | s | How long startSearch keeps retrying a 409, from the call's start; the last sleep is cut at it. performSearch keeps going until waitTimeout or the deadline. |
 | `bodyInactivityLimit` | 30 | s | Time without receiving body bytes before the read fails with ApiTimeoutError. |
 | `serverSynchronousWait` | 90 | s | How long the server holds a synchronous POST /search (production PUBLIC_API_SYNCHRONOUS_TIMEOUT, checked 2026-12-04). |
 | `asyncFirstMargin` | 10 | s | A performSearch POST attempt sends async: true when the effective requestTimeout, the remaining waitTimeout or the readable remaining deadline is below serverSynchronousWait plus this margin; re-checked before every attempt. |
-| `pollGaps` | 5, 10, 20, 40 | s | Waits between the first polls, from the POST (polls at 5, 15, 35 and 75 s). |
+| `pollGaps` | 5, 10, 20, 40 | s | Waits before the first polls, each from the previous response's arrival (polls at 5, 15, 35 and 75 s after a POST answered at once). |
 | `pollInterval` | 60 | s | Wait between later polls. |
 | `bodyExcerptLength` | 500 | code points | Length bound of ApiError.bodyExcerpt and UnexpectedResponseError.bodyExcerpt. |
 | `webhookMaxBodyBytes` | 1073741824 | bytes | Body cap of the webhook stream and request forms (1 GiB); the raw-bytes form has none. |
@@ -1159,9 +1161,12 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 - `waitForSearch(id)` sends its first GET at once, then polls on the same schedule. This is a decision of this
   contract, not of the plan: the schedule counts from the POST, and `waitForSearch` has none, so its clock starts with
   its first GET (`helpers/wait-for-search`).
-- Poll schedule, fixed: wait 5, 10, 20 and 40 s between the first polls (after the POST, polls at 5, 15, 35 and 75 s),
-  then every 60 s. Polls wait out `Retry-After` up to `waitTimeout` or the deadline, not bounded by `maxRetryWait`. A
-  poll that still fails after the normal GET retries raises its error, which carries the search ID.
+- Poll schedule, fixed: wait 5, 10, 20 and 40 s between the first polls (after a POST answered at once, polls at 5,
+  15, 35 and 75 s), then every 60 s. Each gap starts when the previous response arrived: the POST's, or the previous
+  poll's after its retries, so a slow synchronous POST moves every later poll (`lifecycle/poll-gap-from-slow-response`).
+  Polls wait out `Retry-After` up to `waitTimeout` or the deadline, not bounded by `maxRetryWait`, and a poll's 429
+  doesn't count against `maxRetries` (`rate-limits/429-during-wait`). A poll that still fails after the normal GET
+  retries raises its error, which carries the search ID.
 - `waitTimeout` is measured from the start of the call. Stop rules: a complete status returns; `deleted: true` raises
   `SearchDeletedError`; a 404 raises `NotFoundError`; an unknown status counts as complete if `queries` is non-null;
   the bound raises `SearchWaitTimeoutError`, which carries the ID.
@@ -1473,7 +1478,11 @@ fewer scenarios than the manifest.
   true` on retries after an ambiguous attempt, the async-first rule re-checked before every POST attempt, `timeToHeaders` as the
   smallest of the options' limit, the remaining `waitTimeout` and the remaining deadline, each expected `value` against what the reply (or webhook vector) decodes to
   through `spec/models.json` (`tools/normalise.py`), and a webhook step's error class and `reason` against its
-  vector's. Attempt counts against `maxRetries` and `maxRetryWait`, and `elapsed`, aren't derived yet.
+  vector's. `tools/references.py` also replays each call's retries: no retry past `maxRetries` (a poll's 429s
+  excepted) or past `maxRetryWait`, no reply retried that the table never retries, no script that ends where the SDK
+  would still retry, and no attempt sent past the call's bound (`waitTimeout`, the deadline, startSearch's 409
+  budget). The timing model sends each attempt when the previous response arrived (delayed headers and body gaps
+  included) plus its wait. `elapsed` isn't derived.
 - `python tools/spec.py check` also fails when `spec/openapi.json` differs from the canonical-JSON SHA-256 in
   `spec/SOURCE.json`, when a `serverDefaults` pointer in `defaults.json` doesn't resolve to its value, and when the
   error types in `errors.json` (`types` plus `unmapped`, each with its reason) differ from the spec's `Error` enum.

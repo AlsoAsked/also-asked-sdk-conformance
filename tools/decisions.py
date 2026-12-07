@@ -328,25 +328,30 @@ class Decisions:
             elapsed = float(window[0]) - float(start[0])
         return [bound - elapsed for bound in bounds if bound is not None]
 
+    def time_to_headers(self, exchange: dict[str, Any], exchanges: list[dict[str, Any]]) -> float:
+        """Return the time-to-headers limit the contract gives an attempt."""
+        request = exchange["request"]
+        defaults = self.refs.contract.options["requestTimeout"]
+        synchronous = (
+            request["method"] == "POST"
+            and (request.get("body") or {}).get("json", {}).get("async") is False
+        )
+        limit = self.request_timeout or (
+            defaults["synchronousPerformSearchPost"] if synchronous else defaults["other"]
+        )
+        return float(min([limit, *(self.remaining_bounds(exchange, exchanges) or [])]))
+
     def check_time_to_headers(self, exchanges: list[dict[str, Any]]) -> None:
         """Check each attempt's time-to-headers limit against the options, defaults and bounds.
 
         The limit is the configured `requestTimeout` or the attempt's default, capped by the
         remaining `waitTimeout` and deadline (CONTRACT.md, "Retries, timeouts and deadlines").
         """
-        defaults = self.refs.contract.options["requestTimeout"]
         for exchange in exchanges:
             request = exchange["request"]
             if "timeToHeaders" not in request:
                 continue
-            synchronous = (
-                request["method"] == "POST"
-                and (request.get("body") or {}).get("json", {}).get("async") is False
-            )
-            expected = self.request_timeout or (
-                defaults["synchronousPerformSearchPost"] if synchronous else defaults["other"]
-            )
-            expected = min([expected, *(self.remaining_bounds(exchange, exchanges) or [])])
+            expected = self.time_to_headers(exchange, exchanges)
             if abs(request["timeToHeaders"] - expected) > EPSILON:
                 self.refs.problem(
                     f"exchange {exchange['id']}: timeToHeaders is {request['timeToHeaders']}; "

@@ -51,6 +51,7 @@
           }
         },
         "window": [0, 0.01],
+        "timeToHeaders": 120,
         "headers": {
           "required": {
             "Accept": "application/json",
@@ -130,6 +131,7 @@
               }
             },
             "window": [0, 0.01],
+            "timeToHeaders": 120,
             "headers": {
               "required": {
                 "Accept": "application/json",
@@ -214,6 +216,7 @@
               }
             },
             "window": [0, 0.01],
+            "timeToHeaders": 120,
             "headers": {
               "required": {
                 "Accept": "application/json",
