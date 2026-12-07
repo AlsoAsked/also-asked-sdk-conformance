@@ -36,7 +36,7 @@
     ]
   },
   "caseRules": {
-    "$comment": "Generated enum-constant rows: one example per enum (the `examples` value, else the first value with a separator, else the first value). Case styles split the wire value on `-`, `_` and `.`: `pascal` capitalises the first letter of each part and keeps the rest; `rustCamel` also lower-cases the rest; `upperSnake` upper-cases each part and joins with `_`; `upper` upper-cases the whole value. Pascal styles join a part that starts with a digit with `digitJoin` (default `_`; none where the language forbids underscores: .NET CA1707, PER-CS PascalCase cases, Go names). The check fails when two values of one enum get the same name. A rule with `prefixEnum` is a top-level symbol named enum + case; otherwise the enum row owns the case. `stated` lists the enums whose form is settled for that language (the plan's section 2.4, or the owner's review of 2026-12-06; `*` is every enum); other enums' rows are proposed. Rust's form is picked at the stub step (plan section 2.4).",
+    "$comment": "Generated enum-constant rows: one example per enum (the `examples` value, else the first value with a separator, else the first value). Case styles split the wire value on `-`, `_` and `.`: `pascal` capitalises the first letter of each part and keeps the rest; `rustCamel` also lower-cases the rest; `upperSnake` upper-cases each part and joins with `_`; `upper` upper-cases the whole value. Pascal styles join a part that starts with a digit with `digitJoin` (default `_`; none where the language forbids underscores: .NET CA1707, PER-CS PascalCase cases, Go names). The check fails when two values of one enum get the same name. A rule with `prefixEnum` is a top-level symbol named enum + case; otherwise the enum row owns the case. `stated` lists the enums whose form is settled for that language (the plan's section 2.4, or the owner's review of 2026-12-06; `*` is every enum); other enums' rows are proposed. Rust's form was settled at the stub step: upperSnake associated constants, with rustCamel enum variants for the enums the SDK produces.",
     "examples": {
       "Language": "zh-CN",
       "Region": "gb"
@@ -110,8 +110,8 @@
     },
     "dotnet": {
       "constructor": "new AlsoAskedClient(apiKey, options)",
-      "clientOptions": "AlsoAskedClientOptions (init-only properties)",
-      "searchOptions": "SearchOptions (init-only properties)",
+      "clientOptions": "AlsoAskedClientOptions (settable properties, copied at construction)",
+      "searchOptions": "SearchOptions (settable properties, copied per call)",
       "callOptions": "parameters (TimeSpan? waitTimeout, CancellationToken cancellationToken)",
       "errors": "exceptions extending AlsoAskedException",
       "localeConstants": "Language.ZhCN",
@@ -136,7 +136,7 @@
       "searchOptions": "request builder methods, awaited through IntoFuture",
       "callOptions": "request builder methods (.wait_timeout(), .deadline())",
       "errors": "alsoasked::Error with error.kind() -> ErrorKind",
-      "localeConstants": "picked at the stub step",
+      "localeConstants": "Language::ZH_CN (associated constants on an open newtype)",
       "webhookHelpers": "verify_webhook()",
       "testingHome": "alsoasked::testing",
       "durations": "std::time::Duration"
@@ -1461,7 +1461,7 @@
           "symbol": "Verify",
           "kind": "static method",
           "owner": "type.Webhooks",
-          "signature": "Webhooks.Verify<TValues>(ReadOnlySpan<byte> rawBody, IEnumerable<KeyValuePair<string, TValues>> headers, string signingKey)"
+          "signature": "Webhooks.Verify(ReadOnlySpan<byte> rawBody, IEnumerable<KeyValuePair<string, string>> headers, string signingKey), and a generic overload for multi-valued headers such as ASP.NET Core's"
         },
         "python": {
           "symbol": "alsoasked.verify_webhook",
@@ -1492,7 +1492,7 @@
           "symbol": "VerifyAsync",
           "kind": "static method",
           "owner": "type.Webhooks",
-          "signature": "Webhooks.VerifyAsync<TValues>(Stream body, IEnumerable<KeyValuePair<string, TValues>> headers, string signingKey, long maxBodyBytes = 1073741824, CancellationToken cancellationToken = default)"
+          "signature": "Webhooks.VerifyAsync(Stream body, IEnumerable<KeyValuePair<string, string>> headers, string signingKey, long maxBodyBytes = 1073741824, CancellationToken cancellationToken = default), and a generic overload for multi-valued headers"
         },
         "go": {
           "symbol": "alsoasked.VerifyWebhookRequest",
@@ -6474,7 +6474,7 @@
         },
         "dotnet": {
           "symbol": ".ctor",
-          "signature": "new SearchOptions { ... } (parameterless; init-only properties)"
+          "signature": "new SearchOptions { ... } (parameterless; settable properties, C# 7.3 compatible)"
         },
         "go": {
           "note": "none: a struct literal, &alsoasked.SearchOptions{Depth: 3}; nil for no options"
@@ -6490,7 +6490,7 @@
       "cells": {
         "dotnet": {
           "symbol": ".ctor",
-          "signature": "new AlsoAskedClientOptions { ... } (parameterless; init-only properties)"
+          "signature": "new AlsoAskedClientOptions { ... } (parameterless; settable properties, C# 7.3 compatible)"
         }
       },
       "note": "Object initialisers need a public parameterless constructor."
@@ -6659,7 +6659,7 @@
           "symbol": "options"
         }
       },
-      "note": "The search options as sent."
+      "note": "The search options the call passed; the idempotency key is never in it (it is the error's idempotencyKey)."
     },
     {
       "id": "searchInputs.language",

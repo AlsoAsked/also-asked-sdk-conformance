@@ -451,20 +451,20 @@ unlisted public member.
 | `helper.iterateSearches` | Go | `IterateSearches(ctx context.Context, page, count int, opts ...RequestOption) iter.Seq2[*SearchSummary, error]` |
 | `helper.verifyWebhook` | PHP | `Webhooks::verify(string $rawBody, array $headers, string $signingKey): WebhookEvent` |
 | `helper.verifyWebhook` | TypeScript | `verifyWebhook(rawBody: Uint8Array, headers, signingKey): Promise<WebhookEvent>` |
-| `helper.verifyWebhook` | .NET | `Webhooks.Verify<TValues>(ReadOnlySpan<byte> rawBody, IEnumerable<KeyValuePair<string, TValues>> headers, string signingKey)` |
+| `helper.verifyWebhook` | .NET | `Webhooks.Verify(ReadOnlySpan<byte> rawBody, IEnumerable<KeyValuePair<string, string>> headers, string signingKey), and a generic overload for multi-valued headers such as ASP.NET Core's` |
 | `helper.verifyWebhook` | Python | `verify_webhook(raw_body: bytes, headers, signing_key) -> WebhookEvent` |
 | `helper.verifyWebhook` | Rust | `verify_webhook(raw_body: &[u8], headers, signing_key) -> Result<WebhookEvent, Error>` |
 | `helper.verifyWebhook` | Go | `VerifyWebhook(rawBody []byte, headers http.Header, signingKey string, opts ...WebhookOption) (*WebhookEvent, error)` |
 | `helper.verifyWebhook.request` | TypeScript | `verifyWebhook(request: WebhookRequest, signingKey, { maxBodyBytes? }): Promise<WebhookEvent>` |
-| `helper.verifyWebhook.request` | .NET | `Webhooks.VerifyAsync<TValues>(Stream body, IEnumerable<KeyValuePair<string, TValues>> headers, string signingKey, long maxBodyBytes = 1073741824, CancellationToken cancellationToken = default)` |
+| `helper.verifyWebhook.request` | .NET | `Webhooks.VerifyAsync(Stream body, IEnumerable<KeyValuePair<string, string>> headers, string signingKey, long maxBodyBytes = 1073741824, CancellationToken cancellationToken = default), and a generic overload for multi-valued headers` |
 | `helper.verifyWebhook.request` | Go | `VerifyWebhookRequest(r *http.Request, signingKey string, opts ...WebhookOption) (*WebhookEvent, error)` |
 | `helper.signWebhookForTesting` | PHP | `WebhookSigner::sign($rawBody, $signingKey, $timestamp)` |
 | `helper.signWebhookForTesting` | TypeScript | `signWebhookForTesting(rawBody: Uint8Array, signingKey: string, timestamp?: Date): Promise<Readonly<Record<string, string>>>` |
 | `helper.signWebhookForTesting` | .NET | `WebhookSigner.SignWebhookForTesting(ReadOnlySpan<byte> rawBody, string signingKey, DateTimeOffset timestamp)` |
 | `helper.signWebhookForTesting` | Go | `func SignWebhookForTesting(rawBody []byte, signingKey string, timestamp time.Time) http.Header` |
 | `ctor.SearchOptions` | PHP | `new SearchOptions(language:, region:, depth:, fresh:, notifyWebhooks:, coordinates:, idempotencyKey:)` |
-| `ctor.SearchOptions` | .NET | `new SearchOptions { ... } (parameterless; init-only properties)` |
-| `ctor.ClientOptions` | .NET | `new AlsoAskedClientOptions { ... } (parameterless; init-only properties)` |
+| `ctor.SearchOptions` | .NET | `new SearchOptions { ... } (parameterless; settable properties, C# 7.3 compatible)` |
+| `ctor.ClientOptions` | .NET | `new AlsoAskedClientOptions { ... } (parameterless; settable properties, C# 7.3 compatible)` |
 | `ctor.Coordinates` | PHP | `new Coordinates(float $latitude, float $longitude)` |
 | `ctor.Coordinates` | .NET | `new Coordinates(double latitude, double longitude)` |
 | `ctor.Coordinates` | Rust | `const fn new(latitude: f64, longitude: f64) -> Coordinates` |
@@ -490,11 +490,11 @@ unlisted public member.
 | Form | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|
 | constructor | constructor named arguments | new AlsoAskedClient(apiKey, options?) | new AlsoAskedClient(apiKey, options) | AlsoAskedClient(api_key, *, ...) | Client::new(api_key) and Client::builder(api_key) | alsoasked.NewClient(apiKey, opts ...ClientOption) |
-| clientOptions | named arguments of the constructor and fromEnv() | ClientOptions object | AlsoAskedClientOptions (init-only properties) | keyword-only arguments | ClientBuilder methods | functional ClientOption values (WithBaseURL...) |
-| searchOptions | SearchOptions (final readonly, named arguments) | one options object: search inputs plus waitTimeout and signal | SearchOptions (init-only properties) | keyword-only arguments of perform_search() and start_search() | request builder methods, awaited through IntoFuture | *SearchOptions struct (nil for none) |
+| clientOptions | named arguments of the constructor and fromEnv() | ClientOptions object | AlsoAskedClientOptions (settable properties, copied at construction) | keyword-only arguments | ClientBuilder methods | functional ClientOption values (WithBaseURL...) |
+| searchOptions | SearchOptions (final readonly, named arguments) | one options object: search inputs plus waitTimeout and signal | SearchOptions (settable properties, copied per call) | keyword-only arguments of perform_search() and start_search() | request builder methods, awaited through IntoFuture | *SearchOptions struct (nil for none) |
 | callOptions | named arguments (waitTimeout:, deadline:) | fields of the options object | parameters (TimeSpan? waitTimeout, CancellationToken cancellationToken) | keyword-only arguments (wait_timeout, deadline) | request builder methods (.wait_timeout(), .deadline()) | WaitOption for the wait calls, RequestOption elsewhere |
 | errors | exceptions in AlsoAsked\Api\Exception, all extending AlsoAskedException | classes extending AlsoAskedError, each with a Symbol.for brand | exceptions extending AlsoAskedException | exceptions extending AlsoAskedError | alsoasked::Error with error.kind() -> ErrorKind | *APIError for responses, Err... sentinels for errors.Is, typed errors for errors.As; no catch-all |
-| localeConstants | backed enum cases Language::ZhCN | Language.ZH_CN (const object) | Language.ZhCN | Language.ZH_CN (StrEnum-like constants) | picked at the stub step | alsoasked.LanguageZhCN |
+| localeConstants | backed enum cases Language::ZhCN | Language.ZH_CN (const object) | Language.ZhCN | Language.ZH_CN (StrEnum-like constants) | Language::ZH_CN (associated constants on an open newtype) | alsoasked.LanguageZhCN |
 | webhookHelpers | static Webhooks::verify() | verifyWebhook() and its web-request overload | static Webhooks.Verify() and Webhooks.VerifyAsync() | verify_webhook() | verify_webhook() | VerifyWebhook() and VerifyWebhookRequest() |
 | testingHome | AlsoAsked\Api\Testing\WebhookSigner | alsoasked/testing | AlsoAsked.Testing | alsoasked.testing | alsoasked::testing | package alsoaskedtest |
 | durations | seconds, int\|float | milliseconds, number | TimeSpan | seconds, float | std::time::Duration | time.Duration |
@@ -597,7 +597,7 @@ unlisted public member.
 | `type.WebhookSigner` | C# has no free functions, so the test signer is a static class in AlsoAsked.Testing. |
 | `type.SearchInputs` | The type of SearchOutcomeUnknownError's searchInputs in every SDK: the terms and options as sent, for the safe resend (plan section 2.5). PHP, TypeScript, .NET and Go hold terms and a SearchOptions; Python and Rust hold terms and each input. |
 | `searchInputs.terms` | The terms as sent, in order. |
-| `searchInputs.options` | The search options as sent. |
+| `searchInputs.options` | The search options the call passed; the idempotency key is never in it (it is the error's idempotencyKey). |
 | `searchInputs.language` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
 | `searchInputs.region` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
 | `searchInputs.depth` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
@@ -643,8 +643,11 @@ unlisted public member.
   `traceback.format_exception`; .NET `ToString()`; Rust `{:?}`; Go `%+v`; TypeScript `util.inspect` and
   `JSON.stringify`.
 - Transport exceptions hold the request with its `X-Api-Key`, so Python keeps the stack's exception only as
-  `__cause__`, never in an attribute. PHP SDK exceptions implement `__serialize()` keeping only message, code, file
-  and line, and `__unserialize()` restoring those four. Errors carry the search inputs as sent, never headers.
+  `__cause__`, never in an attribute. PHP SDK exceptions implement `__serialize()` keeping message, code, file, line
+  and every error field (all scalars, lists or SDK value objects), dropping only `previous` and the trace, and
+  `__unserialize()` restoring them (owner, 2026-12-07). Errors carry the search inputs as sent, never headers:
+  `SearchInputs` holds the terms and the options the call passed, never the idempotency key, which is the error's own
+  `idempotencyKey` (a generated key included).
 - A client is immutable after construction and safe to share across threads and tasks. Closing it is optional and
   closes only what the SDK created. Python docs say to create the client in each worker after a fork.
 - User-Agent: `also-asked-<lang>/<version> (<runtime>/<version>)`, then a space and `userAgentSuffix` if given, on
