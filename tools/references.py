@@ -16,7 +16,10 @@ scripted replies and compare it with the expectation:
 - Windows follow the timing model of CONTRACT.md, "Retries, timeouts and deadlines": backoff
   `min(backoffCap, backoffBase * 2^(n-1)) * (0.5 + 0.5 r)`, a 429's Retry-After plus jitter `r`,
   a 409's `min(conflictIntervalCap, max(Retry-After, conflictMinimumWait) * 2^(k-1)) + r`, the
-  poll gaps, and a timeout fault's time to headers; `r` is the next value of `random`.
+  poll gaps, and a timeout fault's time to headers; `r` is the next value of `random`, drawn once
+  per jittered sleep in order, the last value repeating once the list runs out. Backoff's n counts
+  the request's retries that `maxRetries` covers (no response, 5xx and 429); 409s count apart.
+  A 5xx's Retry-After never sets the wait. Retry-After dates are IMF-fixdates only.
 
 Standard library only.
 """

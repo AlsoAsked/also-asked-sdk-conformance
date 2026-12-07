@@ -74,6 +74,17 @@ class ReferencesTest(unittest.TestCase):
         self.assertIsNone(references.retry_after_seconds("1 Dec 2026 12:00:30 GMT", 1796126400))
         self.assertIsNone(references.retry_after_seconds("\u0663\u0660", 0))
         self.assertIsNone(references.retry_after_seconds("soon", 0))
+        # The obsolete RFC 850 and asctime forms are unusable too (IMF-fixdate only).
+        self.assertIsNone(
+            references.retry_after_seconds("Tuesday, 01-Dec-26 12:00:30 GMT", 1796126400)
+        )
+        self.assertIsNone(references.retry_after_seconds("Tue Dec  1 12:00:30 2026", 1796126400))
+
+    def test_jitter_draws_repeat_the_last_value_and_backoff_counts_the_429(self) -> None:
+        scenario = _scenario("clock/jitter-draw-order")
+        self.assertEqual(_problems(scenario), "")
+        scenario["random"] = [0.5, 0.25, 0.5]
+        self.assertIn("timing model gives 5.75", _problems(scenario))
 
     def test_a_429_without_a_usable_retry_after_backs_off(self) -> None:
         scenario = _scenario("clock/rate-limit-within-max-retry-wait")

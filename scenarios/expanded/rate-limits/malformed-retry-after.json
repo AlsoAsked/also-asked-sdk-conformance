@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "rate-limits/malformed-retry-after",
   "title": "A malformed Retry-After is unusable: the SDK backs off, never trusting a lenient parser",
-  "description": "Retry-After is either ^[0-9]+$ seconds or an IMF-fixdate (CONTRACT.md, \"Rate limits\"); anything else gets the backoff, 0.5 s with random 0. Each case is a value some lenient parser accepts, so a parser other than the contract's sleeps a different time and misses the window.",
+  "description": "Retry-After is either ^[0-9]+$ seconds or an IMF-fixdate (CONTRACT.md, \"Rate limits\"); the obsolete RFC 850 and asctime date forms count as malformed too; anything else gets the backoff, 0.5 s with random 0. Each case is a value some lenient parser accepts, so a parser other than the contract's sleeps a different time and misses the window.",
   "contract": ["2.10", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
@@ -451,6 +451,188 @@
               ["X-RateLimit-Reset", "1796126700"],
               ["CF-Ray", "8f00000000000001-LHR"],
               ["Retry-After", "30s"]
+            ]
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51],
+            "body": null,
+            "headers": {
+              "required": {
+                "Accept": "application/json",
+                "User-Agent": {
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                },
+                "X-Api-Key": "$apiKey"
+              },
+              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "json": {
+                "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
+                "name": "Mantis Toboggan",
+                "email": "mantis.toboggan@example.com",
+                "plan_type": "pro",
+                "credits": 110,
+                "web_credits": 100,
+                "api_credits": 10,
+                "credits_reset_at": "2023-02-01T00:00:00+00:00",
+                "registered_at": "2023-01-01T00:00:00+00:00"
+              }
+            },
+            "headers": [
+              ["Content-Type", "application/json"],
+              ["X-Request-Id", "req_00000000000000000000000000000002"],
+              ["X-AlsoAsked-Credits", "110"],
+              ["X-RateLimit-Limit", "200"],
+              ["X-RateLimit-Remaining", "199"],
+              ["X-RateLimit-Reset", "1796126700"],
+              ["CF-Ray", "8f00000000000002-LHR"]
+            ]
+          }
+        }
+      ]
+    },
+    "rfc850": {
+      "description": "Retry-After 'Tuesday, 01-Dec-26 12:00:30 GMT', the obsolete RFC 850 date form.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01],
+            "body": null,
+            "headers": {
+              "required": {
+                "Accept": "application/json",
+                "User-Agent": {
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                },
+                "X-Api-Key": "$apiKey"
+              },
+              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+            }
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "json": {
+                "status": "rate_limit_exceeded",
+                "message": "The rate limit has been exceeded. Wait until the time in the Retry-After header, then send the request again."
+              }
+            },
+            "outsideSpec": "A malformed Retry-After: The obsolete RFC 850 date form, which RFC 9110 recipients may accept and email.utils, Go's http.ParseTime and .NET read as 30 s. The contract accepts only the IMF-fixdate the server and limiter send (triage B8), so the SDK backs off instead.",
+            "headers": [
+              ["Content-Type", "application/json"],
+              ["X-Request-Id", "req_00000000000000000000000000000001"],
+              ["X-RateLimit-Limit", "200"],
+              ["X-RateLimit-Remaining", "0"],
+              ["X-RateLimit-Reset", "1796126700"],
+              ["CF-Ray", "8f00000000000001-LHR"],
+              ["Retry-After", "Tuesday, 01-Dec-26 12:00:30 GMT"]
+            ]
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51],
+            "body": null,
+            "headers": {
+              "required": {
+                "Accept": "application/json",
+                "User-Agent": {
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                },
+                "X-Api-Key": "$apiKey"
+              },
+              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "json": {
+                "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
+                "name": "Mantis Toboggan",
+                "email": "mantis.toboggan@example.com",
+                "plan_type": "pro",
+                "credits": 110,
+                "web_credits": 100,
+                "api_credits": 10,
+                "credits_reset_at": "2023-02-01T00:00:00+00:00",
+                "registered_at": "2023-01-01T00:00:00+00:00"
+              }
+            },
+            "headers": [
+              ["Content-Type", "application/json"],
+              ["X-Request-Id", "req_00000000000000000000000000000002"],
+              ["X-AlsoAsked-Credits", "110"],
+              ["X-RateLimit-Limit", "200"],
+              ["X-RateLimit-Remaining", "199"],
+              ["X-RateLimit-Reset", "1796126700"],
+              ["CF-Ray", "8f00000000000002-LHR"]
+            ]
+          }
+        }
+      ]
+    },
+    "asctime": {
+      "description": "Retry-After 'Tue Dec  1 12:00:30 2026', the obsolete asctime date form.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01],
+            "body": null,
+            "headers": {
+              "required": {
+                "Accept": "application/json",
+                "User-Agent": {
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                },
+                "X-Api-Key": "$apiKey"
+              },
+              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+            }
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "json": {
+                "status": "rate_limit_exceeded",
+                "message": "The rate limit has been exceeded. Wait until the time in the Retry-After header, then send the request again."
+              }
+            },
+            "outsideSpec": "A malformed Retry-After: The obsolete asctime date form, which RFC 9110 recipients may accept and Go's http.ParseTime reads as 30 s. The contract accepts only the IMF-fixdate the server and limiter send (triage B8), so the SDK backs off instead.",
+            "headers": [
+              ["Content-Type", "application/json"],
+              ["X-Request-Id", "req_00000000000000000000000000000001"],
+              ["X-RateLimit-Limit", "200"],
+              ["X-RateLimit-Remaining", "0"],
+              ["X-RateLimit-Reset", "1796126700"],
+              ["CF-Ray", "8f00000000000001-LHR"],
+              ["Retry-After", "Tue Dec  1 12:00:30 2026"]
             ]
           }
         },

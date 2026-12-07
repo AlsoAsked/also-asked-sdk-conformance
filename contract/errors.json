@@ -296,7 +296,7 @@
       "name": "retryAfter",
       "type": "duration, optional",
       "on": "every error (plan section 2.4), from the last response; absent when it lacks the header",
-      "meaning": "The parsed `Retry-After`, skew-free"
+      "meaning": "The parsed `Retry-After`, skew-free, of any status (a 5xx's too, though only a 429's and a 409's set a wait)"
     },
     {
       "name": "rateLimit",

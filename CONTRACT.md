@@ -926,7 +926,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `requestIds` | list of string | response, connection and search errors | Every request ID seen, in order |
 | `rayIds` | list of string | response, connection and search errors | Every Ray ID seen, in order |
 | `attempts` | integer | response, connection and search errors | Number of attempts sent |
-| `retryAfter` | duration, optional | every error (plan section 2.4), from the last response; absent when it lacks the header | The parsed `Retry-After`, skew-free |
+| `retryAfter` | duration, optional | every error (plan section 2.4), from the last response; absent when it lacks the header | The parsed `Retry-After`, skew-free, of any status (a 5xx's too, though only a 429's and a 409's set a wait) |
 | `rateLimit` | RateLimit, optional | every error (plan section 2.4), from the last response; absent when it lacks the header | From the `X-RateLimit-*` headers; absent when any is missing |
 | `credits` | integer, optional | every error (plan section 2.4), from the last response; absent when it lacks the header | From `X-AlsoAsked-Credits` |
 | `idempotencyKey` | string, optional | every error from POST /search and the wait calls | The key the call sent |
@@ -998,11 +998,20 @@ The retry rule is by response class, not a closed status list.
 | 3xx | Never | Never |
 | 400, 401, 402, 403, 404, 422 | Never (DELETE 404: below) | Never |
 
-- `maxRetries` covers no-response, 5xx and 429 retries. `maxRetryWait` applies to 429s only.
+- `maxRetries` covers no-response, 5xx and 429 retries. `maxRetryWait` applies to 429s only, and only a delay beyond
+  it raises: `maxRetryWait: 0` still retries a 429 whose delay is 0 (`rate-limits/max-retry-wait-zero`).
+- A 5xx's `Retry-After` (Cloudflare adds 30 to 120 s to some) doesn't set the wait: 5xx retries use backoff, so the
+  blocking times below hold, and the error still reports the parsed value as `retryAfter`. Only a 429's and a 409's
+  `Retry-After` set a wait.
 - After any ambiguous attempt, every later POST attempt of the call sends `async: true`, so no retry holds a second
   synchronous server wait. Retries reuse the key and the body; only `async` may change.
 - Backoff without `Retry-After`: retry n waits `min(backoffCap, backoffBase × 2^(n−1))` times a factor drawn
-  uniformly from [0.5, 1.0].
+  uniformly from [0.5, 1.0]. n counts that request's retries so far, the ones `maxRetries` covers (no response, 5xx
+  and 429), this one included; 409 retries keep their own count below.
+- Jitter: the SDK draws once from its randomness seam for each sleep that has jitter (a backoff, a 429's or a 409's
+  `Retry-After` sleep), in the order it sleeps, and never for a poll gap or for an attempt that ends the call. A
+  scenario's `random` list gives the draws in turn; after it runs out, its last value repeats
+  (`clock/jitter-draw-order`).
 - 409 is counted separately from `maxRetries`: retry n waits `min(conflictIntervalCap, max(Retry-After,
   conflictMinimumWait) × 2^(n−1))` plus the Retry-After jitter. `performSearch` keeps retrying a 409 until
   `waitTimeout` or the deadline; `startSearch` stops after `startSearchConflictBudget`. When either runs out, the SDK
@@ -1171,8 +1180,10 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 
 - `RateLimit {limit, remaining, resetAt}` comes from the `X-RateLimit-*` headers and is absent when any of the three
   is missing. `resetAt` is the window end, not a retry time.
-- `Retry-After` for 429 and 409: `^[0-9]+$` is seconds from receipt; anything else is an HTTP date minus the
-  response's `Date` (the local clock only when `Date` is absent); otherwise it is unparsable and backoff applies. The
+- `Retry-After` for 429 and 409: `^[0-9]+$` is seconds from receipt; anything else is an IMF-fixdate (the form the
+  server and the limiter send) minus the response's `Date` (the local clock only when `Date` is absent); otherwise it
+  is unparsable and backoff applies. The obsolete RFC 850 and asctime date forms count as unparsable
+  (`rate-limits/malformed-retry-after`). The
   delay is clamped at zero, and the raw value never goes to a lenient date parser.
 - Sleep = delay + the Retry-After jitter. `maxRetryWait` is checked against the un-jittered delay; beyond it the SDK
   raises at once (429 only). Errors expose `retryAfter`. Classification never looks at `remaining`. The

@@ -1,0 +1,111 @@
+{
+  "schemaVersion": "0.1",
+  "id": "clock/jitter-draw-order",
+  "title": "One random draw per jittered sleep, in order, the last value repeating; backoff counts the 429",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\" (triage B9): the SDK draws once from the randomness seam for each sleep that has jitter (backoff, 429 and 409 sleeps; never a poll gap), in order, and after the list ends the last value repeats. Backoff's retry n counts the request's earlier retries, the 429 included. maxRetries 3. The 429's Retry-After is 1 s after Date, slept with jitter 1 x 0.5: 1.5 s. The first 500 is retry 2: min(8, 1 x 2^1) x (0.5 + 0.5 x 0.25) = 1.25 s. The second 500 is retry 3, and the list has run out, so 0.25 repeats: 4 x 0.625 = 2.5 s. A cycled list (0.5 again) gives 3 s, and a backoff that skips the 429 gives 0.625 s first.",
+  "contract": ["2.6", "2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.6 and 2.10; triage B9 (2026-12-07)"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 3
+    }
+  },
+  "random": [0.5, 0.25],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:01 GMT"]]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [1.5, 1.51]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [2.75, 2.76]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [5.25, 5.26]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000004"
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 5.25,
+      "max": 5.3
+    }
+  }
+}

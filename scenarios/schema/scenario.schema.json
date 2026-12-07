@@ -100,7 +100,7 @@
       }
     },
     "random": {
-      "description": "Values the randomness seam returns in turn, each in [0, 1); cycled. Default [0].",
+      "description": "Values the randomness seam returns in turn, each in [0, 1): one draw per jittered sleep (backoff, 429, 409), in order; after the list ends its last value repeats. Default [0].",
       "type": "array",
       "minItems": 1,
       "items": {

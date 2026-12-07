@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "rate-limits/malformed-retry-after",
   "title": "A malformed Retry-After is unusable: the SDK backs off, never trusting a lenient parser",
-  "description": "Retry-After is either ^[0-9]+$ seconds or an IMF-fixdate (CONTRACT.md, \"Rate limits\"); anything else gets the backoff, 0.5 s with random 0. Each case is a value some lenient parser accepts, so a parser other than the contract's sleeps a different time and misses the window.",
+  "description": "Retry-After is either ^[0-9]+$ seconds or an IMF-fixdate (CONTRACT.md, \"Rate limits\"); the obsolete RFC 850 and asctime date forms count as malformed too; anything else gets the backoff, 0.5 s with random 0. Each case is a value some lenient parser accepts, so a parser other than the contract's sleeps a different time and misses the window.",
   "contract": ["2.10", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
@@ -209,6 +209,84 @@
             },
             "headers": [["Retry-After", "30s"]],
             "outsideSpec": "A malformed Retry-After: A duration string, which Go's time.ParseDuration reads as 30 s. It matches neither ^[0-9]+$ nor an IMF-fixdate, so the SDK backs off instead."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "rfc850": {
+      "description": "Retry-After 'Tuesday, 01-Dec-26 12:00:30 GMT', the obsolete RFC 850 date form.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tuesday, 01-Dec-26 12:00:30 GMT"]],
+            "outsideSpec": "A malformed Retry-After: The obsolete RFC 850 date form, which RFC 9110 recipients may accept and email.utils, Go's http.ParseTime and .NET read as 30 s. The contract accepts only the IMF-fixdate the server and limiter send (triage B8), so the SDK backs off instead."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "asctime": {
+      "description": "Retry-After 'Tue Dec  1 12:00:30 2026', the obsolete asctime date form.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue Dec  1 12:00:30 2026"]],
+            "outsideSpec": "A malformed Retry-After: The obsolete asctime date form, which RFC 9110 recipients may accept and Go's http.ParseTime reads as 30 s. The contract accepts only the IMF-fixdate the server and limiter send (triage B8), so the SDK backs off instead."
           }
         },
         {
