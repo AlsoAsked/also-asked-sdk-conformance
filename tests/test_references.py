@@ -187,6 +187,35 @@ class DecisionsTest(unittest.TestCase):
 
         self.assertIn("expected 2 items", _mutated("helpers/iterate-searches", shorter))
 
+    def test_a_missing_field_decodes_to_the_manifest_value(self) -> None:
+        position = ["expect", "steps", "s1", "value", "queries", 0, "resultsDepthFirst", 5]
+        self.assertIn(
+            "resultsDepthFirst[5] is []",
+            _mutated("decoding/missing-fields-result", _set(position, [1, 2])),
+        )
+
+    def test_a_2xx_that_doesnt_decode_is_an_unexpected_response(self) -> None:
+        error = ["expect", "steps", "s1", "error"]
+        retryable = [*error, "retryable"]
+        self.assertIn(
+            "UnexpectedResponseError gives False",
+            _mutated("decoding/2xx-without-id", _set(retryable, True)),
+        )
+        self.assertIn(
+            "the script calls for UnexpectedResponseError",
+            _mutated("decoding/2xx-json-array", _set([*error, "class"], "ApiError")),
+        )
+
+        def expect_value(scenario: dict[str, Any]) -> None:
+            scenario["expect"]["steps"]["s1"] = {
+                "value": {"id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"}
+            }
+
+        self.assertIn(
+            "JSON array, not a Search object", _mutated("decoding/2xx-json-array", expect_value)
+        )
+        self.assertIn("doesn't decode", _mutated("decoding/2xx-without-id", expect_value))
+
     def test_a_webhook_event_follows_its_vector(self) -> None:
         event = ["expect", "steps", "s1", "value", "eventId"]
         self.assertIn("eventId", _mutated("helpers/verify-webhook", _set(event, "x")))

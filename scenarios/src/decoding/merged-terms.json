@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/merged-terms",
+  "title": "Terms the server merges after trimming come back as one query, and the SDK sent them untrimmed",
+  "description": "The SDK never trims, de-duplicates or rewrites terms (plan section 2.3, R3-100): the POST carries \" a\" and \"a \" exactly as given. They are two terms, so performSearch starts async and polls at 5 s (plan section 2.8). The server trims each term and merges the two, so the complete search has one query whose term is \"a\"; the SDK returns it as sent, with fewer queries than terms and no error.",
+  "contract": ["2.3", "2.4", "2.8"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.3 and 2.4 (R3-100)"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": [" a", "a "]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": [" a", "a "],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01],
+        "timeToHeaders": 30
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term",
+          "patch": [{ "op": "replace", "path": "/queries/0/term", "value": "a" }]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "queries": [
+            {
+              "term": "a",
+              "status": "success",
+              "isSuccess": true
+            }
+          ]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002",
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "replayed": false
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 5,
+      "max": 5.05
+    }
+  }
+}

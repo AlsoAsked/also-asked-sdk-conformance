@@ -1,0 +1,119 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/iterator-page-shift",
+  "title": "iterateSearches skips an item that a new search shifted onto the next page",
+  "description": "History pages are offsets into a newest-first list, so a search created during the walk shifts every item down one place (plan section 2.9). With count 2, page 1 holds 5S8Y... and 7T1a...; a new search then arrives, so page 2 starts with 7T1a... again. The iterator skips the ID it already yielded and yields each search once. Page 2 is still a full page (two items, equal to count), so it asks for page 3, whose one item ends the walk. The new search sits on page 1, which was already read, so it isn't yielded.",
+  "contract": ["2.9"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.9"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.iterateSearches",
+      "args": {
+        "count": 2
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "2",
+          "page": "1"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list-newest-two",
+          "patch": [{ "op": "replace", "path": "/total", "value": 4 }]
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "2",
+          "page": "2"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list",
+          "patch": [
+            { "op": "remove", "path": "/results/3" },
+            { "op": "remove", "path": "/results/0" },
+            { "op": "replace", "path": "/total", "value": 5 },
+            { "op": "replace", "path": "/page", "value": 2 }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "2",
+          "page": "3"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list",
+          "patch": [
+            { "op": "remove", "path": "/results/2" },
+            { "op": "remove", "path": "/results/1" },
+            { "op": "remove", "path": "/results/0" },
+            { "op": "replace", "path": "/total", "value": 5 },
+            { "op": "replace", "path": "/page", "value": 3 }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": [
+          {
+            "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba",
+            "isDeleted": true
+          },
+          {
+            "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+            "isDeleted": false
+          },
+          {
+            "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL",
+            "isDeleted": false
+          },
+          {
+            "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "isDeleted": false
+          }
+        ]
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

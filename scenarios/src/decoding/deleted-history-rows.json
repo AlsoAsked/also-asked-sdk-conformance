@@ -1,0 +1,157 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/deleted-history-rows",
+  "title": "Deleted history items and a deleted search decode with isDeleted true and their options null",
+  "description": "A deleted search has deleted true, id, createdAt and updatedAt (the deletion time) set, and the other fields null (plan section 2.4, R3-108). s1: a history page with two deleted items, the spec example's first and the third patched to the deleted form; each decodes with isDeleted true, its options, status and coordinates null, and terms an empty list, between live items that are unchanged. s2: getSearch on a deleted search gives a Search with isDeleted true, empty queries and isComplete false (status null isn't a known status, and queries was null).",
+  "contract": ["2.4", "2.9"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4 (R3-101, R3-108)"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.listSearches"
+    },
+    {
+      "id": "s2",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list",
+          "patch": [
+            { "op": "replace", "path": "/results/2/language", "value": null },
+            { "op": "replace", "path": "/results/2/region", "value": null },
+            { "op": "replace", "path": "/results/2/latitude", "value": null },
+            { "op": "replace", "path": "/results/2/longitude", "value": null },
+            { "op": "replace", "path": "/results/2/status", "value": null },
+            { "op": "replace", "path": "/results/2/deleted", "value": true },
+            { "op": "replace", "path": "/results/2/depth", "value": null },
+            { "op": "replace", "path": "/results/2/cached", "value": null },
+            { "op": "replace", "path": "/results/2/cached_at", "value": null },
+            { "op": "replace", "path": "/results/2/terms", "value": null }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            { "op": "replace", "path": "/language", "value": null },
+            { "op": "replace", "path": "/region", "value": null },
+            { "op": "replace", "path": "/latitude", "value": null },
+            { "op": "replace", "path": "/longitude", "value": null },
+            { "op": "replace", "path": "/status", "value": null },
+            { "op": "replace", "path": "/deleted", "value": true },
+            { "op": "replace", "path": "/depth", "value": null },
+            { "op": "replace", "path": "/cached", "value": null },
+            { "op": "replace", "path": "/updated_at", "value": "2023-01-02T00:00:00+00:00" },
+            { "op": "replace", "path": "/cached_at", "value": null },
+            { "op": "replace", "path": "/queries", "value": null }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "total": 32,
+          "page": 1,
+          "results": [
+            {
+              "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba",
+              "language": null,
+              "region": null,
+              "coordinates": null,
+              "status": null,
+              "deleted": true,
+              "depth": null,
+              "cached": null,
+              "createdAt": "2023-01-10T15:00:00Z",
+              "updatedAt": "2023-01-10T15:05:00Z",
+              "cachedAt": null,
+              "terms": [],
+              "isDeleted": true
+            },
+            {
+              "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+              "status": "success",
+              "deleted": false,
+              "isDeleted": false
+            },
+            {
+              "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL",
+              "language": null,
+              "region": null,
+              "coordinates": null,
+              "status": null,
+              "deleted": true,
+              "depth": null,
+              "cached": null,
+              "createdAt": "2023-01-03T18:45:00Z",
+              "updatedAt": "2023-01-03T18:50:00Z",
+              "cachedAt": null,
+              "terms": [],
+              "isDeleted": true
+            },
+            {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "success",
+              "deleted": false,
+              "isDeleted": false
+            }
+          ]
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "language": null,
+          "region": null,
+          "coordinates": null,
+          "status": null,
+          "deleted": true,
+          "depth": null,
+          "cached": null,
+          "createdAt": "2023-01-01T00:00:00Z",
+          "updatedAt": "2023-01-02T00:00:00Z",
+          "cachedAt": null,
+          "queries": [],
+          "isDeleted": true,
+          "isComplete": false,
+          "resultsDepthFirst": []
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

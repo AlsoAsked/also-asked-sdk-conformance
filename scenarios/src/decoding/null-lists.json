@@ -1,0 +1,192 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/null-lists",
+  "title": "Null lists decode to empty lists, whether the spec allows the null or not",
+  "description": "Null lists become empty lists (plan section 2.4; CONTRACT.md \"Decoding\": a null the spec doesn't allow decodes like a missing field). s1: the first result's aiOverviewHrefs and aiOverviewPageTitles are null (allowed) and the results of the result at [1, 1] are null (not allowed), so its three children are gone from resultsDepthFirst; the no_results and error queries carry the spec example's results null. s2: a running search's queries is null (allowed): queries is empty and isComplete false. s3: a live history item's terms is null (allowed). s4: a page's results is null (not allowed).",
+  "contract": ["2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4; CONTRACT.md \"Decoding\""
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s3",
+      "call": "op.listSearches"
+    },
+    {
+      "id": "s4",
+      "call": "op.listSearches"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            { "op": "replace", "path": "/queries/0/results/0/ai_overview_hrefs", "value": null },
+            {
+              "op": "replace",
+              "path": "/queries/0/results/0/ai_overview_page_titles",
+              "value": null
+            },
+            { "op": "replace", "path": "/queries/0/results/0/results/0/results", "value": null }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list",
+          "patch": [{ "op": "replace", "path": "/results/1/terms", "value": null }]
+        }
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s4",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list",
+          "patch": [{ "op": "replace", "path": "/results", "value": null }]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isComplete": true,
+          "queries": [
+            {
+              "status": "success",
+              "results": [
+                {
+                  "position": [1],
+                  "aiOverview": true,
+                  "aiOverviewHrefs": [],
+                  "aiOverviewPageTitles": [],
+                  "results": [
+                    {
+                      "position": [1, 1],
+                      "results": []
+                    },
+                    {
+                      "position": [1, 2]
+                    }
+                  ]
+                }
+              ],
+              "resultsDepthFirst": [[1], [1, 1], [1, 2]]
+            },
+            {
+              "status": "no_results",
+              "results": [],
+              "resultsDepthFirst": []
+            },
+            {
+              "status": "error",
+              "results": [],
+              "resultsDepthFirst": []
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 2]]
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "running",
+          "queries": [],
+          "isComplete": false,
+          "resultsDepthFirst": []
+        }
+      },
+      "s3": {
+        "value": {
+          "results": [
+            {
+              "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba",
+              "terms": []
+            },
+            {
+              "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+              "status": "success",
+              "terms": []
+            },
+            {
+              "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL"
+            },
+            {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+            }
+          ]
+        }
+      },
+      "s4": {
+        "value": {
+          "results": [],
+          "total": 32,
+          "page": 1
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

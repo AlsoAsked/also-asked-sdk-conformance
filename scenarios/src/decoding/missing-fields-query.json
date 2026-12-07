@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/missing-fields-query",
+  "title": "A Query with every field missing decodes without error",
+  "description": "Query has no id, so every field is removed from the first query (plan section 2.4). term and status decode to \"\" (a string and an open enum), languageFallback and regionFallback to null, results to an empty list, and isSuccess is false. The other two queries and the search's own fields are unchanged, so the search is still complete; its resultsDepthFirst is empty because the emptied query held the only results.",
+  "contract": ["2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4; CONTRACT.md \"Decoding\""
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            { "op": "remove", "path": "/queries/0/term" },
+            { "op": "remove", "path": "/queries/0/status" },
+            { "op": "remove", "path": "/queries/0/language_fallback" },
+            { "op": "remove", "path": "/queries/0/region_fallback" },
+            { "op": "remove", "path": "/queries/0/results" }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "queries": [
+            {
+              "term": "",
+              "status": "",
+              "languageFallback": null,
+              "regionFallback": null,
+              "results": [],
+              "isSuccess": false,
+              "resultsDepthFirst": []
+            },
+            {
+              "term": "How to grow broad beans?",
+              "status": "no_results",
+              "isSuccess": false
+            },
+            {
+              "term": "When to harvest broad beans?",
+              "status": "error",
+              "isSuccess": false
+            }
+          ],
+          "resultsDepthFirst": []
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/success-query-results-null",
+  "title": "A success query with results null decodes to an empty list and stays a success",
+  "description": "Status and results are decoded as sent and never cross-checked (plan section 2.4, R3-97): older searches whose stored results were lost have a success query with results null. It decodes to an empty list with isSuccess true and no error, and the search is still complete.",
+  "contract": ["2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4 (R3-97)"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [{ "op": "replace", "path": "/queries/0/results", "value": null }]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "queries": [
+            {
+              "term": "When to plant out broad beans?",
+              "status": "success",
+              "isSuccess": true,
+              "results": [],
+              "resultsDepthFirst": []
+            },
+            {
+              "term": "How to grow broad beans?",
+              "status": "no_results",
+              "isSuccess": false
+            },
+            {
+              "term": "When to harvest broad beans?",
+              "status": "error",
+              "isSuccess": false
+            }
+          ],
+          "resultsDepthFirst": []
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

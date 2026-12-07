@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/missing-fields-page",
+  "title": "A SearchPage with every field missing decodes without error",
+  "description": "SearchPage has no id, so the body is an empty object (plan section 2.4). No SearchPage field is nullable: results decodes to an empty list and total and page to 0 (CONTRACT.md \"Decoding\").",
+  "contract": ["2.4", "2.9"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4; CONTRACT.md \"Decoding\""
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.listSearches"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list",
+          "patch": [
+            { "op": "remove", "path": "/results" },
+            { "op": "remove", "path": "/total" },
+            { "op": "remove", "path": "/page" }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "results": [],
+          "total": 0,
+          "page": 0
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/coordinates-integer-and-zero",
+  "title": "Integer and zero coordinates decode, and coordinates are set only when both are non-null",
+  "description": "Any JSON number is accepted, so latitude 52 (an integer token, not 52.0) decodes (plan section 2.4), and 0 is a coordinate, never read as missing. coordinates is set only when the wire latitude and longitude are both non-null, on Search and on SearchSummary. s1: 52 and 0. s2: 0 and 0. s3: 52 and null gives null. s4: a history page whose second item has 0 and 52 and whose third has latitude null and longitude 13.405 (null). Values compare as numbers: 52 equals 52.0.",
+  "contract": ["2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4 (R3-101)"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s3",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s4",
+      "call": "op.listSearches"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            { "op": "replace", "path": "/latitude", "value": 52 },
+            { "op": "replace", "path": "/longitude", "value": 0 }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            { "op": "replace", "path": "/latitude", "value": 0 },
+            { "op": "replace", "path": "/longitude", "value": 0 }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            { "op": "replace", "path": "/latitude", "value": 52 },
+            { "op": "replace", "path": "/longitude", "value": null }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s4",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list",
+          "patch": [
+            { "op": "replace", "path": "/results/1/latitude", "value": 0 },
+            { "op": "replace", "path": "/results/1/longitude", "value": 52 },
+            { "op": "replace", "path": "/results/2/latitude", "value": null }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "coordinates": {
+            "latitude": 52,
+            "longitude": 0
+          }
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "coordinates": {
+            "latitude": 0,
+            "longitude": 0
+          }
+        }
+      },
+      "s3": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "coordinates": null
+        }
+      },
+      "s4": {
+        "value": {
+          "results": [
+            {
+              "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba",
+              "coordinates": null
+            },
+            {
+              "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+              "coordinates": {
+                "latitude": 0,
+                "longitude": 52
+              }
+            },
+            {
+              "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL",
+              "coordinates": null
+            },
+            {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "coordinates": {
+                "latitude": 51.5072,
+                "longitude": -0.1276
+              }
+            }
+          ]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

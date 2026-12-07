@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/error-query-with-results",
+  "title": "An error query with results keeps them as decoded",
+  "description": "Status and results are decoded as sent and never cross-checked (plan section 2.4, R3-103): the error query carries one result, which is kept. isSuccess stays false, and the result appears in the query's and the search's resultsDepthFirst after the first query's six.",
+  "contract": ["2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4 (R3-103)"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/queries/2/results",
+              "value": [
+                {
+                  "question": "When are broad beans ready to pick?",
+                  "position": [1],
+                  "answer_excerpt": null,
+                  "answer_href": null,
+                  "answer_page_title": null,
+                  "ai_overview": false,
+                  "ai_overview_hrefs": null,
+                  "ai_overview_page_titles": null,
+                  "results": []
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "queries": [
+            {
+              "status": "success",
+              "isSuccess": true
+            },
+            {
+              "status": "no_results",
+              "isSuccess": false,
+              "results": []
+            },
+            {
+              "term": "When to harvest broad beans?",
+              "status": "error",
+              "isSuccess": false,
+              "results": [
+                {
+                  "question": "When are broad beans ready to pick?",
+                  "position": [1],
+                  "results": []
+                }
+              ],
+              "resultsDepthFirst": [[1]]
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2], [1]]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001"
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

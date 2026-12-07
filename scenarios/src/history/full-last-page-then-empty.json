@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "0.1",
+  "id": "history/full-last-page-then-empty",
+  "title": "iterateSearches asks for one more page after a full last page and stops on the empty one",
+  "description": "iterateSearches stops on an empty page or one shorter than count, never on total (plan section 2.9). With count 2 and total 4, pages 1 and 2 are both full, so after yielding all four items (as many as total) the iterator still asks for page 3; that page is empty and ends the walk. An SDK that stops on total would skip the third request.",
+  "contract": ["2.9"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.9 (R3-121)"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.iterateSearches",
+      "args": {
+        "count": 2
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "2",
+          "page": "1"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list-newest-two",
+          "patch": [{ "op": "replace", "path": "/total", "value": 4 }]
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "2",
+          "page": "2"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list-oldest-two",
+          "patch": [
+            { "op": "replace", "path": "/total", "value": 4 },
+            { "op": "replace", "path": "/page", "value": 2 }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "2",
+          "page": "3"
+        },
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list-empty",
+          "patch": [
+            { "op": "replace", "path": "/total", "value": 4 },
+            { "op": "replace", "path": "/page", "value": 3 }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": [
+          {
+            "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba"
+          },
+          {
+            "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6"
+          },
+          {
+            "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL"
+          },
+          {
+            "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+          }
+        ]
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

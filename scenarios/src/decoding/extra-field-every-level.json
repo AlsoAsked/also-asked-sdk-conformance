@@ -1,0 +1,209 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/extra-field-every-level",
+  "title": "Unknown fields are ignored at every level of every response",
+  "description": "Unknown fields are ignored at every level (plan section 2.4): a new server field never breaks decoding. Each unknown field has a different JSON type (object, array, string, number, boolean, null), so a decoder that skips only scalars fails. s1: Search, two Query objects and Result objects at depths 1 and 3. s2: Account. s3: SearchPage and one SearchSummary. s4: an error body and one entry of its errors list (FieldError), still a ValidationError with its fieldErrors. The webhook event level isn't covered here: it needs a webhook vector with unknown fields, which webhooks/vectors doesn't have yet.",
+  "contract": ["2.4", "2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.4"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s3",
+      "call": "op.listSearches"
+    },
+    {
+      "id": "s4",
+      "call": "op.listSearches",
+      "args": {
+        "count": 101
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "add",
+              "path": "/future_search_field",
+              "value": { "nested": [1, { "deep": null }], "flag": true }
+            },
+            { "op": "add", "path": "/queries/0/future_query_field", "value": ["a", "b"] },
+            { "op": "add", "path": "/queries/1/future_query_field", "value": "text" },
+            { "op": "add", "path": "/queries/0/results/0/future_result_field", "value": 1.5 },
+            {
+              "op": "add",
+              "path": "/queries/0/results/0/results/0/results/0/future_result_field",
+              "value": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account",
+          "patch": [{ "op": "add", "path": "/future_account_field", "value": { "tier": 2 } }]
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list",
+          "patch": [
+            { "op": "add", "path": "/future_page_field", "value": { "cursor": "c2" } },
+            { "op": "add", "path": "/results/1/future_summary_field", "value": null }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s4",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "query": {
+          "count": "101"
+        }
+      },
+      "reply": {
+        "status": 422,
+        "body": {
+          "fixture": "validation-count",
+          "patch": [
+            { "op": "add", "path": "/future_error_field", "value": [{ "code": 7 }] },
+            { "op": "add", "path": "/errors/0/future_field_error_field", "value": 7 }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "queries": [
+            {
+              "term": "When to plant out broad beans?",
+              "status": "success",
+              "isSuccess": true,
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            },
+            {
+              "term": "How to grow broad beans?",
+              "status": "no_results",
+              "isSuccess": false
+            },
+            {
+              "term": "When to harvest broad beans?",
+              "status": "error",
+              "isSuccess": false
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001"
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
+          "planType": "pro",
+          "credits": 110
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002",
+          "credits": 110
+        }
+      },
+      "s3": {
+        "value": {
+          "total": 32,
+          "page": 1,
+          "results": [
+            {
+              "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba"
+            },
+            {
+              "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+              "terms": ["What are the best pasta recipes?"]
+            },
+            {
+              "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL"
+            },
+            {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+            }
+          ]
+        }
+      },
+      "s4": {
+        "error": {
+          "class": "ValidationError",
+          "type": "validation",
+          "statusCode": 422,
+          "retryable": false,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000004",
+          "fieldErrors": [
+            {
+              "field": "count",
+              "message": "value 101 must be less or equal to 100."
+            }
+          ],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}
