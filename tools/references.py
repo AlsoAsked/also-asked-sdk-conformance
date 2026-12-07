@@ -346,18 +346,51 @@ class ScenarioReferences:
         if _is_literal(expected) and _is_literal(key) and expected != key:
             self.problem(f"{label}.idempotencyKey differs from the POST's Idempotency-Key {key}")
 
+    @staticmethod
+    def failing_attempts(exchanges: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Return the attempts of the request an error is about.
+
+        That is every exchange after the step's last success (an earlier poll or page) with the
+        last exchange's method and path. An error raised between requests (a bound reached in a
+        poll gap, or SearchDeletedError on a 200) belongs to the request that got the step's last
+        response, so its attempts end with that response.
+        """
+        if not exchanges:
+            return []
+        last = exchanges[-1]["request"]
+        start = max(
+            (i + 1 for i, e in enumerate(exchanges[:-1]) if _succeeded(e["reply"])), default=0
+        )
+        return [
+            e
+            for e in exchanges[start:]
+            if (e["request"]["method"], e["request"]["path"]) == (last["method"], last["path"])
+        ]
+
     def check_error(
         self, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]
     ) -> None:
-        """Compare an error expectation with the attempts of the failing request."""
+        """Compare an error expectation with the attempts of the failing request.
+
+        `requestIds`, `rayIds` and `attempts` come from those attempts; `requestId` is the last
+        value of `requestIds`, and `rayId`, `credits`, `rateLimit` and `retryAfter` come from the
+        last response among them (triage B36), never from an earlier successful response.
+        """
         label = f"expect.steps.{step}.error"
         fields = self.contract.fields.get(error["class"], set())
         timed_out = error["class"] == "ApiTimeoutError"
-        derived = {
-            name: value
-            for name, value in self._derived(exchanges, timed_out=timed_out).items()
-            if name in fields
-        }
+        attempts = self.failing_attempts(exchanges)
+        sent = [
+            _headers(e["reply"])
+            for e in attempts
+            if headers_received(e["reply"], timed_out=timed_out)
+        ]
+        request_ids = [h["x-request-id"] for h in sent if "x-request-id" in h]
+        derived = self._derived(attempts, timed_out=timed_out)
+        derived.pop("requestId", None)
+        if request_ids:
+            derived["requestId"] = request_ids[-1]
+        derived = {name: value for name, value in derived.items() if name in fields}
         self._compare(label, error, derived)
         listed = set(error.get("present", [])) | set(error.get("absent", []))
         missing = [name for name in META_NAMES if name not in listed]
@@ -366,31 +399,12 @@ class ScenarioReferences:
         for name in error.get("present", []):
             if name in META_NAMES and name not in fields:
                 self.problem(f"{label}.present lists {name}, which {error['class']} doesn't have")
+        reference: dict[str, Any] = {
+            "requestIds": request_ids,
+            "rayIds": [h["cf-ray"] for h in sent if "cf-ray" in h],
+        }
         if exchanges:
-            # The failing request's attempts: after the step's last success (an earlier poll or
-            # page), with the failing request's method and path.
-            last = exchanges[-1]["request"]
-            start = max(
-                (i + 1 for i, e in enumerate(exchanges[:-1]) if _succeeded(e["reply"])), default=0
-            )
-            attempts = [
-                e
-                for e in exchanges[start:]
-                if (e["request"]["method"], e["request"]["path"]) == (last["method"], last["path"])
-            ]
-            sent = [
-                _headers(e["reply"])
-                for e in attempts
-                if headers_received(e["reply"], timed_out=timed_out)
-            ]
-            reference = {
-                "attempts": len(attempts),
-                "requestIds": [h["x-request-id"] for h in sent if "x-request-id" in h],
-                "rayIds": [h["cf-ray"] for h in sent if "cf-ray" in h],
-            }
-        else:
-            # No scripted exchange: the attempt never reached the server, so only the IDs are known.
-            reference = {"requestIds": [], "rayIds": []}
+            reference["attempts"] = len(attempts)
         for name, value in reference.items():
             if name in error and name in fields | {"attempts"} and error[name] != value:
                 self.problem(f"{label}.{name} is {error[name]!r}; the script gives {value!r}")

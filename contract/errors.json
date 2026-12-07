@@ -266,31 +266,31 @@
       "name": "requestId",
       "type": "string, optional",
       "on": "every error (plan section 2.4); absent when no response had one",
-      "meaning": "The last `X-Request-Id` that had a value"
+      "meaning": "The last value in `requestIds`"
     },
     {
       "name": "rayId",
       "type": "string, optional",
       "on": "every error (plan section 2.4); absent when no response had one",
-      "meaning": "The last `CF-Ray` header, or the Cloudflare JSON `ray_id`"
+      "meaning": "The last response's `CF-Ray` header, or its Cloudflare JSON `ray_id`"
     },
     {
       "name": "requestIds",
       "type": "list of string",
       "on": "response, connection and search errors",
-      "meaning": "Every request ID seen, in order"
+      "meaning": "Every request ID of the failing request's attempts, in order"
     },
     {
       "name": "rayIds",
       "type": "list of string",
       "on": "response, connection and search errors",
-      "meaning": "Every Ray ID seen, in order"
+      "meaning": "Every Ray ID of the failing request's attempts, in order"
     },
     {
       "name": "attempts",
       "type": "integer",
       "on": "response, connection and search errors",
-      "meaning": "Number of attempts sent"
+      "meaning": "Number of attempts of the failing request sent"
     },
     {
       "name": "retryAfter",

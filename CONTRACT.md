@@ -858,7 +858,11 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
   `unknown_endpoint` and `method_not_allowed`); its message says so and to check the base URL and method. An untyped
   403 says the request was blocked before it reached the API.
 - Request IDs: every response's `X-Request-Id` is in `meta.requestId`, an opaque string. Errors carry `attempts` and
-  the flat lists `requestIds` and `rayIds` of the IDs seen in order; `requestId` is the last one that had a value.
+  the flat lists `requestIds` and `rayIds` of the IDs seen in order, all from the failing request's attempts (those
+  after the call's last successful response); `requestId` is the last value in `requestIds`, and `rayId`, `credits`,
+  `rateLimit` and `retryAfter` come from the last response among those attempts, never from an earlier successful one
+  (`lifecycle/poll-faults-after-success`). An error raised between requests (a bound reached in a poll gap, or
+  `SearchDeletedError` on a 200) belongs to the request that got the call's last response.
   `CF-Ray` is captured as `rayId` from the header or the Cloudflare JSON `ray_id`. The message and string form include
   the request IDs; with none at all, the message gives the Ray ID, the time and the endpoint. The SDK doesn't send
   `X-Request-Id`.
@@ -928,11 +932,11 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `statusCode` | integer | ApiError, UnexpectedResponseError | HTTP status of the last response |
 | `message` | string | every error | Message per the templates and untyped shapes below; never contains the API key or the signing key |
 | `fieldErrors` | list of FieldError | ValidationError | The body's `errors`, wire field names unchanged; empty when absent |
-| `requestId` | string, optional | every error (plan section 2.4); absent when no response had one | The last `X-Request-Id` that had a value |
-| `rayId` | string, optional | every error (plan section 2.4); absent when no response had one | The last `CF-Ray` header, or the Cloudflare JSON `ray_id` |
-| `requestIds` | list of string | response, connection and search errors | Every request ID seen, in order |
-| `rayIds` | list of string | response, connection and search errors | Every Ray ID seen, in order |
-| `attempts` | integer | response, connection and search errors | Number of attempts sent |
+| `requestId` | string, optional | every error (plan section 2.4); absent when no response had one | The last value in `requestIds` |
+| `rayId` | string, optional | every error (plan section 2.4); absent when no response had one | The last response's `CF-Ray` header, or its Cloudflare JSON `ray_id` |
+| `requestIds` | list of string | response, connection and search errors | Every request ID of the failing request's attempts, in order |
+| `rayIds` | list of string | response, connection and search errors | Every Ray ID of the failing request's attempts, in order |
+| `attempts` | integer | response, connection and search errors | Number of attempts of the failing request sent |
 | `retryAfter` | duration, optional | every error (plan section 2.4), from the last response; absent when it lacks the header | The parsed `Retry-After`, skew-free, of any status (a 5xx's too, though only a 429's and a 409's set a wait) |
 | `rateLimit` | RateLimit, optional | every error (plan section 2.4), from the last response; absent when it lacks the header | From the `X-RateLimit-*` headers; absent when any is missing |
 | `credits` | integer, optional | every error (plan section 2.4), from the last response; absent when it lacks the header | From `X-AlsoAsked-Credits` |
@@ -1492,9 +1496,9 @@ fewer scenarios than the manifest.
   doesn't declare for that status (Cloudflare's `Retry-After` on a 500), says why in `outsideSpec`; one that sets
   `outsideSpec` but follows the spec fails.
 - Reference checks (`tools/references.py`) derive each expectation that follows from the script and compare:
-  `meta` and error IDs, `credits` and `rateLimit` (with `resetAt` from `X-RateLimit-Reset`) from the step's last
-  response; `requestIds`, `rayIds` and `attempts` from the failing request's attempts; `retryAfter` from its
-  `Retry-After`; `present` and `absent` against the class's fields in `errors.json`; `retryBefore` as the first attempt
+  `meta`'s IDs, `credits` and `rateLimit` (with `resetAt` from `X-RateLimit-Reset`) from the step's last response;
+  an error's `requestIds`, `rayIds` and `attempts` from the failing request's attempts, its `requestId` as the last of
+  those request IDs, and its `rayId`, `credits`, `rateLimit` and `retryAfter` from the last response among them; `present` and `absent` against the class's fields in `errors.json`; `retryBefore` as the first attempt
   plus `idempotencyKeyRetention`; and every `window` against the timing model of "Retries, timeouts and deadlines"
   (backoff, the 429 and 409 waits with jitter from `random`, the poll gaps, and a timeout's time to headers).
   `tools/decisions.py` adds the decisions behind them: the error class, `type`, `statusCode` and `retryable` the last
