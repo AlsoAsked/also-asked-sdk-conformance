@@ -199,6 +199,27 @@ class DecisionsTest(unittest.TestCase):
         post = ["exchanges", 0, "request", "timeToHeaders"]
         self.assertIn("the options give 20", _mutated(sid, _set(post, 30)))
 
+    def test_time_to_headers_is_the_remaining_wait_timeout_when_lower(self) -> None:
+        sid = "safety/conflict-until-wait-timeout"
+        last = ["exchanges", 5, "request", "timeToHeaders"]
+        self.assertIn("the options give 29", _mutated(sid, _set(last, 30)))
+        first = ["exchanges", 0, "request", "timeToHeaders"]
+        self.assertIn(
+            "the options give 110",
+            _mutated("idempotency/async-first-rechecked-on-retry", _set(first, 130)),
+        )
+
+    def test_the_async_first_rule_is_rechecked_before_every_post(self) -> None:
+        sid = "idempotency/async-first-rechecked-on-retry"
+        retry = ["exchanges", 1, "request", "body", "json", "async"]
+        self.assertIn("POST attempt 2 sends async False", _mutated(sid, _set(retry, False)))
+        # With the whole waitTimeout left the retry after a typed 500 stays synchronous.
+        stays = ["exchanges", 1, "request", "body", "json", "async"]
+        self.assertIn(
+            "the contract gives False",
+            _mutated("idempotency/typed-500-then-new-id", _set(stays, True)),
+        )
+
     def test_a_bare_string_counts_as_one_term(self) -> None:
         self.assertEqual(_problems(_scenario("requests/bare-string-terms")), "")
         first = ["exchanges", 0, "request", "body", "json", "async"]

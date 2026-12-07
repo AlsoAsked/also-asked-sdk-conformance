@@ -17,7 +17,7 @@
         "other": 30
       },
       "unit": "s",
-      "meaning": "Per attempt, to the response headers. When set, it applies to every request."
+      "meaning": "Per attempt, to the response headers. When set, it applies to every request. The remaining waitTimeout and deadline cap it."
     },
     {
       "name": "maxRetries",
@@ -129,7 +129,7 @@
       "name": "asyncFirstMargin",
       "value": 10,
       "unit": "s",
-      "meaning": "performSearch starts with async: true when the effective requestTimeout, the waitTimeout or the readable remaining deadline is below serverSynchronousWait plus this margin."
+      "meaning": "A performSearch POST attempt sends async: true when the effective requestTimeout, the remaining waitTimeout or the readable remaining deadline is below serverSynchronousWait plus this margin; re-checked before every attempt."
     },
     {
       "name": "pollGaps",

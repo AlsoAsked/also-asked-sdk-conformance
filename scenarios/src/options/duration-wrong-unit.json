@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "options/duration-wrong-unit",
   "title": "Every duration option is read in its documented unit",
-  "description": "R2-41: requestTimeout 7.5 s, maxRetryWait 5 s and waitTimeout 20 s, each given to the SDK in its language's unit (CONTRACT.md, \"Durations per language\": seconds in PHP and Python, milliseconds in TypeScript, the native type in .NET, Rust and Go). The runner converts the scenario's seconds with that table, never with an SDK helper, so an SDK that reads a different unit gets a value 1000 times too large or too small and fails in either direction: every attempt's timeToHeaders must be 7.5 s; s1's 429 asks for 3 s and must be slept, which fails a maxRetryWait read too small, and s2's asks for 6 s and must raise at once, which fails one read too large; s3's wait starts at 3 s and must end 20 s later, at 23 s, after the polls at 3, 8 and 18 s: not at once and not with another poll.",
+  "description": "R2-41: requestTimeout 7.5 s, maxRetryWait 5 s and waitTimeout 20 s, each given to the SDK in its language's unit (CONTRACT.md, \"Durations per language\": seconds in PHP and Python, milliseconds in TypeScript, the native type in .NET, Rust and Go). The runner converts the scenario's seconds with that table, never with an SDK helper, so an SDK that reads a different unit gets a value 1000 times too large or too small and fails in either direction: every attempt's timeToHeaders must be 7.5 s, except the poll at 18 s, which gets the 5 s of waitTimeout left (the smaller bound); s1's 429 asks for 3 s and must be slept, which fails a maxRetryWait read too small, and s2's asks for 6 s and must raise at once, which fails one read too large; s3's wait starts at 3 s and must end 20 s later, at 23 s, after the polls at 3, 8 and 18 s: not at once and not with another poll.",
   "contract": ["2.1", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
@@ -139,7 +139,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [18, 18.01],
-        "timeToHeaders": 7.5
+        "timeToHeaders": 5
       },
       "reply": {
         "status": 200,

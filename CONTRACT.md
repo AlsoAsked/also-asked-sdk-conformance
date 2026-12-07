@@ -1020,7 +1020,9 @@ The retry rule is by response class, not a closed status list.
   GET confirms `deleted: true`. A 404 on the first attempt is always `NotFoundError`. The confirming GET isn't one
   of the DELETE's attempts: `deleteSearch` returns the ResponseMeta of the DELETE's last response, and when the GET
   doesn't show `deleted: true` it raises the DELETE's `NotFoundError`, with the DELETE's attempts and IDs.
-- `requestTimeout` is measured to the response headers per attempt. The body inactivity limit bounds each gap without
+- `requestTimeout` is measured to the response headers per attempt. Each attempt's time-to-headers limit is the
+  smallest of `requestTimeout` (or its default for the attempt), the remaining `waitTimeout` (in `performSearch` and
+  `waitForSearch`) and the remaining deadline the SDK can read. The body inactivity limit bounds each gap without
   body bytes. `waitTimeout` bounds `performSearch` and `waitForSearch` including the final body. `deadline` bounds a
   whole call (attempts, body reads, retries and sleeps) where the language has no native deadline: PHP, sync Python
   and Rust's builder. Go, .NET, TypeScript and async Python use their native deadline and cancellation.
@@ -1041,7 +1043,7 @@ The retry rule is by response class, not a closed status list.
 
 | Option | Type | Default | Unit | Meaning |
 |---|---|---|---|---|
-| `requestTimeout` | duration | synchronousPerformSearchPost: 130 s; other: 30 s | s | Per attempt, to the response headers. When set, it applies to every request. |
+| `requestTimeout` | duration | synchronousPerformSearchPost: 130 s; other: 30 s | s | Per attempt, to the response headers. When set, it applies to every request. The remaining waitTimeout and deadline cap it. |
 | `maxRetries` | integer | 2 | count | Retries after no response, a 5xx or a 429; 0 turns retries off. 409 retries don't count. |
 | `maxRetryWait` | duration | 60 | s | Longest 429 Retry-After slept before a retry; 0 is valid. Polls inside the wait calls are bounded by waitTimeout instead. |
 | `waitTimeout` | duration | 1200 | s | Overall bound of performSearch and waitForSearch, including reading the final body. |
@@ -1074,7 +1076,7 @@ The retry rule is by response class, not a closed status list.
 | `startSearchConflictBudget` | 15 | s | How long startSearch keeps retrying a 409; performSearch keeps going until waitTimeout or the deadline. |
 | `bodyInactivityLimit` | 30 | s | Time without receiving body bytes before the read fails with ApiTimeoutError. |
 | `serverSynchronousWait` | 90 | s | How long the server holds a synchronous POST /search (production PUBLIC_API_SYNCHRONOUS_TIMEOUT, checked 2026-12-04). |
-| `asyncFirstMargin` | 10 | s | performSearch starts with async: true when the effective requestTimeout, the waitTimeout or the readable remaining deadline is below serverSynchronousWait plus this margin. |
+| `asyncFirstMargin` | 10 | s | A performSearch POST attempt sends async: true when the effective requestTimeout, the remaining waitTimeout or the readable remaining deadline is below serverSynchronousWait plus this margin; re-checked before every attempt. |
 | `pollGaps` | 5, 10, 20, 40 | s | Waits between the first polls, from the POST (polls at 5, 15, 35 and 75 s). |
 | `pollInterval` | 60 | s | Wait between later polls. |
 | `bodyExcerptLength` | 500 | code points | Length bound of ApiError.bodyExcerpt and UnexpectedResponseError.bodyExcerpt. |
@@ -1135,8 +1137,11 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 ## Searching and waiting
 
 - `performSearch` with one term sends a synchronous POST (`async: false`); with two or more, `async: true` and then
-  polls. It starts with `async: true` when the effective `requestTimeout`, the `waitTimeout` or the remaining deadline
-  the SDK can read is below `serverSynchronousWait + asyncFirstMargin`. The SDK can read Go's `context.Context`
+  polls. It re-checks the async-first rule before every POST attempt, not only the first: an attempt sends
+  `async: true` when the effective `requestTimeout`, the remaining `waitTimeout` or the remaining deadline the SDK can
+  read is below `serverSynchronousWait + asyncFirstMargin`, so a retry after a 429 sleep or a typed 500 can switch to
+  async even though neither is ambiguous (`idempotency/async-first-rechecked-on-retry`); after an ambiguous attempt
+  every later one is async anyway. The SDK can read Go's `context.Context`
   deadline and the `deadline` option of PHP, sync Python and Rust; .NET, TypeScript and async Python doc comments tell
   callers to set `waitTimeout` or `requestTimeout`, or use `startSearch` plus `waitForSearch` with their own key, to
   bound a search below about 100 s. It returns a complete search, including one with errored terms, or raises.
@@ -1300,8 +1305,8 @@ the sync client) and Rust, the languages with the option.
   fields by value, so 0 equals 0.0; `integer` fields only as integers; elsewhere 2 and 2.0 differ);
   `sameIdempotencyKeyAs` an earlier exchange; `window`, the virtual seconds since the start within which the request
   must be sent; and
-  `timeToHeaders`, the limit the SDK gave the attempt, read from its transport seam (the per-request timeout it
-  passes, or the context deadline in Go).
+  `timeToHeaders`, the limit the SDK gave the attempt, read from its transport seam, which receives it as a duration
+  in every language (Go included: a context deadline would also cut the body read, and runs on the real clock).
 - Replies: status, headers as ordered `[name, value]` pairs (casing and duplicates kept), and a body (`json`, `text`, a
   byte-exact `file` under `scenarios/bodies/`, or `generated`), or a pre-encoded body (`encoding`), plus `fault`
   (`reset-before-write`, `reset-after-write`, `timeout`, `truncated-body`, `bad-encoding`), `delayHeaders` and
@@ -1386,6 +1391,9 @@ Runners compare outcomes against a normalised dump of what the call returned:
 ### Runners
 
 SDKs have internal seams for transport, clock, sleep, randomness and key generation; only the transport is public.
+The transport seam takes each attempt's time-to-headers limit as a duration and returns the reply with a streaming
+body, so the body inactivity limit and the `truncated-body` fault work in process; a Go SDK never expresses
+`requestTimeout` as a context deadline, because that would also cut off the body read.
 Scenarios run in process on virtual time, then once through the mock server (the socket pass, in one matrix cell on
 the newest runtime), except `in-process` scenarios; `wire-only` scenarios and the wire cases run only through the
 server, in every matrix cell. In the socket pass the SDK keeps its virtual clock and sleep seams; the server checks
@@ -1451,8 +1459,8 @@ fewer scenarios than the manifest.
   non-2xx body cut off or failing to decompress, UnexpectedResponseError for a complete 2xx text body that isn't
   JSON or a complete 2xx JSON body that isn't an object or lacks an `id` its model needs, and `type` as the body's
   `status` string even when the SDK doesn't know it), key reuse and `async:
-  true` on retries after an ambiguous attempt, a synchronous first POST exactly for one term within the bounds,
-  `timeToHeaders` from the options, each expected `value` against what the reply (or webhook vector) decodes to
+  true` on retries after an ambiguous attempt, the async-first rule re-checked before every POST attempt, `timeToHeaders` as the
+  smallest of the options' limit, the remaining `waitTimeout` and the remaining deadline, each expected `value` against what the reply (or webhook vector) decodes to
   through `spec/models.json` (`tools/normalise.py`), and a webhook step's error class and `reason` against its
   vector's. Attempt counts against `maxRetries` and `maxRetryWait`, and `elapsed`, aren't derived yet.
 - `python tools/spec.py check` also fails when `spec/openapi.json` differs from the canonical-JSON SHA-256 in

@@ -10,10 +10,13 @@ from the retry table in CONTRACT.md, "Retries, timeouts and deadlines", and `con
   body that isn't an object or has no `id` where the model needs one; `type` is the body's
   `status` string, an unknown type included;
 - every POST /search attempt after the first of a call reuses its key, every attempt after an
-  ambiguous one sends `async: true`, and the first POST of `performSearch` is synchronous exactly
-  for one term with every effective bound at or above serverSynchronousWait + asyncFirstMargin;
-- `timeToHeaders` is the configured `requestTimeout`, else the default for the attempt, or the
-  call's remaining `deadline` when that is lower;
+  ambiguous one sends `async: true`, and the async-first rule is re-checked before every POST
+  attempt of `performSearch`: an attempt is synchronous exactly for one term with the effective
+  `requestTimeout`, the remaining `waitTimeout` and the remaining `deadline` all at or above
+  serverSynchronousWait + asyncFirstMargin;
+- `timeToHeaders` is the smallest of the configured `requestTimeout` (else the default for the
+  attempt), the remaining `waitTimeout` of performSearch and waitForSearch, and the remaining
+  `deadline`;
 - an expected `value` is what the scripted reply decodes to (`tools/normalise.py`).
 
 A decision the script can't settle (a local error, a wait-call error, a call without exchanges)
@@ -23,7 +26,6 @@ is skipped, never guessed. Standard library only.
 from __future__ import annotations
 
 import base64
-import itertools
 import json
 from typing import TYPE_CHECKING, Any
 
@@ -45,6 +47,7 @@ HTTP_REDIRECT = 300
 HTTP_ERROR = 400
 HTTP_SERVER = 500
 EPSILON = 1e-6
+WAIT_CALLS = {"op.performSearch", "helper.waitForSearch"}
 SEARCH_CALLS = {"op.getSearch", "op.performSearch", "op.startSearch", "helper.waitForSearch"}
 WEBHOOK_CALLS = {"helper.verifyWebhook", "helper.verifyWebhook.request"}
 MODEL_OF_CALL = {
@@ -229,7 +232,13 @@ class Decisions:
                 )
 
     def check_posts(self, step: str, exchanges: list[dict[str, Any]], *, timed_out: bool) -> None:
-        """Check key reuse and `async` across one call's POST /search attempts."""
+        """Check key reuse and `async` across one call's POST /search attempts.
+
+        The async-first rule is re-checked before every attempt (CONTRACT.md, "Searching and
+        waiting"), so a retry of a one-term search switches to `async: true` once the remaining
+        `waitTimeout` or deadline drops below the threshold, even after an attempt that wasn't
+        ambiguous.
+        """
         posts = [
             e
             for e in exchanges
@@ -239,68 +248,92 @@ class Decisions:
             return
         call = self.steps.get(step, {})
         first = posts[0]
-        body = (first["request"].get("body") or {}).get("json", {})
-        expected_first = self.first_async(call)
-        if expected_first is not None and body.get("async") is not expected_first:
-            self.refs.problem(
-                f"exchange {first['id']}: the first POST sends async {body.get('async')}; "
-                f"the contract gives {expected_first}"
-            )
         ambiguous = False
-        for previous, attempt in itertools.pairwise(posts):
-            ambiguous = ambiguous or self.ambiguous(previous["reply"], timed_out=timed_out)
+        for index, attempt in enumerate(posts):
             request = attempt["request"]
-            if request.get("sameIdempotencyKeyAs") != first["id"] and request.get(
-                "headers", {}
-            ).get("required", {}).get("Idempotency-Key") != first["request"].get("headers", {}).get(
-                "required", {}
-            ).get("Idempotency-Key"):
+            if index > 0 and (
+                request.get("sameIdempotencyKeyAs") != first["id"]
+                and request.get("headers", {}).get("required", {}).get("Idempotency-Key")
+                != first["request"].get("headers", {}).get("required", {}).get("Idempotency-Key")
+            ):
                 self.refs.problem(
                     f"exchange {attempt['id']}: a retry must reuse {first['id']}'s key"
                 )
-            sent = (request.get("body") or {}).get("json", {})
-            if ambiguous and sent.get("async") is not True:
-                self.refs.problem(
-                    f"exchange {attempt['id']}: after an ambiguous attempt, POST sends async true"
-                )
+            sent = (request.get("body") or {}).get("json", {}).get("async")
+            if ambiguous:
+                if sent is not True:
+                    self.refs.problem(
+                        f"exchange {attempt['id']}: after an ambiguous attempt, POST sends async "
+                        "true"
+                    )
+            else:
+                expected = self.expected_async(call, attempt, exchanges)
+                if expected is not None and sent is not expected:
+                    which = "the first POST" if index == 0 else f"POST attempt {index + 1}"
+                    self.refs.problem(
+                        f"exchange {attempt['id']}: {which} sends async {sent}; "
+                        f"the contract gives {expected}"
+                    )
+            ambiguous = ambiguous or self.ambiguous(attempt["reply"], timed_out=timed_out)
 
-    def first_async(self, call: dict[str, Any]) -> bool | None:
-        """Return the `async` a call's first POST sends, or None when the call isn't a search."""
+    def expected_async(
+        self, call: dict[str, Any], attempt: dict[str, Any], exchanges: list[dict[str, Any]]
+    ) -> bool | None:
+        """Return the `async` a POST attempt sends when no earlier attempt was ambiguous.
+
+        None when the call isn't a search, or when a retry's remaining bounds can't be derived
+        (no windows).
+        """
         if call.get("call") == "op.startSearch":
             return True
         if call.get("call") != "op.performSearch":
             return None
         limits = self.refs.contract.limits
         threshold = limits["serverSynchronousWait"] + limits["asyncFirstMargin"]
-        args = call.get("args", {})
-        bounds = [
-            _seconds(args.get("waitTimeout")),
-            _seconds(args.get("deadline")),
-            self.request_timeout,
-        ]
-        terms = args.get("terms", [])
+        terms = call.get("args", {}).get("terms", [])
         one_term = isinstance(terms, str) or len(terms) == 1  # a bare string is one term
-        return not (one_term and all(bound is None or bound >= threshold for bound in bounds))
-
-    def remaining_deadline(
-        self, exchange: dict[str, Any], exchanges: list[dict[str, Any]]
-    ) -> float | None:
-        """Return the call's deadline left when an attempt is sent, or None without one.
-
-        The `deadline` argument counts from the call's start, which is its first exchange's
-        window start; without windows the remaining time can't be derived.
-        """
-        step = exchange.get("step")
-        deadline = _seconds(self.steps.get(step or "", {}).get("args", {}).get("deadline"))
-        window = exchange["request"].get("window")
-        first = next((e for e in exchanges if e.get("step") == step), exchange)
-        start = first["request"].get("window")
-        if deadline is None or window is None or start is None:
+        if not one_term:
+            return True
+        remaining = self.remaining_bounds(attempt, exchanges)
+        if remaining is None:
             return None
-        return deadline - (float(window[0]) - float(start[0]))
+        bounds = [self.request_timeout, *remaining]
+        return not all(bound is None or bound >= threshold for bound in bounds)
+
+    def remaining_bounds(
+        self, exchange: dict[str, Any], exchanges: list[dict[str, Any]]
+    ) -> list[float] | None:
+        """Return the call's bounds left when an attempt is sent: `waitTimeout` and `deadline`.
+
+        `waitTimeout` (given, else its default) bounds performSearch and waitForSearch; the
+        `deadline` argument bounds any call. Both count from the call's start, its first
+        exchange's window start. None when the attempt isn't the call's first and the windows
+        that would place it are missing.
+        """
+        step = exchange.get("step") or ""
+        call = self.steps.get(step, {})
+        args = call.get("args", {})
+        first = next((e for e in exchanges if e.get("step") == step), exchange)
+        bounds = [_seconds(args.get("deadline"))]
+        if call.get("call") in WAIT_CALLS:
+            wait = _seconds(args.get("waitTimeout"))
+            bounds.append(self.refs.contract.options["waitTimeout"] if wait is None else wait)
+        if first is exchange:
+            elapsed = 0.0
+        else:
+            window = exchange["request"].get("window")
+            start = first["request"].get("window")
+            if window is None or start is None:
+                return None
+            elapsed = float(window[0]) - float(start[0])
+        return [bound - elapsed for bound in bounds if bound is not None]
 
     def check_time_to_headers(self, exchanges: list[dict[str, Any]]) -> None:
-        """Check each attempt's time-to-headers limit against the options, defaults and deadline."""
+        """Check each attempt's time-to-headers limit against the options, defaults and bounds.
+
+        The limit is the configured `requestTimeout` or the attempt's default, capped by the
+        remaining `waitTimeout` and deadline (CONTRACT.md, "Retries, timeouts and deadlines").
+        """
         defaults = self.refs.contract.options["requestTimeout"]
         for exchange in exchanges:
             request = exchange["request"]
@@ -313,9 +346,7 @@ class Decisions:
             expected = self.request_timeout or (
                 defaults["synchronousPerformSearchPost"] if synchronous else defaults["other"]
             )
-            remaining = self.remaining_deadline(exchange, exchanges)
-            if remaining is not None:
-                expected = min(expected, remaining)
+            expected = min([expected, *(self.remaining_bounds(exchange, exchanges) or [])])
             if abs(request["timeToHeaders"] - expected) > EPSILON:
                 self.refs.problem(
                     f"exchange {exchange['id']}: timeToHeaders is {request['timeToHeaders']}; "

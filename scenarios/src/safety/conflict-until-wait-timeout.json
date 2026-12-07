@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "safety/conflict-until-wait-timeout",
   "title": "performSearch keeps retrying a 409 until waitTimeout, then raises SearchOutcomeUnknownError",
-  "description": "waitTimeout 60 s is below 100 s, so the first POST is async. 409 waits: min(30, max(Retry-After 1 s, 1 s) x 2^(n-1)) = 1, 2, 4, 8, 16, 30 s; the last sleep is cut at the bound, then the error.",
+  "description": "waitTimeout 60 s is below 100 s, so the first POST is async. 409 waits: min(30, max(Retry-After 1 s, 1 s) x 2^(n-1)) = 1, 2, 4, 8, 16, 30 s; the last sleep is cut at the bound, then the error. Each attempt's time-to-headers limit is the default 30 s for an async POST, except the one sent at 31 s, which gets the 29 s of waitTimeout left (CONTRACT.md, \"Retries, timeouts and deadlines\").",
   "contract": ["2.6", "2.8"],
   "tags": ["synthetic"],
   "provenance": {
@@ -38,6 +38,7 @@
           }
         },
         "window": [0, 0.01],
+        "timeToHeaders": 30,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -66,6 +67,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [1, 1.01],
+        "timeToHeaders": 30,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -94,6 +96,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [3, 3.01],
+        "timeToHeaders": 30,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -122,6 +125,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [7, 7.01],
+        "timeToHeaders": 30,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -150,6 +154,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [15, 15.01],
+        "timeToHeaders": 30,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -178,6 +183,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [31, 31.01],
+        "timeToHeaders": 29,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"

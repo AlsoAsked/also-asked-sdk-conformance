@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "idempotency/wait-timeout-30-async-first",
   "title": "waitTimeout 30 s makes a one-term performSearch start with async: true, then poll",
-  "description": "waitTimeout 30 s is below serverSynchronousWait + asyncFirstMargin (100 s), so the one POST sends async: true (R3-135); requestTimeout keeps its default, 30 s for an async POST. The first poll is 5 s after the POST. The poll's time-to-headers limit isn't asserted: with 25 s of waitTimeout left it is a contract question whether the remaining waitTimeout caps it.",
+  "description": "waitTimeout 30 s is below serverSynchronousWait + asyncFirstMargin (100 s), so the one POST sends async: true (R3-135); requestTimeout keeps its default, 30 s for an async POST. The first poll is 5 s after the POST. Each attempt's time-to-headers limit is the smallest of requestTimeout, the remaining waitTimeout and the remaining deadline (CONTRACT.md, \"Retries, timeouts and deadlines\"), so the poll gets the 25 s of waitTimeout left, not 30 s.",
   "contract": ["2.6", "2.8"],
   "tags": ["synthetic"],
   "provenance": {
@@ -58,7 +58,8 @@
         "method": "GET",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
-        "window": [5, 5.01]
+        "window": [5, 5.01],
+        "timeToHeaders": 25
       },
       "reply": {
         "status": 200,
