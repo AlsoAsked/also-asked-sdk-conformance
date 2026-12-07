@@ -96,6 +96,13 @@ class ReferencesTest(unittest.TestCase):
         }
         self.assertNotIn("error.attempts", _problems(scenario))
 
+    def test_a_retry_after_date_without_date_uses_the_local_clock(self) -> None:
+        scenario = _scenario("rate-limits/http-date-without-date-header")
+        scenario["clock"]["serverOffset"] = 120
+        self.assertEqual(_problems(scenario), "")
+        del scenario["exchanges"][0]["reply"]["omitHeaders"]
+        self.assertIn("timing model gives 0", _problems(scenario))
+
     def test_retry_before_is_the_first_attempt_plus_a_day(self) -> None:
         scenario = _scenario("safety/outcome-unknown-after-ambiguous-post")
         scenario["expect"]["steps"]["s1"]["error"]["retryBefore"] = "2026-12-02T12:00:01Z"
