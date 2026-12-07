@@ -706,6 +706,9 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
   the README show the safe resend with `error.idempotencyKey`, the terms in the same order, within 24 hours.
 - `ServerError` (a typed `internal_server`) means the request created no charged search, or had its incomplete terms
   set to `error` and refunded; its doc comment says so. An untyped 500 is ambiguous on POST /search.
+- A non-2xx response whose body is cut off or fails to decompress keeps its status, headers and metadata and has no
+  type: it is classified and retried like an untyped response of that status (`ApiError`, or `RateLimitError` for a
+  429), never `ApiConnectionError`, which is for a 2xx body.
 - An untyped 404 or 405 didn't come from the app (the API hosts answer unknown paths and methods with
   `unknown_endpoint` and `method_not_allowed`); its message says so and to check the base URL and method. An untyped
   403 says the request was blocked before it reached the API.
@@ -730,7 +733,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `AlsoAskedError` |  | Base of every SDK error, except in Go and Rust | see the subclass | message, retryable, requestId, rayId, credits, rateLimit, retryAfter, searchId |
 | `ConfigurationError` | `AlsoAskedError` | Bad key, unknown prefix, environment mismatch, blank webhook signing key, an option the stack can't honour | `false` | message, retryable |
 | `InvalidArgumentError` | `AlsoAskedError` | A call argument fails a local check; nothing sent | `false` | message, retryable, argument |
-| `ApiError` | `AlsoAskedError` | Any other response: no type, unknown type, nginx, ALB or Cloudflare bodies, untyped 404 or 405, 413; also a non-2xx body that fails to decompress | true for 5xx except 525 and 526, else false | type, statusCode, message, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt |
+| `ApiError` | `AlsoAskedError` | Any other response: no type, unknown type, nginx, ALB or Cloudflare bodies, untyped 404 or 405, 413; also a non-2xx body that is cut off or fails to decompress, which keeps its status and has no type | true for 5xx except 525 and 526, else false | type, statusCode, message, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt |
 | `AuthenticationError` | `ApiError` | `missing_api_key`, `api_access_disabled` (401), `invalid_api_key` (403) | `false` | as its parent |
 | `InsufficientPlanError` | `ApiError` | `insufficient_plan` (402) | `false` | as its parent |
 | `InsufficientCreditsError` | `ApiError` | `insufficient_credits` (402) | `false` | as its parent |
@@ -1246,8 +1249,9 @@ fewer scenarios than the manifest.
   body schema the same way.
 - Reply headers are checked against the spec's response headers for the operation and status both ways: no header
   outside them and standard HTTP headers, and each declared header sent (unless `omitHeaders` lists it) with a value
-  that fits its schema. A reply that departs from the spec on purpose, such as a seconds-form `Retry-After`, says why
-  in `outsideSpec`; one that sets `outsideSpec` but follows the spec fails.
+  that fits its schema. A reply that departs from the spec on purpose, such as a seconds-form `Retry-After` or a
+  header the spec doesn't declare for that status (Cloudflare's `Retry-After` on a 500), says why in `outsideSpec`;
+  one that sets `outsideSpec` but follows the spec fails.
 - Reference checks (`tools/references.py`) derive each expectation that follows from the script and compare:
   `meta` and error IDs, `credits` and `rateLimit` (with `resetAt` from `X-RateLimit-Reset`) from the step's last
   response; `requestIds`, `rayIds` and `attempts` from the failing request's attempts; `retryAfter` from its
@@ -1255,7 +1259,9 @@ fewer scenarios than the manifest.
   plus `idempotencyKeyRetention`; and every `window` against the timing model of "Retries, timeouts and deadlines"
   (backoff, the 429 and 409 waits with jitter from `random`, the poll gaps, and a timeout's time to headers).
   `tools/decisions.py` adds the decisions behind them: the error class, `type`, `statusCode` and `retryable` the last
-  reply calls for (with SearchOutcomeUnknownError after an ambiguous POST /search attempt), key reuse and `async:
+  reply calls for (with SearchOutcomeUnknownError after an ambiguous POST /search attempt, an untyped class for a
+  non-2xx body cut off or failing to decompress, UnexpectedResponseError for a complete 2xx text body that isn't
+  JSON, and `type` as the body's `status` string even when the SDK doesn't know it), key reuse and `async:
   true` on retries after an ambiguous attempt, a synchronous first POST exactly for one term within the bounds,
   `timeToHeaders` from the options, and each expected `value` against what the reply (or webhook vector) decodes to
   through `spec/models.json` (`tools/normalise.py`). Attempt counts against `maxRetries` and `maxRetryWait`, and

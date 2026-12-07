@@ -12,6 +12,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - `tools/snippets.py --target` and `--no-coverage`, so the stub step's README drafts (quick start, errors and the webhook handler) are checked against their example regions before every concept has one.
 - `alsoOwners` in `contract/names.json`: the client options are also arguments of `fromEnv()` in PHP and Python, the search inputs also belong to `startSearch`, `waitTimeout` also to `performSearch`, and the cancellation and `deadline` arguments to every operation.
 
+### Changed
+
+- A non-2xx response whose body is cut off or fails to decompress keeps its status and has no type, so it is an untyped `ApiError` (or `RateLimitError` for a 429) retried by its status, never `ApiConnectionError`, which stays for a 2xx body (`errors.json`, CONTRACT.md "Errors"). The reference checks follow it, keep an unknown error type as the body's `status` string, as the `type` field says, and expect `UnexpectedResponseError` for a complete 2xx text body that isn't JSON.
+- A scripted reply may send a header the spec doesn't declare for its status (Cloudflare's `Retry-After` on a 500) when `outsideSpec` says why.
+
 ## [contract-v0.2.0] - 2026-12-06
 
 The spec without `cu` and `kp`, `locales.json`, and the first `server-test` provenance, which the web repo's replay test selects its scenarios by. Not frozen: `contract-v1.0.0` is the freeze.

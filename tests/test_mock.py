@@ -25,6 +25,30 @@ class GeneratedSearchTest(unittest.TestCase):
         self.assertEqual(len(body["queries"]), 3)
 
 
+class ReplyHeaderCheckTest(unittest.TestCase):
+    def problems(self, reply: dict[str, object]) -> list[str]:
+        checker = scenarios.Checker()
+        checker.check_reply("test", ("s", "x"), "GET", "/account", reply)
+        return checker.problems
+
+    def test_an_undeclared_header_needs_an_outside_spec_reason(self) -> None:
+        reply: dict[str, object] = {
+            "status": 500,
+            "headers": [["Content-Type", "text/html"], ["CF-Ray", "8f-LHR"], ["Retry-After", "30"]],
+            "body": {"text": "<html></html>"},
+            "omitHeaders": [
+                "X-Request-Id",
+                "X-AlsoAsked-Credits",
+                "X-RateLimit-Limit",
+                "X-RateLimit-Remaining",
+                "X-RateLimit-Reset",
+            ],
+        }
+        self.assertIn("Retry-After isn't declared", "\n".join(self.problems(reply)))
+        reply["outsideSpec"] = "Cloudflare's Retry-After on its own 500."
+        self.assertEqual(self.problems(reply), [])
+
+
 REPO = server.Repository(ROOT)
 SEARCH_BODY = REPO.request_body_schema("POST", "/search")
 
