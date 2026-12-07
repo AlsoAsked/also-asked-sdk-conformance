@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import unittest
+from typing import Any
 
 from tools import scenarios
 from tools.common import ROOT
@@ -83,6 +84,45 @@ class SpecDerivedTest(unittest.TestCase):
     def test_the_plain_body_of_an_encoded_one(self) -> None:
         self.assertEqual(
             server.plain_body_of("bodies/encoded/search.json.gz.b64"), "bodies/search.json"
+        )
+
+
+class ApiPrefixTest(unittest.TestCase):
+    def prefix(self, client: dict[str, Any]) -> str:
+        return str(server.api_prefix_for("0123456789abcdef", client))
+
+    def test_the_default_is_the_version_path(self) -> None:
+        self.assertEqual(self.prefix({}), "/s/0123456789abcdef/v1.1")
+        self.assertEqual(
+            self.prefix({"options": {"baseUrl": "$mockBaseUrl"}}), "/s/0123456789abcdef/v1.1"
+        )
+        self.assertEqual(
+            self.prefix({"options": {"baseUrl": "$closedPortBaseUrl"}}),
+            "/s/0123456789abcdef/v1.1",
+        )
+
+    def test_a_base_url_built_on_a_placeholder_serves_its_path(self) -> None:
+        self.assertEqual(
+            self.prefix({"options": {"baseUrl": "$mockSessionUrl/gateway/v1.1"}}),
+            "/s/0123456789abcdef/gateway/v1.1",
+        )
+        self.assertEqual(
+            self.prefix({"options": {"baseUrl": "$mockSessionUrl"}}), "/s/0123456789abcdef"
+        )
+
+    def test_one_trailing_slash_is_removed(self) -> None:
+        self.assertEqual(
+            self.prefix({"options": {"baseUrl": "$mockBaseUrl/"}}), "/s/0123456789abcdef/v1.1"
+        )
+
+    def test_the_option_wins_over_the_environment_variable(self) -> None:
+        client = {
+            "env": {"ALSOASKED_BASE_URL": "$mockSessionUrl"},
+            "options": {"baseUrl": "$mockSessionUrl/p/v1.1"},
+        }
+        self.assertEqual(self.prefix(client), "/s/0123456789abcdef/p/v1.1")
+        self.assertEqual(
+            self.prefix({"env": {"ALSOASKED_BASE_URL": "$mockSessionUrl"}}), "/s/0123456789abcdef"
         )
 
 
