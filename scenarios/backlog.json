@@ -167,36 +167,6 @@
       "what": "a malformed JSON request body's 400 invalid_body"
     },
     {
-      "id": "idempotency/replay",
-      "section": "2.15",
-      "what": "a replay: the first POST gets Idempotent-Replayed: true"
-    },
-    {
-      "id": "idempotency/replay-errored-search",
-      "section": "2.15",
-      "what": "a replay of an errored search"
-    },
-    {
-      "id": "idempotency/replay-deleted-search",
-      "section": "2.15",
-      "what": "a replay of a deleted search"
-    },
-    {
-      "id": "idempotency/typed-500-then-new-id",
-      "section": "2.15",
-      "what": "500 internal_server then a 200 with a new ID"
-    },
-    {
-      "id": "idempotency/500-then-replay-mixed-statuses",
-      "section": "2.15",
-      "what": "500 then a 200 replay with mixed query statuses"
-    },
-    {
-      "id": "idempotency/first-request-never-arrived",
-      "section": "2.15",
-      "what": "the first request never arrived (reset before write), then the resend creates the search"
-    },
-    {
       "id": "idempotency/conflict-exhaustion-start-search",
       "section": "2.15",
       "what": "409 to exhaustion in startSearch (about 15 s)"
@@ -212,11 +182,6 @@
       "what": "409 with Retry-After at or before Date"
     },
     {
-      "id": "idempotency/cloudflare-524-sync-then-replay-async",
-      "section": "2.15",
-      "what": "a 524 on a synchronous POST, then a replay with the same key and async: true [R2-30]"
-    },
-    {
       "id": "idempotency/request-timeout-30-async-first",
       "section": "2.15",
       "what": "requestTimeout 30 with maxRetries 0: one POST with async: true and a completed search [R2-39]"
@@ -225,21 +190,6 @@
       "id": "idempotency/wait-timeout-30-async-first",
       "section": "2.15",
       "what": "waitTimeout 30 on a one-term performSearch: one POST with async: true (R3-135)"
-    },
-    {
-      "id": "idempotency/retries-exhausted-typed-500",
-      "section": "2.15",
-      "what": "POST retries exhausted on a typed 500: ServerError [R2-74]"
-    },
-    {
-      "id": "idempotency/retries-exhausted-untyped-500",
-      "section": "2.15",
-      "what": "POST retries exhausted on an untyped 500: SearchOutcomeUnknownError [R2-74]"
-    },
-    {
-      "id": "idempotency/keyed-sync-repeat-wait-fails-untyped-500",
-      "section": "2.15",
-      "what": "a keyed synchronous repeat whose wait fails with an untyped 500, then a resend with async: true that replays the running search (R3-77)"
     },
     {
       "id": "idempotency/lost-then-429s-until-exhausted",

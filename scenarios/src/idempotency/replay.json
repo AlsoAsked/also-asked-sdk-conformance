@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/replay",
+  "title": "A first POST that gets Idempotent-Replayed: true returns the stored search with meta.replayed true",
+  "description": "The caller passes a stored key (its own retry, a queue redelivery or a cron re-run), and a search already exists under it, so the server replays it whatever its status. performSearch returns it at once, unchanged: the key it sent and replayed true are in meta, and X-AlsoAsked-Credits is the unchanged balance (nothing was charged). The key seam is unused because the caller supplied the key.",
+  "contract": ["2.7", "2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.7"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "idempotencyKey": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        },
+        "headers": [["Idempotent-Replayed", "true"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "isDeleted": false,
+          "coordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          },
+          "createdAt": "2023-01-01T00:00:00Z",
+          "queries": [
+            {
+              "term": "When to plant out broad beans?",
+              "status": "success",
+              "isSuccess": true,
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "credits": 995,
+          "idempotencyKey": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "replayed": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.05
+    }
+  }
+}

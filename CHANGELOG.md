@@ -11,6 +11,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - `tools/surface.py`, the SDK names check: it compares an SDK's exported names (a surface file each SDK's own extractor writes) with `contract/names.json` both ways, after inheritance and with every enum value, and renders the concept-by-language matrix from the six SDKs' surface files.
 - `tools/snippets.py --target` and `--no-coverage`, so the stub step's README drafts (quick start, errors and the webhook handler) are checked against their example regions before every concept has one.
 - `alsoOwners` in `contract/names.json`: the client options are also arguments of `fromEnv()` in PHP and Python, the search inputs also belong to `startSearch`, `waitTimeout` also to `performSearch`, and the cancellation and `deadline` arguments to every operation.
+- Idempotency scenarios for replays and 500s on POST /search: a replay on the first POST; replays of an errored search (returned, not raised) and of a deleted search (`SearchDeletedError` at once, without polling); a typed 500 then a new search, whose retry stays synchronous; a typed 500 then a replay with mixed query statuses; a first request that never arrived; a keyed synchronous repeat whose wait fails with an untyped 500, then a replay of the running search (R3-77); a Cloudflare 524 on the synchronous POST; and POST retries exhausted on typed 500s (`ServerError`) and untyped ones (`SearchOutcomeUnknownError`).
 
 ## [contract-v0.2.0] - 2026-12-06
 
