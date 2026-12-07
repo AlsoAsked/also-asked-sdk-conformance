@@ -32,6 +32,26 @@
       "reason": "A history item without id, or with id null in the null case: UnexpectedResponseError (contract)."
     },
     {
+      "scenario": "decoding/extra-field-every-level",
+      "exchange": "x1",
+      "reason": "Unknown fields on Search, Query and Result are ignored (contract)."
+    },
+    {
+      "scenario": "decoding/extra-field-every-level",
+      "exchange": "x2",
+      "reason": "An unknown field on Account is ignored (contract)."
+    },
+    {
+      "scenario": "decoding/extra-field-every-level",
+      "exchange": "x3",
+      "reason": "Unknown fields on SearchPage and SearchSummary are ignored (contract)."
+    },
+    {
+      "scenario": "decoding/extra-field-every-level",
+      "exchange": "x4",
+      "reason": "Unknown fields on the error body and a FieldError are ignored (contract)."
+    },
+    {
       "scenario": "decoding/missing-fields-account",
       "exchange": "x1",
       "reason": "Every Account field but id is missing (contract)."
@@ -60,6 +80,16 @@
       "scenario": "decoding/missing-fields-summary",
       "exchange": "x1",
       "reason": "Every field but id of one SearchSummary is missing (contract)."
+    },
+    {
+      "scenario": "decoding/null-lists",
+      "exchange": "x1",
+      "reason": "A Result's results is null, which the spec doesn't allow; it decodes to an empty list (contract)."
+    },
+    {
+      "scenario": "decoding/null-lists",
+      "exchange": "x4",
+      "reason": "A SearchPage's results is null, which the spec doesn't allow; it decodes to an empty list (contract)."
     }
   ]
 }
