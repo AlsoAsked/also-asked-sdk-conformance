@@ -64,6 +64,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Fixed
 
+- The contract text follows the owner's answers on the last points the stubs raised: PHP exceptions serialise every error field and drop only `previous` and the trace; `SearchInputs` never holds the idempotency key; .NET's options classes have settable properties (C# 7.3) and `Webhooks.Verify` and `VerifyAsync` take plain string-valued headers too; the `caseRules` comment and the Rust carrier name the settled constant form.
 - `wire/html-413` expects the X-Request-Id nginx adds to its own 413 (web `RequestIdDeploymentTest`), and `idempotency/keyed-sync-repeat-wait-fails-untyped-500` uses the app's real untyped 500 body, `{"message": "Server Error"}`.
 - `tools/sync_shared.py` writes an SDK's `biome.json` in Biome's own format, so `biome ci` accepts it.
 - `tools/readme_check.py` doesn't count a C# brace on its own line as a statement, and counts a `using var` declaration.
