@@ -167,31 +167,6 @@
       "what": "a malformed JSON request body's 400 invalid_body"
     },
     {
-      "id": "idempotency/conflict-exhaustion-start-search",
-      "section": "2.15",
-      "what": "409 to exhaustion in startSearch (about 15 s)"
-    },
-    {
-      "id": "idempotency/conflict-then-replay",
-      "section": "2.15",
-      "what": "409 then replay"
-    },
-    {
-      "id": "idempotency/conflict-retry-after-at-or-before-date",
-      "section": "2.15",
-      "what": "409 with Retry-After at or before Date"
-    },
-    {
-      "id": "idempotency/request-timeout-30-async-first",
-      "section": "2.15",
-      "what": "requestTimeout 30 with maxRetries 0: one POST with async: true and a completed search [R2-39]"
-    },
-    {
-      "id": "idempotency/wait-timeout-30-async-first",
-      "section": "2.15",
-      "what": "waitTimeout 30 on a one-term performSearch: one POST with async: true (R3-135)"
-    },
-    {
       "id": "idempotency/lost-then-429s-until-exhausted",
       "section": "2.15",
       "what": "a lost response, then 429s until retries run out: SearchOutcomeUnknownError with the key"

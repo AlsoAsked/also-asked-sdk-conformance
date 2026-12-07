@@ -1,0 +1,197 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/conflict-retry-after-at-or-before-date",
+  "title": "A 409 whose Retry-After is at or before Date waits conflictMinimumWait, measured against Date",
+  "description": "Retry-After as an HTTP date is measured against the response's Date and clamped at zero (plan 2.10), and a 409 waits max(Retry-After, conflictMinimumWait) = 1 s (plan 2.6), plus jitter 0 with random 0. The server clock is 120 s ahead, so Date is 12:02:00: measured against the local clock, Retry-After 12:02:00 would read 120 s and 12:01:00 would read 60 s.",
+  "contract": ["2.6", "2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.6 and 2.10"
+  },
+  "clock": {
+    "start": "2026-12-01T12:00:00Z",
+    "serverOffset": 120
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.startSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 409,
+        "body": {
+          "fixture": "idempotency-key-in-progress"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:02:00 GMT"]]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [1, 1.01],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        },
+        "headers": [["Idempotent-Replayed", "true"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "pending",
+          "isComplete": false,
+          "queries": []
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002",
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "replayed": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 1,
+      "max": 1.05
+    }
+  },
+  "cases": {
+    "at-date": {
+      "description": "Retry-After 12:02:00, equal to Date."
+    },
+    "before-date": {
+      "description": "Retry-After 12:01:00, a minute before Date.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 409,
+            "body": {
+              "fixture": "idempotency-key-in-progress"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:01:00 GMT"]]
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [1, 1.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            },
+            "headers": [["Idempotent-Replayed", "true"]]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "pending",
+              "isComplete": false,
+              "queries": []
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000002",
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "replayed": true
+            }
+          }
+        },
+        "noFurtherRequests": true,
+        "elapsed": {
+          "min": 1,
+          "max": 1.05
+        }
+      }
+    }
+  }
+}
