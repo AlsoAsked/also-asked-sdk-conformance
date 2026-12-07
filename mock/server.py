@@ -222,6 +222,24 @@ class Repository:
         return data
 
 
+def merge_case(scenario: dict[str, Any], case: dict[str, Any]) -> dict[str, Any]:
+    """Return a scenario with one of its cases merged in (CONTRACT.md, "Scenario sources").
+
+    The case's `client` is merged over the scenario's one level deep (each of `construct`,
+    `apiKey`, `env`, `options` and `seams` the case gives replaces the scenario's whole);
+    `exchanges` and `expect` replace the scenario's when the case gives them, and so does
+    `onlyFor`. The case's `description` and `requires` describe the case only. tools/references.py
+    uses this function too, so the server and the reference checks merge alike.
+    """
+    merged = {key: value for key, value in scenario.items() if key != "cases"}
+    if "client" in case:
+        merged["client"] = {**scenario.get("client", {}), **case["client"]}
+    for key in ("exchanges", "expect", "onlyFor"):
+        if key in case:
+            merged[key] = case[key]
+    return merged
+
+
 def api_key_for(client: dict[str, Any]) -> str | None:
     """Return the API key a scenario's client sends."""
     key = client.get("apiKey")
@@ -329,9 +347,9 @@ class Session:
             if self.case not in cases:
                 msg = f"scenario {self.scenario_id} has no case {self.case}"
                 raise ValueError(msg)
-            chosen = cases[self.case]
-            client = {**client, **chosen.get("client", {})}
-            exchanges = chosen.get("exchanges", exchanges)
+            merged = merge_case(scenario, cases[self.case])
+            client = dict(merged.get("client", {}))
+            exchanges = merged["exchanges"]
         self.client = client
         self.api_prefix = api_prefix_for(session_id, client)
         self.exchanges = [Exchange(spec, i) for i, spec in enumerate(exchanges)]
@@ -1349,9 +1367,9 @@ class ScriptedClient:
         exchanges = scenario["exchanges"]
         client = scenario.get("client", {})
         if case is not None:
-            chosen = scenario["cases"][case]
-            exchanges = chosen.get("exchanges", exchanges)
-            client = {**client, **chosen.get("client", {})}
+            merged = merge_case(scenario, scenario["cases"][case])
+            exchanges = merged["exchanges"]
+            client = merged.get("client", {})
         key = api_key_for(client) or ""
         suffix = client.get("options", {}).get("userAgentSuffix")
         user_agent = f"also-asked-python/0.0.0 (CPython/{sys.version.split()[0]})" + (
