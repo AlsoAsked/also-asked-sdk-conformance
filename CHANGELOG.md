@@ -15,6 +15,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - The reply header check accepts the security headers the web origin's nginx adds to every response (`X-Content-Type-Options`, `Referrer-Policy`, `Strict-Transport-Security`, `X-Frame-Options`, `Permissions-Policy`, `Content-Security-Policy` and `X-XSS-Protection`).
 - The GET that confirms a DELETE's `not_found` isn't one of the DELETE's attempts: `deleteSearch` returns the DELETE's ResponseMeta, and raises the DELETE's `NotFoundError` when the GET doesn't show `deleted: true`; the reference checks derive both from the DELETE's exchanges.
 - CONTRACT.md states how scenarios give durations (`{"seconds": n}`, converted by the runner's own arithmetic, never an SDK helper) and `deadline` (from the step's start, in scenarios only for PHP, Python's sync client and Rust).
+- The 13 `rate-limits/*` scenarios of plan section 2.15: `Retry-After` exactly at and one second over `maxRetryWait`, `maxRetryWait: 0`, a missing, malformed or Date-equal `Retry-After`, an HTTP date without `Date`, no or two of the three `X-RateLimit-*` headers, a 429 while waiting, a 429 on page N of the iterator within and beyond `maxRetryWait`, and the real nginx limiter 429, built from the web image's `default.conf` and the rate limiter it pins, with its body byte for byte in `scenarios/bodies/nginx/`. The fixture `search-list-page-2` is a short second page.
 
 ## [contract-v0.2.0] - 2026-12-06
 

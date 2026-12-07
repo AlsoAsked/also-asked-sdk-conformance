@@ -1,0 +1,1 @@
+{"status": "rate_limit_exceeded", "message": "The rate limit has been exceeded. Wait until the time in the Retry-After header, then send the request again."}

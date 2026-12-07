@@ -20,6 +20,11 @@
       "of": "search.json",
       "made": "zstd 1.6.0: zstd -19, then base64 -w 76",
       "sha256": "f6ccddab800cc719c9cf9fa850e3386dcfe08723ad40f86e18e23da13802e0c4"
+    },
+    "nginx/rate-limit-exceeded.json": {
+      "fixture": "rate-limit-exceeded",
+      "made": "Copied byte for byte from the 429 ngx.print call in also-asked-web docker-images/also-asked-web-server-template/nginx/default.conf (web commit 22c6fedc06247bc25bfcfca6ce2606e1ef9a259b), Lua string escapes undone, no trailing newline (ngx.print adds none)",
+      "sha256": "3c3a78a10808e75aea79a064028b1500f0132bb4a090ef0457216fec592a7825"
     }
   }
 }
