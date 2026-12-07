@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "0.1",
+  "id": "edge/truncated-error-body",
+  "title": "A 5xx whose body is cut off is an untyped ApiError with its status, retried on GET",
+  "description": "The server sends Content-Length for the whole typed internal_server body, half of it, then closes. The status and headers arrived, so the error keeps the status 500 and the response metadata, but the cut-off JSON has no usable type: ApiError with type null, not ServerError and not ApiConnectionError, which is for a 2xx body cut off (errors.json, ApiError; the report raises this as a contract question). A 500 is retried on GET: three attempts.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.5, 2.6 and 2.15"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        },
+        "fault": "truncated-body"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        },
+        "fault": "truncated-body"
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [1.5, 1.51]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        },
+        "fault": "truncated-body"
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiError",
+          "type": null,
+          "statusCode": 500,
+          "retryable": true,
+          "attempts": 3,
+          "requestId": "req_00000000000000000000000000000003",
+          "requestIds": [
+            "req_00000000000000000000000000000001",
+            "req_00000000000000000000000000000002",
+            "req_00000000000000000000000000000003"
+          ],
+          "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR", "8f00000000000003-LHR"],
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:01Z"
+          },
+          "messageContains": ["500", "req_00000000000000000000000000000003"],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 1.5,
+      "max": 1.55
+    }
+  }
+}

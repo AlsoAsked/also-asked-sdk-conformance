@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "0.1",
+  "id": "edge/cloudflare-524-without-request-id",
+  "title": "A 524 without X-Request-Id gives a message with the Ray ID, the time and the endpoint",
+  "description": "A Cloudflare 524 (the origin sent no headers within the 125 s Proxy Read Timeout) carries no X-Request-Id, because the response never came from nginx. With no request ID at all, the message gives the Ray ID, the time and the endpoint (plan 2.5, errors.json messageRules). maxRetries 0 keeps one attempt at the clock start, so the time is 2026-12-01T12:00:00 whichever of the request and response times an SDK prints; the 125 s wait is left out because it changes neither the class nor the message. The HTML form is what Cloudflare sends when the zone has a custom Error Page, which doesn't negotiate (Cloudflare's docs); the JSON form is edge/cloudflare-json-524. A 524 is a 5xx, so retryable is true.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.5 and 2.15; body: a shortened Cloudflare 524 error page, modelled on Cloudflare's docs (https://developers.cloudflare.com/fundamentals/reference/error-responses/), not recorded on alsoaskedapi.com (plan 8b)"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 524,
+        "body": {
+          "text": "<!DOCTYPE html>\n<html lang=\"en-US\">\n<head>\n<title>sandbox.alsoaskedapi.com | 524: A timeout occurred</title>\n</head>\n<body>\n<h1>A timeout occurred</h1>\n<span>Error code 524</span>\n<p>Cloudflare Ray ID: <strong>8f00000000000001</strong></p>\n</body>\n</html>\n"
+        },
+        "outsideSpec": "Cloudflare's 524: the origin didn't answer within the Proxy Read Timeout.",
+        "headers": [["Content-Type", "text/html; charset=UTF-8"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiError",
+          "type": null,
+          "statusCode": 524,
+          "retryable": true,
+          "attempts": 1,
+          "rayId": "8f00000000000001-LHR",
+          "requestIds": [],
+          "rayIds": ["8f00000000000001-LHR"],
+          "contentType": "text/html; charset=UTF-8",
+          "bodyExcerptLength": 256,
+          "messageContains": [
+            "524",
+            "8f00000000000001-LHR",
+            "2026-12-01T12:00:00",
+            "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+          ],
+          "present": ["rayId"],
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.01
+    }
+  }
+}

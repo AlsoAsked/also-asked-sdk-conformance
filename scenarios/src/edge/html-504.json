@@ -1,0 +1,120 @@
+{
+  "schemaVersion": "0.1",
+  "id": "edge/html-504",
+  "title": "A persistent HTML 504 on GET is an ApiError after three attempts",
+  "description": "Like edge/html-502 with nginx's 504 page, which nginx sends when php-fpm doesn't answer within fastcgi_read_timeout (180 s). The scenario leaves the wait out: time to headers doesn't change the class or the retries (a real 504 this late comes after the 30 s requestTimeout of a GET, which would make it ApiTimeoutError instead). X-Request-Id is nginx's; no X-RateLimit or credits headers (unverified, plan 8b).",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.5, 2.6 and 2.15; body: nginx's default 504 page; headers: web 7c7f73f20 nginx default.conf (fastcgi_read_timeout 180, add_header X-Request-Id always)"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 504,
+        "body": {
+          "text": "<html>\r\n<head><title>504 Gateway Time-out</title></head>\r\n<body>\r\n<center><h1>504 Gateway Time-out</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+        },
+        "outsideSpec": "nginx's own 504 page: php-fpm didn't answer within fastcgi_read_timeout (180 s).",
+        "headers": [
+          ["Content-Type", "text/html; charset=utf-8"],
+          ["X-Request-Id", "req_00000000000000000000000000000001"]
+        ]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "status": 504,
+        "body": {
+          "text": "<html>\r\n<head><title>504 Gateway Time-out</title></head>\r\n<body>\r\n<center><h1>504 Gateway Time-out</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+        },
+        "outsideSpec": "nginx's own 504 page: php-fpm didn't answer within fastcgi_read_timeout (180 s).",
+        "headers": [
+          ["Content-Type", "text/html; charset=utf-8"],
+          ["X-Request-Id", "req_00000000000000000000000000000002"]
+        ]
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [1.5, 1.51]
+      },
+      "reply": {
+        "status": 504,
+        "body": {
+          "text": "<html>\r\n<head><title>504 Gateway Time-out</title></head>\r\n<body>\r\n<center><h1>504 Gateway Time-out</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+        },
+        "outsideSpec": "nginx's own 504 page: php-fpm didn't answer within fastcgi_read_timeout (180 s).",
+        "headers": [
+          ["Content-Type", "text/html; charset=utf-8"],
+          ["X-Request-Id", "req_00000000000000000000000000000003"]
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiError",
+          "type": null,
+          "statusCode": 504,
+          "retryable": true,
+          "attempts": 3,
+          "requestId": "req_00000000000000000000000000000003",
+          "requestIds": [
+            "req_00000000000000000000000000000001",
+            "req_00000000000000000000000000000002",
+            "req_00000000000000000000000000000003"
+          ],
+          "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR", "8f00000000000003-LHR"],
+          "contentType": "text/html; charset=utf-8",
+          "bodyExcerptLength": 160,
+          "messageContains": [
+            "504",
+            "text/html",
+            "req_00000000000000000000000000000001",
+            "req_00000000000000000000000000000002",
+            "req_00000000000000000000000000000003"
+          ],
+          "present": ["requestId", "rayId"],
+          "absent": ["credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 1.5,
+      "max": 1.55
+    }
+  }
+}
