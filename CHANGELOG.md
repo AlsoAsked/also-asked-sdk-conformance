@@ -8,6 +8,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Names-table rows the six stubs need, all proposed for the owner's review: the arguments `arg.searchId`, `arg.page`, `arg.count`, `arg.rawBody`, `arg.headers`, `arg.signingKey` and `arg.timestamp`; the constructors of `SearchOptions`, .NET's options and `Coordinates`; `helper.sampleWebhookBody`, the sample body the test helper ships with; .NET's `WebhookSigner` class; `SearchInputs` for .NET, Go and Rust; and the other members (`member.*`): PHP's v1 `Client::create`, Go's `APIError.Is` and `Account.Format`, Rust's `ClientBuilder::build`, `Transport::send`, `SearchPager::try_next`, the builders' `key()`, `as_str()` and `Error::kind()`, TypeScript's `WebhookRequest` members, and Rust's default features `rustls` and `webhooks`.
+- Rust's enum-constant form, proposed: wire enums are open newtypes with associated constants (`Language::ZH_CN`, `SearchStatus::NO_RESULTS`); `WebhookFormat` and `WebhookVerificationReason`, which the SDK produces, stay `#[non_exhaustive]` enums (`WebhookFormat::V1_1`).
 - `tools/surface.py`, the SDK names check: it compares an SDK's exported names (a surface file each SDK's own extractor writes) with `contract/names.json` both ways, after inheritance and with every enum value, and renders the concept-by-language matrix from the six SDKs' surface files.
 - `tools/snippets.py --target` and `--no-coverage`, so the stub step's README drafts (quick start, errors and the webhook handler) are checked against their example regions before every concept has one.
 - `alsoOwners` in `contract/names.json`: the client options are also arguments of `fromEnv()` in PHP and Python, the search inputs also belong to `startSearch`, `waitTimeout` also to `performSearch`, and the cancellation and `deadline` arguments to every operation.
@@ -38,6 +40,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - `requests/` scenarios for request bodies and base URLs: golden bodies (minimal, every field, and coordinates 0,0 with `notifyWebhooks: false`), a bare-string `terms`, a base URL with a path prefix, with a trailing slash, without the version path and with an empty path, plain `http` to a host that isn't loopback, and `fromEnv()` with a non-loopback `ALSOASKED_BASE_URL` and with a `baseUrl` that wins over it.
 - `requests/` scenarios for keys, configuration and local validation, each sending nothing: an API key with a newline or other whitespace or a control character, an unknown key prefix, an environment that doesn't match the key, a Python `set` of terms, an empty `terms`, malformed idempotency keys, bad search IDs and non-finite coordinates; and a custom `baseUrl` that accepts any key, which sends its request.
 - `requests/` scenarios for headers, secrets, error bodies, timeouts and defaults: the headers of every kind of request in one run, User-Agent and Accept exactly once on injected clients, the API key absent from the client and its errors on each client form, the webhook signing key absent from every webhook error, Account's string forms without email and name, a 200 KB HTML 502 whose `bodyExcerpt` stops at `bodyExcerptLength`, an untyped HTML 405, the 130 s and 30 s time-to-headers defaults, `requestTimeout` 45 s, a deadline below `requestTimeout`, and a defaults dump compared with `defaults.json`; and the fixture `invalid-api-key`.
+
+### Fixed
+
+- `tools/sync_shared.py` writes an SDK's `biome.json` in Biome's own format, so `biome ci` accepts it.
+- `tools/readme_check.py` doesn't count a C# brace on its own line as a statement, and counts a `using var` declaration.
 
 ## [contract-v0.2.0] - 2026-12-06
 
