@@ -33,6 +33,16 @@ class ContractAgainstSpecTest(unittest.TestCase):
         problems = "\n".join(spec.check_contract(openapi, defaults, errors))
         self.assertIn("idempotency_key_in_progress", problems)
 
+    def test_the_request_manifest_types_each_body_field(self) -> None:
+        openapi, _, _ = self.setup()
+        built = spec.build_requests(openapi)
+        self.assertEqual(built, load_json(ROOT / "spec" / "requests.json"))
+        body = built["operations"]["POST /search"]["body"]
+        self.assertEqual(body["/latitude"], "number")
+        self.assertEqual(body["/depth"], "integer")
+        self.assertEqual(body["/terms/*"], "string")
+        self.assertEqual(built["operations"]["GET /search"]["query"]["count"], "integer")
+
     def test_the_canonical_hash_ignores_key_order(self) -> None:
         self.assertEqual(
             spec.canonical_sha256({"a": 1, "b": 2}), spec.canonical_sha256({"b": 2, "a": 1})

@@ -1412,8 +1412,9 @@ don't run them: their native deadline ends a call like a cancellation, which the
   the runner may instead bind a lane to the calling task; either way the same exchanges answer the same call.
 - Request expectations: method; path after the version path; exact `query` (an empty object means no query string);
   required headers (exact value, `{"pattern": regex}`, `{"mediaType": type}`, a placeholder or a binding), forbidden
-  headers and headers sent exactly once; the JSON body, compared under the spec's request body schema (`number`
-  fields by value, so 0 equals 0.0; `integer` fields only as integers; elsewhere 2 and 2.0 differ);
+  headers and headers sent exactly once; the JSON body, compared field by field with each field's JSON type from
+  `spec/requests.json` (`number` fields by value, so 0 equals 0.0; `integer` fields only as integers; elsewhere 2 and
+  2.0 differ);
   `sameIdempotencyKeyAs` an earlier exchange; `window`, the virtual seconds since the start within which the request
   must be sent; and
   `timeToHeaders`, the limit the SDK gave the attempt, read from its transport seam, which receives it as a duration
@@ -1608,6 +1609,9 @@ fewer scenarios than the manifest.
 - The model manifest `spec/models.json`, derived from the pinned spec, lists per model each wire field with its type,
   nullability, an always-present flag, the concept name and what a missing field decodes to. Each SDK's contract test
   compares its models with it in both directions and never parses OpenAPI itself.
+- The request manifest `spec/requests.json`, derived the same way (`python tools/spec.py derive`, checked for drift),
+  gives each request field's JSON type by JSON pointer into the body (`/latitude` is `number`, `/depth` is `integer`,
+  array items at `/terms/*`) and each query parameter's, so runners compare request bodies without parsing OpenAPI.
 
 ### Webhook vectors
 
