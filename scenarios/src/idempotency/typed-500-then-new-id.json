@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/typed-500-then-new-id",
+  "title": "After a typed 500 the retry stays synchronous and creates the search, which isn't a replay",
+  "description": "A typed internal_server 500 from the app isn't ambiguous: the request created no charged search (here nothing at all, so the key is free again). The retry reuses the key and the body unchanged, async false included, because only an ambiguous attempt switches later attempts to async: true; it creates a new search, so Idempotent-Replayed is absent and meta.replayed is false. Backoff with random 0: 0.5 s.",
+  "contract": ["2.5", "2.6", "2.7"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [0.5, 0.51],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "isDeleted": false,
+          "coordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          },
+          "createdAt": "2023-01-01T00:00:00Z",
+          "queries": [
+            {
+              "term": "When to plant out broad beans?",
+              "status": "success",
+              "isSuccess": true,
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002",
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "replayed": false
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0.5,
+      "max": 0.55
+    }
+  }
+}

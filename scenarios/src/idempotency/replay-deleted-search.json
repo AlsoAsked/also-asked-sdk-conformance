@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/replay-deleted-search",
+  "title": "A replayed deleted search ends performSearch with SearchDeletedError at once, without polling",
+  "description": "The server replays a search under its key even after it was deleted (plan 2.7): 200, Idempotent-Replayed: true, deleted: true and every option and queries null (plan 2.4). It isn't complete (status null, queries null), so without a stop rule performSearch would poll a search that can never complete. This scenario applies the wait stop rule of plan 2.8 (deleted: true raises SearchDeletedError at once) to the POST's own response, so there is no GET. The error carries the search ID and the key. Contract question: the plan states the stop rules for polls only.",
+  "contract": ["2.4", "2.7", "2.8"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.7 and 2.8"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "idempotencyKey": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/language",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/region",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/latitude",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/longitude",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/status",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/depth",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/cached",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/cached_at",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/queries",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/deleted",
+              "value": true
+            },
+            {
+              "op": "replace",
+              "path": "/updated_at",
+              "value": "2023-01-02T00:00:00+00:00"
+            }
+          ]
+        },
+        "headers": [["Idempotent-Replayed", "true"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchDeletedError",
+          "retryable": false,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "idempotencyKey": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "requestId": "req_00000000000000000000000000000001",
+          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"],
+          "messageNotContains": ["The search may have been created"],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.05
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/replay-errored-search",
+  "title": "A replayed search with status error is returned, not raised",
+  "description": "Once a search exists under a key, every repeat within 24 h returns it whatever its status, including error (plan 2.7). An errored search is complete (isComplete true), so performSearch returns it as its result rather than raising or polling (plan 2.8: it returns a complete search, including one with errored terms).",
+  "contract": ["2.7", "2.8"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.7"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to harvest broad beans?"],
+        "idempotencyKey": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to harvest broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/status",
+              "value": "error"
+            },
+            {
+              "op": "remove",
+              "path": "/queries/1"
+            },
+            {
+              "op": "remove",
+              "path": "/queries/0"
+            }
+          ]
+        },
+        "headers": [["Idempotent-Replayed", "true"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "error",
+          "isComplete": true,
+          "isDeleted": false,
+          "queries": [
+            {
+              "term": "When to harvest broad beans?",
+              "status": "error",
+              "isSuccess": false,
+              "resultsDepthFirst": []
+            }
+          ],
+          "resultsDepthFirst": []
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "idempotencyKey": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "replayed": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0,
+      "max": 0.05
+    }
+  }
+}

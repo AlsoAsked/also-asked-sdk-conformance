@@ -1,0 +1,219 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/outcome-rule-last-validation",
+  "title": "Outcome rule: after a lost response, a 422 proves no search exists and the error matches it",
+  "description": "Any 422 from the app proves no search exists under the key: a validation error is a body that could never have created one, and idempotency_key_mismatch means the key holds a different search, so this request created none (plan 2.6, R3-134). Four terms, the fourth only quotes as in the spec's example, so every POST is async. Backoff with random 0: 0.5 s.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6 (R3-134)"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": [
+          "When to plant out broad beans?",
+          "How to grow broad beans?",
+          "When to harvest broad beans?",
+          "\"\""
+        ]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": [
+              "When to plant out broad beans?",
+              "How to grow broad beans?",
+              "When to harvest broad beans?",
+              "\"\""
+            ],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": [
+              "When to plant out broad beans?",
+              "How to grow broad beans?",
+              "When to harvest broad beans?",
+              "\"\""
+            ],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [0.5, 0.51],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 422,
+        "body": {
+          "fixture": "validation-terms"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ValidationError",
+          "type": "validation",
+          "statusCode": 422,
+          "retryable": false,
+          "attempts": 2,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestIds": ["req_00000000000000000000000000000002"],
+          "rayIds": ["8f00000000000002-LHR"],
+          "fieldErrors": [
+            {
+              "field": "terms.3",
+              "message": "must contain text other than spaces and quotes."
+            }
+          ],
+          "messageNotContains": ["The search may have been created"],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0.5,
+      "max": 0.55
+    }
+  },
+  "cases": {
+    "validation": {
+      "description": "422 validation: ValidationError with the field errors."
+    },
+    "idempotency-key-mismatch": {
+      "description": "422 idempotency_key_mismatch: IdempotencyKeyMismatchError, with no field errors.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": [
+                  "When to plant out broad beans?",
+                  "How to grow broad beans?",
+                  "When to harvest broad beans?",
+                  "\"\""
+                ],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": [
+                  "When to plant out broad beans?",
+                  "How to grow broad beans?",
+                  "When to harvest broad beans?",
+                  "\"\""
+                ],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 422,
+            "body": {
+              "fixture": "idempotency-key-mismatch"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "IdempotencyKeyMismatchError",
+              "type": "idempotency_key_mismatch",
+              "statusCode": 422,
+              "retryable": false,
+              "attempts": 2,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "requestIds": ["req_00000000000000000000000000000002"],
+              "rayIds": ["8f00000000000002-LHR"],
+              "fieldErrors": [],
+              "messageNotContains": ["The search may have been created"],
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"]
+            }
+          }
+        },
+        "noFurtherRequests": true,
+        "elapsed": {
+          "min": 0.5,
+          "max": 0.55
+        }
+      }
+    }
+  }
+}
