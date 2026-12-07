@@ -160,6 +160,21 @@ class ReferencesTest(unittest.TestCase):
         confirmed["expect"]["steps"]["s1"]["value"]["requestId"] = "req_" + "0" * 31 + "3"
         self.assertIn("meta.requestId", _problems(confirmed))
 
+    def test_an_error_takes_its_fields_from_the_failing_requests_attempts(self) -> None:
+        scenario = _scenario("lifecycle/poll-faults-after-success")
+        self.assertEqual(_problems(scenario), "")
+        error = scenario["expect"]["steps"]["s1"]["error"]
+        error["requestId"] = "req_" + "0" * 31 + "2"
+        self.assertIn("error.requestId is expected, but", _problems(scenario))
+        error.pop("requestId")
+        error["present"], error["absent"] = (
+            ["credits"],
+            ["requestId", "rayId", "rateLimit", "retryAfter"],
+        )
+        self.assertIn(
+            "present lists credits, which the last response doesn't send", _problems(scenario)
+        )
+
     def test_retry_before_is_the_first_attempt_plus_a_day(self) -> None:
         scenario = _scenario("safety/outcome-unknown-after-ambiguous-post")
         scenario["expect"]["steps"]["s1"]["error"]["retryBefore"] = "2026-12-02T12:00:01Z"
