@@ -4,7 +4,8 @@
 from the retry table in CONTRACT.md, "Retries, timeouts and deadlines", and `contract/errors.json`:
 
 - the error class, `type`, `statusCode` and `retryable` the last reply calls for, including
-  SearchOutcomeUnknownError after an ambiguous POST /search attempt;
+  SearchOutcomeUnknownError after an ambiguous POST /search attempt and UnexpectedResponseError
+  for a complete 2xx JSON body that isn't an object or has no `id` where the model needs one;
 - every POST /search attempt after the first of a call reuses its key, every attempt after an
   ambiguous one sends `async: true`, and the first POST of `performSearch` is synchronous exactly
   for one term with every effective bound at or above serverSynchronousWait + asyncFirstMargin;
@@ -22,7 +23,7 @@ import itertools
 import json
 from typing import TYPE_CHECKING, Any
 
-from tools.common import ROOT, load_json
+from tools.common import ROOT, CheckError, load_json
 from tools.normalise import Normaliser, mismatches
 
 if TYPE_CHECKING:
@@ -100,6 +101,29 @@ class Decisions:
             and _status_type(reply) != "internal_server"
         )
 
+    def undecodable(self, step: str, reply: dict[str, Any]) -> str | None:
+        """Return why a complete 2xx JSON body doesn't decode as the call's model, or None.
+
+        None also when the script can't tell: no JSON body, a fault, or a call without a model.
+        """
+        model = MODEL_OF_CALL.get(self.steps.get(step, {}).get("call", ""))
+        status = reply.get("status")
+        if model is None or status is None or not HTTP_OK <= status < HTTP_REDIRECT:
+            return None
+        if "fault" in reply:
+            return None
+        body = _json_body(reply)
+        if body is None:
+            return None
+        if not isinstance(body, dict):
+            kind = "array" if isinstance(body, list) else type(body).__name__
+            return f"the reply's body is a JSON {kind}, not a {model} object"
+        try:
+            self.normaliser.model(model, body)
+        except CheckError as error:
+            return f"the reply doesn't decode ({error})"
+        return None
+
     def response_class(self, reply: dict[str, Any], *, timed_out: bool) -> str | None:
         """Return the error class a final reply calls for on its own (no POST rule)."""
         fault = reply.get("fault")
@@ -127,6 +151,8 @@ class Decisions:
         timed_out = error["class"] == "ApiTimeoutError"
         last = exchanges[-1]["reply"]
         expected = self.response_class(last, timed_out=timed_out)
+        if expected is None and self.undecodable(step, last) is not None:
+            expected = "UnexpectedResponseError"
         posts = [e for e in exchanges if e["request"]["method"] == "POST"]
         if posts and exchanges[-1]["request"]["method"] == "POST":
             proved = (last.get("status"), _status_type(last)) in PROVES_NO_SEARCH or (
@@ -261,6 +287,13 @@ class Decisions:
                         items.append(self.normaliser.model("SearchSummary", item))
             decoded = items
         elif concept in MODEL_OF_CALL and exchanges:
+            reason = self.undecodable(step, exchanges[-1]["reply"])
+            if reason is not None:
+                self.refs.problem(
+                    f"expect.steps.{step}.value: {reason}, so the step raises "
+                    "UnexpectedResponseError"
+                )
+                return
             body = _json_body(exchanges[-1]["reply"])
             if not isinstance(body, dict):
                 return
