@@ -683,6 +683,41 @@ every request, and timeouts and no-redirect per request where the stack allows i
 | Rust | A `Transport` implementation, which must not follow redirects (the trait's doc says so). `examples/custom_transport.rs` builds its `reqwest::Client` with `redirect(Policy::none())`. |
 | Go | A shallow copy of the injected `*http.Client` with its own `CheckRedirect` (returning `http.ErrUseLastResponse`) and `Timeout = 0`, sharing its Transport and Jar. |
 
+### PHP timeout options per client (settled at the stub step)
+
+Measured on 2026-12-06 against the mock server's slow-headers and slow-body cases (Guzzle 7.17.0 and 8.6.0, curl and
+stream handlers, `allow_url_fopen` on and off; Symfony HttpClient 8.2.0 curl and native):
+
+| Client and handler | Connect | Header phase | Body inactivity | Total |
+|---|---|---|---|---|
+| Guzzle 7 and 8, curl | `connect_timeout` | curl low-speed (`CURLOPT_LOW_SPEED_LIMIT` 1 byte/s over `CURLOPT_LOW_SPEED_TIME`); Guzzle 8 also a `progress` callback that throws | the same low-speed option (`read_timeout` is ignored on curl) | `timeout` |
+| Guzzle 7, stream | `timeout` (`connect_timeout` is ignored) | `timeout`, an inactivity limit | `read_timeout` | none |
+| Guzzle 8, stream | `read_timeout` (`connect_timeout` is ignored) | `read_timeout` (default 60 s) | `read_timeout` | `timeout` |
+| Symfony curl and native | `timeout` | `timeout` (inactivity) | `timeout` | `max_duration` |
+
+- No PHP client bounds the time to response headers on its own, so PHP documents `requestTimeout` as an inactivity
+  limit until the headers arrive (plan section 2.3). Where one option covers both phases (Guzzle curl low-speed,
+  Guzzle 8 stream `read_timeout`, Symfony `timeout`), the SDK sets it to the larger of `requestTimeout` and the body
+  inactivity limit. Guzzle's `timeout` and Symfony's `max_duration` are totals and carry only the remaining
+  `deadline` or `waitTimeout`, never `requestTimeout` (Guzzle 7's stream `timeout` is the exception: it is idle).
+- curl's low-speed check averages over its window, so after a fast start it fires up to a few seconds late; a PHP
+  runner on curl allows for that in the slow-body wire case.
+- An injected Guzzle client gets `connect_timeout`, `read_timeout` and `timeout` (the remaining deadline only), plus
+  a throwing `progress` callback for the header phase on Guzzle 8; an injected Guzzle 7 client on curl therefore has
+  no inactivity bound except the deadline, which the README says. Symfony native reports a header-phase timeout as a
+  plain `TransportException` and Guzzle 7 stream as a `ConnectException`, so the SDK maps a timeout by the elapsed
+  time against the limit, not by the exception class.
+
+### Redirected requests in .NET (settled at the stub step)
+
+Both .NET handlers rewrite the request's URI when they follow a redirect: `SocketsHttpHandler`'s `RedirectHandler`
+sets the new URI (and turns a redirected POST into a GET), and .NET Framework's `HttpClientHandler` copies
+`HttpWebResponse.ResponseUri` back into `RequestMessage.RequestUri` (it also changes for a response with
+`Content-Location`). So after each response the SDK compares `response.RequestMessage.RequestUri` with the URI it
+sent and raises `UnexpectedResponseError` naming both hosts when they differ. The check only detects a redirect an
+injected client followed: by then `X-Api-Key` has already gone to the other host, which is why the README tells
+callers to set `AllowAutoRedirect = false`.
+
 ## Responses
 
 - Compression: PHP sends `Accept-Encoding: gzip` when ext-zlib is loaded and decodes only when the response says
@@ -1492,27 +1527,77 @@ expected-stdout file in the SDK repo.
 ### Webhook frameworks
 
 Each SDK ships all 16 handlers in `examples/webhooks/<framework>/`. "README" marks the README handler, which gates a
-release; the others are advisory. Limits were checked on 2026-12-05; "confirm" cells are checked at the stub step.
+release; the others are advisory. Limits were checked on 2026-12-05, and the cells the plan left to confirm on
+2026-12-06 at the stub step (evidence in each stub's findings).
 
 | SDK | Framework | Raw body or form | Default body limit and how to raise it | Other setting | Checked |
 |---|---|---|---|---|---|
-| PHP | Laravel (README) | `$request->getContent()`, `$request->headers->all()` into `Webhooks::verify()` | The global `ValidatePostSize` throws `PostTooLargeException` above PHP `post_max_size`; raise that. Confirm what PHP does with a JSON body over it. | CSRF: the route in `routes/api.php`, or `preventRequestForgery(except: [...])`; `validateCsrfTokens` is deprecated on 13.x. Laravel turns CSRF off in tests, so only the mock delivery to the running app catches a missing exemption. | 2026-12-05 |
-| PHP | Symfony | `getContent()`, `headers->all()` | PHP `post_max_size`; confirm any Symfony limit. | none | 2026-12-05 |
+| PHP | Laravel (README) | `$request->getContent()`, `$request->headers->all()` into `Webhooks::verify()` | The global `ValidatePostSize` throws `PostTooLargeException` (413) when `Content-Length` is over PHP `post_max_size`; raise that in php.ini, `.user.ini` or the FPM pool (`PHP_INI_PERDIR`, so not `ini_set()`). PHP itself only warns over the limit and `php://input` still holds the whole body (php-src `main/SAPI.c` at php-8.5.0). | CSRF runs only in the `web` group (`PreventRequestForgery`); the route goes in `routes/api.php`, or `preventRequestForgery(except: [...])`; `validateCsrfTokens()` is deprecated on 13.x. Laravel turns CSRF off in tests, so only the mock delivery to the running app catches a missing exemption. `Webhooks::verify()` has no cap, so Laravel's own 413 stands in for `WebhookBodyTooLargeError`. | 2026-12-06 |
+| PHP | Symfony | `getContent()`, `headers->all()` | None: Symfony 8.2.0 sets no request body limit, and PHP's `post_max_size` doesn't stop `php://input`; the limits are `memory_limit` and the web server's (nginx `client_max_body_size`, 1 MB by default). | none | 2026-12-06 |
 | TypeScript | Express (README) | `express.raw({type: 'application/json', limit})` | `raw` defaults to 100 kb, and its default type is `application/octet-stream`. | none | 2026-12-05 |
-| TypeScript | Fastify | A scoped `addContentTypeParser('application/json', {parseAs: 'buffer', bodyLimit})` | `bodyLimit` defaults to 1 MiB. Confirm the scoped parser replaces the built-in JSON parser. | none | 2026-12-05 |
-| TypeScript | Hono | Request overload (`c.req.raw`) | None documented; confirm `@hono/node-server`. The SDK cap applies. | none | 2026-12-05 |
-| TypeScript | Next.js App Router | Request overload (`request`) | No `bodyParser` step; confirm proxy-level limits. The SDK cap applies. | none | 2026-12-05 |
+| TypeScript | Fastify | A scoped `addContentTypeParser('application/json', {parseAs: 'buffer', bodyLimit})` | `bodyLimit` defaults to 1 MiB. The scoped parser replaces the built-in JSON parser inside that plugin scope only (Fastify 5.12.8 source). | none | 2026-12-06 |
+| TypeScript | Hono | Request overload (`c.req.raw`) | None: neither Hono nor `@hono/node-server` 2.1.11 sets a default body limit. The SDK cap applies. | none | 2026-12-06 |
+| TypeScript | Next.js App Router | Request overload (`request`) | No `bodyParser` step in route handlers. With a proxy (middleware) configured, Next.js 16.4.6 buffers bodies only up to `experimental.proxyClientMaxBodySize` (10 MB) and cuts the rest, which fails the signature check; raise it. Vercel Functions cap request bodies at 4.5 MB. The SDK cap applies. | none | 2026-12-06 |
 | TypeScript | Cloudflare Workers | Request overload (`request`) | 100 MB request body on Free and Pro, 128 MB memory; can't be raised. | `notifyWebhooks: false` for large searches. | 2026-12-05 |
-| .NET | ASP.NET Core minimal APIs (README) | `Webhooks.VerifyAsync(context.Request.Body, ...)`; `EnableBuffering` only if earlier middleware read the body | Kestrel `MaxRequestBodySize` is 30,000,000 bytes; raise it per request with `IHttpMaxRequestBodySizeFeature` before reading. Confirm the `RequestSizeLimit` attributes on minimal APIs. | none | 2026-12-05 |
+| .NET | ASP.NET Core minimal APIs (README) | `Webhooks.VerifyAsync(context.Request.Body, ...)`; `EnableBuffering` only if earlier middleware read the body | Kestrel `MaxRequestBodySize` is 30,000,000 bytes (`KestrelServerLimits.cs` at v10.0.0). On a minimal API, `[RequestSizeLimit(n)]` or `[DisableRequestSizeLimit]` on the handler lambda, `.WithMetadata(new RequestSizeLimitAttribute(n))`, and setting `IHttpMaxRequestBodySizeFeature.MaxRequestBodySize` before reading all raise it (a 31 MB body measured: 413 without, 200 with each). | none | 2026-12-06 |
 | Python | Django (README) | `request.body` | `DATA_UPLOAD_MAX_MEMORY_SIZE` is 2,621,440 bytes, checked when `request.body` is read. | `@csrf_exempt`; without it the POST gets 403. | 2026-12-05 |
 | Python | Flask | `request.get_data()` | `MAX_CONTENT_LENGTH` is None (no app limit). | none | 2026-12-05 |
-| Python | FastAPI | `await request.body()` | Starlette's `requests.py` sets none; confirm middleware limits. | none | 2026-12-05 |
+| Python | FastAPI | `await request.body()` | None by default: Starlette's `Request.body()` and uvicorn 0.55.0 set no limit. Starlette 1.10 and FastAPI 0.165 add an opt-in `max_body_size` that answers 413; leave it off or set it above the largest body. | none | 2026-12-06 |
 | Rust | axum (README) | `Bytes` plus `HeaderMap` | `DefaultBodyLimit` is 2 MB. | none | 2026-12-05 |
 | Rust | actix-web | `web::Bytes` plus `HttpRequest` | `PayloadConfig` is 256 KiB, below the p90 of one depth-3 term. | none | 2026-12-05 |
 | Go | `net/http` (README) | `VerifyWebhookRequest(r, ...)` | No framework limit; the SDK cap applies. | none | 2026-12-05 |
-| Go | chi | `VerifyWebhookRequest(r, ...)` | Same as `net/http`. | none | 2026-12-05 |
-| Go | gin | `VerifyWebhookRequest(c.Request, ...)` | Confirm whether gin sets a default; the SDK cap applies. | none | 2026-12-05 |
+| Go | chi | `VerifyWebhookRequest(r, ...)` | None: chi v5.5.0 sets no limit; `middleware.RequestSize` is opt-in. The SDK cap applies. | none | 2026-12-06 |
+| Go | gin | `VerifyWebhookRequest(c.Request, ...)` | None: gin v1.12.0 sets no body limit for `c.Request.Body` or its binding helpers; `MaxMultipartMemory` is only the multipart in-memory threshold. The SDK cap applies. | none | 2026-12-06 |
 
 Each handler runs on a loopback port and the mock server delivers: a valid body (2xx), a tampered body (401), a stale
 body (401), an empty body (2xx and a log line), a valid body from the other environment (2xx, ignored), and a body
 above the framework's default limit (2xx, proving the setting was raised) where such a limit exists and can be raised.
+
+### Job libraries and test transports (checked 2026-12-06)
+
+The `queue_job` and `testing` examples use these, each released before the 7-day cooldown on that date:
+
+| SDK | Library | API the example uses |
+|---|---|---|
+| PHP | laravel/framework 13.44.1 | a job implementing `ShouldQueue` with the `Queueable` trait; the key is a constructor argument, created with `newIdempotencyKey()` when the job is dispatched |
+| PHP | symfony/messenger 8.2.0 (needs PHP 8.4.1; the examples run on 8.5) | a message class carrying the key, a handler with `#[AsMessageHandler]` and `__invoke()` |
+| TypeScript | bullmq 6.7.10 with ioredis (an optional peer since bullmq 6.1.0) | `Queue.add(name, data, { jobId })` and `new Worker(name, processor, { connection })` |
+| .NET | Microsoft.Extensions.Hosting 10.0.15 | a `BackgroundService` reading jobs that carry the key |
+| Python | celery 5.7.0 (no type hints; the examples' type checkers need an override) | a task with the key as an argument, created before `apply_async()` |
+| Rust | tokio 1.54.1 | `tokio::sync::mpsc::channel` and `tokio::task::JoinSet` |
+| Go | the standard library | a buffered channel, `sync.WaitGroup.Go` and `signal.NotifyContext` (errgroup only in the examples module) |
+
+Python's unit tests fake HTTP with `httpx2.MockTransport` passed through `http_client=`; it exists with the same API
+from the 2.12.0 floor to 2.16.2.
+
+## Settled at the stub step
+
+Plan section 6 step 3 left these to the signature-only stubs. Each SDK's stub (its repo's `main` at the contract
+freeze) carries the evidence in its tests or CI.
+
+- Names: every stub's exported names pass `tools/surface.py` against this table with no problem, and the
+  concept-by-language matrix renders from their surface files.
+- Rust enum constants: see the names table (`caseRules` for Rust). Wire enums are open newtypes holding the raw string
+  with one associated constant per known value (`Language::ZH_CN`, `SearchStatus::NO_RESULTS`), over a private
+  structural representation so the constants work as `match` patterns from another crate; `WebhookFormat` and
+  `WebhookVerificationReason`, which the SDK produces, and `ErrorKind` are `#[non_exhaustive]` enums.
+- Rust packaging: `cargo package --no-verify --locked` of one commit on the pinned toolchain gave the same `.crate`
+  SHA-256 on two RunsOn runners (m7a and m7i) and on the owner's machine, so the crates.io first publish can compare
+  the local package with the CI-attested one (plan section 4.8).
+- TypeScript build: tsdown's dual build gives `dist/index.js` with `index.d.ts` and `dist/index.cjs` with a
+  self-contained `index.d.cts`, and the same for `alsoasked/testing`. Each exported error class's
+  `Symbol.for("alsoasked.<ClassName>")` brand and `Symbol.hasInstance` make `instanceof` hold across the ESM and CJS
+  copies loaded in one process, for every class and subclass. Source files import each other with `.ts` specifiers
+  under `allowImportingTsExtensions` with `noEmit` (tsdown emits, tsc only checks, and the bundled declarations have
+  no relative specifiers).
+- TypeScript consumers: the packed tarball type-checks for both entries on TypeScript 5.0, 5.4, 5.9, 6.0 and 7.0
+  under `nodenext` from ESM and CommonJS projects and under `bundler`, so the floor is 5.0 for both. The SDK's own
+  declarations pass with `skipLibCheck: false`; `@types/node` and `bun-types` themselves need `skipLibCheck` on 5.0
+  and 5.4 (they declare TypeScript 5.6 as their minimum). The platform `Request` of the DOM lib, `@types/node`,
+  `bun-types` and workers-types is assignable to `WebhookRequest` in every fixture.
+- .NET package validation in strict mode (`EnableStrictModeForCompatibleFrameworksInPackage`) passes with identical
+  APIs in the `net10.0` and `netstandard2.0` assets.
+- .NET redirects and PHP timeouts: "Injected clients" above.
+- Webhook framework limits: the table above.
+- CodeQL: GitHub accepted the uploaded results of also-asked-php's first run in a public repository (analysis of
+  2026-12-06, 0 results, 17 rules) and of every run since.
