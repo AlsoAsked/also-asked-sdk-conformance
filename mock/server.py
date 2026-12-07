@@ -1746,7 +1746,26 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
             "a path without /v1.1 gets unknown_endpoint",
         )
 
+    def scenario_base_path() -> None:
+        session = client.control(
+            "POST", "/_mock/sessions", {"scenario": "requests/base-url-with-prefix"}
+        )
+        _check(
+            session["prefix"] == f"/s/{session['id']}/gateway/alsoasked/v1.1",
+            f"prefix {session['prefix']}",
+        )
+        status, _, _, _ = client.raw(
+            "GET", f"/s/{session['id']}{VERSION_PATH}/account", [("Accept", "application/json")]
+        )
+        verdict = client.control("GET", f"/_mock/sessions/{session['id']}")
+        _check(
+            status == 404  # noqa: PLR2004 - a fixed protocol value
+            and any("outside the base URL's path" in f for f in verdict["failures"]),
+            "a request that drops the base URL's prefix must fail the session",
+        )
+
     return {
+        "feature scenario base path": scenario_base_path,
         "feature unexpected request": unexpected_request,
         "feature unconsumed reply": unconsumed_reply,
         "feature wrong headers": wrong_header,
