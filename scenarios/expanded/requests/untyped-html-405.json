@@ -52,7 +52,7 @@
           "required": {
             "Accept": "application/json",
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey"
           },
@@ -85,7 +85,7 @@
           "required": {
             "Accept": "application/json",
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey",
             "Content-Type": {
@@ -144,7 +144,6 @@
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

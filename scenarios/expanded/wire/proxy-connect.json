@@ -47,7 +47,6 @@
         }
       }
     },
-    "noFurtherRequests": true,
     "proxySawConnect": "record"
   }
 }

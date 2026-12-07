@@ -70,7 +70,6 @@
         }
       }
     },
-    "noFurtherRequests": true,
     "elapsed": {
       "min": 0,
       "max": 0.05

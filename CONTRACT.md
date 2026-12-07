@@ -1423,15 +1423,28 @@ don't run them: their native deadline ends a call like a cancellation, which the
   (`reset-before-write`, `reset-after-write`, `timeout`, `truncated-body`, `bad-encoding`), `delayHeaders` and
   `bodyGap`.
 - Seams: `random` is the sequence the randomness seam returns (default `[0]`); `keys` is the sequence the key seam
-  returns (absent: the real generator); `client.seams.bodyInactivityLimit` sets the body inactivity limit (wire cases
-  use 1 s); `client.seams.webhookNow` sets the webhook clock.
-- Outcomes: `value` (partial match against the normalised value), `meta`, `error` (class, type, `retryable`, IDs,
+  returns (absent: the real generator); an SDK that asks for more keys than the list holds fails the run, and keys
+  left unused are fine. `client.seams.bodyInactivityLimit` sets the body inactivity limit (wire cases use 1 s);
+  `client.seams.webhookNow` sets the webhook clock.
+- Steps: a call step starts when the previous call step ended, or at its `at` (virtual seconds since the scenario
+  start; an `at` before the previous step's end fails the run). A cancel step is an event on the virtual clock at its
+  `at`, also seconds since the scenario start, that cancels its target while it runs; it isn't a step in the
+  sequence, and `elapsed` ends when the last call step ends.
+- Outcomes: `value` (partial match against the normalised value), `meta`, `error` (class, matched exactly: the most
+  specific class of the returned error itself, not is-a, and in Go the outermost error, never a cause `errors.As`
+  would find; type, `retryable`, IDs,
   `attempts`, `fieldErrors`, `searchId`, `page`, key, rate-limit fields, which of `requestId`, `rayId`, `credits`,
   `rateLimit`, `retryAfter` are `present` and `absent` (every error expectation lists each of the five in one of
   them), `retryBefore` for SearchOutcomeUnknownError, message substrings with `{concept}` placeholders filled from the
   SDK's names and `{call.<name>}` placeholders filled with its call form and the error's `searchId` or
-  `idempotencyKey`, and `secretsAbsent`), or `cancelled`; plus `elapsed` (total virtual seconds), `noFurtherRequests` and
-  `distinctIdempotencyKeys`.
+  `idempotencyKey`, and `secretsAbsent`), or `cancelled`; plus `elapsed` (total virtual seconds) and
+  `distinctIdempotencyKeys`. `meta.present` and `meta.absent` may name any of six fields: the five above,
+  `idempotencyKey` and `replayed` (both absent on a call that sent no POST, `rate-limits/429-during-wait`), and an error's
+  `present` may also name `idempotencyKey`. A runner always fails on a request the script doesn't expect, so no
+  outcome says so.
+- Patterns (`pattern` in header expectations and `argument`) use the syntax RE2 and ECMAScript share, with search
+  semantics: they match anywhere unless anchored with `^` and `$`. The User-Agent pattern requires the
+  `(<runtime>/<version>)` form: one runtime name, a slash and a version, with no space.
 
 ### Placeholders
 
@@ -1527,6 +1540,7 @@ file:
   "sdk": "python",
   "sdkVersion": "1.0.0b1",
   "contract": "contract-v1.0.0",
+  "contractCommit": "0123456789abcdef0123456789abcdef01234567",
   "runtime": "CPython 3.15.2",
   "results": {
     "operations/get-account": { "status": "passed", "pass": ["in-process", "socket"] },
@@ -1537,9 +1551,11 @@ file:
 }
 ```
 
-`python tools/check_results.py <results.json> --skips <skips.json> --sdk-version <v> --contract <tag> [--socket-pass]`
+`python tools/check_results.py <results.json> --language <lang> --skips <skips.json> --sdk-version <v> --contract <tag>
+[--socket-pass]`
 compares it with the manifest. A scenario with cases is reported once per case, as `id#case`; a case's `onlyFor` narrows
-its languages. The file's `sdk`, `sdkVersion` and `contract` must equal `--language`, `--sdk-version` and `--contract`.
+its languages. The file's `sdk`, `sdkVersion` and `contract` must equal `--language`, `--sdk-version` and `--contract`;
+the optional `contractCommit` is the 40-hex commit of this repo the SDK ran, for a submodule past its tag.
 Every scenario or case for that language must be reported; a negative control must be `failed` with a `reason` naming
 what differed; any other `failed` fails; each result lists the passes it ran, and needs `in-process` unless the scenario
 is `wire-only`, `socket` for `wire-only` ones, and, in the cell that runs the socket pass (`--socket-pass`), `socket`

@@ -110,7 +110,7 @@
       }
     },
     "keys": {
-      "description": "Idempotency keys the key-generation seam returns in turn. Absent: the real generator.",
+      "description": "Idempotency keys the key-generation seam returns in turn. Absent: the real generator. An SDK that asks for more keys than listed fails the run; keys left unused are fine.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/uuid4"
@@ -365,7 +365,7 @@
         },
         "at": {
           "$ref": "#/$defs/seconds",
-          "description": "Virtual time the step starts; default: after the previous step."
+          "description": "Virtual seconds since the scenario start. A call step starts here (default: when the previous call step ended; an at before that fails the run); a cancel step fires here, as an event on the clock while its target runs, not as a step in the sequence."
         },
         "parallel": {
           "type": "array",
@@ -390,7 +390,7 @@
         },
         "cancel": {
           "type": "string",
-          "description": "Cancel the running step with this id at virtual time `at`."
+          "description": "Cancel the running step with this id at virtual time `at`, in seconds since the scenario start."
         }
       },
       "oneOf": [
@@ -440,7 +440,7 @@
       "additionalProperties": false,
       "properties": {
         "required": {
-          "description": "Header name (case-insensitive) to its exact value, a placeholder, a binding or {\"pattern\": regex}.",
+          "description": "Header name (case-insensitive) to its exact value, a placeholder, a binding or {\"pattern\": regex}. Patterns use the syntax RE2 and ECMAScript share, with search semantics: they match anywhere unless anchored with ^ and $.",
           "type": "object",
           "additionalProperties": {
             "anyOf": [
@@ -746,7 +746,7 @@
       "properties": {
         "class": {
           "type": "string",
-          "description": "A class from contract/errors.json."
+          "description": "A class from contract/errors.json, matched exactly: the most specific class of the returned error itself, not is-a (an ApiTimeoutError doesn't satisfy ApiConnectionError); in Go the outermost error, never a cause errors.As would find."
         },
         "type": {
           "type": ["string", "null"]
@@ -839,7 +839,7 @@
           "type": "string"
         },
         "argument": {
-          "description": "InvalidArgumentError: the parameter in the SDK's own spelling, as literal text, a names.json concept in braces ({input.terms}) the runner fills with its own name, or {\"pattern\": regex} for a parameter the names table has no row for (a search ID).",
+          "description": "InvalidArgumentError: the parameter in the SDK's own spelling, as literal text, a names.json concept in braces ({input.terms}) the runner fills with its own name, or {\"pattern\": regex} for a parameter the names table has no row for (a search ID). Patterns use the syntax RE2 and ECMAScript share, with search semantics: they match anywhere unless anchored with ^ and $.",
           "anyOf": [
             {
               "type": "string"
@@ -862,7 +862,7 @@
         },
         "present": {
           "$ref": "#/$defs/metaNames",
-          "description": "Which of requestId, rayId, credits, rateLimit and retryAfter the error has; with absent, every one is listed."
+          "description": "Which of requestId, rayId, credits, rateLimit and retryAfter the error has; with absent, every one is listed. idempotencyKey may be listed too."
         },
         "absent": {
           "$ref": "#/$defs/metaNames",
@@ -891,7 +891,15 @@
       "type": "array",
       "uniqueItems": true,
       "items": {
-        "enum": ["requestId", "rayId", "credits", "rateLimit", "retryAfter", "idempotencyKey"]
+        "enum": [
+          "requestId",
+          "rayId",
+          "credits",
+          "rateLimit",
+          "retryAfter",
+          "idempotencyKey",
+          "replayed"
+        ]
       }
     },
     "rateLimit": {
@@ -951,10 +959,12 @@
               "type": "boolean"
             },
             "present": {
-              "$ref": "#/$defs/metaNames"
+              "$ref": "#/$defs/metaNames",
+              "description": "Meta fields the value's ResponseMeta has: any of the six in metaNames."
             },
             "absent": {
-              "$ref": "#/$defs/metaNames"
+              "$ref": "#/$defs/metaNames",
+              "description": "Meta fields it lacks, idempotencyKey and replayed included (both absent on a call without a POST)."
             }
           }
         },
@@ -994,7 +1004,7 @@
     "expect": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["steps", "noFurtherRequests"],
+      "required": ["steps"],
       "properties": {
         "construct": {
           "$ref": "#/$defs/outcome"
@@ -1006,7 +1016,7 @@
           }
         },
         "elapsed": {
-          "description": "Total virtual seconds from the start to the last step's end (in-process pass).",
+          "description": "Total virtual seconds from the scenario start to the end of the last call step (a cancel step doesn't end it), in the in-process pass.",
           "type": "object",
           "additionalProperties": false,
           "required": ["min", "max"],
@@ -1018,9 +1028,6 @@
               "$ref": "#/$defs/seconds"
             }
           }
-        },
-        "noFurtherRequests": {
-          "type": "boolean"
         },
         "distinctIdempotencyKeys": {
           "description": "Exchange ids whose Idempotency-Key values must all differ.",

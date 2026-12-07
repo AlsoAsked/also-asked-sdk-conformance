@@ -62,8 +62,7 @@
       "s1": {
         "value": "$uuid4"
       }
-    },
-    "noFurtherRequests": true
+    }
   },
   "cases": {
     "sandbox-key": {
@@ -111,8 +110,7 @@
           "s1": {
             "value": "$uuid4"
           }
-        },
-        "noFurtherRequests": true
+        }
       }
     }
   }

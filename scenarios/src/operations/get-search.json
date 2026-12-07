@@ -76,7 +76,6 @@
           "absent": ["idempotencyKey"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

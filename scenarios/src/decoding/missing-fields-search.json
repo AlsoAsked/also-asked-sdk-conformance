@@ -33,18 +33,54 @@
         "body": {
           "fixture": "search",
           "patch": [
-            { "op": "remove", "path": "/language" },
-            { "op": "remove", "path": "/region" },
-            { "op": "remove", "path": "/latitude" },
-            { "op": "remove", "path": "/longitude" },
-            { "op": "remove", "path": "/status" },
-            { "op": "remove", "path": "/deleted" },
-            { "op": "remove", "path": "/depth" },
-            { "op": "remove", "path": "/cached" },
-            { "op": "remove", "path": "/created_at" },
-            { "op": "remove", "path": "/updated_at" },
-            { "op": "remove", "path": "/cached_at" },
-            { "op": "remove", "path": "/queries" }
+            {
+              "op": "remove",
+              "path": "/language"
+            },
+            {
+              "op": "remove",
+              "path": "/region"
+            },
+            {
+              "op": "remove",
+              "path": "/latitude"
+            },
+            {
+              "op": "remove",
+              "path": "/longitude"
+            },
+            {
+              "op": "remove",
+              "path": "/status"
+            },
+            {
+              "op": "remove",
+              "path": "/deleted"
+            },
+            {
+              "op": "remove",
+              "path": "/depth"
+            },
+            {
+              "op": "remove",
+              "path": "/cached"
+            },
+            {
+              "op": "remove",
+              "path": "/created_at"
+            },
+            {
+              "op": "remove",
+              "path": "/updated_at"
+            },
+            {
+              "op": "remove",
+              "path": "/cached_at"
+            },
+            {
+              "op": "remove",
+              "path": "/queries"
+            }
           ]
         }
       }
@@ -75,7 +111,6 @@
           "absent": ["idempotencyKey"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

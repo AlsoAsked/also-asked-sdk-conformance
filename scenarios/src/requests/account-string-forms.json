@@ -43,7 +43,6 @@
         },
         "stringFormsOmit": ["email", "name"]
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

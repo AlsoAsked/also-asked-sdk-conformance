@@ -35,7 +35,13 @@
         "status": 200,
         "body": {
           "fixture": "search-list-newest-two",
-          "patch": [{ "op": "replace", "path": "/total", "value": 1 }]
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/total",
+              "value": 1
+            }
+          ]
         }
       }
     },
@@ -56,9 +62,20 @@
         "body": {
           "fixture": "search-list-oldest-two",
           "patch": [
-            { "op": "remove", "path": "/results/1" },
-            { "op": "replace", "path": "/total", "value": 1 },
-            { "op": "replace", "path": "/page", "value": 2 }
+            {
+              "op": "remove",
+              "path": "/results/1"
+            },
+            {
+              "op": "replace",
+              "path": "/total",
+              "value": 1
+            },
+            {
+              "op": "replace",
+              "path": "/page",
+              "value": 2
+            }
           ]
         }
       }
@@ -79,7 +96,6 @@
           }
         ]
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

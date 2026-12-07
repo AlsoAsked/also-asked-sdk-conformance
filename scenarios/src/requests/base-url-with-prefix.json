@@ -175,7 +175,6 @@
           "status": "pending"
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

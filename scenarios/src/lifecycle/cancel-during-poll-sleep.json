@@ -47,7 +47,6 @@
         "cancelled": true
       }
     },
-    "noFurtherRequests": true,
     "elapsed": {
       "min": 3,
       "max": 3.05

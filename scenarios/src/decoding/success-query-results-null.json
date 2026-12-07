@@ -32,7 +32,13 @@
         "status": 200,
         "body": {
           "fixture": "search",
-          "patch": [{ "op": "replace", "path": "/queries/0/results", "value": null }]
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/queries/0/results",
+              "value": null
+            }
+          ]
         }
       }
     }
@@ -69,7 +75,6 @@
           "requestId": "req_00000000000000000000000000000001"
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

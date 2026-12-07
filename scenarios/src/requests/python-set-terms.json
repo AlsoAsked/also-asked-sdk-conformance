@@ -53,7 +53,6 @@
           "messageContains": ["{input.terms}"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

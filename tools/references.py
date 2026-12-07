@@ -381,8 +381,14 @@ class ScenarioReferences:
             if e["request"]["method"] == "POST" and _is_success(e["reply"].get("status"))
         ]
         if not posts:
+            for name in ("idempotencyKey", "replayed"):
+                if name in meta.get("present", []) or name in meta:
+                    self.problem(f"{label}.{name} is expected, but the call sent no POST")
             return
         post = posts[-1]
+        for name in ("idempotencyKey", "replayed"):
+            if name in meta.get("absent", []):
+                self.problem(f"{label}.absent lists {name}, but the call sent a POST that set it")
         if "replayed" in meta:
             replayed = _headers(post["reply"]).get("idempotent-replayed") == "true"
             if meta["replayed"] != replayed:

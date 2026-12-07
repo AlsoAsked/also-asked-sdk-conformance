@@ -41,7 +41,7 @@
           "required": {
             "Accept": "application/json",
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
             },
             "X-Api-Key": "$apiKey"
           },
@@ -87,8 +87,7 @@
           "credits": 42
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   },
   "cases": {
     "header-differs": {
@@ -109,7 +108,7 @@
               "required": {
                 "Accept": "application/json",
                 "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\)( .+)?$"
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
                 },
                 "X-Api-Key": "$apiKey"
               },
@@ -155,8 +154,7 @@
               "absent": ["credits"]
             }
           }
-        },
-        "noFurtherRequests": true
+        }
       }
     }
   }

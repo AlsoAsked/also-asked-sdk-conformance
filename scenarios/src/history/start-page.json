@@ -36,8 +36,16 @@
         "body": {
           "fixture": "search-list",
           "patch": [
-            { "op": "replace", "path": "/total", "value": 204 },
-            { "op": "replace", "path": "/page", "value": 3 }
+            {
+              "op": "replace",
+              "path": "/total",
+              "value": 204
+            },
+            {
+              "op": "replace",
+              "path": "/page",
+              "value": 3
+            }
           ]
         }
       }
@@ -65,7 +73,6 @@
           }
         ]
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

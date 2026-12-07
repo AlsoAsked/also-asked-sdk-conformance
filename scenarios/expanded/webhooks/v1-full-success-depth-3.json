@@ -102,7 +102,6 @@
           }
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

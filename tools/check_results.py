@@ -12,8 +12,8 @@ unless the scenario is wire-only, `socket` for wire-only ones, and with `--socke
 scenario that isn't in-process or local); when a skip isn't in the committed skips file with a
 reason, or any skip remains from 1.0.0; when `not-applicable` is reported for a case without a
 runtime requirement; when a failed negative control gives no reason; and when the results' `sdk`,
-`sdkVersion` or `contract` differ from `--language`, `--sdk-version` and `--contract`. Standard
-library only.
+`sdkVersion` or `contract` differ from `--language`, `--sdk-version` and `--contract`, or the
+optional `contractCommit` isn't a 40-hex commit. Standard library only.
 """
 
 from __future__ import annotations
@@ -119,6 +119,11 @@ def check(
     for key, value in identity.items():
         if results.get(key) != value:
             problems.append(f"the results' {key} is {results.get(key)!r}, expected {value!r}")
+    commit = results.get("contractCommit")
+    if commit is not None and not (
+        isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit)
+    ):
+        problems.append(f"the results' contractCommit {commit!r} isn't a 40-hex commit")
     reported: dict[str, Any] = results.get("results", {})
     expected = expected_results(manifest, language)
     known = set(expected_results_all(manifest))

@@ -61,7 +61,6 @@
           "absent": ["retryAfter"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

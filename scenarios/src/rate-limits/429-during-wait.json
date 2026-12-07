@@ -107,11 +107,10 @@
         },
         "meta": {
           "requestId": "req_00000000000000000000000000000003",
-          "absent": ["idempotencyKey"]
+          "absent": ["idempotencyKey", "replayed"]
         }
       }
     },
-    "noFurtherRequests": true,
     "elapsed": {
       "min": 95,
       "max": 95.05
@@ -256,11 +255,10 @@
             },
             "meta": {
               "requestId": "req_00000000000000000000000000000005",
-              "absent": ["idempotencyKey"]
+              "absent": ["idempotencyKey", "replayed"]
             }
           }
         },
-        "noFurtherRequests": true,
         "elapsed": {
           "min": 8,
           "max": 8.05

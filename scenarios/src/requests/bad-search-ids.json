@@ -167,7 +167,6 @@
           "messageContains": ["{arg.searchId}"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

@@ -55,7 +55,7 @@
             },
             "Idempotency-Key": "$uuid4",
             "User-Agent": {
-              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^)]+\\) conformance-check/1\\.0$"
+              "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\) conformance-check/1\\.0$"
             }
           },
           "forbidden": ["Content-Encoding", "X-Request-Id"],
@@ -213,8 +213,7 @@
           "isComplete": true
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   },
   "cases": {
     "sdk": {

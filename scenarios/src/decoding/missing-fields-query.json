@@ -33,11 +33,26 @@
         "body": {
           "fixture": "search",
           "patch": [
-            { "op": "remove", "path": "/queries/0/term" },
-            { "op": "remove", "path": "/queries/0/status" },
-            { "op": "remove", "path": "/queries/0/language_fallback" },
-            { "op": "remove", "path": "/queries/0/region_fallback" },
-            { "op": "remove", "path": "/queries/0/results" }
+            {
+              "op": "remove",
+              "path": "/queries/0/term"
+            },
+            {
+              "op": "remove",
+              "path": "/queries/0/status"
+            },
+            {
+              "op": "remove",
+              "path": "/queries/0/language_fallback"
+            },
+            {
+              "op": "remove",
+              "path": "/queries/0/region_fallback"
+            },
+            {
+              "op": "remove",
+              "path": "/queries/0/results"
+            }
           ]
         }
       }
@@ -77,7 +92,6 @@
           "requestId": "req_00000000000000000000000000000001"
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

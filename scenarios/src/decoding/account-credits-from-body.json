@@ -45,8 +45,7 @@
           "credits": 42
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   },
   "cases": {
     "header-differs": {
@@ -84,8 +83,7 @@
               "absent": ["credits"]
             }
           }
-        },
-        "noFurtherRequests": true
+        }
       }
     }
   }

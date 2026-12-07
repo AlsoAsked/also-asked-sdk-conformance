@@ -374,7 +374,6 @@
           }
         ]
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

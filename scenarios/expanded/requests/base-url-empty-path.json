@@ -43,8 +43,7 @@
         "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
       }
     },
-    "steps": {},
-    "noFurtherRequests": true
+    "steps": {}
   },
   "cases": {
     "no-path": {
@@ -83,8 +82,7 @@
             "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
           }
         },
-        "steps": {},
-        "noFurtherRequests": true
+        "steps": {}
       }
     }
   }

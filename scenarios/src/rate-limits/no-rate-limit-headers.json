@@ -48,7 +48,6 @@
           "absent": ["rateLimit", "retryAfter"]
         }
       }
-    },
-    "noFurtherRequests": true
+    }
   }
 }

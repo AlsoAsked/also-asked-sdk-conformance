@@ -121,7 +121,6 @@
         }
       }
     },
-    "noFurtherRequests": true,
     "elapsed": {
       "min": 20,
       "max": 20.05

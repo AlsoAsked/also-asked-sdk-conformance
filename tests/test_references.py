@@ -126,6 +126,15 @@ class ReferencesTest(unittest.TestCase):
         scenario["expect"]["steps"]["p2"]["meta"]["requestId"] = "req_" + "0" * 31 + "2"
         self.assertIn("expect.steps.p2.meta.requestId", _problems(scenario))
 
+    def test_replayed_and_the_key_follow_the_post(self) -> None:
+        scenario = _scenario("rate-limits/429-during-wait")
+        self.assertEqual(_problems(scenario), "")
+        scenario["expect"]["steps"]["s1"]["meta"]["present"] = ["replayed"]
+        self.assertIn("meta.replayed is expected, but the call sent no POST", _problems(scenario))
+        posted = _scenario("idempotency/replay")
+        posted["expect"]["steps"]["s1"]["meta"]["absent"] = ["replayed"]
+        self.assertIn("absent lists replayed, but the call sent a POST", _problems(posted))
+
     def test_jitter_draws_repeat_the_last_value_and_backoff_counts_the_429(self) -> None:
         scenario = _scenario("clock/jitter-draw-order")
         self.assertEqual(_problems(scenario), "")
