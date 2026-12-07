@@ -210,6 +210,10 @@
         }
       ],
       "note": "A v1 body (no event_id) whose queries can't be normalised."
+    },
+    "invalid-api-key": {
+      "spec": "#/components/responses/ForbiddenError/content/application~1json/examples/InvalidApiKeyError/value",
+      "note": "The 403 the API sends for a key it doesn't know."
     }
   }
 }
