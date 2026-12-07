@@ -11,6 +11,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - `tools/surface.py`, the SDK names check: it compares an SDK's exported names (a surface file each SDK's own extractor writes) with `contract/names.json` both ways, after inheritance and with every enum value, and renders the concept-by-language matrix from the six SDKs' surface files.
 - `tools/snippets.py --target` and `--no-coverage`, so the stub step's README drafts (quick start, errors and the webhook handler) are checked against their example regions before every concept has one.
 - `alsoOwners` in `contract/names.json`: the client options are also arguments of `fromEnv()` in PHP and Python, the search inputs also belong to `startSearch`, `waitTimeout` also to `performSearch`, and the cancellation and `deadline` arguments to every operation.
+- 17 `edge/` scenarios for responses from in front of the app or without a usable body: nginx's HTML 502 and 504 (with nginx's request ID), the ALB's HTML 503, Cloudflare's HTML 524 without a request ID (the message gives the Ray ID, the time and the endpoint), Cloudflare's RFC 9457 JSON 500, 502, 524, 530 (error 1033) and 526 (one request on GET and on POST /search), the 1015 429 with a seconds `Retry-After`, Laravel's untyped 500 `{message}` on GET, nginx's HTML 403 and 404, an empty 502, a cut-off 500 body, a 502 gzip body that fails to decompress, and, for Rust only, `Content-Encoding: br` on a 200. Each persistent 5xx on GET takes three attempts with the default backoff.
 
 ### Changed
 

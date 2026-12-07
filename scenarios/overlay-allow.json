@@ -1,4 +1,50 @@
 {
   "$comment": "Scripted replies whose JSON body breaks the strict spec overlay on purpose (forward-compatibility cases). Each entry names the scenario, the exchange and why.",
-  "allow": []
+  "allow": [
+    {
+      "scenario": "edge/cloudflare-json-500",
+      "exchange": "x1",
+      "reason": "Cloudflare's RFC 9457 body (integer status) under the 500 the spec declares."
+    },
+    {
+      "scenario": "edge/cloudflare-json-500",
+      "exchange": "x2",
+      "reason": "Cloudflare's RFC 9457 body (integer status) under the 500 the spec declares."
+    },
+    {
+      "scenario": "edge/cloudflare-json-500",
+      "exchange": "x3",
+      "reason": "Cloudflare's RFC 9457 body (integer status) under the 500 the spec declares."
+    },
+    {
+      "scenario": "edge/cloudflare-json-1015",
+      "exchange": "x1",
+      "reason": "Cloudflare's RFC 9457 body (integer status) under the 429 the spec declares."
+    },
+    {
+      "scenario": "edge/cloudflare-json-1015",
+      "exchange": "x2",
+      "reason": "Cloudflare's RFC 9457 body (integer status) under the 429 the spec declares."
+    },
+    {
+      "scenario": "edge/cloudflare-json-1015",
+      "exchange": "x3",
+      "reason": "Cloudflare's RFC 9457 body (integer status) under the 429 the spec declares."
+    },
+    {
+      "scenario": "edge/laravel-500-message-on-get",
+      "exchange": "x1",
+      "reason": "Laravel's untyped {message} body, which has no status field."
+    },
+    {
+      "scenario": "edge/laravel-500-message-on-get",
+      "exchange": "x2",
+      "reason": "Laravel's untyped {message} body, which has no status field."
+    },
+    {
+      "scenario": "edge/laravel-500-message-on-get",
+      "exchange": "x3",
+      "reason": "Laravel's untyped {message} body, which has no status field."
+    }
+  ]
 }
