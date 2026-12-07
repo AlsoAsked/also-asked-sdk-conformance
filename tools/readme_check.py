@@ -97,7 +97,11 @@ def count_statements(lines: list[str], language: str) -> int:
     skip_depth = 0
     for raw in lines:
         line = raw.strip()
-        if not line or line.startswith((comment, "/*", "*", "<?php", "#[tokio::main]", "declare(")):
+        if (
+            not line
+            or line == "{"
+            or line.startswith((comment, "/*", "*", "<?php", "#[tokio::main]", "declare("))
+        ):
             continue
         if skip_depth:
             skip_depth += line.count("{") - line.count("}")
@@ -105,7 +109,9 @@ def count_statements(lines: list[str], language: str) -> int:
         if language == "go" and line.startswith("if err != nil"):
             skip_depth = line.count("{") - line.count("}")
             continue
-        if re.match(r"^(package |import |use |using |from \S+ import |require |namespace )", line):
+        if re.match(
+            r"^(package |import |use |using (?!var\b)|from \S+ import |require |namespace )", line
+        ):
             continue
         if language == "go" and (
             line in {"import (", ")"} or re.fullmatch(r'(\w+ )?"[^"]+"', line)

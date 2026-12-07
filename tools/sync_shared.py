@@ -26,8 +26,10 @@ BLOCKS = {
     ".gitattributes": "blocks/gitattributes.block",
 }
 BIOME_TEMPLATE = (
-    '{{ "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json", '
-    '"extends": ["./{path}/shared/biome.json"] }}\n'
+    "{{\n"
+    '  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",\n'
+    '  "extends": ["./{path}/shared/biome.json"]\n'
+    "}}\n"
 )
 
 

@@ -61,7 +61,11 @@
         "stated": ["*"]
       },
       "rust": {
-        "case": "rustCamel",
+        "case": "upperSnake",
+        "overrides": {
+          "WebhookFormat": "rustCamel",
+          "WebhookVerificationReason": "rustCamel"
+        },
         "stated": []
       },
       "go": {
@@ -299,7 +303,7 @@
           "kind": "method"
         }
       },
-      "note": "Read-only. PHP, Rust and Go expose it as a method."
+      "note": "Read-only. PHP, Rust and Go expose it as a method. Proposed: null (Python None, Go \"\") for a custom base URL with no environment option and a key without a known prefix."
     },
     {
       "id": "method.close",
@@ -651,10 +655,12 @@
           "symbol": "list_searches"
         },
         "rust": {
-          "symbol": "list_searches"
+          "symbol": "list_searches",
+          "signature": "async fn list_searches(&self, page: Option<i64>, count: Option<i64>) -> Result<SearchPage, Error>"
         },
         "go": {
-          "symbol": "ListSearches"
+          "symbol": "ListSearches",
+          "signature": "ListSearches(ctx context.Context, page, count int, opts ...RequestOption) (*SearchPage, error)"
         }
       }
     },
@@ -706,7 +712,8 @@
           "symbol": "delete_search"
         },
         "go": {
-          "symbol": "DeleteSearch"
+          "symbol": "DeleteSearch",
+          "signature": "DeleteSearch(ctx context.Context, searchID string, opts ...RequestOption) (*ResponseMeta, error)"
         }
       }
     },
@@ -732,7 +739,8 @@
           "symbol": "perform_search"
         },
         "go": {
-          "symbol": "PerformSearch"
+          "symbol": "PerformSearch",
+          "signature": "PerformSearch(ctx context.Context, terms []string, options *SearchOptions, opts ...WaitOption) (*Search, error)"
         }
       }
     },
@@ -809,12 +817,12 @@
         },
         "rust": {
           "symbol": "iterate_searches",
-          "signature": "iterate_searches() -> SearchPager",
+          "signature": "iterate_searches(page: Option<i64>, count: Option<i64>) -> SearchPager",
           "note": "advance with try_next()"
         },
         "go": {
           "symbol": "IterateSearches",
-          "signature": "IterateSearches(ctx, ...) iter.Seq2[*SearchSummary, error]"
+          "signature": "IterateSearches(ctx context.Context, page, count int, opts ...RequestOption) iter.Seq2[*SearchSummary, error]"
         }
       }
     },
@@ -1166,7 +1174,7 @@
           "kind": "struct"
         }
       },
-      "note": "Rust's request builder for performSearch; send() runs it."
+      "note": "Rust's request builder for performSearch, awaited through IntoFuture (no .send(), Appendix A)."
     },
     {
       "id": "type.StartSearchRequest",
@@ -1452,7 +1460,7 @@
           "symbol": "Verify",
           "kind": "static method",
           "owner": "type.Webhooks",
-          "signature": "Webhooks.Verify(ReadOnlySpan<byte> rawBody, headers, string signingKey)"
+          "signature": "Webhooks.Verify<TValues>(ReadOnlySpan<byte> rawBody, IEnumerable<KeyValuePair<string, TValues>> headers, string signingKey)"
         },
         "python": {
           "symbol": "alsoasked.verify_webhook",
@@ -1483,7 +1491,7 @@
           "symbol": "VerifyAsync",
           "kind": "static method",
           "owner": "type.Webhooks",
-          "signature": "Webhooks.VerifyAsync(Stream body, headers, string signingKey, long maxBodyBytes = ..., CancellationToken cancellationToken = default)"
+          "signature": "Webhooks.VerifyAsync<TValues>(Stream body, IEnumerable<KeyValuePair<string, TValues>> headers, string signingKey, long maxBodyBytes = 1073741824, CancellationToken cancellationToken = default)"
         },
         "go": {
           "symbol": "alsoasked.VerifyWebhookRequest",
@@ -1552,11 +1560,14 @@
         },
         "typescript": {
           "symbol": "signWebhookForTesting",
-          "owner": "module.testing"
+          "owner": "module.testing",
+          "signature": "signWebhookForTesting(rawBody: Uint8Array, signingKey: string, timestamp?: Date): Promise<Readonly<Record<string, string>>>"
         },
         "dotnet": {
-          "symbol": "AlsoAsked.Testing.WebhookSigner.SignWebhookForTesting",
-          "kind": "static method"
+          "symbol": "SignWebhookForTesting",
+          "kind": "static method",
+          "owner": "type.WebhookSigner",
+          "signature": "WebhookSigner.SignWebhookForTesting(ReadOnlySpan<byte> rawBody, string signingKey, DateTimeOffset timestamp)"
         },
         "python": {
           "symbol": "alsoasked.testing.sign_webhook_for_testing"
@@ -1565,10 +1576,12 @@
           "symbol": "alsoasked::testing::sign_webhook_for_testing"
         },
         "go": {
-          "symbol": "alsoaskedtest.SignWebhookForTesting"
+          "symbol": "alsoaskedtest.SignWebhookForTesting",
+          "signature": "func SignWebhookForTesting(rawBody []byte, signingKey string, timestamp time.Time) http.Header"
         }
       },
-      "note": "Test-only home per language (R3 Q43). Ships with one sample v1.1 body."
+      "note": "Test-only home per language (R3 Q43). Ships with one sample v1.1 body.",
+      "proposed": ["dotnet"]
     },
     {
       "id": "module.testing",
@@ -4453,7 +4466,7 @@
           "symbol": "ZH_CN"
         },
         "rust": {
-          "symbol": "ZhCn"
+          "symbol": "ZH_CN"
         },
         "go": {
           "symbol": "alsoasked.LanguageZhCN",
@@ -4483,7 +4496,7 @@
           "symbol": "GB"
         },
         "rust": {
-          "symbol": "Gb"
+          "symbol": "GB"
         },
         "go": {
           "symbol": "alsoasked.RegionGB",
@@ -4513,7 +4526,7 @@
           "symbol": "NO_RESULTS"
         },
         "rust": {
-          "symbol": "NoResults"
+          "symbol": "NO_RESULTS"
         },
         "go": {
           "symbol": "alsoasked.SearchStatusNoResults",
@@ -4543,7 +4556,7 @@
           "symbol": "NO_RESULTS"
         },
         "rust": {
-          "symbol": "NoResults"
+          "symbol": "NO_RESULTS"
         },
         "go": {
           "symbol": "alsoasked.QueryStatusNoResults",
@@ -4573,7 +4586,7 @@
           "symbol": "FREE"
         },
         "rust": {
-          "symbol": "Free"
+          "symbol": "FREE"
         },
         "go": {
           "symbol": "alsoasked.PlanTypeFree",
@@ -4633,7 +4646,7 @@
           "symbol": "SEARCH_CREATED"
         },
         "rust": {
-          "symbol": "SearchCreated"
+          "symbol": "SEARCH_CREATED"
         },
         "go": {
           "symbol": "alsoasked.WebhookEventTypeSearchCreated",
@@ -4663,7 +4676,7 @@
           "symbol": "LIVE"
         },
         "rust": {
-          "symbol": "Live"
+          "symbol": "LIVE"
         },
         "go": {
           "symbol": "alsoasked.EnvironmentLive",
@@ -6260,6 +6273,664 @@
           "kind": "method"
         }
       }
+    },
+    {
+      "id": "arg.searchId",
+      "kind": "parameter",
+      "section": "2.3",
+      "owner": "op.getSearch",
+      "alsoOwners": ["op.deleteSearch", "helper.waitForSearch"],
+      "cells": {
+        "php": {
+          "symbol": "searchId",
+          "kind": "named argument"
+        },
+        "typescript": {
+          "symbol": "searchId"
+        },
+        "dotnet": {
+          "symbol": "searchId"
+        },
+        "python": {
+          "symbol": "search_id"
+        },
+        "rust": {
+          "symbol": "search_id"
+        },
+        "go": {
+          "symbol": "searchID"
+        }
+      },
+      "proposed": ["dotnet", "go", "php", "python", "rust", "typescript"],
+      "note": "The search ID argument; a non-empty run of ASCII letters and digits (plan section 2.3)."
+    },
+    {
+      "id": "arg.page",
+      "kind": "parameter",
+      "section": "2.9",
+      "owner": "op.listSearches",
+      "alsoOwners": ["helper.iterateSearches"],
+      "cells": {
+        "php": {
+          "symbol": "page",
+          "kind": "named argument"
+        },
+        "typescript": {
+          "symbol": "page",
+          "kind": "option property"
+        },
+        "dotnet": {
+          "symbol": "page"
+        },
+        "python": {
+          "symbol": "page",
+          "kind": "keyword argument"
+        },
+        "rust": {
+          "symbol": "page"
+        },
+        "go": {
+          "symbol": "page"
+        }
+      },
+      "proposed": ["dotnet", "go", "php", "python", "rust", "typescript"],
+      "note": "The page to read (listSearches) or start from (iterateSearches); server default 1 (plan section 2.9)."
+    },
+    {
+      "id": "arg.count",
+      "kind": "parameter",
+      "section": "2.9",
+      "owner": "op.listSearches",
+      "alsoOwners": ["helper.iterateSearches"],
+      "cells": {
+        "php": {
+          "symbol": "count",
+          "kind": "named argument"
+        },
+        "typescript": {
+          "symbol": "count",
+          "kind": "option property"
+        },
+        "dotnet": {
+          "symbol": "count"
+        },
+        "python": {
+          "symbol": "count",
+          "kind": "keyword argument"
+        },
+        "rust": {
+          "symbol": "count"
+        },
+        "go": {
+          "symbol": "count"
+        }
+      },
+      "proposed": ["dotnet", "go", "php", "python", "rust", "typescript"],
+      "note": "Items per page; server default 10 for listSearches, 100 for iterateSearches unless set (plan section 2.9)."
+    },
+    {
+      "id": "arg.rawBody",
+      "kind": "parameter",
+      "section": "2.11",
+      "owner": "helper.verifyWebhook",
+      "alsoOwners": ["helper.signWebhookForTesting"],
+      "cells": {
+        "php": {
+          "symbol": "rawBody",
+          "kind": "named argument"
+        },
+        "typescript": {
+          "symbol": "rawBody"
+        },
+        "dotnet": {
+          "symbol": "rawBody"
+        },
+        "python": {
+          "symbol": "raw_body"
+        },
+        "rust": {
+          "symbol": "raw_body"
+        },
+        "go": {
+          "symbol": "rawBody"
+        }
+      },
+      "proposed": ["dotnet", "go", "php", "python", "rust", "typescript"],
+      "note": "The raw request body bytes, exactly as received (plan section 2.11)."
+    },
+    {
+      "id": "arg.headers",
+      "kind": "parameter",
+      "section": "2.11",
+      "owner": "helper.verifyWebhook",
+      "cells": {
+        "php": {
+          "symbol": "headers",
+          "kind": "named argument"
+        },
+        "typescript": {
+          "symbol": "headers"
+        },
+        "dotnet": {
+          "symbol": "headers",
+          "alsoOwners": ["helper.verifyWebhook.request"]
+        },
+        "python": {
+          "symbol": "headers"
+        },
+        "rust": {
+          "symbol": "headers"
+        },
+        "go": {
+          "symbol": "headers"
+        }
+      },
+      "proposed": ["dotnet", "go", "php", "python", "rust", "typescript"],
+      "note": "The request headers; lookup is case-insensitive and a list-valued header uses its first value (plan section 2.11)."
+    },
+    {
+      "id": "arg.signingKey",
+      "kind": "parameter",
+      "section": "2.11",
+      "owner": "helper.verifyWebhook",
+      "alsoOwners": ["helper.signWebhookForTesting"],
+      "cells": {
+        "php": {
+          "symbol": "signingKey",
+          "kind": "named argument"
+        },
+        "typescript": {
+          "symbol": "signingKey",
+          "alsoOwners": ["helper.signWebhookForTesting", "helper.verifyWebhook.request"]
+        },
+        "dotnet": {
+          "symbol": "signingKey",
+          "alsoOwners": ["helper.signWebhookForTesting", "helper.verifyWebhook.request"]
+        },
+        "python": {
+          "symbol": "signing_key"
+        },
+        "rust": {
+          "symbol": "signing_key"
+        },
+        "go": {
+          "symbol": "signingKey",
+          "alsoOwners": ["helper.signWebhookForTesting", "helper.verifyWebhook.request"]
+        }
+      },
+      "proposed": ["dotnet", "go", "php", "python", "rust", "typescript"],
+      "note": "The webhook signing key (plan section 2.11)."
+    },
+    {
+      "id": "arg.timestamp",
+      "kind": "parameter",
+      "section": "2.11",
+      "owner": "helper.signWebhookForTesting",
+      "cells": {
+        "php": {
+          "symbol": "timestamp",
+          "kind": "named argument"
+        },
+        "typescript": {
+          "symbol": "timestamp"
+        },
+        "dotnet": {
+          "symbol": "timestamp"
+        },
+        "python": {
+          "symbol": "timestamp"
+        },
+        "rust": {
+          "symbol": "timestamp"
+        },
+        "go": {
+          "symbol": "timestamp"
+        }
+      },
+      "proposed": ["dotnet", "go", "php", "python", "rust", "typescript"],
+      "note": "The signing time of signWebhookForTesting (plan section 2.11)."
+    },
+    {
+      "id": "ctor.SearchOptions",
+      "kind": "constructor",
+      "section": "2.1",
+      "owner": "type.SearchOptions",
+      "cells": {
+        "php": {
+          "symbol": "__construct",
+          "signature": "new SearchOptions(language:, region:, depth:, fresh:, notifyWebhooks:, coordinates:, idempotencyKey:)"
+        },
+        "dotnet": {
+          "symbol": ".ctor",
+          "signature": "new SearchOptions { ... } (parameterless; init-only properties)"
+        },
+        "go": {
+          "note": "none: a struct literal, &alsoasked.SearchOptions{Depth: 3}; nil for no options"
+        }
+      },
+      "proposed": ["dotnet", "go", "php"],
+      "note": "How callers build the search options where the language has a named type."
+    },
+    {
+      "id": "ctor.ClientOptions",
+      "kind": "constructor",
+      "section": "2.1",
+      "owner": "type.ClientOptions",
+      "cells": {
+        "dotnet": {
+          "symbol": ".ctor",
+          "signature": "new AlsoAskedClientOptions { ... } (parameterless; init-only properties)"
+        }
+      },
+      "proposed": ["dotnet"],
+      "note": "Object initialisers need a public parameterless constructor."
+    },
+    {
+      "id": "ctor.Coordinates",
+      "kind": "constructor",
+      "section": "2.1",
+      "owner": "model.Coordinates",
+      "cells": {
+        "php": {
+          "symbol": "__construct",
+          "signature": "new Coordinates(float $latitude, float $longitude)"
+        },
+        "dotnet": {
+          "symbol": ".ctor",
+          "signature": "new Coordinates(double latitude, double longitude)"
+        },
+        "rust": {
+          "symbol": "new",
+          "kind": "static method",
+          "signature": "const fn new(latitude: f64, longitude: f64) -> Coordinates"
+        },
+        "python": {
+          "note": "the dataclass constructor, Coordinates(latitude=..., longitude=...), keyword-only"
+        },
+        "typescript": {
+          "note": "an object literal, { latitude, longitude }"
+        },
+        "go": {
+          "note": "a struct literal, &alsoasked.Coordinates{Latitude: 51.5, Longitude: -0.12}"
+        }
+      },
+      "proposed": ["dotnet", "go", "php", "python", "rust", "typescript"],
+      "note": "Callers build Coordinates for the coordinates input, so its constructor is public where the language has one."
+    },
+    {
+      "id": "helper.sampleWebhookBody",
+      "kind": "free function",
+      "section": "2.11",
+      "cells": {
+        "php": {
+          "symbol": "sampleBody",
+          "kind": "static method",
+          "owner": "module.testing",
+          "signature": "WebhookSigner::sampleBody(): string"
+        },
+        "typescript": {
+          "symbol": "sampleWebhookBody",
+          "owner": "module.testing",
+          "signature": "sampleWebhookBody(): Uint8Array"
+        },
+        "dotnet": {
+          "symbol": "SampleBody",
+          "kind": "property",
+          "owner": "type.WebhookSigner",
+          "signature": "public static ReadOnlyMemory<byte> SampleBody { get; }"
+        },
+        "python": {
+          "symbol": "alsoasked.testing.SAMPLE_WEBHOOK_BODY",
+          "kind": "constant",
+          "signature": "SAMPLE_WEBHOOK_BODY: Final[bytes]"
+        },
+        "rust": {
+          "symbol": "alsoasked::testing::SAMPLE_WEBHOOK_BODY",
+          "kind": "constant",
+          "signature": "pub const SAMPLE_WEBHOOK_BODY: &str"
+        },
+        "go": {
+          "symbol": "alsoaskedtest.SampleWebhookBody",
+          "kind": "function",
+          "signature": "func SampleWebhookBody() []byte"
+        }
+      },
+      "proposed": ["dotnet", "go", "php", "python", "rust", "typescript"],
+      "note": "The one sample v1.1 body the test helper ships with (plan section 2.11), in the test-only home."
+    },
+    {
+      "id": "type.WebhookSigner",
+      "kind": "class",
+      "section": "2.11",
+      "cells": {
+        "dotnet": {
+          "symbol": "AlsoAsked.Testing.WebhookSigner",
+          "signature": "public static class WebhookSigner"
+        }
+      },
+      "proposed": ["dotnet"],
+      "note": "C# has no free functions, so the test signer is a static class in AlsoAsked.Testing."
+    },
+    {
+      "id": "type.SearchInputs",
+      "kind": "type",
+      "section": "2.5",
+      "cells": {
+        "dotnet": {
+          "symbol": "AlsoAsked.SearchInputs",
+          "kind": "class"
+        },
+        "go": {
+          "symbol": "alsoasked.SearchInputs",
+          "kind": "struct"
+        },
+        "rust": {
+          "symbol": "alsoasked::SearchInputs",
+          "kind": "struct"
+        }
+      },
+      "proposed": ["dotnet", "go", "rust"],
+      "note": "The type of SearchOutcomeUnknownError's searchInputs: the terms and options as sent, for the safe resend (plan section 2.5)."
+    },
+    {
+      "id": "searchInputs.terms",
+      "kind": "property",
+      "section": "2.5",
+      "owner": "type.SearchInputs",
+      "cells": {
+        "dotnet": {
+          "symbol": "Terms"
+        },
+        "go": {
+          "symbol": "Terms",
+          "kind": "field"
+        },
+        "rust": {
+          "symbol": "terms",
+          "kind": "field"
+        }
+      },
+      "proposed": ["dotnet", "go", "rust"],
+      "note": "The terms as sent, in order."
+    },
+    {
+      "id": "searchInputs.options",
+      "kind": "property",
+      "section": "2.5",
+      "owner": "type.SearchInputs",
+      "cells": {
+        "dotnet": {
+          "symbol": "Options"
+        },
+        "go": {
+          "symbol": "Options",
+          "kind": "field"
+        }
+      },
+      "proposed": ["dotnet", "go"],
+      "note": "The search options as sent."
+    },
+    {
+      "id": "searchInputs.language",
+      "kind": "property",
+      "section": "2.5",
+      "owner": "type.SearchInputs",
+      "cells": {
+        "rust": {
+          "symbol": "language",
+          "kind": "field"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "Rust has no SearchOptions type, so SearchInputs holds each input as sent."
+    },
+    {
+      "id": "searchInputs.region",
+      "kind": "property",
+      "section": "2.5",
+      "owner": "type.SearchInputs",
+      "cells": {
+        "rust": {
+          "symbol": "region",
+          "kind": "field"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "Rust has no SearchOptions type, so SearchInputs holds each input as sent."
+    },
+    {
+      "id": "searchInputs.depth",
+      "kind": "property",
+      "section": "2.5",
+      "owner": "type.SearchInputs",
+      "cells": {
+        "rust": {
+          "symbol": "depth",
+          "kind": "field"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "Rust has no SearchOptions type, so SearchInputs holds each input as sent."
+    },
+    {
+      "id": "searchInputs.fresh",
+      "kind": "property",
+      "section": "2.5",
+      "owner": "type.SearchInputs",
+      "cells": {
+        "rust": {
+          "symbol": "fresh",
+          "kind": "field"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "Rust has no SearchOptions type, so SearchInputs holds each input as sent."
+    },
+    {
+      "id": "searchInputs.notifyWebhooks",
+      "kind": "property",
+      "section": "2.5",
+      "owner": "type.SearchInputs",
+      "cells": {
+        "rust": {
+          "symbol": "notify_webhooks",
+          "kind": "field"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "Rust has no SearchOptions type, so SearchInputs holds each input as sent."
+    },
+    {
+      "id": "searchInputs.coordinates",
+      "kind": "property",
+      "section": "2.5",
+      "owner": "type.SearchInputs",
+      "cells": {
+        "rust": {
+          "symbol": "coordinates",
+          "kind": "field"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "Rust has no SearchOptions type, so SearchInputs holds each input as sent."
+    },
+    {
+      "id": "member.v1Client.create",
+      "kind": "static method",
+      "section": "1.x",
+      "owner": "type.v1Client",
+      "cells": {
+        "php": {
+          "symbol": "create",
+          "signature": "Client::create(mixed ...$arguments): never"
+        }
+      },
+      "proposed": ["php"],
+      "note": "Throws with a pointer to UPGRADE.md [R2-53]."
+    },
+    {
+      "id": "member.APIError.is",
+      "kind": "method",
+      "section": "2.1",
+      "owner": "error.ApiError",
+      "cells": {
+        "go": {
+          "symbol": "Is",
+          "signature": "func (e *APIError) Is(target error) bool"
+        }
+      },
+      "proposed": ["go"],
+      "note": "Lets errors.Is(err, alsoasked.ErrRateLimit) match an *APIError by its class."
+    },
+    {
+      "id": "member.Account.format",
+      "kind": "method",
+      "section": "2.2",
+      "owner": "model.Account",
+      "cells": {
+        "go": {
+          "symbol": "Format",
+          "signature": "func (a *Account) Format(f fmt.State, verb rune)"
+        }
+      },
+      "proposed": ["go"],
+      "note": "Keeps email and name out of %v, %+v and %#v (plan section 2.2)."
+    },
+    {
+      "id": "member.ClientBuilder.build",
+      "kind": "method",
+      "section": "2.1",
+      "owner": "type.ClientBuilder",
+      "cells": {
+        "rust": {
+          "symbol": "build",
+          "signature": "build(self) -> Result<Client, Error>"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "The builder's fallible finish."
+    },
+    {
+      "id": "member.Transport.send",
+      "kind": "method",
+      "section": "2.3",
+      "owner": "type.Transport",
+      "cells": {
+        "rust": {
+          "symbol": "send",
+          "signature": "fn send(&self, request: http::Request<Bytes>, timeout: Duration) -> Pin<Box<dyn Future<Output = Result<http::Response<Bytes>, Box<dyn std::error::Error + Send + Sync>>> + Send + '_>>"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "The Transport trait's one method; it must not follow redirects."
+    },
+    {
+      "id": "member.SearchPager.tryNext",
+      "kind": "method",
+      "section": "2.9",
+      "owner": "type.SearchPager",
+      "cells": {
+        "rust": {
+          "symbol": "try_next",
+          "signature": "async fn try_next(&mut self) -> Result<Option<SearchSummary>, Error>"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "The documented way to advance the pager (plan section 2.9)."
+    },
+    {
+      "id": "member.searchRequest.key",
+      "kind": "method",
+      "section": "2.1",
+      "owner": "type.PerformSearchRequest",
+      "cells": {
+        "rust": {
+          "symbol": "key",
+          "alsoOwners": ["type.StartSearchRequest"],
+          "signature": "fn key(&self) -> &IdempotencyKey"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "Reads the key the builder generated, before the call is awaited (plan section 2.1)."
+    },
+    {
+      "id": "member.asStr",
+      "kind": "method",
+      "section": "2.4",
+      "owner": "enum.*",
+      "cells": {
+        "rust": {
+          "symbol": "as_str",
+          "alsoOwners": ["type.IdempotencyKey"],
+          "signature": "fn as_str(&self) -> &str"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "The raw wire value of an open-enum newtype or key."
+    },
+    {
+      "id": "member.Error.kind",
+      "kind": "method",
+      "section": "2.5",
+      "owner": "error.AlsoAskedError",
+      "cells": {
+        "rust": {
+          "symbol": "kind",
+          "signature": "fn kind(&self) -> ErrorKind"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "Returns the ErrorKind, one variant per error class."
+    },
+    {
+      "id": "member.WebhookRequest.headers",
+      "kind": "property",
+      "section": "2.11",
+      "owner": "type.WebhookRequest",
+      "cells": {
+        "typescript": {
+          "symbol": "headers"
+        }
+      },
+      "proposed": ["typescript"],
+      "note": "The headers of the minimal structural web request: get(name) returning string | null."
+    },
+    {
+      "id": "member.WebhookRequest.body",
+      "kind": "property",
+      "section": "2.11",
+      "owner": "type.WebhookRequest",
+      "cells": {
+        "typescript": {
+          "symbol": "body"
+        }
+      },
+      "proposed": ["typescript"],
+      "note": "The body reader of the minimal structural web request: getReader() with read() and cancel(), or null."
+    },
+    {
+      "id": "feature.rustls",
+      "kind": "feature",
+      "section": "3",
+      "cells": {
+        "rust": {
+          "symbol": "rustls"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "Default feature: reqwest over rustls (aws-lc-rs)."
+    },
+    {
+      "id": "feature.webhooks",
+      "kind": "feature",
+      "section": "3",
+      "cells": {
+        "rust": {
+          "symbol": "webhooks"
+        }
+      },
+      "proposed": ["rust"],
+      "note": "Default feature: verify_webhook and alsoasked::testing."
     }
   ]
 }

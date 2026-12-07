@@ -55,6 +55,7 @@ NAME_GROUPS = (
         "Search inputs and call options",
         (
             "input.",
+            "arg.",
             "call.",
             "type.SearchOptions",
             "type.PerformSearchRequest",
@@ -67,6 +68,8 @@ NAME_GROUPS = (
         (
             "helper.verifyWebhook",
             "helper.signWebhook",
+            "helper.sampleWebhookBody",
+            "type.WebhookSigner",
             "option.maxBodyBytes",
             "type.Webhooks",
             "type.WebhookRequest",
@@ -80,8 +83,9 @@ NAME_GROUPS = (
         ("helper.Search.", "helper.SearchSummary.", "helper.Query.", "helper.Result."),
     ),
     ("Enums and constants", ("enum.", "const.", "valueObject.", "valueObjectMember.")),
-    ("Errors", ("error.", "type.ErrorKind")),
+    ("Errors", ("error.", "type.ErrorKind", "type.SearchInputs", "searchInputs.")),
     ("Error fields", ("errorField.",)),
+    ("Other members", ("member.",)),
     (
         "Per-language allow-list (plan section 2.13)",
         ("type.", "helper.isAlsoAskedError", "feature."),

@@ -62,6 +62,17 @@ class ReadmeCheckTest(unittest.TestCase):
             readme_check.count_statements(PYTHON_QUICKSTART.splitlines(), "python"), 10
         )
 
+    def test_csharp_braces_and_using_declarations(self) -> None:
+        lines = [
+            "using AlsoAsked;",
+            "using var client = AlsoAskedClient.FromEnvironmentVariables();",
+            "foreach (var query in search.Queries)",
+            "{",
+            "    Console.WriteLine(query.Term);",
+            "}",
+        ]
+        self.assertEqual(readme_check.count_statements(lines, "dotnet"), 3)
+
 
 class SnippetsTest(unittest.TestCase):
     def test_regions_are_copied_and_differences_found(self) -> None:
