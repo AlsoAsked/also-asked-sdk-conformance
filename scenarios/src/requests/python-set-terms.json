@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/python-set-terms",
+  "title": "Python rejects a set or frozenset of terms with InvalidArgumentError",
+  "description": "CONTRACT.md, \"Requests\": terms is an ordered sequence, and the server compares terms in order under an idempotency key, so a resend of a set (whose order changes between processes with hash randomisation) could get IdempotencyKeyMismatchError. Python therefore rejects set and frozenset with InvalidArgumentError naming terms, and sends nothing (R3-96). The args use the tagged forms {\"$set\": [...]} and {\"$frozenset\": [...]} (CONTRACT.md, \"Construction, arguments and forms\"). Python only: no other SDK's terms type accepts an unordered collection (.NET takes IReadOnlyList<string>).",
+  "contract": ["2.3", "2.7"],
+  "tags": ["local", "synthetic"],
+  "onlyFor": ["python"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.3 and 2.15 (R3-96)"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": {
+          "$set": ["When to plant out broad beans?", "How to grow broad beans?"]
+        }
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.startSearch",
+      "args": {
+        "terms": {
+          "$frozenset": ["When to plant out broad beans?", "How to grow broad beans?"]
+        }
+      }
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": "{input.terms}",
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": "{input.terms}",
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

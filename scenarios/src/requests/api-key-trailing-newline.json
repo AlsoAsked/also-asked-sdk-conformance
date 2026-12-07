@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/api-key-trailing-newline",
+  "title": "An API key with whitespace or a control character is a ConfigurationError that never shows the key",
+  "description": "CONTRACT.md, \"Configuration and secrets\": an empty key, or a key with whitespace or control characters, is a ConfigurationError at construction, and its message never contains the key [R2-65]. The usual cause is a key read from a file or a secret store with its trailing newline. The SDK never trims the key: it refuses it, so the caller fixes the source. The check holds with a custom baseUrl, which turns off only the prefix check. Nothing is sent. The error's message and every string and serialised form must lack the key, trimmed or not (secretsAbsent; messageNotContains checks the key's distinctive part).",
+  "contract": ["2.2", "2.5"],
+  "tags": ["local", "synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.2 and 2.15 [R2-65]"
+  },
+  "client": {
+    "apiKey": "aa-sandbox-conformance0000000000000000000000000000\n",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl"
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.newIdempotencyKey"
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "construct": {
+      "error": {
+        "class": "ConfigurationError",
+        "retryable": false,
+        "messageNotContains": ["conformance0000000000000000000000000000"],
+        "secretsAbsent": true,
+        "present": [],
+        "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+      }
+    },
+    "steps": {},
+    "noFurtherRequests": true
+  },
+  "cases": {
+    "trailing-newline": {
+      "description": "The key followed by \\n."
+    },
+    "trailing-crlf": {
+      "description": "The key followed by \\r\\n.",
+      "client": {
+        "apiKey": "aa-sandbox-conformance0000000000000000000000000000\r\n",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl"
+        }
+      }
+    },
+    "leading-space": {
+      "description": "A space before the key.",
+      "client": {
+        "apiKey": " aa-sandbox-conformance0000000000000000000000000000",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl"
+        }
+      }
+    },
+    "inner-tab": {
+      "description": "A tab inside the key.",
+      "client": {
+        "apiKey": "aa-sandbox-conformance\t0000000000000000000000000000",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl"
+        }
+      },
+      "expect": {
+        "construct": {
+          "error": {
+            "class": "ConfigurationError",
+            "retryable": false,
+            "messageNotContains": ["0000000000000000000000000000"],
+            "secretsAbsent": true,
+            "present": [],
+            "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          }
+        },
+        "steps": {},
+        "noFurtherRequests": true
+      }
+    },
+    "control-character": {
+      "description": "A DEL (U+007F), a control character, at the end of the key.",
+      "client": {
+        "apiKey": "aa-sandbox-conformance0000000000000000000000000000\u007f",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl"
+        }
+      }
+    },
+    "empty": {
+      "description": "An empty key.",
+      "client": {
+        "apiKey": "",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/bad-search-ids",
+  "title": "A search ID that isn't a non-empty run of ASCII letters and digits is InvalidArgumentError",
+  "description": "CONTRACT.md, \"Requests\": a search ID is checked before the URL is built: a non-empty run of ASCII letters and digits, with no length check. Each step passes a bad ID to getSearch, deleteSearch or waitForSearch: empty (which must never become GET /search, the list), a dot segment, a path that would climb to /account, a space, a non-ASCII letter at the end of an otherwise valid ID, and a slash. Each raises InvalidArgumentError and nothing is sent. The search ID has no row in the names table, so argument is matched by a pattern that accepts searchId, search_id, SearchId and SearchID.",
+  "contract": ["2.3"],
+  "tags": ["local", "synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.3 and 2.15 [C4]"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": ""
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": ".x"
+      }
+    },
+    {
+      "id": "s3",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "../account"
+      }
+    },
+    {
+      "id": "s4",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "a b"
+      }
+    },
+    {
+      "id": "s5",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcbä"
+      }
+    },
+    {
+      "id": "s6",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": ""
+      }
+    },
+    {
+      "id": "s7",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": "../account"
+      }
+    },
+    {
+      "id": "s8",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": ""
+      }
+    },
+    {
+      "id": "s9",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8/M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s3": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s4": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s5": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s6": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s7": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s8": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s9": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}
