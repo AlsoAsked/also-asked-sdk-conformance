@@ -421,9 +421,19 @@
       "message": "{body.message}"
     },
     {
+      "shape": "unknown-type",
+      "match": "a JSON object whose string `status` isn't a type in this table, with a string `message`",
+      "message": "{body.message}"
+    },
+    {
+      "shape": "cloudflare-json-429",
+      "match": "a 429 whose body is a JSON object with an integer `status` (Cloudflare's error 1015), with a usable `Retry-After`",
+      "message": "Cloudflare returned error {body.error_code} ({statusCode}). Ray ID {rayId}. Retry after {retryAfterSeconds} seconds."
+    },
+    {
       "shape": "cloudflare-json",
       "match": "a JSON object whose `status` is an integer (RFC 9457 from Cloudflare)",
-      "message": "Cloudflare returned error {body.error_code} ({statusCode}) before the request reached the AlsoAsked API. Ray ID {rayId}."
+      "message": "Cloudflare returned error {body.error_code} ({statusCode}). Ray ID {rayId}."
     },
     {
       "shape": "untyped-404-405",
@@ -436,34 +446,51 @@
       "message": "The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType})."
     },
     {
+      "shape": "no-content-type",
+      "match": "any other response without a `Content-Type` (`contentType` stays absent)",
+      "message": "The AlsoAsked API returned {statusCode} with an empty body."
+    },
+    {
       "shape": "html-or-empty",
       "match": "any other body: HTML, text or empty",
       "message": "The AlsoAsked API returned {statusCode} with a {contentType} body."
     }
   ],
   "messageRules": [
-    "Every message ends with the action, in the docs' words for API concepts and the SDK's own names for calls (names.json).",
-    "The message and the string form include the request IDs. With no request ID at all, the message gives the Ray ID, the time and the endpoint.",
-    "RateLimitError states the wait in whole seconds; `resetAt` never appears in a message.",
+    "Every message ends with the action, in the docs' words for API concepts and the SDK's own names for calls (names.json), and calls are written in the SDK's call form (callForms).",
+    "A typed response's message is the body's `message`, extended by its class's template where the class has one; an untyped one's is the first shape in \"Messages for untyped responses\" that matches.",
+    "The message of every error from a call that sent a request ends with one more sentence after a space, the request-ID sentence: `suffix.requestIds` with every request ID of the failing request's attempts in order, joined by \", \"; without any, `suffix.noRequestId` (the Ray ID, the time the last response arrived and the endpoint), `suffix.noRequestOrRayId` without a Ray ID either, or `suffix.noResponse` when no attempt got a response. The string form is the message.",
+    "Times in messages are RFC 3339 in UTC, to the second (2026-12-02T12:00:00Z); the endpoint is the method and the path after the base URL, without the query (GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba).",
+    "RateLimitError states the wait in whole seconds, rounded up; `resetAt` never appears in a message.",
+    "An InvalidArgumentError message names the argument in the SDK's own spelling, the same text as its `argument` field.",
     "A message never contains the API key or the webhook signing key."
   ],
   "placeholders": {
     "op.performSearch": "the SDK's name for performSearch, from names.json",
-    "op.waitForSearch": "the SDK's name for waitForSearch",
+    "helper.waitForSearch": "the SDK's name for waitForSearch",
     "input.idempotencyKey": "the SDK's name for the idempotencyKey input",
-    "input.terms": "the SDK's name for the terms input"
+    "input.terms": "the SDK's name for the terms input",
+    "call.performSearchWithKey": "the SDK's call form below that resends with the key, the error's key filled in",
+    "call.waitForSearch": "the SDK's call form below that keeps waiting, the error's search ID filled in",
+    "requestIds": "the failing request's request IDs in order, joined by \", \"",
+    "lastResponseAt": "when the last response arrived, RFC 3339 UTC to the second",
+    "lastAttemptAt": "when the last attempt was sent, RFC 3339 UTC to the second",
+    "method": "the request's HTTP method",
+    "path": "the request's path after the base URL, without the query",
+    "contentType": "the response's Content-Type"
   },
   "templates": {
     "SearchOutcomeUnknownError": {
-      "text": "No usable response from POST /search after {attempts} attempts. The search may have been created and charged. To get it without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} \"{idempotencyKey}\" before {retryBefore}.",
-      "source": "plan section 2.5"
+      "text": "No usable response from POST /search after {attempts} attempts. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.",
+      "source": "plan section 2.5",
+      "note": "startSearch's error says the same: the resend through performSearch replays the search and waits for it (triage B26)."
     },
     "SearchOutcomeUnknownError.409": {
-      "text": "No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} \"{idempotencyKey}\" before {retryBefore}.",
+      "text": "No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.",
       "source": "plan section 2.6"
     },
     "SearchWaitTimeoutError": {
-      "text": "Search {searchId} is still running. Call {op.waitForSearch}(\"{searchId}\") to keep waiting; don't perform it again.",
+      "text": "Search {searchId} is still running. Call {call.waitForSearch} to keep waiting; don't perform it again.",
       "source": "plan section 2.5"
     },
     "SearchDeletedError": {
@@ -474,7 +501,7 @@
       "source": "triage B10: performSearch got the deleted search replayed under its key"
     },
     "UnexpectedResponseError.afterAmbiguous": {
-      "text": "POST /search returned {statusCode} with a body that doesn't decode, after an attempt whose outcome was unknown. The search may have been created and charged. To get it without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} \"{idempotencyKey}\" within 24 hours of the first attempt.",
+      "text": "POST /search returned {statusCode} with a body that doesn't decode, after an attempt whose outcome was unknown. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again within 24 hours of the first attempt, with the same terms in the same order and the same options.",
       "source": "triage B14"
     },
     "UnknownEndpointError": {
@@ -482,6 +509,10 @@
     },
     "RateLimitError": {
       "text": "{body.message} Retry after {retryAfterSeconds} seconds."
+    },
+    "RateLimitError.noRetryAfter": {
+      "text": "{body.message} The response had no Retry-After; wait before retrying.",
+      "source": "triage B24: a typed 429 without a usable Retry-After, raised once maxRetries ran out"
     },
     "ConfigurationError.emptyBasePath": {
       "text": "The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1."
@@ -491,6 +522,41 @@
     },
     "WebhookVerificationError.signature_mismatch.apiKeyHint": {
       "text": "The webhook signature doesn't match the body, and the signing key doesn't look like a webhook signing key (96 hex characters); this looks like an API key."
+    },
+    "suffix.requestIds": {
+      "text": "Request IDs: {requestIds}.",
+      "source": "triage B21"
+    },
+    "suffix.noRequestId": {
+      "text": "No request ID; Ray ID {rayId}, last response at {lastResponseAt}, {method} {path}.",
+      "source": "triage B21"
+    },
+    "suffix.noRequestOrRayId": {
+      "text": "No request ID; last response at {lastResponseAt}, {method} {path}.",
+      "source": "triage B21"
+    },
+    "suffix.noResponse": {
+      "text": "No response; last attempt sent at {lastAttemptAt}, {method} {path}.",
+      "source": "triage B21"
+    }
+  },
+  "callForms": {
+    "$comment": "How each SDK writes the calls its messages tell callers to make (triage B27), so a filled template reads as a valid call in that language. {idempotencyKey} and {searchId} are the error's values; `terms` stands for the caller's terms.",
+    "performSearchWithKey": {
+      "php": "performSearch($terms, new SearchOptions(idempotencyKey: \"{idempotencyKey}\"))",
+      "typescript": "performSearch(terms, { idempotencyKey: \"{idempotencyKey}\" })",
+      "dotnet": "PerformSearchAsync(terms, new SearchOptions { IdempotencyKey = \"{idempotencyKey}\" })",
+      "python": "perform_search(terms, idempotency_key=\"{idempotencyKey}\")",
+      "rust": "perform_search(terms).idempotency_key(\"{idempotencyKey}\")",
+      "go": "PerformSearch(ctx, terms, &alsoasked.SearchOptions{IdempotencyKey: \"{idempotencyKey}\"})"
+    },
+    "waitForSearch": {
+      "php": "waitForSearch(\"{searchId}\")",
+      "typescript": "waitForSearch(\"{searchId}\")",
+      "dotnet": "WaitForSearchAsync(\"{searchId}\")",
+      "python": "wait_for_search(\"{searchId}\")",
+      "rust": "wait_for_search(\"{searchId}\")",
+      "go": "WaitForSearch(ctx, \"{searchId}\")"
     }
   }
 }

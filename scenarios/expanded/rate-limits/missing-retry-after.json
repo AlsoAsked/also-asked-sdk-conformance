@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "rate-limits/missing-retry-after",
   "title": "A 429 without Retry-After backs off like a retry without one",
-  "description": "No Retry-After, so the 429 retries use the backoff of CONTRACT.md, \"Retries, timeouts and deadlines\": min(8, 1 x 2^(n-1)) x (0.5 + 0.5 r), which with random 0 then 0.5 is 0.5 s, then 1.5 s. The retries-exhausted case keeps answering 429 until maxRetries (2) runs out: the RateLimitError has no retryAfter.",
+  "description": "No Retry-After, so the 429 retries use the backoff of CONTRACT.md, \"Retries, timeouts and deadlines\": min(8, 1 x 2^(n-1)) x (0.5 + 0.5 r), which with random 0 then 0.5 is 0.5 s, then 1.5 s. The retries-exhausted case keeps answering 429 until maxRetries (2) runs out: the RateLimitError has no retryAfter, and its message ends with the template for a missing Retry-After (triage B24) and then the request IDs.",
   "contract": ["2.10", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
@@ -320,7 +320,11 @@
               },
               "present": ["requestId", "rayId", "rateLimit"],
               "absent": ["credits", "retryAfter"],
-              "secretsAbsent": true
+              "secretsAbsent": true,
+              "messageContains": [
+                "The response had no Retry-After; wait before retrying.",
+                "Request IDs: req_00000000000000000000000000000001, req_00000000000000000000000000000002, req_00000000000000000000000000000003."
+              ]
             }
           }
         },

@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING, Any
 
 from tools import expand
 from tools.common import ROOT, load_json
+from tools.messages import MessageCheck, Messages
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -103,6 +104,7 @@ class Contract:
         self.options = {entry["name"]: entry["default"] for entry in defaults["options"]}
         self.limits = {entry["name"]: entry["value"] for entry in defaults["limits"]}
         self.iterate_searches_count: int = defaults["iterateSearchesCount"]
+        self.messages = Messages()
         classes = {
             entry["name"]: entry
             for entry in load_json(ROOT / "contract" / "errors.json")["classes"]
@@ -237,6 +239,7 @@ class ScenarioReferences:
             if "error" in outcome:
                 self.check_error(step, outcome["error"], exchanges)
                 decisions.check_error(step, outcome["error"], exchanges)
+                MessageCheck(self, self.contract.messages).check(step, outcome["error"], exchanges)
         return self.problems
 
     def check_defaults(self) -> None:

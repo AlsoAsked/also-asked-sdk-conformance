@@ -177,6 +177,7 @@
             "resetAt": "2026-12-01T12:05:01Z"
           },
           "messageContains": [
+            "The API is under maintenance. Try again later.",
             "req_00000000000000000000000000000001",
             "req_00000000000000000000000000000002",
             "req_00000000000000000000000000000003"

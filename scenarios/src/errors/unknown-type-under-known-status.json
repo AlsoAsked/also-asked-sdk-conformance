@@ -54,7 +54,10 @@
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:00Z"
           },
-          "messageContains": ["req_00000000000000000000000000000001"],
+          "messageContains": [
+            "The API key has expired. Create a new API key.",
+            "req_00000000000000000000000000000001"
+          ],
           "present": ["requestId", "rayId", "rateLimit"],
           "absent": ["credits", "retryAfter"]
         }

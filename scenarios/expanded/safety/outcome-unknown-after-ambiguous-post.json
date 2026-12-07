@@ -168,13 +168,7 @@
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
           "requestIds": [],
           "rayIds": ["8f00000000000002-LHR", "8f00000000000003-LHR"],
-          "messageContains": [
-            "{op.performSearch}",
-            "{input.idempotencyKey}",
-            "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-            "3 attempts",
-            "2026-12-02T12:00:00"
-          ],
+          "messageContains": ["{call.performSearchWithKey}", "3 attempts", "2026-12-02T12:00:00"],
           "secretsAbsent": true,
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"],

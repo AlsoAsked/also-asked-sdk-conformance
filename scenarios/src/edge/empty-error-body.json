@@ -78,7 +78,7 @@
           "fields": {
             "contentType": "$absent"
           },
-          "messageContains": ["502", "8f00000000000003-LHR"],
+          "messageContains": ["The AlsoAsked API returned 502 with an empty body."],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
         }

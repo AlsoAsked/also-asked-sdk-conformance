@@ -863,14 +863,31 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
   `rateLimit` and `retryAfter` come from the last response among those attempts, never from an earlier successful one
   (`lifecycle/poll-faults-after-success`). An error raised between requests (a bound reached in a poll gap, or
   `SearchDeletedError` on a 200) belongs to the request that got the call's last response.
-  `CF-Ray` is captured as `rayId` from the header or the Cloudflare JSON `ray_id`. The message and string form include
-  the request IDs; with none at all, the message gives the Ray ID, the time and the endpoint. The SDK doesn't send
-  `X-Request-Id`.
-- Times in messages are RFC 3339 in UTC (`2026-12-02T12:00:00Z`).
+  `CF-Ray` is captured as `rayId` from the header or the Cloudflare JSON `ray_id`. The SDK doesn't send `X-Request-Id`.
+- Every message of an error from a call that sent a request ends with the request-ID sentence (the "Message rules"
+  and `suffix.*` templates below): `Request IDs: a, b.` with every request ID of the failing request's attempts in
+  order; with none, the Ray ID, the time the last response arrived and the endpoint, `No request ID; Ray ID x, last
+  response at 2026-12-01T12:00:01Z, GET /account.`; with no response at all, the time the last attempt was sent. The
+  string form is the message. Scenarios assert the three forms (`edge/html-502`, `edge/alb-503`,
+  `errors/200-not-json`, `lifecycle/poll-faults-after-success`).
+- Times in messages are RFC 3339 in UTC, to the second (`2026-12-02T12:00:00Z`).
+- A typed response's message is the body's `message`, with its class's template where it has one; an unknown type
+  with a string `message` gives that message too (`errors/unknown-type-under-known-status`). An untyped response's is
+  the first shape in "Messages for untyped responses" that matches: Cloudflare's JSON says only what Cloudflare
+  returned and its Ray ID, plus the wait for its 1015 429 (`edge/cloudflare-json-524`, `edge/cloudflare-json-1015`),
+  and a response without `Content-Type` says it had an empty body, with `contentType` absent
+  (`edge/empty-error-body`). A typed 429 without a usable `Retry-After` says to wait before retrying
+  (`rate-limits/missing-retry-after`).
+- An `InvalidArgumentError` message names the argument in the SDK's own spelling, as its `argument` field does
+  (`requests/bad-search-ids`).
 - A serialised error keeps the fields and drops the transport cause.
-- Message templates use `{op.performSearch}`, `{op.waitForSearch}` and `{input.idempotencyKey}` placeholders, which
-  each SDK fills from its column of the names table, so a Python message says `perform_search(...,
-  idempotency_key="…")`.
+- Message templates use `{concept}` placeholders, which each SDK fills from its column of the names table, and
+  `{call.performSearchWithKey}` and `{call.waitForSearch}`, which it fills with its call form from the "Call forms"
+  table, so a filled template reads as a valid call: Python `perform_search(terms, idempotency_key="…")`, Go
+  `WaitForSearch(ctx, "…")`. `startSearch`'s `SearchOutcomeUnknownError` also points to `performSearch` with the key,
+  which replays the search and waits for it (`idempotency/conflict-exhaustion-start-search`).
+  `tools/messages.py` renders each scenario error's message from these tables with Python's names and fails on a
+  `messageContains` part the message doesn't hold, or a `messageNotContains` part it does.
 
 ### Error table (generated)
 
@@ -966,35 +983,70 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | Shape | Match | Message |
 |---|---|---|
 | laravel-json | a JSON object with a string `message` and no string `status` | `{body.message}` |
-| cloudflare-json | a JSON object whose `status` is an integer (RFC 9457 from Cloudflare) | `Cloudflare returned error {body.error_code} ({statusCode}) before the request reached the AlsoAsked API. Ray ID {rayId}.` |
+| unknown-type | a JSON object whose string `status` isn't a type in this table, with a string `message` | `{body.message}` |
+| cloudflare-json-429 | a 429 whose body is a JSON object with an integer `status` (Cloudflare's error 1015), with a usable `Retry-After` | `Cloudflare returned error {body.error_code} ({statusCode}). Ray ID {rayId}. Retry after {retryAfterSeconds} seconds.` |
+| cloudflare-json | a JSON object whose `status` is an integer (RFC 9457 from Cloudflare) | `Cloudflare returned error {body.error_code} ({statusCode}). Ray ID {rayId}.` |
 | untyped-404-405 | a 404 or 405 without a string `status` | `The AlsoAsked API didn't send this {statusCode} response. Check the base URL and the HTTP method.` |
 | untyped-403 | a 403 without a string `status` | `The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}).` |
+| no-content-type | any other response without a `Content-Type` (`contentType` stays absent) | `The AlsoAsked API returned {statusCode} with an empty body.` |
 | html-or-empty | any other body: HTML, text or empty | `The AlsoAsked API returned {statusCode} with a {contentType} body.` |
+
+#### Message rules
+
+- Every message ends with the action, in the docs' words for API concepts and the SDK's own names for calls (names.json), and calls are written in the SDK's call form (callForms).
+- A typed response's message is the body's `message`, extended by its class's template where the class has one; an untyped one's is the first shape in "Messages for untyped responses" that matches.
+- The message of every error from a call that sent a request ends with one more sentence after a space, the request-ID sentence: `suffix.requestIds` with every request ID of the failing request's attempts in order, joined by ", "; without any, `suffix.noRequestId` (the Ray ID, the time the last response arrived and the endpoint), `suffix.noRequestOrRayId` without a Ray ID either, or `suffix.noResponse` when no attempt got a response. The string form is the message.
+- Times in messages are RFC 3339 in UTC, to the second (2026-12-02T12:00:00Z); the endpoint is the method and the path after the base URL, without the query (GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba).
+- RateLimitError states the wait in whole seconds, rounded up; `resetAt` never appears in a message.
+- An InvalidArgumentError message names the argument in the SDK's own spelling, the same text as its `argument` field.
+- A message never contains the API key or the webhook signing key.
 
 #### Message templates
 
 | Template | Text |
 |---|---|
-| `SearchOutcomeUnknownError` | `No usable response from POST /search after {attempts} attempts. The search may have been created and charged. To get it without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} "{idempotencyKey}" before {retryBefore}.` |
-| `SearchOutcomeUnknownError.409` | `No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} "{idempotencyKey}" before {retryBefore}.` |
-| `SearchWaitTimeoutError` | `Search {searchId} is still running. Call {op.waitForSearch}("{searchId}") to keep waiting; don't perform it again.` |
+| `SearchOutcomeUnknownError` | `No usable response from POST /search after {attempts} attempts. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` startSearch's error says the same: the resend through performSearch replays the search and waits for it (triage B26). |
+| `SearchOutcomeUnknownError.409` | `No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` |
+| `SearchWaitTimeoutError` | `Search {searchId} is still running. Call {call.waitForSearch} to keep waiting; don't perform it again.` |
 | `SearchDeletedError` | `Search {searchId} was deleted while waiting for it. Perform a new search to get results.` |
 | `SearchDeletedError.replayed` | `Search {searchId} was deleted. Perform a new search with a new {input.idempotencyKey}.` |
-| `UnexpectedResponseError.afterAmbiguous` | `POST /search returned {statusCode} with a body that doesn't decode, after an attempt whose outcome was unknown. The search may have been created and charged. To get it without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} "{idempotencyKey}" within 24 hours of the first attempt.` |
+| `UnexpectedResponseError.afterAmbiguous` | `POST /search returned {statusCode} with a body that doesn't decode, after an attempt whose outcome was unknown. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again within 24 hours of the first attempt, with the same terms in the same order and the same options.` |
 | `UnknownEndpointError` | `{body.message} Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1.` |
 | `RateLimitError` | `{body.message} Retry after {retryAfterSeconds} seconds.` |
+| `RateLimitError.noRetryAfter` | `{body.message} The response had no Retry-After; wait before retrying.` |
 | `ConfigurationError.emptyBasePath` | `The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1.` |
 | `WebhookVerificationError.signature_mismatch` | `The webhook signature doesn't match the body. The usual cause is a body that was parsed and serialised again: verify the raw request body.` |
 | `WebhookVerificationError.signature_mismatch.apiKeyHint` | `The webhook signature doesn't match the body, and the signing key doesn't look like a webhook signing key (96 hex characters); this looks like an API key.` |
+| `suffix.requestIds` | `Request IDs: {requestIds}.` |
+| `suffix.noRequestId` | `No request ID; Ray ID {rayId}, last response at {lastResponseAt}, {method} {path}.` |
+| `suffix.noRequestOrRayId` | `No request ID; last response at {lastResponseAt}, {method} {path}.` |
+| `suffix.noResponse` | `No response; last attempt sent at {lastAttemptAt}, {method} {path}.` |
 
 #### Placeholders
 
 | Placeholder | Filled with |
 |---|---|
 | `{op.performSearch}` | the SDK's name for performSearch, from names.json |
-| `{op.waitForSearch}` | the SDK's name for waitForSearch |
+| `{helper.waitForSearch}` | the SDK's name for waitForSearch |
 | `{input.idempotencyKey}` | the SDK's name for the idempotencyKey input |
 | `{input.terms}` | the SDK's name for the terms input |
+| `{call.performSearchWithKey}` | the SDK's call form below that resends with the key, the error's key filled in |
+| `{call.waitForSearch}` | the SDK's call form below that keeps waiting, the error's search ID filled in |
+| `{requestIds}` | the failing request's request IDs in order, joined by ", " |
+| `{lastResponseAt}` | when the last response arrived, RFC 3339 UTC to the second |
+| `{lastAttemptAt}` | when the last attempt was sent, RFC 3339 UTC to the second |
+| `{method}` | the request's HTTP method |
+| `{path}` | the request's path after the base URL, without the query |
+| `{contentType}` | the response's Content-Type |
+
+#### Call forms
+
+How each SDK writes the calls its messages tell callers to make (triage B27), so a filled template reads as a valid call in that language. {idempotencyKey} and {searchId} are the error's values; `terms` stands for the caller's terms.
+
+| Placeholder | PHP | TypeScript | .NET | Python | Rust | Go |
+|---|---|---|---|---|---|---|
+| `{call.performSearchWithKey}` | `performSearch($terms, new SearchOptions(idempotencyKey: "{idempotencyKey}"))` | `performSearch(terms, { idempotencyKey: "{idempotencyKey}" })` | `PerformSearchAsync(terms, new SearchOptions { IdempotencyKey = "{idempotencyKey}" })` | `perform_search(terms, idempotency_key="{idempotencyKey}")` | `perform_search(terms).idempotency_key("{idempotencyKey}")` | `PerformSearch(ctx, terms, &alsoasked.SearchOptions{IdempotencyKey: "{idempotencyKey}"})` |
+| `{call.waitForSearch}` | `waitForSearch("{searchId}")` | `waitForSearch("{searchId}")` | `WaitForSearchAsync("{searchId}")` | `wait_for_search("{searchId}")` | `wait_for_search("{searchId}")` | `WaitForSearch(ctx, "{searchId}")` |
 <!-- END generated: errors -->
 
 ## Retries, timeouts and deadlines
@@ -1363,7 +1415,8 @@ don't run them: their native deadline ends a call like a cancellation, which the
   `attempts`, `fieldErrors`, `searchId`, `page`, key, rate-limit fields, which of `requestId`, `rayId`, `credits`,
   `rateLimit`, `retryAfter` are `present` and `absent` (every error expectation lists each of the five in one of
   them), `retryBefore` for SearchOutcomeUnknownError, message substrings with `{concept}` placeholders filled from the
-  SDK's names, and `secretsAbsent`), or `cancelled`; plus `elapsed` (total virtual seconds), `noFurtherRequests` and
+  SDK's names and `{call.<name>}` placeholders filled with its call form and the error's `searchId` or
+  `idempotencyKey`, and `secretsAbsent`), or `cancelled`; plus `elapsed` (total virtual seconds), `noFurtherRequests` and
   `distinctIdempotencyKeys`.
 
 ### Placeholders

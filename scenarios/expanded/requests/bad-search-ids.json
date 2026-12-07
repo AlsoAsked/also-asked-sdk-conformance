@@ -94,99 +94,90 @@
         "error": {
           "class": "InvalidArgumentError",
           "retryable": false,
-          "argument": {
-            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
-          },
+          "argument": "{arg.searchId}",
           "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": ["{arg.searchId}"]
         }
       },
       "s2": {
         "error": {
           "class": "InvalidArgumentError",
           "retryable": false,
-          "argument": {
-            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
-          },
+          "argument": "{arg.searchId}",
           "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": ["{arg.searchId}"]
         }
       },
       "s3": {
         "error": {
           "class": "InvalidArgumentError",
           "retryable": false,
-          "argument": {
-            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
-          },
+          "argument": "{arg.searchId}",
           "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": ["{arg.searchId}"]
         }
       },
       "s4": {
         "error": {
           "class": "InvalidArgumentError",
           "retryable": false,
-          "argument": {
-            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
-          },
+          "argument": "{arg.searchId}",
           "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": ["{arg.searchId}"]
         }
       },
       "s5": {
         "error": {
           "class": "InvalidArgumentError",
           "retryable": false,
-          "argument": {
-            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
-          },
+          "argument": "{arg.searchId}",
           "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": ["{arg.searchId}"]
         }
       },
       "s6": {
         "error": {
           "class": "InvalidArgumentError",
           "retryable": false,
-          "argument": {
-            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
-          },
+          "argument": "{arg.searchId}",
           "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": ["{arg.searchId}"]
         }
       },
       "s7": {
         "error": {
           "class": "InvalidArgumentError",
           "retryable": false,
-          "argument": {
-            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
-          },
+          "argument": "{arg.searchId}",
           "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": ["{arg.searchId}"]
         }
       },
       "s8": {
         "error": {
           "class": "InvalidArgumentError",
           "retryable": false,
-          "argument": {
-            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
-          },
+          "argument": "{arg.searchId}",
           "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": ["{arg.searchId}"]
         }
       },
       "s9": {
         "error": {
           "class": "InvalidArgumentError",
           "retryable": false,
-          "argument": {
-            "pattern": "^\\$?(search|Search)_?(id|Id|ID)$"
-          },
+          "argument": "{arg.searchId}",
           "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": ["{arg.searchId}"]
         }
       }
     },
