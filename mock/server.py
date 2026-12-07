@@ -402,8 +402,13 @@ class Session:
                 "requests": list(self.requests),
             }
 
-    def next_exchange(self, request: Request) -> Exchange | None:
-        """Pick the exchange this request answers: by lane for keyed calls, else in order."""
+    def next_exchange(self, request: Request, path: str) -> Exchange | None:  # noqa: PLR0911 - one return per lane rule
+        """Pick the exchange this request answers: by lane, else in order.
+
+        A keyed request (POST /search) takes the next free lane and keeps it; a request without
+        a key (a poll) takes the lane whose next unconsumed exchange has its method and path, so
+        concurrent calls on different search IDs stay apart (CONTRACT.md, "Scenario sources").
+        """
         key = request.first("Idempotency-Key")
         if key is not None and key in self.lanes:
             lane = self.lanes[key]
@@ -422,15 +427,28 @@ class Session:
                     self.lanes[key] = exchange.lane
                     return exchange
             return None
+        if head.lane is not None:
+            return self._lane_by_path(pending, request.method, path) or head
         return head
+
+    @staticmethod
+    def _lane_by_path(pending: list[Exchange], method: str, path: str) -> Exchange | None:
+        """Return the lane head whose request has this method and path (a poll's lane)."""
+        heads: dict[int, Exchange] = {}
+        for exchange in pending:
+            if exchange.lane is not None:
+                heads.setdefault(exchange.lane, exchange)
+        for exchange in heads.values():
+            spec = exchange.spec["request"]
+            if (spec["method"], spec["path"]) == (method, path):
+                return exchange
+        return None
 
     def resolve(self, value: object) -> object:
         """Resolve the placeholders and bindings the server can check; None means unchecked."""
         if isinstance(value, dict) and "$ref" in value:
             ref = str(value["$ref"])
-            match = re.fullmatch(
-                r"(?P<step>[A-Za-z0-9_-]+)\.(value|error)\.(?:meta\.)?idempotencyKey", ref
-            )
+            match = re.fullmatch(r"(?P<step>[A-Za-z0-9_-]+)\.(?:error|meta)\.idempotencyKey", ref)
             if match:
                 for exchange in reversed(self.exchanges):
                     if (
@@ -841,7 +859,7 @@ class Handler(socketserver.BaseRequestHandler):
     ) -> None:
         """Answer from the scenario script, checking the request first."""
         with session.lock:
-            exchange = session.next_exchange(request)
+            exchange = session.next_exchange(request, path)
             if exchange is None:
                 self.read_body(sock, reader, request)
                 session.requests.append(request.record())
@@ -1633,6 +1651,32 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
             "an unconsumed reply must fail the session",
         )
 
+    def polls_take_their_lane_by_path() -> None:
+        # The second call's GET arrives first: it takes the lane whose next GET has its path.
+        session = client.control(
+            "POST", "/_mock/sessions", {"scenario": "parallel/concurrent-wait-for-search"}
+        )
+        headers = [("Accept", "application/json"), ("X-Api-Key", SANDBOX_KEY)]
+        ids = []
+        for search_id in (
+            "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+            "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        ):
+            _, _, data, _ = client.raw("GET", session["prefix"] + "/search/" + search_id, headers)
+            ids.append(json.loads(data).get("id"))
+        _check(
+            ids
+            == [
+                "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+                "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+                "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            ],
+            f"each poll must get its own lane's reply, got {ids}",
+        )
+        verdict = client.control("GET", f"/_mock/sessions/{session['id']}")
+        _check(verdict["unconsumed"] == [], f"{verdict['unconsumed']}")
+
     def wrong_header() -> None:
         session = client.control("POST", "/_mock/sessions", {"scenario": "operations/get-account"})
         headers = [
@@ -1772,6 +1816,7 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
         "feature scenario base path": scenario_base_path,
         "feature unexpected request": unexpected_request,
         "feature unconsumed reply": unconsumed_reply,
+        "feature polls take their lane by path": polls_take_their_lane_by_path,
         "feature wrong headers": wrong_header,
         "feature redirect trap": redirect_trap,
         "feature proxy CONNECT": proxy_connect,

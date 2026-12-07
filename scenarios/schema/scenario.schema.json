@@ -190,14 +190,14 @@
       }
     },
     "binding": {
-      "description": "A value taken from an earlier step: stepId.value.<path> or stepId.error.<path>, or a client value.",
+      "description": "A value taken from an earlier step: stepId.value.<path>, stepId.error.<path> or stepId.meta.<name> (the step's ResponseMeta), or a client value. A binding to a value the step didn't produce fails the run.",
       "type": "object",
       "additionalProperties": false,
       "required": ["$ref"],
       "properties": {
         "$ref": {
           "type": "string",
-          "pattern": "^([A-Za-z0-9_-]+\\.(value|error)(\\.[A-Za-z0-9_]+)*|client\\.[A-Za-z]+)$"
+          "pattern": "^([A-Za-z0-9_-]+\\.(value|error)(\\.[A-Za-z0-9_]+)*|[A-Za-z0-9_-]+\\.meta\\.[A-Za-z]+|client\\.[A-Za-z]+)$"
         }
       }
     },
@@ -727,7 +727,7 @@
           "type": "string"
         },
         "lane": {
-          "description": "For parallel steps: requests are matched to lanes by Idempotency-Key, then in order within a lane.",
+          "description": "For parallel steps: a keyed request (POST /search) takes the next free lane and later requests with its Idempotency-Key stay in it; a request without a key (a poll) takes the lane whose next unconsumed exchange has its method and path. In order within a lane.",
           "type": "integer",
           "minimum": 1
         },

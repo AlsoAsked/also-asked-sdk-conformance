@@ -181,6 +181,51 @@ class ScenarioReferences:
             for step in scenario["steps"]
             for call in [step, *step.get("parallel", [])]
         }
+        self.call_defs: dict[str, dict[str, Any]] = {
+            call["id"]: call
+            for step in scenario["steps"]
+            for call in [step, *step.get("parallel", [])]
+        }
+        self.lane_calls = self._lanes()
+
+    def _lanes(self) -> dict[str, list[dict[str, Any]]]:
+        """Return each parallel call's lane of exchanges.
+
+        A lane whose first request is a GET of a search a call waits for belongs to that call
+        (the search ID in the path tells polls apart); the other lanes go to the remaining calls
+        in order, since calls that differ only in their keys take free lanes as they come.
+        """
+        out: dict[str, list[dict[str, Any]]] = {}
+        for step in self.scenario["steps"]:
+            free = list(step.get("parallel", []))
+            lanes: dict[int, list[dict[str, Any]]] = {}
+            for exchange in self.scenario["exchanges"]:
+                if exchange.get("step") == step["id"] and exchange.get("lane") is not None:
+                    lanes.setdefault(int(exchange["lane"]), []).append(exchange)
+            unmatched = []
+            for lane in sorted(lanes):
+                path = lanes[lane][0]["request"]["path"]
+                call = next(
+                    (
+                        c
+                        for c in free
+                        if "searchId" in c.get("args", {})
+                        and path == f"/search/{c['args']['searchId']}"
+                    ),
+                    None,
+                )
+                if call is None:
+                    unmatched.append(lane)
+                else:
+                    out[call["id"]] = lanes[lane]
+                    free.remove(call)
+            for lane, call in zip(unmatched, free, strict=False):
+                out[call["id"]] = lanes[lane]
+        return out
+
+    def call_exchanges(self, call: str) -> list[dict[str, Any]]:
+        """Return one call's exchanges: its step's, or its lane's for a parallel call."""
+        return self.lane_calls.get(call) or self.step_exchanges(call)
 
     def problem(self, text: str) -> None:
         """Record a problem."""
@@ -222,9 +267,9 @@ class ScenarioReferences:
         outcomes = self.scenario["expect"]["steps"]
         for step in self.calls:
             timed_out = outcomes.get(step, {}).get("error", {}).get("class") == "ApiTimeoutError"
-            decisions.check_posts(step, self.step_exchanges(step), timed_out=timed_out)
+            decisions.check_posts(step, self.call_exchanges(step), timed_out=timed_out)
         for step, outcome in outcomes.items():
-            exchanges = self.step_exchanges(step)
+            exchanges = self.call_exchanges(step)
             if self.calls.get(step) == "op.deleteSearch":
                 # The GET that confirms a not_found isn't one of the DELETE's attempts: the value
                 # and an error carry the DELETE's response (CONTRACT.md, "Retries, timeouts and
@@ -424,8 +469,12 @@ class ScenarioReferences:
         """Check every window, and every retry, against the timing model, step by step."""
         draws = _Draws(self.scenario.get("random", [0]))
         first_step = True
-        for step in [s["id"] for s in self.scenario["steps"] if "call" in s]:
-            _StepModel(self, step, draws, first=first_step).run()
+        for step in self.scenario["steps"]:
+            if "cancel" in step:
+                continue
+            # The calls of a parallel step all start with it, each in its own lane.
+            for call in [c["id"] for c in step.get("parallel", [])] or [step["id"]]:
+                _StepModel(self, call, draws, first=first_step).run()
             first_step = False
 
 
@@ -460,7 +509,7 @@ class _StepModel:
         self.contract = refs.contract
         self.step = step
         self.draws = draws
-        self.exchanges = refs.step_exchanges(step)
+        self.exchanges = refs.call_exchanges(step)
         self.call = refs.calls.get(step)
         self.outcome: dict[str, Any] = refs.scenario["expect"]["steps"].get(step, {})
         self.timed_out = self.outcome.get("error", {}).get("class") == "ApiTimeoutError"
@@ -478,10 +527,7 @@ class _StepModel:
         return float(window[0]) if window is not None else None
 
     def _bound(self) -> float | None:
-        call: dict[str, Any] = next(
-            (s for s in self.refs.scenario["steps"] if s.get("id") == self.step), {}
-        )
-        args = call.get("args", {})
+        args = self.refs.call_defs.get(self.step, {}).get("args", {})
         bounds = []
         if isinstance(args.get("deadline"), dict):
             bounds.append(float(args["deadline"]["seconds"]))

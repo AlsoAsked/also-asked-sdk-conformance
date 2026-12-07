@@ -117,6 +117,15 @@ class ReferencesTest(unittest.TestCase):
         scenario["exchanges"][1]["request"]["window"] = [5, 5.01]
         self.assertIn("timing model gives 65", _problems(scenario))
 
+    def test_each_parallel_call_is_checked_against_its_own_lane(self) -> None:
+        scenario = _scenario("parallel/concurrent-wait-for-search")
+        self.assertEqual(_problems(scenario), "")
+        scenario["exchanges"][1]["request"]["window"] = [15, 15.01]
+        self.assertIn("exchange x2: window starts at 15", _problems(scenario))
+        scenario = _scenario("parallel/concurrent-wait-for-search")
+        scenario["expect"]["steps"]["p2"]["meta"]["requestId"] = "req_" + "0" * 31 + "2"
+        self.assertIn("expect.steps.p2.meta.requestId", _problems(scenario))
+
     def test_jitter_draws_repeat_the_last_value_and_backoff_counts_the_429(self) -> None:
         scenario = _scenario("clock/jitter-draw-order")
         self.assertEqual(_problems(scenario), "")
