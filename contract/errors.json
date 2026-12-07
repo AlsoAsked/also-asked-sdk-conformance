@@ -147,7 +147,7 @@
     {
       "name": "UnexpectedResponseError",
       "parent": "AlsoAskedError",
-      "chosenWhen": "A 3xx, or a complete 2xx body that isn't JSON or doesn't decode",
+      "chosenWhen": "A 3xx, or a complete 2xx body that isn't JSON or doesn't decode; on POST /search after an ambiguous attempt too, carrying the key",
       "retryable": false,
       "fields": [
         "statusCode",
@@ -211,7 +211,7 @@
     {
       "name": "SearchDeletedError",
       "parent": "AlsoAskedError",
-      "chosenWhen": "The wait helper saw `deleted: true`",
+      "chosenWhen": "performSearch or waitForSearch saw `deleted: true`: on a poll, or on the POST's own replayed 200",
       "retryable": false,
       "fields": ["message", "idempotencyKey", "retryable"]
     },
@@ -468,6 +468,14 @@
     },
     "SearchDeletedError": {
       "text": "Search {searchId} was deleted while waiting for it. Perform a new search to get results."
+    },
+    "SearchDeletedError.replayed": {
+      "text": "Search {searchId} was deleted. Perform a new search with a new {input.idempotencyKey}.",
+      "source": "triage B10: performSearch got the deleted search replayed under its key"
+    },
+    "UnexpectedResponseError.afterAmbiguous": {
+      "text": "POST /search returned {statusCode} with a body that doesn't decode, after an attempt whose outcome was unknown. The search may have been created and charged. To get it without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} \"{idempotencyKey}\" within 24 hours of the first attempt.",
+      "source": "triage B14"
     },
     "UnknownEndpointError": {
       "text": "{body.message} Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1."

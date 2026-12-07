@@ -2,6 +2,11 @@
   "$comment": "Scripted replies whose JSON body breaks the strict spec overlay on purpose (forward-compatibility cases). Each entry names the scenario, the exchange and why.",
   "allow": [
     {
+      "scenario": "idempotency/undecodable-2xx-after-ambiguous",
+      "exchange": "x2",
+      "reason": "A replayed Search without id after a lost response: UnexpectedResponseError carrying the key (triage B14)."
+    },
+    {
       "scenario": "decoding/2xx-json-array",
       "exchange": "x1",
       "reason": "A JSON array where the spec has a Search object: UnexpectedResponseError (plan section 2.5)."

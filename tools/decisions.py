@@ -4,7 +4,8 @@
 from the retry table in CONTRACT.md, "Retries, timeouts and deadlines", and `contract/errors.json`:
 
 - the error class, `type`, `statusCode` and `retryable` the last reply calls for, including
-  SearchOutcomeUnknownError after an ambiguous POST /search attempt, an untyped ApiError (or a
+  SearchOutcomeUnknownError after an ambiguous POST /search attempt that ended without a 2xx
+  (a complete 2xx that doesn't decode stays UnexpectedResponseError), an untyped ApiError (or a
   RateLimitError for a 429) for a non-2xx body cut off or failing to decompress, and
   UnexpectedResponseError for a complete 2xx text body that isn't JSON or a complete 2xx JSON
   body that isn't an object or has no `id` where the model needs one; `type` is the body's
@@ -194,7 +195,10 @@ class Decisions:
         if expected is None and self.undecodable(step, last) is not None:
             expected = "UnexpectedResponseError"
         posts = [e for e in exchanges if e["request"]["method"] == "POST"]
-        if posts and exchanges[-1]["request"]["method"] == "POST":
+        # The outcome rule covers a POST /search that ended without a 2xx; a complete 2xx that
+        # doesn't decode stays an UnexpectedResponseError carrying the key (triage B14).
+        complete_2xx = HTTP_OK <= (last.get("status") or 0) < HTTP_REDIRECT and "fault" not in last
+        if posts and exchanges[-1]["request"]["method"] == "POST" and not complete_2xx:
             proved = (last.get("status"), _status_type(last)) in PROVES_NO_SEARCH or (
                 last.get("status") == HTTP_UNPROCESSABLE and _status_type(last) is not None
             )

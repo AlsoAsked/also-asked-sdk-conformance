@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/undecodable-2xx-after-ambiguous",
+  "title": "A complete 2xx POST /search body that doesn't decode, after a lost response, is UnexpectedResponseError with the key",
+  "description": "Triage B14: the first POST's response is lost (ambiguous), so the retry 0.5 s later (backoff, random 0) sends async: true with the same key. It gets a complete 200 whose search has no id, which doesn't decode. The outcome rule of CONTRACT.md, \"Retries, timeouts and deadlines\", covers a POST that ended without a 2xx, so this is an UnexpectedResponseError, never retried, not a SearchOutcomeUnknownError; it carries the key, and its message gives the safe resend with the SDK's own names because the search may exist under the key.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.5 and 2.6; triage B14 (2026-12-07)"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [0.5, 0.51],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "headers": [["Idempotent-Replayed", "true"]],
+        "body": {
+          "fixture": "search-one-term",
+          "patch": [
+            {
+              "op": "remove",
+              "path": "/id"
+            }
+          ]
+        },
+        "overlay": "A replayed Search without id: UnexpectedResponseError carrying the key (triage B14)."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "UnexpectedResponseError",
+          "statusCode": 200,
+          "retryable": false,
+          "attempts": 2,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestId": "req_00000000000000000000000000000002",
+          "requestIds": ["req_00000000000000000000000000000002"],
+          "rayIds": ["8f00000000000002-LHR"],
+          "contentType": "application/json",
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"],
+          "messageContains": [
+            "{op.performSearch}",
+            "{input.idempotencyKey}",
+            "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          ],
+          "messageNotContains": ["No usable response"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "noFurtherRequests": true,
+    "elapsed": {
+      "min": 0.5,
+      "max": 0.55
+    }
+  }
+}

@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "idempotency/replay-deleted-search",
-  "title": "A replayed deleted search ends performSearch with SearchDeletedError at once, without polling",
-  "description": "The server replays a search under its key even after it was deleted (plan 2.7): 200, Idempotent-Replayed: true, deleted: true and every option and queries null (plan 2.4). It isn't complete (status null, queries null), so without a stop rule performSearch would poll a search that can never complete. This scenario applies the wait stop rule of plan 2.8 (deleted: true raises SearchDeletedError at once) to the POST's own response, so there is no GET. The error carries the search ID and the key. Contract question: the plan states the stop rules for polls only.",
+  "title": "A replayed deleted search ends performSearch with SearchDeletedError at once; startSearch returns it",
+  "description": "The server replays a search under its key even after it was deleted (plan 2.7): 200, Idempotent-Replayed: true, deleted: true and every option and queries null (plan 2.4). It isn't complete (status null, queries null), so without a stop rule performSearch would poll a search that can never complete. The stop rules apply to the POST's own 200 too (CONTRACT.md, \"Searching and waiting\"; triage B10), so performSearch raises SearchDeletedError at once, without a GET, with the replay template that sends the caller to a new key; the error carries the search ID and the key. startSearch (s2) returns the replayed search as it is: isDeleted true, not complete, no queries.",
   "contract": ["2.4", "2.7", "2.8"],
   "tags": ["synthetic"],
   "provenance": {
@@ -14,6 +14,14 @@
     {
       "id": "s1",
       "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "idempotencyKey": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.startSearch",
       "args": {
         "terms": ["When to plant out broad beans?"],
         "idempotencyKey": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
@@ -105,6 +113,91 @@
         },
         "headers": [["Idempotent-Replayed", "true"]]
       }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/language",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/region",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/latitude",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/longitude",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/status",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/depth",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/cached",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/cached_at",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/queries",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/deleted",
+              "value": true
+            },
+            {
+              "op": "replace",
+              "path": "/updated_at",
+              "value": "2023-01-02T00:00:00+00:00"
+            }
+          ]
+        },
+        "headers": [["Idempotent-Replayed", "true"]]
+      }
     }
   ],
   "expect": {
@@ -116,10 +209,26 @@
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "idempotencyKey": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
           "requestId": "req_00000000000000000000000000000001",
-          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"],
+          "messageContains": [
+            "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was deleted. Perform a new search with a new {input.idempotencyKey}."
+          ],
           "messageNotContains": ["The search may have been created"],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "isDeleted": true,
+          "isComplete": false,
+          "status": null,
+          "queries": []
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002",
+          "idempotencyKey": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+          "replayed": true
         }
       }
     },

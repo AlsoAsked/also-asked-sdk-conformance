@@ -325,6 +325,14 @@ class DecisionsTest(unittest.TestCase):
         )
         self.assertIn("doesn't decode", _mutated("decoding/2xx-without-id", expect_value))
 
+    def test_an_undecodable_2xx_after_an_ambiguous_post_is_unexpected(self) -> None:
+        sid = "idempotency/undecodable-2xx-after-ambiguous"
+        self.assertEqual(_problems(_scenario(sid)), "")
+        self.assertIn(
+            "calls for UnexpectedResponseError",
+            _mutated(sid, _set([*UNKNOWN_ERROR, "class"], "SearchOutcomeUnknownError")),
+        )
+
     def test_a_cut_off_error_body_keeps_its_status_and_loses_its_type(self) -> None:
         sid = "edge/truncated-error-body"
         self.assertIn(

@@ -883,12 +883,12 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `IdempotencyKeyMismatchError` | `ApiError` | `idempotency_key_mismatch` (422; has no `errors` field) | `false` | as its parent |
 | `RateLimitError` | `ApiError` | `rate_limit_exceeded` or any 429 | `true` | page |
 | `ServerError` | `ApiError` | `internal_server` (500) | `true` | as its parent |
-| `UnexpectedResponseError` | `AlsoAskedError` | A 3xx, or a complete 2xx body that isn't JSON or doesn't decode | `false` | statusCode, message, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt, location |
+| `UnexpectedResponseError` | `AlsoAskedError` | A 3xx, or a complete 2xx body that isn't JSON or doesn't decode; on POST /search after an ambiguous attempt too, carrying the key | `false` | statusCode, message, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt, location |
 | `ApiConnectionError` | `AlsoAskedError` | No response (connect, reset, TLS) after retries, or a 2xx body cut off or failing to decompress mid-transfer | `true` | message, requestIds, rayIds, attempts, idempotencyKey, retryable, cause |
 | `ApiTimeoutError` | `ApiConnectionError` | `requestTimeout`, the body inactivity limit or the deadline expired with no response | `true` | as its parent |
 | `SearchOutcomeUnknownError` | `AlsoAskedError` | POST /search ended without a 2xx after an ambiguous attempt, including when its 409 budget ran out | `false` | message, idempotencyKey, searchInputs, firstSentAt, retryBefore, attempts, requestIds, rayIds, retryable, cause |
 | `SearchWaitTimeoutError` | `AlsoAskedError` | `waitTimeout` or the deadline passed while the search was still running | `false` | message, lastSearch, idempotencyKey, retryable |
-| `SearchDeletedError` | `AlsoAskedError` | The wait helper saw `deleted: true` | `false` | message, idempotencyKey, retryable |
+| `SearchDeletedError` | `AlsoAskedError` | performSearch or waitForSearch saw `deleted: true`: on a poll, or on the POST's own replayed 200 | `false` | message, idempotencyKey, retryable |
 | `WebhookVerificationError` | `AlsoAskedError` | Plan section 2.11, with a `reason` | `false` | message, reason, retryable |
 | `WebhookMalformedBodyError` | `AlsoAskedError` | Authentic body that is empty, not a JSON object, or undecodable | `false` | message, retryable |
 | `WebhookBodyTooLargeError` | `AlsoAskedError` | A webhook stream or request overload read more than its body cap | `false` | message, maxBodyBytes, retryable |
@@ -968,6 +968,8 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `SearchOutcomeUnknownError.409` | `No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} "{idempotencyKey}" before {retryBefore}.` |
 | `SearchWaitTimeoutError` | `Search {searchId} is still running. Call {op.waitForSearch}("{searchId}") to keep waiting; don't perform it again.` |
 | `SearchDeletedError` | `Search {searchId} was deleted while waiting for it. Perform a new search to get results.` |
+| `SearchDeletedError.replayed` | `Search {searchId} was deleted. Perform a new search with a new {input.idempotencyKey}.` |
+| `UnexpectedResponseError.afterAmbiguous` | `POST /search returned {statusCode} with a body that doesn't decode, after an attempt whose outcome was unknown. The search may have been created and charged. To get it without paying twice, call {op.performSearch} again with the same terms in the same order, the same options and {input.idempotencyKey} "{idempotencyKey}" within 24 hours of the first attempt.` |
 | `UnknownEndpointError` | `{body.message} Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1.` |
 | `RateLimitError` | `{body.message} Retry after {retryAfterSeconds} seconds.` |
 | `ConfigurationError.emptyBasePath` | `The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1.` |
@@ -1024,7 +1026,11 @@ The retry rule is by response class, not a closed status list.
   `SearchOutcomeUnknownError` with the last response as its cause, unless the last response proves no search exists
   under the key. Only the app's typed 400 `invalid_body`, 402 `insufficient_credits` and 422 responses prove that.
   Every other last response counts as outcome-unknown (a 429, a typed `internal_server` 500, 525, 526, an edge 403, a
-  401, 403 or 402 `insufficient_plan`). When no attempt was ambiguous, the error matches the last response.
+  401, 403 or 402 `insufficient_plan`). When no attempt was ambiguous, the error matches the last response. A POST
+  that the SDK's own deadline cuts after it was sent is ambiguous too (`lifecycle/deadline-option-error-carries-key`).
+  The rule is for a call that ended without a 2xx: a complete 2xx whose body doesn't decode is an
+  `UnexpectedResponseError`, never retried, which after an ambiguous attempt carries the key and gives the safe resend
+  in its message (`idempotency/undecodable-2xx-after-ambiguous`).
 - Go's own net/http resend of a keyed POST (HTTP/1.1 on a dead reused connection, or HTTP/2 when the server signalled
   the request wasn't processed) isn't an SDK attempt and doesn't count against `maxRetries`.
 - DELETE: a typed `not_found` on a retry that followed no response or a 5xx (never a 429) counts as success, after one
@@ -1169,7 +1175,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   retries raises its error, which carries the search ID.
 - `waitTimeout` is measured from the start of the call. Stop rules: a complete status returns; `deleted: true` raises
   `SearchDeletedError`; a 404 raises `NotFoundError`; an unknown status counts as complete if `queries` is non-null;
-  the bound raises `SearchWaitTimeoutError`, which carries the ID.
+  the bound raises `SearchWaitTimeoutError`, which carries the ID. The stop rules apply to the POST's own 200 as
+  well: a replayed deleted search ends `performSearch` with `SearchDeletedError` at once, with the replay template
+  that asks for a new key, and `startSearch` returns it with `isDeleted` true (`idempotency/replay-deleted-search`).
 
 ## History
 
