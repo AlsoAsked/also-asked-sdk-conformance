@@ -715,36 +715,6 @@
       "id": "requests/defaults-dump",
       "section": "2.15",
       "what": "a defaults dump compared with defaults.json"
-    },
-    {
-      "id": "webhooks/v1-full-success-depth-3",
-      "section": "2.15",
-      "what": "server-test: signed API v1 body, full success at depth 3 with top-level copies of child results (expected model, positions, de-duplication); body recorded in webhooks/bodies/server-test/full-success-depth-3-v1.json"
-    },
-    {
-      "id": "webhooks/v1-partial-failure",
-      "section": "2.15",
-      "what": "server-test: signed API v1 body, partial failure (queries empty); body recorded in webhooks/bodies/server-test/partial-failure-v1.json (a success and an error term; failed-v1.json is a search whose every term failed, with queries null)"
-    },
-    {
-      "id": "webhooks/v1-no-results",
-      "section": "2.15",
-      "what": "server-test: signed API v1 body, no-results search; body recorded in webhooks/bodies/server-test/no-results-v1.json"
-    },
-    {
-      "id": "webhooks/v1-1-same-search",
-      "section": "2.15",
-      "what": "server-test: the v1.1 body of the same search as the v1 bodies (R3-122); body recorded in webhooks/bodies/server-test/the -v1.1.json body of each search"
-    },
-    {
-      "id": "webhooks/website-search-v1-1",
-      "section": "2.15",
-      "what": "server-test: a signed website-search body in the v1.1 format [R2-4]; body recorded in webhooks/bodies/server-test/website-search-v1.1.json"
-    },
-    {
-      "id": "webhooks/typescript-request-overload-cap",
-      "section": "2.15",
-      "what": "TypeScript request overload over the cap, with and without Content-Length, raised before the whole body is read (R3-116)"
     }
   ]
 }

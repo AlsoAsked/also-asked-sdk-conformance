@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "0.1",
+  "id": "webhooks/typescript-request-overload-cap",
+  "title": "The TypeScript request overload raises WebhookBodyTooLargeError before reading the whole body, with and without Content-Length",
+  "description": "Plan sections 2.12 and 3 (R3-116): the TypeScript verifyWebhook request overload first rejects a Content-Length above the cap, then reads with a counting reader and, past the cap, cancels the reader and raises WebhookBodyTooLargeError, so a chunked body is never buffered whole. Each step runs a vector through the request overload (helper.verifyWebhook.request) with the vector's maxBodyBytes (1024) as the call's maxBodyBytes: the runner builds the minimal structural request from the vector's headers and a body whose getReader() hands out the vector's body in reads.chunkBytes (256-byte) chunks, counts the chunks read() returns and records whether cancel() was called, and checks them against the vector's reads. s1, webhooks/vectors/request-over-cap-content-length.json, sends Content-Length 6189 (the body's length): refused before any chunk is read (maxChunksRead 0). s2, webhooks/vectors/request-over-cap-chunked.json, sends no Content-Length: four chunks reach the cap exactly (1024 bytes, not past it), the fifth takes it past, so at most five chunks are read of the body's 25, and the reader is cancelled. Both bodies are validly signed, so the cap is the only failure. TypeScript only: the Go and .NET forms take an http.Request and a Stream, whose readers the other cap vector (body-over-cap) covers.",
+  "contract": ["2.11", "2.12"],
+  "tags": ["local", "synthetic"],
+  "onlyFor": ["typescript"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan sections 2.12 and 3 (TypeScript), R3-116"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.verifyWebhook.request",
+      "args": {
+        "vector": "request-over-cap-content-length"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "helper.verifyWebhook.request",
+      "args": {
+        "vector": "request-over-cap-chunked"
+      }
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "WebhookBodyTooLargeError",
+          "retryable": false,
+          "fields": {
+            "maxBodyBytes": 1024
+          },
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "WebhookBodyTooLargeError",
+          "retryable": false,
+          "fields": {
+            "maxBodyBytes": 1024
+          },
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

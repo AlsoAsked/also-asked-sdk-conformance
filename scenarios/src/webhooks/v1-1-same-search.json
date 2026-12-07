@@ -1,0 +1,146 @@
+{
+  "schemaVersion": "0.1",
+  "id": "webhooks/v1-1-same-search",
+  "title": "verifyWebhook decodes the signed v1.1 bodies of the same searches as the v1 bodies",
+  "description": "Runs four vectors through the raw-bytes form, with each vector's now on the internal clock seam. Each body is the v1.1 body the web repo's ConformanceWebhookBodiesTest recorded byte for byte for the same search as a v1 vector (plan section 2.15, R3-122): s1 full-success-depth-3-v1.1.json (webhooks/v1-full-success-depth-3), s2 partial-failure-v1.1.json and s3 failed-v1.1.json (webhooks/v1-partial-failure), s4 no-results-v1.1.json (webhooks/v1-no-results). The model decoded from each is the expected model of its v1 body apart from the v1 differences of plan section 2.11 (format v1; eventId, type and environment null; no queries unless the whole search succeeded), which tools/vectors.py checks for the four pairs. v1.1 lists the queries of every completed search with their statuses and positions, so s2 keeps its errored query (results null, an empty list) and s3 and s4 their single query.",
+  "contract": ["2.11", "2.15"],
+  "tags": ["local", "synthetic"],
+  "provenance": {
+    "kind": "server-test",
+    "commit": "d9895c96d671b7c39194d3e1d8c7841c1132493e",
+    "test": "Tests\\Feature\\PublicApi\\ConformanceWebhookBodiesTest"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "v1-1-full-success-depth-3"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "v1-1-partial-failure"
+      }
+    },
+    {
+      "id": "s3",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "v1-1-failed"
+      }
+    },
+    {
+      "id": "s4",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "v1-1-no-results"
+      }
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "eventId": "k3N8y7xBDvJMlXgy19pzKr14jGZamoQg",
+          "format": "v1.1",
+          "type": "search_succeeded",
+          "environment": "live",
+          "search": {
+            "id": "k3N8y7xBDvJMlXgY6JpzKr14jGZamoQg",
+            "status": "success",
+            "isComplete": true,
+            "queries": [
+              {
+                "term": "When to plant out broad beans?",
+                "status": "success",
+                "isSuccess": true,
+                "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 2], [2], [2, 1]]
+              }
+            ],
+            "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 2], [2], [2, 1]]
+          }
+        }
+      },
+      "s2": {
+        "value": {
+          "eventId": "k3N8y7xBDvJMlXgy19pzKr14jGZamoQg",
+          "format": "v1.1",
+          "type": "search_succeeded",
+          "environment": "live",
+          "search": {
+            "id": "x6jrklWy2MObeLmy6gL5G3BDQg9avNEo",
+            "status": "success",
+            "isComplete": true,
+            "queries": [
+              {
+                "term": "How to grow broad beans?",
+                "status": "success",
+                "isSuccess": true,
+                "resultsDepthFirst": [[1], [1, 1]]
+              },
+              {
+                "term": "Can you eat broad bean leaves?",
+                "status": "error",
+                "isSuccess": false,
+                "languageFallback": null,
+                "regionFallback": null,
+                "results": [],
+                "resultsDepthFirst": []
+              }
+            ],
+            "resultsDepthFirst": [[1], [1, 1]]
+          }
+        }
+      },
+      "s3": {
+        "value": {
+          "eventId": "k3N8y7xBDvJMlXgy19pzKr14jGZamoQg",
+          "format": "v1.1",
+          "type": "search_failed",
+          "environment": "live",
+          "search": {
+            "id": "aroDMR0qJ9b3YXMZVgP5VKgWnOEvGyxk",
+            "status": "error",
+            "isComplete": true,
+            "queries": [
+              {
+                "term": "Why are my broad beans turning black?",
+                "status": "error",
+                "isSuccess": false,
+                "results": []
+              }
+            ],
+            "resultsDepthFirst": []
+          }
+        }
+      },
+      "s4": {
+        "value": {
+          "eventId": "k3N8y7xBDvJMlXgy19pzKr14jGZamoQg",
+          "format": "v1.1",
+          "type": "search_succeeded",
+          "environment": "live",
+          "search": {
+            "id": "8MvyDVYR74kZ9PQlBqXW5ndQK3NrB6eE",
+            "status": "no_results",
+            "isComplete": true,
+            "queries": [
+              {
+                "term": "broad bean xqzv",
+                "status": "no_results",
+                "isSuccess": false,
+                "results": []
+              }
+            ],
+            "resultsDepthFirst": []
+          }
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}

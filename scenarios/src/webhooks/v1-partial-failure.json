@@ -1,0 +1,68 @@
+{
+  "schemaVersion": "0.1",
+  "id": "webhooks/v1-partial-failure",
+  "title": "verifyWebhook gives a signed API v1 body of a search with a failed term no queries",
+  "description": "Runs two vectors through the raw-bytes form, with each vector's now on the internal clock seam. Both bodies are API v1 bodies the web repo's ConformanceWebhookBodiesTest recorded byte for byte. s1, webhooks/vectors/v1-partial-failure.json (partial-failure-v1.json): the search's status is success, one term succeeded and one errored. v1 lists both queries, but has no query status and gives the errored term results null, which a no_results term can also have, so the statuses can't be derived for every query; plan section 2.11 keeps queries only when the whole search succeeded, and plan section 2.15 names this case 'a partial failure (queries empty)'. The search is still success and complete. s2, webhooks/vectors/v1-failed.json (failed-v1.json): a search whose every term errored, where v1 sends queries null (v1 lists the queries of a successful search only); it decodes to status error, complete, with no queries. The v1.1 bodies of the same searches list the queries with their statuses (webhooks/v1-1-same-search).",
+  "contract": ["2.11", "2.15"],
+  "tags": ["local", "synthetic"],
+  "provenance": {
+    "kind": "server-test",
+    "commit": "d9895c96d671b7c39194d3e1d8c7841c1132493e",
+    "test": "Tests\\Feature\\PublicApi\\ConformanceWebhookBodiesTest"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "v1-partial-failure"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "helper.verifyWebhook",
+      "args": {
+        "vector": "v1-failed"
+      }
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "eventId": null,
+          "format": "v1",
+          "type": null,
+          "environment": null,
+          "search": {
+            "id": "x6jrklWy2MObeLmy6gL5G3BDQg9avNEo",
+            "status": "success",
+            "depth": 2,
+            "isComplete": true,
+            "isDeleted": false,
+            "queries": [],
+            "resultsDepthFirst": []
+          }
+        }
+      },
+      "s2": {
+        "value": {
+          "eventId": null,
+          "format": "v1",
+          "type": null,
+          "environment": null,
+          "search": {
+            "id": "aroDMR0qJ9b3YXMZVgP5VKgWnOEvGyxk",
+            "status": "error",
+            "isComplete": true,
+            "isDeleted": false,
+            "queries": [],
+            "resultsDepthFirst": []
+          }
+        }
+      }
+    },
+    "noFurtherRequests": true
+  }
+}
