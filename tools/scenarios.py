@@ -53,6 +53,15 @@ STANDARD_HEADERS = {
     "location",
     "allow",
     "cache-control",
+    # The security headers the web origin's nginx adds to every response (`add_header ... always`
+    # in also-asked-web's default.conf), so they reach SDKs on every reply, the limiter's 429 too.
+    "x-content-type-options",
+    "referrer-policy",
+    "strict-transport-security",
+    "x-frame-options",
+    "permissions-policy",
+    "content-security-policy",
+    "x-xss-protection",
 }
 TYPED_OUTSIDE_SPEC = {"unknown_endpoint": 404, "method_not_allowed": 405}
 CONNECTION_FAULTS = {"reset-before-write", "reset-after-write", "timeout"}

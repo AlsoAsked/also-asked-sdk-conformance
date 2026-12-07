@@ -7,7 +7,8 @@ A source differs from its expanded file in three ways (CONTRACT.md, "Scenario so
   `add`, `replace` and `remove` operations.
 - A reply carries only the headers it sets itself. Expansion fills, in order, Content-Type for a
   JSON body, each header the spec declares for the operation and status that has a default value,
-  and CF-Ray; `omitHeaders` leaves named defaults out, and a reply header given in the source
+  and CF-Ray; `omitHeaders` leaves named defaults out (and may name Date, which the mock server and
+  in-process runners otherwise add to every reply), and a reply header given in the source
   replaces a default of the same name or is added after them. X-RateLimit-Reset is the server's
   time at the exchange plus the window, as the spec defines it: the clock start, the server
   offset and the exchange's window start (an exchange without a window takes the previous
@@ -362,7 +363,9 @@ class Expander:
         omit = {name.lower() for name in reply.get("omitHeaders", [])}
         given_names = {name.lower() for name, _ in given}
         headers: list[list[str]] = []
-        defaultable: set[str] = {"cf-ray"}
+        # Date isn't in the expanded headers: the mock server and in-process runners add it unless
+        # the reply omits it (CONTRACT.md, "Runners").
+        defaultable: set[str] = {"cf-ray", "date"}
         if _is_json_body(reply):
             defaultable.add("content-type")
             if "content-type" not in omit:
