@@ -11,6 +11,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - `tools/surface.py`, the SDK names check: it compares an SDK's exported names (a surface file each SDK's own extractor writes) with `contract/names.json` both ways, after inheritance and with every enum value, and renders the concept-by-language matrix from the six SDKs' surface files.
 - `tools/snippets.py --target` and `--no-coverage`, so the stub step's README drafts (quick start, errors and the webhook handler) are checked against their example regions before every concept has one.
 - `alsoOwners` in `contract/names.json`: the client options are also arguments of `fromEnv()` in PHP and Python, the search inputs also belong to `startSearch`, `waitTimeout` also to `performSearch`, and the cancellation and `deadline` arguments to every operation.
+- A scenario reply's `omitHeaders` may name `Date`: the mock server and in-process runners then send no `Date`, and the reference checks measure an HTTP-date `Retry-After` on that reply against the local clock.
+- The reply header check accepts the security headers the web origin's nginx adds to every response (`X-Content-Type-Options`, `Referrer-Policy`, `Strict-Transport-Security`, `X-Frame-Options`, `Permissions-Policy`, `Content-Security-Policy` and `X-XSS-Protection`).
+- The GET that confirms a DELETE's `not_found` isn't one of the DELETE's attempts: `deleteSearch` returns the DELETE's ResponseMeta, and raises the DELETE's `NotFoundError` when the GET doesn't show `deleted: true`; the reference checks derive both from the DELETE's exchanges.
+- CONTRACT.md states how scenarios give durations (`{"seconds": n}`, converted by the runner's own arithmetic, never an SDK helper) and `deadline` (from the step's start, in scenarios only for PHP, Python's sync client and Rust).
 
 ## [contract-v0.2.0] - 2026-12-06
 

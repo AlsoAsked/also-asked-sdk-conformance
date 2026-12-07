@@ -81,6 +81,11 @@ class ReplyDefaultsTest(unittest.TestCase):
         with self.assertRaisesRegex(expand.ExpandError, "(?i)retry-after"):
             _reply({**ACCOUNT_REPLY, "omitHeaders": ["Retry-After"]})
 
+    def test_date_can_be_omitted(self) -> None:
+        reply = _reply({**ACCOUNT_REPLY, "omitHeaders": ["Date"]})
+        self.assertNotIn("date", [name.lower() for name, _ in reply["headers"]])
+        self.assertEqual(reply["omitHeaders"], ["Date"])
+
     def test_a_status_outside_the_spec_needs_a_reason(self) -> None:
         with self.assertRaisesRegex(expand.ExpandError, "outsideSpec"):
             _reply({"status": 302, "headers": [["Location", "https://elsewhere.example/"]]})

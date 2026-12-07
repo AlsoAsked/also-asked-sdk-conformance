@@ -876,7 +876,9 @@ The retry rule is by response class, not a closed status list.
 - Go's own net/http resend of a keyed POST (HTTP/1.1 on a dead reused connection, or HTTP/2 when the server signalled
   the request wasn't processed) isn't an SDK attempt and doesn't count against `maxRetries`.
 - DELETE: a typed `not_found` on a retry that followed no response or a 5xx (never a 429) counts as success, after one
-  GET confirms `deleted: true`. A 404 on the first attempt is always `NotFoundError`.
+  GET confirms `deleted: true`. A 404 on the first attempt is always `NotFoundError`. The confirming GET isn't one
+  of the DELETE's attempts: `deleteSearch` returns the ResponseMeta of the DELETE's last response, and when the GET
+  doesn't show `deleted: true` it raises the DELETE's `NotFoundError`, with the DELETE's attempts and IDs.
 - `requestTimeout` is measured to the response headers per attempt. The body inactivity limit bounds each gap without
   body bytes. `waitTimeout` bounds `performSearch` and `waitForSearch` including the final body. `deadline` bounds a
   whole call (attempts, body reads, retries and sleeps) where the language has no native deadline: PHP, sync Python
@@ -1119,7 +1121,9 @@ A source is an expanded scenario with the parts the spec or the contract already
   and `-LHR`, `X-AlsoAsked-Credits` 995, `X-RateLimit-Limit` 200, `X-RateLimit-Remaining` 199 (0 on a 429) and
   `X-RateLimit-Reset` the server's time at the exchange plus 300, as the spec defines it. `Retry-After` has no default:
   each reply sets it or lists it in `omitHeaders`, which records every deliberate omission and stays in the expanded
-  file. `Idempotent-Replayed` appears only where a reply sets it. A status the spec doesn't declare needs
+  file. `omitHeaders` may also name `Date`, which the mock server and in-process runners otherwise add to every
+  reply; such a reply has no `Date`, so the SDK has only its local clock. `Idempotent-Replayed` appears only where a
+  reply sets it. A status the spec doesn't declare needs
   `outsideSpec` with the reason, and `defaultHeaders: false` sends exactly the listed headers.
 - Request expectations: each method's default headers are merged in: `Accept`, `User-Agent` (the form in
   "Requests"), `X-Api-Key`, and for POST a JSON `Content-Type`, with `Content-Encoding` and `X-Request-Id`
@@ -1133,6 +1137,13 @@ A scenario has: the client config; steps, each a call by concept ID with argumen
 step's result or error (`{"$ref": "s1.error.idempotencyKey"}`), N parallel calls, or a cancel of a running step at
 virtual time T; a script of exchanges (request expectations and a scripted reply or fault); a virtual clock; the
 expected outcome of each step; and tags.
+
+Durations in the client options and the arguments (`requestTimeout`, `maxRetryWait`, `waitTimeout`, `deadline`) are
+`{"seconds": n}`. The runner converts them to the language's unit by the "Durations per language" table with its own
+arithmetic, never through an SDK helper, so an SDK that reads a duration in another unit fails
+(`options/duration-wrong-unit`). A `deadline` argument counts from the step's start; where the option takes a point in
+time, the runner adds it to the virtual clock. Scenarios with a `deadline` argument are `onlyFor` PHP, Python (run on
+the sync client) and Rust, the languages with the option.
 
 - Tags: `sandbox-verifiable` or `synthetic`; `in-process` (a timeout fault or a slow reply, left out of the socket
   pass); `wire-only` (behaviour below the transport seam, run only through the server); `local` (no requests);
@@ -1202,7 +1213,8 @@ the newest runtime), except `in-process` scenarios; `wire-only` scenarios and th
 server, in every matrix cell. In the socket pass the SDK keeps its virtual clock and sleep seams; the server checks
 order, method, path, headers and body, sends `Date` from the scenario's start plus the server offset plus the
 exchange's window start (for an exchange without a window, the last earlier exchange's), and doesn't check windows
-or time-to-headers. In-process runners synthesise `Date` by the same rule. `Date` is therefore the time the request
+or time-to-headers. In-process runners synthesise `Date` by the same rule, and neither sends one for a reply whose
+`omitHeaders` lists `Date`. `Date` is therefore the time the request
 was due, not when the reply left: after a timeout fault or `delayHeaders` it is earlier than a real server's would be,
 which no scenario depends on.
 
@@ -1245,7 +1257,8 @@ fewer scenarios than the manifest.
   for the forward-compatibility cases; expected JSON request bodies are validated against the operation's request
   body schema the same way.
 - Reply headers are checked against the spec's response headers for the operation and status both ways: no header
-  outside them and standard HTTP headers, and each declared header sent (unless `omitHeaders` lists it) with a value
+  outside them, the standard HTTP headers and the security headers the web origin's nginx adds to every response
+  (`tools/scenarios.py`), and each declared header sent (unless `omitHeaders` lists it) with a value
   that fits its schema. A reply that departs from the spec on purpose, such as a seconds-form `Retry-After`, says why
   in `outsideSpec`; one that sets `outsideSpec` but follows the spec fails.
 - Reference checks (`tools/references.py`) derive each expectation that follows from the script and compare:
