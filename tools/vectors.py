@@ -5,12 +5,16 @@ Usage:
     python tools/vectors.py check   # rebuilds in memory and compares; re-checks signatures
 
 Bodies are fixtures of scenarios/fixtures.json (the spec's webhook example and patches of it),
-encoded by `php webhooks/bodies.php` (json_encode, so the bytes match production). Signatures come
-from `openssl mac`, an independent tool, never from an SDK. Each vector records how it was signed
-(`signedWith`: key ID, hex-decoded or not, join order, signed timestamp, the signature, and whether
-a recipe then edited the signature header); the check recomputes every signature from that record
-with Python's hmac and validates each verifiable body against the strict spec overlay. The
-server's own signer is compared in the web repo's replay test (prompt 3).
+encoded by `php webhooks/bodies.php` (json_encode, so the bytes match production), or the v1 and
+v1.1 bodies the web repo's server test recorded under webhooks/bodies/server-test/, taken byte for
+byte after their SHA-256 is checked against webhooks/bodies/provenance.json. Signatures come from
+`openssl mac` over those exact bytes, an independent tool, never from an SDK. Each vector records
+how it was signed (`signedWith`: key ID, hex-decoded or not, join order, signed timestamp, the
+signature, and whether a recipe then edited the signature header); the check recomputes every
+signature from that record with Python's hmac and validates each verifiable v1.1 body against the
+strict spec overlay. A recorded body's expected event is derived by tools/normalise.py, and the
+check compares each v1 body's event with the v1.1 body of the same search, apart from the
+documented v1 differences. The server's own signer is compared in the web repo's replay test.
 """
 
 from __future__ import annotations
@@ -37,6 +41,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 VECTORS = ROOT / "webhooks" / "vectors"
+RECORDED = ROOT / "webhooks" / "bodies" / "server-test"
+RECORDED_PROVENANCE = ROOT / "webhooks" / "bodies" / "provenance.json"
 NOW = expand.epoch(expand.DEFAULT_CLOCK_START)  # 2026-12-01T12:00:00Z, 1796126400
 TOLERANCE = 300
 # json_encode output is stable from PHP 8.1 (serialize_precision -1); CI images have 8.3.
@@ -54,8 +60,15 @@ KEY = synthetic_key(1)
 OTHER_KEY = synthetic_key(2)
 API_KEY_LOOKALIKE = "aa-sandbox-ConformanceKeyThatIsNotASigningKey0000"
 SYNTHETIC_KEYS = {"synthetic-1": KEY, "synthetic-2": OTHER_KEY}
-# Each body: a fixture encoded with json_encode's flags and a suffix, or raw bytes.
+RECORDED_SEARCHES = ("full-success-depth-3", "partial-failure", "failed", "no-results")
+# Each body: a fixture encoded with json_encode's flags and a suffix, raw bytes, or a recorded file.
 BODIES: dict[str, dict[str, Any]] = {
+    **{
+        f"recorded-{search}-{version}": {"recorded": f"{search}-{version}.json"}
+        for search in RECORDED_SEARCHES
+        for version in ("v1", "v1.1")
+    },
+    "recorded-website-search-v1.1": {"recorded": "website-search-v1.1.json"},
     "v1.1-success": {"fixture": "webhook-event-accented"},
     "v1.1-sandbox": {"fixture": "webhook-event-sandbox"},
     "v1.1-deleted": {"fixture": "webhook-event-deleted"},
@@ -125,6 +138,8 @@ def body_inputs() -> dict[str, dict[str, Any]]:
     fixtures = expand.expander().fixtures
     inputs: dict[str, dict[str, Any]] = {}
     for name, body in BODIES.items():
+        if "recorded" in body:
+            continue
         if "raw" in body:
             inputs[name] = {"raw": body["raw"]}
             continue
@@ -158,8 +173,37 @@ def php_bodies() -> dict[str, bytes]:
     return {name: base64.b64decode(value) for name, value in json.loads(out).items()}
 
 
+def recorded_bodies() -> dict[str, bytes]:
+    """Read each recorded body byte for byte, after checking its SHA-256 against provenance.json."""
+    files = load_json(RECORDED_PROVENANCE)["files"]
+    out: dict[str, bytes] = {}
+    for name, body in BODIES.items():
+        if "recorded" not in body:
+            continue
+        file = body["recorded"]
+        data = (RECORDED / file).read_bytes()
+        expected = files.get(file, {}).get("sha256")
+        if hashlib.sha256(data).hexdigest() != expected:
+            msg = (
+                f"webhooks/bodies/server-test/{file} doesn't match its SHA-256 in "
+                "webhooks/bodies/provenance.json; recorded bodies are never edited or reformatted"
+            )
+            raise CheckError(msg)
+        out[name] = data
+    return out
+
+
+def all_bodies() -> dict[str, bytes]:
+    """Return every vector body: json_encode'd fixtures and raw strings, then recorded files."""
+    return {**php_bodies(), **recorded_bodies()}
+
+
 def canonical_headers(
-    signature: str, timestamp: str, *, environment: str = "live"
+    signature: str,
+    timestamp: str,
+    *,
+    environment: str = "live",
+    event_type: str = "search_succeeded",
 ) -> list[list[str]]:
     """Return the headers of a delivery, with the Go-canonical names the webhook proxy writes."""
     return [
@@ -170,7 +214,7 @@ def canonical_headers(
         ["X-Alsoasked-Environment", environment],
         ["X-Alsoasked-Signature", signature],
         ["X-Alsoasked-Timestamp", timestamp],
-        ["X-Alsoasked-Webhook-Event", "search_succeeded"],
+        ["X-Alsoasked-Webhook-Event", event_type],
     ]
 
 
@@ -181,7 +225,8 @@ class Recipe:
     id: str
     title: str
     body: str
-    expect: dict[str, Any]
+    # None: the event tools/normalise.py decodes from the body (recorded bodies)
+    expect: dict[str, Any] | None
     timestamp: str = str(NOW)
     signed_timestamp: str | None = None
     key_id: str = "synthetic-1"
@@ -193,6 +238,12 @@ class Recipe:
     forms: list[str] = field(default_factory=lambda: ["raw", "stream", "request"])
     max_body_bytes: int | None = None
     environment: str = "live"
+    event_type: str = "search_succeeded"
+    # Sends a Content-Length header with the body's length, as production deliveries do.
+    content_length: bool = False
+    only_for: list[str] | None = None
+    # How a request form's runner feeds the body, and how much of it may be read.
+    reads: dict[str, Any] | None = None
 
 
 def _error(
@@ -557,7 +608,87 @@ RECIPES = [
         forms=["stream", "request"],
         max_body_bytes=1024,
     ),
+    Recipe(
+        "request-over-cap-content-length",
+        "TypeScript request overload: a Content-Length over the cap is refused before any read",
+        "v1.1-success",
+        _error("WebhookBodyTooLargeError"),
+        forms=["request"],
+        max_body_bytes=1024,
+        content_length=True,
+        only_for=["typescript"],
+        reads={"chunkBytes": 256, "maxChunksRead": 0},
+    ),
+    Recipe(
+        "request-over-cap-chunked",
+        "TypeScript request overload: with no Content-Length, reading stops at the first chunk "
+        "past the cap and cancels the reader",
+        "v1.1-success",
+        _error("WebhookBodyTooLargeError"),
+        forms=["request"],
+        max_body_bytes=1024,
+        only_for=["typescript"],
+        reads={"chunkBytes": 256, "maxChunksRead": 5, "cancelled": True},
+    ),
+    Recipe(
+        "v1-full-success-depth-3",
+        "A recorded API v1 body of a depth-3 search: positions rebuilt, top-level copies removed",
+        "recorded-full-success-depth-3-v1",
+        None,
+    ),
+    Recipe(
+        "v1-partial-failure",
+        "A recorded API v1 body of a search with a failed term: no queries",
+        "recorded-partial-failure-v1",
+        None,
+    ),
+    Recipe(
+        "v1-failed",
+        "A recorded API v1 body of a search whose every term failed (queries null): no queries",
+        "recorded-failed-v1",
+        None,
+        event_type="search_failed",
+    ),
+    Recipe(
+        "v1-no-results",
+        "A recorded API v1 body of a no-results search (queries null): no queries",
+        "recorded-no-results-v1",
+        None,
+    ),
+    Recipe(
+        "v1-1-full-success-depth-3",
+        "The recorded v1.1 body of the same depth-3 search as v1-full-success-depth-3",
+        "recorded-full-success-depth-3-v1.1",
+        None,
+    ),
+    Recipe(
+        "v1-1-partial-failure",
+        "The recorded v1.1 body of the same search as v1-partial-failure",
+        "recorded-partial-failure-v1.1",
+        None,
+    ),
+    Recipe(
+        "v1-1-failed",
+        "The recorded v1.1 body of the same search as v1-failed",
+        "recorded-failed-v1.1",
+        None,
+        event_type="search_failed",
+    ),
+    Recipe(
+        "v1-1-no-results",
+        "The recorded v1.1 body of the same search as v1-no-results",
+        "recorded-no-results-v1.1",
+        None,
+    ),
+    Recipe(
+        "website-search-v1-1",
+        "A recorded website-search body, in the v1.1 format",
+        "recorded-website-search-v1.1",
+        None,
+    ),
 ]
+# Each v1 vector and the v1.1 vector of the same recorded search.
+V1_PAIRS = {f"v1-{search}": f"v1-1-{search}" for search in RECORDED_SEARCHES}
 
 
 def _signature_header(headers: list[list[str]]) -> str | None:
@@ -573,10 +704,17 @@ def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
         signed_message(body, signed_ts, recipe.join),
         hex_key=recipe.hex_key,
     )
-    headers = canonical_headers(signature, recipe.timestamp, environment=recipe.environment)
+    headers = canonical_headers(
+        signature,
+        recipe.timestamp,
+        environment=recipe.environment,
+        event_type=recipe.event_type,
+    )
     if recipe.edit_headers is not None:
         headers = recipe.edit_headers(headers)
     sent = recipe.tamper(body) if recipe.tamper else body
+    if recipe.content_length:
+        headers = [["Content-Length", str(len(sent))], *headers]
     signed_with: dict[str, Any] = {
         "tool": "openssl mac -digest SHA384 -macopt key:<signing key> HMAC",
         "keyId": recipe.key_id,
@@ -588,21 +726,12 @@ def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
     }
     if sent != body:
         signed_with["signedBodyBase64"] = base64.b64encode(body).decode("ascii")
-    fixture = BODIES[recipe.body].get("fixture")
-    return {
+    vector: dict[str, Any] = {
         "$comment": "Generated by tools/vectors.py. Do not edit.",
         "id": recipe.id,
         "title": recipe.title,
         "contract": ["2.11"],
-        "provenance": {
-            "kind": "synthetic",
-            "source": (
-                f"scenarios/fixtures.json {fixture}"
-                if fixture
-                else f"tools/vectors.py body {recipe.body}"
-            )
-            + "; plan section 2.15",
-        },
+        "provenance": _provenance(recipe),
         "body": {"base64": base64.b64encode(sent).decode("ascii"), "source": recipe.body},
         "signingKey": recipe.verify_key,
         "headers": headers,
@@ -610,14 +739,36 @@ def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
         "tolerance": TOLERANCE,
         "forms": recipe.forms,
         "maxBodyBytes": recipe.max_body_bytes,
-        "signedWith": signed_with,
-        "expect": recipe.expect,
     }
+    if recipe.only_for is not None:
+        vector["onlyFor"] = recipe.only_for
+    if recipe.reads is not None:
+        vector["reads"] = recipe.reads
+    vector["signedWith"] = signed_with
+    vector["expect"] = (
+        recipe.expect if recipe.expect is not None else {"event": normalise.webhook_event(sent)}
+    )
+    return vector
+
+
+def _provenance(recipe: Recipe) -> dict[str, Any]:
+    source = BODIES[recipe.body]
+    if "recorded" in source:
+        recorded = load_json(RECORDED_PROVENANCE)["provenance"]
+        return {
+            **recorded,
+            "source": f"webhooks/bodies/server-test/{source['recorded']}; plan section 2.15",
+        }
+    fixture = source.get("fixture")
+    origin = (
+        f"scenarios/fixtures.json {fixture}" if fixture else f"tools/vectors.py body {recipe.body}"
+    )
+    return {"kind": "synthetic", "source": origin + "; plan section 2.15"}
 
 
 def build_all() -> dict[str, dict[str, Any]]:
     """Build every vector, keyed by id."""
-    bodies = php_bodies()
+    bodies = all_bodies()
     return {recipe.id: build_vector(recipe, bodies) for recipe in RECIPES}
 
 
@@ -639,22 +790,84 @@ def check_signatures(name: str, vector: dict[str, Any]) -> list[str]:
     return problems
 
 
+EVENT_SCHEMA = "#/components/requestBodies/StatusChangedWebhook/content/application~1json/schema"
+
+
 def check_bodies(name: str, vector: dict[str, Any], checker: Any) -> list[str]:  # noqa: ANN401
-    """Validate the body of a vector that verifies against the strict spec overlay."""
+    """Validate the body of a vector that verifies against the strict spec overlay.
+
+    A v1 body (no event_id) has no spec schema, so only its decoded event is compared. A vector
+    expecting WebhookMalformedBodyError must have a body tools/normalise.py can't decode.
+    """
+    where = f"webhooks/vectors/{name}.json"
+    raw = base64.b64decode(vector["body"]["base64"])
+    if vector["expect"].get("error", {}).get("class") == "WebhookMalformedBodyError":
+        try:
+            normalise.webhook_event(raw)
+        except normalise.MalformedWebhookBodyError:
+            return []
+        return [f"{where}: expects WebhookMalformedBodyError, but the body decodes"]
     if "event" not in vector["expect"]:
         return []
-    body = json.loads(base64.b64decode(vector["body"]["base64"]))
-    schema = {
-        "$ref": "#/components/requestBodies/StatusChangedWebhook/content/application~1json/schema"
-    }
-    failures = checker.overlay_failures(expand.pointer_get(checker.spec, schema["$ref"]), body)
-    where = f"webhooks/vectors/{name}.json"
-    problems = [f"{where}: body breaks the strict spec overlay at {f}" for f in failures[:1]]
-    decoded = normalise.Normaliser().model("WebhookEvent", body)
+    body = json.loads(raw)
+    problems: list[str] = []
+    if "event_id" in body:
+        failures = checker.overlay_failures(expand.pointer_get(checker.spec, EVENT_SCHEMA), body)
+        problems.extend(
+            f"{where}: body breaks the strict spec overlay at {f}" for f in failures[:1]
+        )
+    decoded = normalise.webhook_event(raw)
     problems.extend(
         f"{where}: {problem} (decoded from the body)"
         for problem in normalise.mismatches(decoded, vector["expect"]["event"], "expect.event")
     )
+    return problems
+
+
+def check_v1_pairs(vectors: dict[str, dict[str, Any]]) -> list[str]:
+    """Compare each v1 vector's event with the v1.1 vector's of the same search (plan 2.11, 2.15).
+
+    The v1.1 body's event, with the documented v1 differences applied (normalise.v1_view_of), must
+    equal the event the v1 body normalises to.
+    """
+    problems = []
+    for v1, v11 in V1_PAIRS.items():
+        expected = normalise.v1_view_of(vectors[v11]["expect"]["event"])
+        actual = vectors[v1]["expect"]["event"]
+        if actual != expected:
+            differences = normalise.mismatches(actual, expected, "event")
+            detail = "; ".join(differences[:3]) or "extra fields in the v1 event"
+            problems.append(
+                f"webhooks/vectors/{v1}.json: the normalised v1 event differs from {v11}'s "
+                f"beyond the documented v1 differences: {detail}"
+            )
+    return problems
+
+
+def check_reads(name: str, vector: dict[str, Any]) -> list[str]:
+    """Check a request-form vector's `reads` against its body, cap and Content-Length.
+
+    The TypeScript request overload refuses a Content-Length over the cap before reading, so no
+    chunk is read; without one it counts while reading and stops at the first chunk that takes
+    the total past the cap, which is chunk floor(cap / chunkBytes) + 1 (plan section 3).
+    """
+    reads = vector.get("reads")
+    if reads is None:
+        return []
+    where = f"webhooks/vectors/{name}.json"
+    size = len(base64.b64decode(vector["body"]["base64"]))
+    cap = vector["maxBodyBytes"]
+    if vector["forms"] != ["request"] or cap is None or size <= cap:
+        return [f"{where}: reads needs forms [request] and a body over maxBodyBytes"]
+    declared = next((v for n, v in vector["headers"] if n.lower() == "content-length"), None)
+    problems = []
+    if declared is not None and declared != str(size):
+        problems.append(f"{where}: Content-Length {declared} isn't the body's {size} bytes")
+    expected = 0 if declared is not None else cap // reads["chunkBytes"] + 1
+    if reads["maxChunksRead"] != expected:
+        problems.append(
+            f"{where}: reads.maxChunksRead is {reads['maxChunksRead']}; the cap gives {expected}"
+        )
     return problems
 
 
@@ -665,7 +878,7 @@ def check() -> list[str]:
     problems: list[str] = []
     try:
         built = build_all()
-    except (CheckError, subprocess.CalledProcessError) as exc:
+    except (CheckError, OSError, subprocess.CalledProcessError) as exc:
         return [f"webhook vectors: can't rebuild: {exc}"]
     committed = {p.stem: load_json(p) for p in VECTORS.glob("*.json")}
     for name in sorted(set(committed) - set(built)):
@@ -678,6 +891,8 @@ def check() -> list[str]:
             )
         problems.extend(check_signatures(name, vector))
         problems.extend(check_bodies(name, vector, checker))
+        problems.extend(check_reads(name, vector))
+    problems.extend(check_v1_pairs(built))
     return problems
 
 

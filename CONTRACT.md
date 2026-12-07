@@ -1257,9 +1257,9 @@ fewer scenarios than the manifest.
   `tools/decisions.py` adds the decisions behind them: the error class, `type`, `statusCode` and `retryable` the last
   reply calls for (with SearchOutcomeUnknownError after an ambiguous POST /search attempt), key reuse and `async:
   true` on retries after an ambiguous attempt, a synchronous first POST exactly for one term within the bounds,
-  `timeToHeaders` from the options, and each expected `value` against what the reply (or webhook vector) decodes to
-  through `spec/models.json` (`tools/normalise.py`). Attempt counts against `maxRetries` and `maxRetryWait`, and
-  `elapsed`, aren't derived yet.
+  `timeToHeaders` from the options, each expected `value` against what the reply (or webhook vector) decodes to
+  through `spec/models.json` (`tools/normalise.py`), and a webhook step's error class and `reason` against its
+  vector's. Attempt counts against `maxRetries` and `maxRetryWait`, and `elapsed`, aren't derived yet.
 - `python tools/spec.py check` also fails when `spec/openapi.json` differs from the canonical-JSON SHA-256 in
   `spec/SOURCE.json`, when a `serverDefaults` pointer in `defaults.json` doesn't resolve to its value, and when the
   error types in `errors.json` (`types` plus `unmapped`, each with its reason) differ from the spec's `Error` enum.
@@ -1276,12 +1276,24 @@ fewer scenarios than the manifest.
 `webhooks/vectors/*.json` hold the raw body as base64, the signing key, the headers as ordered pairs, `now`, the
 tolerance, the forms that run it (`raw`, `stream`, `request`), the body cap, and the expected event or error with its
 `reason`. `now` is the scenario clock's start, 1796126400. Bodies are fixtures (the spec's webhook example and
-patches of it) encoded by PHP `json_encode` (`webhooks/bodies.php`), so the bytes match production. Signatures come
-from `openssl mac`; `signedWith` records the synthetic key ID, whether the key was hex-decoded, the join order, the
-signed timestamp, the signature, whether a vector then edited the signature header, and for a tampered body the
-signed bytes, and the check recomputes every signature from that record with Python's hmac. Bodies of vectors that
-verify are validated against the strict spec overlay. `python tools/vectors.py build` rewrites them. The v1 and v1.1
-bodies recorded from a web server test arrive with the server batch.
+patches of it) encoded by PHP `json_encode` (`webhooks/bodies.php`), so the bytes match production, or the v1 and
+v1.1 bodies the web repo's server test recorded under `webhooks/bodies/server-test/`, taken byte for byte once their
+SHA-256 matches `webhooks/bodies/provenance.json` (those vectors have `server-test` provenance). Signatures come from
+`openssl mac` over the exact bytes; `signedWith` records the synthetic key ID, whether the key was hex-decoded, the
+join order, the signed timestamp, the signature, whether a vector then edited the signature header, and for a
+tampered body the signed bytes, and the check recomputes every signature from that record with Python's hmac.
+v1.1 bodies of vectors that verify are validated against the strict spec overlay (v1 has no spec schema). A recorded
+body's expected event is the whole model `tools/normalise.py` decodes, with the v1 normalisation of "Webhooks" for a
+v1 body, and the check requires each v1 vector's event to equal the v1.1 vector's of the same search with the v1
+differences applied: format `v1`; `eventId`, `type` and `environment` null; no queries unless every query succeeded.
+A vector expecting `WebhookMalformedBodyError` must have a body that decoding rejects. `python tools/vectors.py build`
+rewrites them.
+
+Two optional fields narrow a vector. `onlyFor` lists the languages that run it (absent: all six). `reads`, on a
+`request`-form vector, says how the runner feeds the body and how much may be read: the body is handed out in
+`chunkBytes` chunks, at most `maxChunksRead` chunks may be read, and `cancelled: true` requires the body's reader to
+have been cancelled. The check derives `maxChunksRead`: 0 when a `Content-Length` header (the body's length) is over
+the cap, else `floor(maxBodyBytes / chunkBytes) + 1`, the first chunk past the cap.
 
 ### What the mock server can't reach
 

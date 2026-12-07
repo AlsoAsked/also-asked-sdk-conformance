@@ -19,11 +19,10 @@ from __future__ import annotations
 
 import base64
 import itertools
-import json
 from typing import TYPE_CHECKING, Any
 
 from tools.common import ROOT, load_json
-from tools.normalise import Normaliser, mismatches
+from tools.normalise import Normaliser, mismatches, webhook_event
 
 if TYPE_CHECKING:
     from tools.references import ScenarioReferences
@@ -40,6 +39,7 @@ HTTP_REDIRECT = 300
 HTTP_ERROR = 400
 HTTP_SERVER = 500
 SEARCH_CALLS = {"op.getSearch", "op.performSearch", "op.startSearch", "helper.waitForSearch"}
+WEBHOOK_CALLS = {"helper.verifyWebhook", "helper.verifyWebhook.request"}
 MODEL_OF_CALL = {
     "op.getAccount": "Account",
     "op.listSearches": "SearchPage",
@@ -121,7 +121,18 @@ class Decisions:
         self, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]
     ) -> None:
         """Compare the error class and its classification fields with the script."""
-        if not exchanges or "vector" in self.steps.get(step, {}).get("args", {}):
+        vector_name = self.steps.get(step, {}).get("args", {}).get("vector")
+        if vector_name is not None:
+            vector = load_json(ROOT / "webhooks" / "vectors" / f"{vector_name}.json")
+            wanted = vector["expect"].get("error", {})
+            for name in ("class", "reason"):
+                if error.get(name) != wanted.get(name):
+                    self.refs.problem(
+                        f"expect.steps.{step}.error.{name} is {error.get(name)!r}; "
+                        f"vector {vector_name} expects {wanted.get(name)!r}"
+                    )
+            return
+        if not exchanges:
             return
         label = f"expect.steps.{step}.error"
         timed_out = error["class"] == "ApiTimeoutError"
@@ -242,10 +253,9 @@ class Decisions:
         call = self.steps.get(step, {})
         concept = call.get("call")
         decoded: object
-        if concept == "helper.verifyWebhook" and "vector" in call.get("args", {}):
+        if concept in WEBHOOK_CALLS and "vector" in call.get("args", {}):
             vector = load_json(ROOT / "webhooks" / "vectors" / f"{call['args']['vector']}.json")
-            body = json.loads(base64.b64decode(vector["body"]["base64"]))
-            decoded = self.normaliser.model("WebhookEvent", body)
+            decoded = webhook_event(base64.b64decode(vector["body"]["base64"]), self.normaliser)
         elif concept == "helper.iterateSearches":
             items: list[Any] = []
             seen: set[str] = set()
