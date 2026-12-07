@@ -65,6 +65,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - `tools/sync_shared.py` writes an SDK's `biome.json` in Biome's own format, so `biome ci` accepts it.
 - `tools/readme_check.py` doesn't count a C# brace on its own line as a statement, and counts a `using var` declaration.
 - CONTRACT.md's "Construction, arguments and forms" had the `filler-html` sentence split in two around the `httpClient` bullet; it is whole again and states the `filler-bytes` body.
+- `requests/api-key-trailing-newline`'s source keeps the DEL in its `control-character` key escaped as `\u007f` again, after a rewrite of the sources had written it raw.
 
 ## [contract-v0.2.0] - 2026-12-06
 

@@ -86,7 +86,7 @@
     "control-character": {
       "description": "A DEL (U+007F), a control character, at the end of the key.",
       "client": {
-        "apiKey": "aa-sandbox-conformance0000000000000000000000000000",
+        "apiKey": "aa-sandbox-conformance0000000000000000000000000000\u007f",
         "options": {
           "environment": "sandbox",
           "baseUrl": "$mockBaseUrl"
