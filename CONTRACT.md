@@ -57,7 +57,9 @@ unlisted public member.
 - Go has no catch-all error type and no `AlsoAskedError`. Responses are `*alsoasked.APIError`, `Err...` sentinels
   serve `errors.Is`, and typed errors that carry data serve `errors.As`.
 - `isComplete`, `isDeleted` and `isSuccess` are read-only properties in TypeScript, .NET and Python and methods in
-  PHP, Go and Rust. `resultsDepthFirst` is a method everywhere and returns results in pre-order. A Python test asserts
+  PHP, Go and Rust. `resultsDepthFirst` is a method everywhere and returns results in pre-order: on a
+  `Result` its descendants without the result itself, on a `Query` its results and their descendants, and on a
+  `Search` its queries' lists one after another in query order. A Python test asserts
   that each helper is a property, because a bound method is always truthy.
 - Durations (`requestTimeout`, `maxRetryWait`, `waitTimeout`) use `time.Duration`, `TimeSpan` and
   `std::time::Duration` in Go, .NET and Rust; PHP and Python take seconds as a number, TypeScript milliseconds. Each
@@ -736,8 +738,11 @@ callers to set `AllowAutoRedirect = false`.
   are both non-null.
 - A deleted search (`deleted: true`, with `id`, `createdAt` and `updatedAt` set and the rest null) decodes to a
   `Search` with `isDeleted` true and empty `queries`.
-- `isComplete` is true for `success`, `no_results` and `error`. For an unknown status it is true exactly when the
-  wire `queries` was non-null, the same rule the wait helper stops on.
+- `isComplete` is true for `success`, `no_results` and `error`. For an unknown status, a null one included
+  (`decoding/missing-fields-search`), it is true exactly when the wire `queries` was non-null, the same rule the wait
+  helper stops on.
+- `Account.credits` comes from the body only, never from `X-AlsoAsked-Credits`, which is `meta.credits`
+  (`decoding/account-credits-from-body`).
 - Open enums: properties keep the raw string, with constants and helpers for comparison. PHP enum-valued response
   properties are `final readonly` value objects (the `valueObject.*` rows) with `->value`, a nullable known case and
   `is()`; a property whose wire value can be null is a nullable value object. PHP inputs take `Language|string` and
@@ -1412,7 +1417,9 @@ Runners compare outcomes against a normalised dump of what the call returned:
 
 - Models are JSON objects with the concept field names of `spec/models.json` (camelCase), nested the same way.
   Helpers appear as fields: `isComplete` and `isDeleted` on Search, `isDeleted` on SearchSummary, `isSuccess` on
-  Query, and `resultsDepthFirst` on Search, Query and Result as the list of `position` arrays in pre-order.
+  Query, and `resultsDepthFirst` on Search, Query and Result as the list of `position` arrays in pre-order, with the
+  meanings of "Names" (a Result's lists its descendants only; `decoding/extra-field-every-level`). Nullable fields
+  are always in the dump, as null when unset, so `$absent` matches a null value too.
 - `meta` is compared through the outcome's `meta`, not the value. Times are RFC 3339 in UTC with `Z` and no
   fractional part unless it is non-zero; durations are seconds; enums are their raw strings.
 - `deleteSearch` returns its ResponseMeta as the value; `iterateSearches` returns the list of yielded items;

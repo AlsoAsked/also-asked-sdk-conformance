@@ -93,9 +93,11 @@
                     "aiOverview": false,
                     "aiOverviewHrefs": [],
                     "aiOverviewPageTitles": [],
-                    "results": []
+                    "results": [],
+                    "resultsDepthFirst": []
                   }
-                ]
+                ],
+                "resultsDepthFirst": [[1, 1]]
               }
             ],
             "isSuccess": true,
