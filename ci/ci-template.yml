@@ -12,6 +12,21 @@
 # uses a cache. Every checkout sets persist-credentials: false and submodules: true, and the missing-fixtures test fails
 # when the conformance directory is empty.
 
+# Action pins: the one commit SHA per action that every SDK and conformance workflow uses. ci/release/check_template.py
+# fails on a `uses:` line in a repo's workflows that isn't one of these lines exactly (plan sections 3 and 4.7: GitHub-
+# owned actions only, pinned to a full SHA, each release older than the 7-day cooldown). Bump a pin here first, in a
+# conformance patch release, then in each repo.
+# PIN actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+# PIN actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+# PIN actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+# PIN actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+# PIN actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+# PIN actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+# PIN actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+# PIN actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+# PIN github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+# PIN github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+#
 # BEGIN template: top
 permissions:
   contents: read
@@ -25,6 +40,11 @@ runs-on: runs-on=${{ github.run_id }}/cpu=2/ram=8/family=m7a+m7i+c7a+c7i
 timeout-minutes: 15
 # END template: runner
 
+# The Rust and .NET jobs that build use the larger label (plan section 4.1).
+# BEGIN template: runner-large
+runs-on: runs-on=${{ github.run_id }}/cpu=4/ram=16/family=m7a+m7i+c7a+c7i
+timeout-minutes: 15
+# END template: runner-large
 # BEGIN template: checkout
 - name: Check out
   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
