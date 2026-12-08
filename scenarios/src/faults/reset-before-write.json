@@ -5,6 +5,7 @@
   "description": "Backoff with random 0: min(backoffCap, backoffBase) x 0.5 = 0.5 s.",
   "contract": ["2.6", "2.15"],
   "tags": ["synthetic"],
+  "requires": "the HTTP client doesn't resend a GET itself after a connection reset",
   "provenance": {
     "kind": "synthetic",
     "source": "plan section 2.6"

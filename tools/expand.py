@@ -86,6 +86,7 @@ SCENARIO_KEYS = (
     "contract",
     "tags",
     "onlyFor",
+    "requires",
     "negativeControl",
     "negativeControlKind",
     "provenance",

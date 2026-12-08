@@ -97,6 +97,8 @@ def build_manifest() -> dict[str, Any]:
         }
         if "onlyFor" in scenario:
             entry["onlyFor"] = scenario["onlyFor"]
+        if "requires" in scenario:
+            entry["requires"] = scenario["requires"]
         entries.append(entry)
     return {
         "$comment": (

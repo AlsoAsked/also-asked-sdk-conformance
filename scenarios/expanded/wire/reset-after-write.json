@@ -6,6 +6,7 @@
   "title": "A reset after the request is written gives ApiConnectionError",
   "contract": ["2.5", "2.15"],
   "tags": ["synthetic", "wire-only"],
+  "requires": "the HTTP client doesn't resend a GET itself after a connection reset",
   "provenance": {
     "kind": "synthetic",
     "source": "plan section 2.5"

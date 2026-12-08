@@ -15,6 +15,12 @@ MANIFEST: dict[str, Any] = {
             "tags": ["synthetic", "negative-control"],
             "cases": [],
         },
+        {
+            "id": "edge/resends-get",
+            "tags": ["synthetic"],
+            "requires": "the HTTP client doesn't resend a GET",
+            "cases": [],
+        },
         {"id": "edge/rust-only", "tags": ["synthetic"], "onlyFor": ["rust"], "cases": []},
         {
             "id": "wire/compressed-body",
@@ -33,6 +39,7 @@ WIRE = {"status": "passed", "pass": ["socket"]}
 def results(**overrides: dict[str, Any]) -> dict[str, Any]:
     base: dict[str, Any] = {
         "operations/get-account": PASSED,
+        "edge/resends-get": PASSED,
         "controls/wrong-outcome-expectation": {
             "status": "failed",
             "pass": ["in-process"],
@@ -101,6 +108,13 @@ class CheckResultsTest(unittest.TestCase):
         ok = results(**{"wire/compressed-body#zstd": unsupported})
         self.assertEqual(run(ok, "python", "1.0.0"), [])
         bad = results(**{"wire/compressed-body#gzip": unsupported})
+        self.assertTrue(run(bad, "python", "1.0.0"))
+
+    def test_not_applicable_is_allowed_for_a_scenario_that_requires_a_condition(self) -> None:
+        resent = {"status": "not-applicable", "reason": "the HTTP client resends a GET itself"}
+        ok = results(**{"edge/resends-get": resent})
+        self.assertEqual(run(ok, "python", "1.0.0"), [])
+        bad = results(**{"operations/get-account": resent})
         self.assertTrue(run(bad, "python", "1.0.0"))
 
     def test_a_result_needs_its_passes(self) -> None:

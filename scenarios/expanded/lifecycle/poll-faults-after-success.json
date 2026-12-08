@@ -7,6 +7,7 @@
   "description": "Triage B36 (spike F-07): an error's requestIds, rayIds and attempts come from the failing request's attempts, requestId is the last value of requestIds, and rayId, credits, rateLimit and retryAfter come from the last response among those attempts. The poll at 5 s succeeds (the search is running); every attempt of the poll at 15 s gets its connection reset before the request is written (backoff 0.5 s and 1 s with random 0), so the ApiConnectionError has three attempts, no request IDs and none of the five optional fields, although the earlier poll's response had them all. The error carries the search ID and the key.",
   "contract": ["2.5", "2.8"],
   "tags": ["synthetic"],
+  "requires": "the HTTP client doesn't resend a GET itself after a connection reset",
   "provenance": {
     "kind": "synthetic",
     "source": "plan sections 2.5 and 2.8; triage B36 (2026-12-07)"
