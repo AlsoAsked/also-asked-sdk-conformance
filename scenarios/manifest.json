@@ -310,7 +310,8 @@
       "file": "scenarios/expanded/edge/reset-on-get-search.json",
       "tags": ["synthetic"],
       "calls": ["op.getSearch"],
-      "cases": []
+      "cases": [],
+      "requires": "the HTTP client doesn't resend a GET itself after a connection reset"
     },
     {
       "id": "edge/rust-br-on-200",
@@ -472,7 +473,8 @@
       "file": "scenarios/expanded/faults/reset-before-write.json",
       "tags": ["synthetic"],
       "calls": ["op.getAccount"],
-      "cases": []
+      "cases": [],
+      "requires": "the HTTP client doesn't resend a GET itself after a connection reset"
     },
     {
       "id": "faults/timeout",
@@ -897,7 +899,8 @@
       "file": "scenarios/expanded/lifecycle/poll-faults-after-success.json",
       "tags": ["synthetic"],
       "calls": ["op.performSearch"],
-      "cases": []
+      "cases": [],
+      "requires": "the HTTP client doesn't resend a GET itself after a connection reset"
     },
     {
       "id": "lifecycle/poll-gap-from-slow-response",
@@ -1537,7 +1540,8 @@
         {
           "name": "sdk"
         }
-      ]
+      ],
+      "requires": "the HTTP client doesn't resend a GET itself after a connection reset"
     },
     {
       "id": "requests/unknown-key-prefix",
@@ -1829,14 +1833,16 @@
       "file": "scenarios/expanded/wire/reset-after-write.json",
       "tags": ["synthetic", "wire-only"],
       "calls": ["op.getAccount"],
-      "cases": []
+      "cases": [],
+      "requires": "the HTTP client doesn't resend a GET itself after a connection reset"
     },
     {
       "id": "wire/reset-before-write",
       "file": "scenarios/expanded/wire/reset-before-write.json",
       "tags": ["synthetic", "wire-only"],
       "calls": ["op.getAccount"],
-      "cases": []
+      "cases": [],
+      "requires": "the HTTP client doesn't resend a GET itself after a connection reset"
     },
     {
       "id": "wire/slow-body",

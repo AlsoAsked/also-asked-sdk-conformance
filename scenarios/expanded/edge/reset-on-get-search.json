@@ -7,6 +7,7 @@
   "description": "No response at all, so the sentence gives when the attempt was sent and the endpoint.",
   "contract": ["2.5"],
   "tags": ["synthetic"],
+  "requires": "the HTTP client doesn't resend a GET itself after a connection reset",
   "provenance": {
     "kind": "synthetic",
     "source": "contract-v1.1.0 (independent review of the Python pilot)"

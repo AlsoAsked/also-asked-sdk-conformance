@@ -6,6 +6,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.3] - 2026-12-08
+
+A runtime requirement for a whole scenario. No behaviour changes for an SDK whose HTTP client satisfies it, so it is a patch release.
+
+### Added
+
+- A scenario may carry a top-level `requires`, like a case: where the condition doesn't hold, the runner reports the scenario not-applicable with the reason, and `tools/check_results.py` accepts that. Six scenarios use it for "the HTTP client doesn't resend a GET itself after a connection reset" (`edge/reset-on-get-search`, `faults/reset-before-write`, `lifecycle/poll-faults-after-success`, `requests/secrets-redaction`, `wire/reset-after-write`, `wire/reset-before-write`): Symfony's curl client resends a `GET` up to twice before any response bytes arrive, so the server sees more requests than the SDK made attempts.
+
 ## [contract-v1.1.2] - 2026-12-08
 
 The wording and mock fixes the Python pilot's fix check and final verification found. No scenario changes, so it is a patch release.

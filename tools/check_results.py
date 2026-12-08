@@ -75,8 +75,10 @@ def _check_one(  # noqa: C901, PLR0911 - one return per outcome
     negative = "negative-control" in entry["tags"]
     status = result.get("status")
     if status == "not-applicable":
-        if case is None or "requires" not in case:
-            return [f"{key}: not-applicable is only for a case with a runtime requirement"]
+        if "requires" not in entry and (case is None or "requires" not in case):
+            return [
+                f"{key}: not-applicable is only for a scenario or case with a runtime requirement"
+            ]
         return [] if result.get("reason") else [f"{key}: not-applicable needs a reason"]
     if status == "skipped":
         if negative:
