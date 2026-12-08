@@ -30,8 +30,9 @@ category of the kind (type, callable, value or argument), so property against me
 The check (CONTRACT.md, "Names"):
 - every expected type, callable and value is present, under the same owner and of the same
   category, and nothing else is: an unlisted public member fails (plan section 2.13);
-- arguments are checked for presence only, because positional parameters such as a search ID
-  aren't rows of the names table;
+- arguments are checked for presence, and so is every argument that isn't a positional
+  `parameter`: an unlisted keyword argument, option property or call option fails like an
+  unlisted member, while positional parameters such as a search ID aren't rows of the names table;
 - members are compared after inheritance: a type's members are its own plus its parent's, so an
   error field declared on the base error counts on every subclass;
 - each error class's parent is the expected one, in the languages whose errors form a hierarchy;
@@ -97,6 +98,9 @@ CATEGORIES = {
     },
 }
 CATEGORY_OF = {kind: category for category, kinds in CATEGORIES.items() for kind in kinds}
+# Positional parameters such as a search ID aren't rows of the names table; every other kind of
+# argument is, so an unlisted one is an unlisted member too.
+NAMED_ARGUMENTS = CATEGORIES["argument"] - {"parameter"}
 BASE_MEMBERS = {
     "php": {"getMessage", "getPrevious"},
     "typescript": {"message", "cause"},
@@ -347,7 +351,7 @@ def compare(
     problems.extend(
         f"unlisted {entry['kind']} {show(key)}"
         for key, entry in sorted(have.items())
-        if key not in want and entry["category"] != "argument"
+        if key not in want and (entry["category"] != "argument" or entry["kind"] in NAMED_ARGUMENTS)
     )
     for child, parent in sorted(expected.parents.items()):
         if actual_parents.get(child) != parent:

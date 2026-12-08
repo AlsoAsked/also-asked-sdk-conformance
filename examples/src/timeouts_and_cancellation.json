@@ -1,6 +1,6 @@
 {
   "name": "timeouts_and_cancellation",
-  "description": "requestTimeout 1 s against headers at 2 s (production: the default), and the generated key still known after a cancel.",
+  "description": "delayHeaders of 2 s against a request timeout below it, then the generated key still known after the failure. Example mocks run at a time scale of 0.01, so an example sets its request timeout below the scaled delay (production: the default) and resends with the same key.",
   "provenance": {
     "kind": "synthetic",
     "source": "plan section 2.17"

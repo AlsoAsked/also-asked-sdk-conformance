@@ -65,6 +65,20 @@ class SurfaceCheckTest(unittest.TestCase):
         )
         self.assertEqual(_problems(document), ["unlisted method alsoasked.AlsoAskedClient -> raw"])
 
+    def test_an_unlisted_keyword_argument_fails(self) -> None:
+        document = _document(surface.Expected("python"))
+        document["entries"].append(
+            {
+                "owner": ["alsoasked.AlsoAskedClient", "get_search"],
+                "symbol": "raw",
+                "kind": "keyword argument",
+            }
+        )
+        self.assertEqual(
+            _problems(document),
+            ["unlisted keyword argument alsoasked.AlsoAskedClient.get_search -> raw"],
+        )
+
     def test_a_property_exported_as_a_method_fails(self) -> None:
         document = _document(surface.Expected("python"))
         for entry in document["entries"]:
