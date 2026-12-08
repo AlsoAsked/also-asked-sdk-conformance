@@ -662,8 +662,8 @@ unlisted public member.
   `/search/{id}` by concatenation, never by reference resolution. `https` is required; plain `http` only to a loopback
   host (`localhost`, `127.0.0.0/8`, `::1`; `0.0.0.0` isn't one), with no opt-out. A base URL with an empty path is a `ConfigurationError`
   whose message says to include `/v1.1`.
-- Redirects are never followed. A 3xx is an `UnexpectedResponseError` that names the `Location`, and a 3xx whose body
-  is cut off is the same error with one attempt, not an `ApiConnectionError` and not retried
+- Redirects are never followed. A 3xx is an `UnexpectedResponseError` that names the `Location`; a 3xx whose body is
+  cut off or fails to decompress is that same error, not an `ApiConnectionError`, and isn't retried
   (`safety/redirect-with-cut-body`); on `POST /search`
   after an ambiguous attempt it is a `SearchOutcomeUnknownError` instead, with the 3xx's error as its cause, because
   the search may exist (`safety/redirect-after-ambiguous-post`).
@@ -694,7 +694,7 @@ every request, and timeouts and no-redirect per request where the stack allows i
 | PHP | Any PSR-18 client. For `GuzzleHttp\ClientInterface` the SDK calls `send()` with `allow_redirects => false`, `http_errors => false` and its timeout options. For Symfony `HttpClientInterface` it uses `withOptions()` with `max_redirects: 0` and `timeout` (an inactivity limit). The SDK-built Guzzle client names its handler: curl when ext-curl is loaded, with `connect_timeout` and curl's low-speed options as the body inactivity limit, otherwise the stream handler. An injected Guzzle client gets only options every handler accepts. Any other PSR-18 client owns its timeouts and redirects, and the README warns that a redirect-following client sends `X-Api-Key` to the new host. Factories come from probing `GuzzleHttp\Psr7\HttpFactory` and `Nyholm\Psr7\Factory\Psr17Factory`; with neither, construction raises `ConfigurationError` with the `composer require` line. A Symfony client wrapped as `Psr18Client` gets the probed factory. |
 | TypeScript | Any `fetch`-compatible function. The SDK passes `redirect: 'manual'` and its own `AbortSignal` per request. |
 | .NET | An injected `HttpClient` keeps its redirect setting, and its `Timeout` caps each attempt. The README's IHttpClientFactory snippet sets `AllowAutoRedirect = false` and `Timeout = Timeout.InfiniteTimeSpan`. A `TaskCanceledException` with an inner `TimeoutException` maps to `ApiTimeoutError`. |
-| Python | An httpx2 client; the SDK sets timeouts and `follow_redirects=False` per request. The sync client the SDK creates holds `requestTimeout`, `waitTimeout` and `deadline` in total; an injected sync client limits each socket read, so its time to headers can run past all three. The async client holds them in total with `asyncio.timeout`. |
+| Python | An httpx2 client; the SDK sets timeouts and `follow_redirects=False` per request. The sync client the SDK creates holds `requestTimeout`, `waitTimeout` and `deadline` in total; an injected sync client limits each socket read, so its time to headers, and the time it takes to read a body, can run past all three. The async client holds them in total with `asyncio.timeout`. |
 | Rust | A `Transport` implementation, which must not follow redirects (the trait's doc says so). `examples/custom_transport.rs` builds its `reqwest::Client` with `redirect(Policy::none())`. |
 | Go | A shallow copy of the injected `*http.Client` with its own `CheckRedirect` (returning `http.ErrUseLastResponse`) and `Timeout = 0`, sharing its Transport and Jar. |
 
@@ -865,8 +865,8 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
   set to `error` and refunded; its doc comment says so. An untyped 500 is ambiguous on POST /search.
 - A non-2xx response whose body is cut off or fails to decompress keeps its status, headers and metadata and has no
   type: it is classified and retried like an untyped response of that status (`ApiError`, or `RateLimitError` for a
-  429), never `ApiConnectionError`, which is for a 2xx body. A 3xx with a cut-off body stays an
-  `UnexpectedResponseError` and isn't retried.
+  429), never `ApiConnectionError`, which is for a 2xx body. A 3xx whose body is cut off or fails to decompress isn't
+  one of these: it stays the redirect error of the bullet on redirects, and isn't retried.
 - An untyped 404 or 405 didn't come from the app (the API hosts answer unknown paths and methods with
   `unknown_endpoint` and `method_not_allowed`); its message says so and to check the base URL and method. An untyped
   403 says the request was blocked before it reached the API.
@@ -1118,7 +1118,7 @@ The retry rule is by response class, not a closed status list.
 - `requestTimeout` is measured to the response headers per attempt, in total: a server that sends the headers a few
   bytes at a time doesn't extend it (`wire/trickled-headers`). PHP's inactivity limit (below) and an injected sync
   Python client's per-read limit are the exceptions, and each README says so; the Python exception covers `deadline`
-  and `waitTimeout` in the header phase as well as `requestTimeout`. Each attempt's time-to-headers limit is the
+  and `waitTimeout` as well as `requestTimeout`, in the header phase and in a body read. Each attempt's time-to-headers limit is the
   smallest of `requestTimeout` (or its default for the attempt), the remaining `waitTimeout` (in `performSearch` and
   `waitForSearch`) and the remaining deadline the SDK can read. The body inactivity limit bounds each gap without
   body bytes. `waitTimeout` bounds `performSearch` and `waitForSearch` including the final body. `deadline` bounds a
