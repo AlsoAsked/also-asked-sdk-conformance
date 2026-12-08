@@ -828,13 +828,13 @@ class Handler(socketserver.BaseRequestHandler):
             body = json.dumps(
                 {"status": "unknown_endpoint", "message": "The endpoint doesn't exist."}
             ).encode()
-            send(sock, 404, [("Content-Type", "application/json")], body)
             with session.lock:
                 session.requests.append(request.record())
                 if session.mode == "scenario":
                     session.failures.append(
                         f"request outside the base URL's path: {request.method} {request.target}"
                     )
+            send(sock, 404, [("Content-Type", "application/json")], body)
             return
         api_path = path[len(prefix) :] or "/"
         query = urllib.parse.parse_qs(
