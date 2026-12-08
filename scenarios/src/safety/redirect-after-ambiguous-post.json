@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "0.1",
+  "id": "safety/redirect-after-ambiguous-post",
+  "title": "A 3xx on POST /search after an ambiguous attempt raises SearchOutcomeUnknownError",
+  "description": "The first attempt is reset after the request was written, so the search may exist. The retry gets a 302 from an intermediary. A 3xx alone is an UnexpectedResponseError (safety/redirect-not-followed), but after an ambiguous attempt the caller must be told to resend with the key, so the error is SearchOutcomeUnknownError with two attempts and the redirect error as its cause.",
+  "contract": ["2.3", "2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract-v1.1.0 (independent review of the Python pilot)"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0.5, 0.51],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        },
+        "sameIdempotencyKeyAs": "x1"
+      },
+      "reply": {
+        "status": 302,
+        "body": null,
+        "outsideSpec": "A 3xx from an intermediary: the API itself never redirects (plan section 2.3).",
+        "headers": [["Location", "https://elsewhere.example/v1.1/search"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchOutcomeUnknownError",
+          "retryable": false,
+          "attempts": 2,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestIds": [],
+          "rayIds": ["8f00000000000002-LHR"],
+          "messageContains": ["{call.performSearchWithKey}", "2 attempts", "2026-12-02T12:00:00"],
+          "secretsAbsent": true,
+          "present": ["rayId"],
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+          "retryBefore": "2026-12-02T12:00:00Z"
+        }
+      }
+    },
+    "elapsed": {
+      "min": 0.5,
+      "max": 0.55
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "0.1",
+  "id": "errors/200-not-json-on-get-search",
+  "title": "A 200 that isn't JSON on GET /search/{id} ends with the time and the search's path",
+  "description": "errors/200-not-json for getSearch: with no request ID and no Ray ID, the sentence gives the time and the endpoint, whose path holds the search ID.",
+  "contract": ["2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract-v1.1.0: the request-ID sentence on GET /search/{id}"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "text": "<!DOCTYPE html>\n<html>\n<head><title>Sign in to the network</title></head>\n<body>\n<form method=\"post\" action=\"/login\"><p>Sign in to continue.</p></form>\n</body>\n</html>\n"
+        },
+        "headers": [["Content-Type", "text/html; charset=utf-8"]],
+        "omitHeaders": [
+          "X-Request-Id",
+          "X-AlsoAsked-Credits",
+          "X-RateLimit-Limit",
+          "X-RateLimit-Remaining",
+          "X-RateLimit-Reset",
+          "CF-Ray"
+        ],
+        "outsideSpec": "An HTML 200 from an intermediary, not the API."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "UnexpectedResponseError",
+          "statusCode": 200,
+          "retryable": false,
+          "attempts": 1,
+          "requestIds": [],
+          "rayIds": [],
+          "contentType": "text/html; charset=utf-8",
+          "bodyExcerptLength": 168,
+          "messageContains": [
+            "No request ID; last response at 2026-12-01T12:00:00Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
+          ],
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "elapsed": {
+      "min": 0,
+      "max": 0.01
+    }
+  }
+}

@@ -6,6 +6,25 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.0] - 2026-12-08
+
+The contract changes the Python pilot's independent review found. Every item is a wording fix, a test-only addition or an additive form, so it is a minor release; each SDK pins it in its next release.
+
+### Added
+
+- The `short-encoded-body` fault with `encoding.cut` (`keep` a fraction of the compressed stream, or `dropTail` bytes), and the scenario `wire/compressed-body-short` (gzip cut in half, gzip without its trailer, brotli and zstd cut in half): the mock sends the short stream under a matching Content-Length, so the HTTP framing is intact and only the SDK's decoder can tell the stream is short. `truncated-body` cuts the framing, which the HTTP stack catches whatever the encoding.
+- The reply field `trickleHeaders` (with `delayHeaders`) and the scenario `wire/trickled-headers`: the header block arrives a line every half second for 6 s, so no per-read timeout fires, and the call must end near `requestTimeout`. It runs on the SDK's own HTTP client and not for PHP, whose `requestTimeout` is an inactivity limit.
+- `expect.realTime.max`, a real-seconds ceiling for wire-only scenarios, where `elapsed` (virtual time, in process) doesn't apply. `wire/slow-headers` and `wire/trickled-headers` use it, so a call that only fails after the headers arrive no longer passes.
+- Scenarios `safety/redirect-after-ambiguous-post` and `safety/redirect-on-first-post-attempt`, `safety/outcome-unknown-one-attempt`, `lifecycle/start-search-429-sleeps-past-the-conflict-budget`, the request-ID sentence on `GET /search/{id}` in all four forms (`edge/html-502-on-get-search`, `errors/200-not-json-with-ray-id-on-get-search`, `errors/200-not-json-on-get-search`, `edge/reset-on-get-search`), and on a wait timeout (`lifecycle/wait-timeout-sentence-request-ids`, `-ray-id` and `-no-ids`).
+
+### Changed
+
+- A 3xx on `POST /search` after an ambiguous attempt is a `SearchOutcomeUnknownError`, not an `UnexpectedResponseError`: the search may exist, so the caller must be told to resend with the key. CONTRACT.md, the error table and `tools/decisions.py` agree.
+- One attempt reads `1 attempt` in the outcome-unknown and 409 messages (`{attempts} attempts` is the template for every other count).
+- CONTRACT.md says that `requestTimeout` bounds the time to the response headers in total, that PHP's inactivity limit and an injected sync Python client's per-read limit are the exceptions, and that a native deadline spans whatever the caller wraps, usually the whole iteration of `iterateSearches`.
+- The mock's generated depth-3 search body is 244,421,168 bytes for 1,000 terms (depth 3 adds three children under each depth-2 result, not eight; it was 540,901,168 bytes). Depth 2 stays 66,838 bytes per term, which `wire/large-streamed-body` uses.
+- The version labels in CONTRACT.md read `contract-v1.1.0`.
+
 ## [contract-v1.0.1] - 2026-12-08
 
 ### Added

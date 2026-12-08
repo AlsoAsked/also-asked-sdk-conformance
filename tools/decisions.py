@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from tools.references import ScenarioReferences
 
 NO_RESPONSE = {"reset-before-write", "reset-after-write", "timeout"}
-CUT_OFF = {"truncated-body", "bad-encoding"}
+CUT_OFF = {"truncated-body", "bad-encoding", "short-encoded-body"}
 NEVER_RETRIED = {525, 526}
 PROVES_NO_SEARCH = {(400, "invalid_body"), (402, "insufficient_credits")}
 HTTP_OK = 200

@@ -56,6 +56,9 @@
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
       }
+    },
+    "realTime": {
+      "max": 1.8
     }
   }
 }

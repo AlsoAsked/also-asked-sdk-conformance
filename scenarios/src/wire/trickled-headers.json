@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "0.1",
+  "id": "wire/trickled-headers",
+  "title": "Headers that trickle in past requestTimeout give ApiTimeoutError near the limit",
+  "description": "Real time: the server sends the header block a line every half second for 6 s, so no read ever waits as long as the 1 s limit. The call must still end within about 1 s, because requestTimeout bounds the time to the response headers in total. It runs on the SDK's own HTTP client, not an injected one, and not for PHP, whose requestTimeout is an inactivity limit (CONTRACT.md, \"Injected clients\").",
+  "contract": ["2.6", "2.15"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "plan section 2.6"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0,
+      "requestTimeout": {
+        "seconds": 1
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        },
+        "delayHeaders": 6,
+        "trickleHeaders": true
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiTimeoutError",
+          "retryable": true,
+          "attempts": 1,
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "realTime": {
+      "max": 2.5
+    }
+  },
+  "onlyFor": ["typescript", "dotnet", "python", "rust", "go"]
+}

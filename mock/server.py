@@ -661,7 +661,13 @@ def generated_search(terms: int, depth: int) -> list[bytes]:
     filler = "Synthetic answer excerpt text that pads each result to a realistic size. " * 22
 
     def result(position: list[int], level: int) -> dict[str, Any]:
-        children = [result([*position, i], level + 1) for i in range(1, 9)] if level < depth else []
+        # Depth 2 keeps eight children under each root result; depth 3 adds only three under each
+        # of those, so a 1,000-term depth-3 body is about 250 MB (plan section 2.12).
+        children = (
+            [result([*position, i], level + 1) for i in range(1, 9 if level == 1 else 4)]
+            if level < depth
+            else []
+        )
         return {
             "question": "Question " + ".".join(map(str, position)) + "?",
             "position": position,
@@ -944,13 +950,14 @@ class Handler(socketserver.BaseRequestHandler):
                     target.append(
                         f"the request's Accept-Encoding {accepted!r} doesn't allow {wanted}"
                     )
-            body = repo.body(encoding["file"])
+            body = encoded_body(repo, encoding, fault)
             if fault == "bad-encoding":
                 body = body[: len(body) // 2] + b"\x00not-gzip-data" * 8
             headers.append(("Content-Encoding", wanted))
             chunks = None
         delay = float(reply.get("delayHeaders", 0)) * session.time_scale
-        if delay:
+        trickle = delay if reply.get("trickleHeaders") else 0.0
+        if delay and not trickle:
             time.sleep(delay)
         gap = float(reply.get("bodyGap", 0)) * session.time_scale
         if chunks is not None:
@@ -960,7 +967,7 @@ class Handler(socketserver.BaseRequestHandler):
         if fault == "truncated-body":
             send(sock, status, headers, body, cut=len(body) // 2)
             return
-        send(sock, status, headers, body, gap=gap)
+        send(sock, status, headers, body, gap=gap, trickle=trickle)
 
     def reply_body(self, reply: dict[str, Any]) -> tuple[bytes | None, list[bytes] | None]:  # noqa: PLR0911 - one return per case
         """Return the reply body as bytes, or as chunks for a chunked generated body."""
@@ -987,6 +994,17 @@ class Handler(socketserver.BaseRequestHandler):
         return b"x" * size, None
 
 
+def encoded_body(repo: Repository, encoding: dict[str, Any], fault: str | None) -> bytes:
+    """Return a reply's pre-encoded body; the short-encoded-body fault cuts it inside the stream."""
+    body = repo.body(encoding["file"])
+    if fault != "short-encoded-body":
+        return body
+    cut = encoding["cut"]
+    if "keep" in cut:
+        return body[: int(len(body) * float(cut["keep"]))]
+    return body[: len(body) - int(cut["dropTail"])]
+
+
 def send(
     sock: socket.socket,
     status: int,
@@ -995,8 +1013,13 @@ def send(
     *,
     cut: int | None = None,
     gap: float = 0,
+    trickle: float = 0,
 ) -> None:
-    """Send a response with Content-Length and Connection: close; `cut` truncates the body."""
+    """Send a response with Content-Length and Connection: close.
+
+    `cut` truncates the body, `gap` pauses mid-body, and `trickle` sends the header block one line
+    at a time over that many seconds, a line every half second at most.
+    """
     lines = [f"HTTP/1.1 {status} {STATUS_TEXT.get(status, 'Status')}"]
     lines.extend(
         f"{name}: {value}"
@@ -1008,6 +1031,16 @@ def send(
     lines.append("Connection: close")
     head = ("\r\n".join(lines) + "\r\n\r\n").encode("latin-1")
     payload = body if cut is None else body[:cut]
+    if trickle:
+        interval = min(0.5, trickle / 4)
+        with contextlib.suppress(OSError):
+            sock.sendall(f"{lines[0]}\r\n".encode("latin-1"))
+            for line in range(int(trickle / interval)):
+                time.sleep(interval)
+                sock.sendall(f"X-Mock-Trickle-{line}: 1\r\n".encode())
+            sock.sendall(head[len(lines[0]) + 2 :] + payload)
+            sock.shutdown(socket.SHUT_WR)
+        return
     if gap:
         half = len(payload) // 2
         sock.sendall(head + payload[:half])
@@ -1488,7 +1521,12 @@ class ScriptedClient:
                 f"{where}: wrong Content-Encoding",
             )
             plain = self.server.repo.body(plain_body_of(encoding["file"]))
-            if fault == "bad-encoding":
+            if fault == "short-encoded-body":
+                _check(
+                    data == encoded_body(self.server.repo, encoding, fault),
+                    f"{where}: the short encoded body differs",
+                )
+            elif fault == "bad-encoding":
                 with contextlib.suppress(OSError, EOFError, zlib.error):
                     _check(gzip.decompress(data) != plain, f"{where}: the corrupt body decoded")
             elif encoding["contentEncoding"] == "gzip":

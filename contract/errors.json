@@ -147,7 +147,7 @@
     {
       "name": "UnexpectedResponseError",
       "parent": "AlsoAskedError",
-      "chosenWhen": "A 3xx, or a complete 2xx body that isn't JSON or doesn't decode; on POST /search after an ambiguous attempt too, carrying the key",
+      "chosenWhen": "A 3xx (on POST /search after an ambiguous attempt it is a SearchOutcomeUnknownError, with the 3xx as its cause), or a complete 2xx body that isn't JSON or doesn't decode; on POST /search after an ambiguous attempt too, carrying the key",
       "retryable": false,
       "fields": [
         "statusCode",
@@ -186,7 +186,7 @@
     {
       "name": "SearchOutcomeUnknownError",
       "parent": "AlsoAskedError",
-      "chosenWhen": "POST /search ended without a 2xx after an ambiguous attempt, including when its 409 budget ran out",
+      "chosenWhen": "POST /search ended without a 2xx after an ambiguous attempt, including when its 409 budget ran out or the last response was a 3xx",
       "retryable": false,
       "fields": [
         "message",
@@ -461,6 +461,7 @@
     "A typed response's message is the body's `message`, extended by its class's template where the class has one; an untyped one's is the first shape in \"Messages for untyped responses\" that matches.",
     "The message of every error from a call that sent a request ends with one more sentence after a space, the request-ID sentence: `suffix.requestIds` with every request ID of the failing request's attempts in order, joined by \", \"; without any, `suffix.noRequestId` (the Ray ID, the time the last response arrived and the endpoint), `suffix.noRequestOrRayId` without a Ray ID either, or `suffix.noResponse` when no attempt got a response. The string form is the message.",
     "Times in messages are RFC 3339 in UTC, to the second (2026-12-02T12:00:00Z); the endpoint is the method and the path after the base URL, without the query (GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba).",
+    "A template's `{attempts} attempts` reads `1 attempt` for one attempt.",
     "RateLimitError states the wait in whole seconds, rounded up; `resetAt` never appears in a message.",
     "An InvalidArgumentError message names the argument in the SDK's own spelling, the same text as its `argument` field.",
     "A message never contains the API key or the webhook signing key."
