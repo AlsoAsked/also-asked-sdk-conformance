@@ -6,6 +6,21 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.1] - 2026-12-08
+
+The contract changes the second independent review of the Python pilot found. Every item is a wording fix, a test-only addition or an additive check, so it is a patch release.
+
+### Added
+
+- The scenario `safety/redirect-with-cut-body`: a 302 whose body is cut off is still an `UnexpectedResponseError` with one attempt, not an `ApiConnectionError` and not retried.
+- The keyword-argument check in `tools/surface.py`: an unlisted keyword argument, option property or call option fails like an unlisted member. Only positional parameters stay unchecked.
+
+### Changed
+
+- The "Runners" rule says an in-process pass checks what the socket pass checks on the wire (listed headers, the `Idempotency-Key` value, `sameIdempotencyKeyAs`, `distinctIdempotencyKeys`, `exactlyOnce` and `forbidden`), and fails a message in which a sentence occurs twice.
+- The injected-sync-client exception names `deadline` and `waitTimeout` as well as `requestTimeout`, `iterateSearches`' `deadline` bounds each page, and the webhook tolerance keeps the clock's fraction (300.5 s is outside).
+- The `timeouts_and_cancellation` example scenario says what it does at the examples' time scale.
+
 ### Fixed
 
 - The mock records a request outside the base URL's path before it answers, so a verdict fetched straight after the 404 always holds the failure; the self-test's base-path check failed about one run in several hundred on a slow runner.
