@@ -6,6 +6,17 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.4] - 2026-12-08
+
+The release gate for a skipped smoke test, and wording fixes from the PHP review. No scenario changes, so it is a patch release.
+
+### Changed
+
+- `ci/release/ci_green.py` takes `--smoke-job`, and the release task passes it for Go and PHP: the smoke job of the push run must have succeeded and carry no check-run annotation titled `sandbox-smoke-skipped`, which a smoke test emits when it skips for lack of credits or rate limit. A skipped smoke test no longer counts.
+- `ci/release/languages.json` reads the PHP version from `src/Internal/Defaults.php`, where the constant lives, so the client carries no public version member.
+- The injected-client rule says an injected Guzzle 7 client has no header-phase bound except the deadline on the stream handler as well as on curl.
+- An untyped 403 with no `Content-Type` names `no content type` in its message.
+
 ## [contract-v1.1.3] - 2026-12-08
 
 A runtime requirement for a whole scenario. No behaviour changes for an SDK whose HTTP client satisfies it, so it is a patch release.
