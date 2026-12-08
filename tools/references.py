@@ -50,6 +50,7 @@ RETRY_FAULTS = {
     "timeout",
     "truncated-body",
     "bad-encoding",
+    "short-encoded-body",
 }
 CONNECTION_FAULTS = {"reset-before-write", "reset-after-write", "timeout"}
 TERMINAL = {"success", "no_results", "error"}

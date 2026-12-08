@@ -1,0 +1,147 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/start-search-429-sleeps-past-the-conflict-budget",
+  "title": "startSearch's 409 budget doesn't cut a 429 sleep: three attempts at 0, 10 and 20 s",
+  "description": "Each 429 answers Retry-After 10 s (against the reply's Date). Only a 409's sleep is cut at startSearchConflictBudget (15 s from the call's start); the second 429 sleep ends at 20 s, past it, and still happens, so the call makes its three attempts and raises RateLimitError with the last response's retryAfter. A client that applied the 409 budget to every sleep would raise at 15 s after two requests. Random 0 leaves no jitter.",
+  "contract": ["2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract-v1.1.0 (independent review of the Python pilot)"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.startSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        },
+        "timeToHeaders": 30
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [
+          ["Date", "Tue, 01 Dec 2026 12:00:00 GMT"],
+          ["Retry-After", "Tue, 01 Dec 2026 12:00:10 GMT"]
+        ]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [10, 10.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "timeToHeaders": 30
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [
+          ["Date", "Tue, 01 Dec 2026 12:00:10 GMT"],
+          ["Retry-After", "Tue, 01 Dec 2026 12:00:20 GMT"]
+        ]
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [20, 20.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "timeToHeaders": 30
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [
+          ["Date", "Tue, 01 Dec 2026 12:00:20 GMT"],
+          ["Retry-After", "Tue, 01 Dec 2026 12:00:30 GMT"]
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "RateLimitError",
+          "retryable": true,
+          "attempts": 3,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "retryAfter": 10,
+          "requestIds": [
+            "req_00000000000000000000000000000001",
+            "req_00000000000000000000000000000002",
+            "req_00000000000000000000000000000003"
+          ],
+          "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR", "8f00000000000003-LHR"],
+          "messageContains": ["Retry after 10 seconds."],
+          "secretsAbsent": true,
+          "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+          "absent": ["credits"]
+        }
+      }
+    },
+    "elapsed": {
+      "min": 20,
+      "max": 20.05
+    }
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "schemaVersion": "0.1",
+  "id": "edge/html-502-on-get-search",
+  "title": "A persistent HTML 502 on GET /search/{id} ends with the request IDs and the search's path",
+  "description": "edge/html-502 for getSearch: the request-ID sentence names every request ID of the call's three attempts.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract-v1.1.0: the request-ID sentence on GET /search/{id}"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 502,
+        "body": {
+          "text": "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+        },
+        "outsideSpec": "nginx's own 502 page: php-fpm closed the connection (a worker killed by request_terminate_timeout or a crash), so the app never answered.",
+        "headers": [
+          ["Content-Type", "text/html; charset=utf-8"],
+          ["X-Request-Id", "req_00000000000000000000000000000001"]
+        ]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "status": 502,
+        "body": {
+          "text": "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+        },
+        "outsideSpec": "nginx's own 502 page: php-fpm closed the connection (a worker killed by request_terminate_timeout or a crash), so the app never answered.",
+        "headers": [
+          ["Content-Type", "text/html; charset=utf-8"],
+          ["X-Request-Id", "req_00000000000000000000000000000002"]
+        ]
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [1.5, 1.51]
+      },
+      "reply": {
+        "status": 502,
+        "body": {
+          "text": "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+        },
+        "outsideSpec": "nginx's own 502 page: php-fpm closed the connection (a worker killed by request_terminate_timeout or a crash), so the app never answered.",
+        "headers": [
+          ["Content-Type", "text/html; charset=utf-8"],
+          ["X-Request-Id", "req_00000000000000000000000000000003"]
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiError",
+          "type": null,
+          "statusCode": 502,
+          "retryable": true,
+          "attempts": 3,
+          "requestId": "req_00000000000000000000000000000003",
+          "requestIds": [
+            "req_00000000000000000000000000000001",
+            "req_00000000000000000000000000000002",
+            "req_00000000000000000000000000000003"
+          ],
+          "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR", "8f00000000000003-LHR"],
+          "contentType": "text/html; charset=utf-8",
+          "bodyExcerptLength": 150,
+          "messageContains": [
+            "502",
+            "text/html",
+            "Request IDs: req_00000000000000000000000000000001, req_00000000000000000000000000000002, req_00000000000000000000000000000003."
+          ],
+          "present": ["requestId", "rayId"],
+          "absent": ["credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "elapsed": {
+      "min": 1.5,
+      "max": 1.55
+    }
+  }
+}

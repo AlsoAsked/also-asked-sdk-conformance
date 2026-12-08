@@ -670,6 +670,24 @@
             "file": {
               "type": "string",
               "pattern": "^bodies/encoded/[a-z0-9.-]+\\.b64$"
+            },
+            "cut": {
+              "description": "With the short-encoded-body fault: where the compressed stream stops. `keep` is the fraction of its bytes sent; `dropTail` is the number of final bytes left out, such as gzip's trailer. Content-Length matches what is sent, so the HTTP framing is intact and only the decoder can tell the stream is short.",
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "maxProperties": 1,
+              "properties": {
+                "keep": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 1
+                },
+                "dropTail": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
             }
           }
         },
@@ -679,11 +697,16 @@
             "reset-after-write",
             "timeout",
             "truncated-body",
-            "bad-encoding"
+            "bad-encoding",
+            "short-encoded-body"
           ]
         },
         "delayHeaders": {
           "$ref": "#/$defs/seconds"
+        },
+        "trickleHeaders": {
+          "description": "With delayHeaders: send the header block a line at a time, every half second at most, over those seconds instead of nothing until they pass. The server never goes silent for as long as a per-read timeout, so only a limit on the total time to the headers ends the call.",
+          "type": "boolean"
         },
         "bodyGap": {
           "$ref": "#/$defs/seconds"
@@ -1024,6 +1047,17 @@
             "min": {
               "$ref": "#/$defs/seconds"
             },
+            "max": {
+              "$ref": "#/$defs/seconds"
+            }
+          }
+        },
+        "realTime": {
+          "description": "A ceiling in real seconds, from the start of the scenario's call to its end, measured by the runner on a monotonic clock. Only for wire-only scenarios, where `elapsed` (virtual time, in process) doesn't apply: it proves a call ended at its limit, not after the server finished.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max"],
+          "properties": {
             "max": {
               "$ref": "#/$defs/seconds"
             }

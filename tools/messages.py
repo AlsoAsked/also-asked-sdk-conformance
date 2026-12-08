@@ -29,7 +29,7 @@ CALL_FORM_NAMES = {
     "waitForSearch": ("helper.waitForSearch",),
 }
 CONNECTION_FAULTS = {"reset-before-write", "reset-after-write", "timeout"}
-CUT_OFF = {"truncated-body", "bad-encoding"}
+CUT_OFF = {"truncated-body", "bad-encoding", "short-encoded-body"}
 NO_TEMPLATE = {
     "ApiConnectionError",
     "ApiTimeoutError",
@@ -154,7 +154,9 @@ class MessageCheck:
                         f"{suffix!r}"
                     )
             return
-        message = f"{main} {suffix}"
+        # One attempt reads "1 attempt" (CONTRACT.md, "Message rules"); only the message is
+        # rewritten, never an expectation's parts.
+        message = re.sub(r"\b1 attempts\b", "1 attempt", f"{main} {suffix}")
         for part in wants:
             filled = self.messages.fill(part, values)
             if filled not in message:

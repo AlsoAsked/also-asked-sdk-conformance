@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.0.0` (the frozen contract v1). Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.1.0`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -662,7 +662,9 @@ unlisted public member.
   `/search/{id}` by concatenation, never by reference resolution. `https` is required; plain `http` only to a loopback
   host (`localhost`, `127.0.0.0/8`, `::1`; `0.0.0.0` isn't one), with no opt-out. A base URL with an empty path is a `ConfigurationError`
   whose message says to include `/v1.1`.
-- Redirects are never followed. A 3xx is an `UnexpectedResponseError` that names the `Location`.
+- Redirects are never followed. A 3xx is an `UnexpectedResponseError` that names the `Location`; on `POST /search`
+  after an ambiguous attempt it is a `SearchOutcomeUnknownError` instead, with the 3xx's error as its cause, because
+  the search may exist (`safety/redirect-after-ambiguous-post`).
 - Every request sends `Accept: application/json` and the User-Agent. POST /search also sends
   `Content-Type: application/json`, set by the SDK (a `charset=utf-8` parameter is fine). Bodies are UTF-8 JSON and
   never compressed. No request sends `Content-Encoding` or `X-Request-Id`.
@@ -690,7 +692,7 @@ every request, and timeouts and no-redirect per request where the stack allows i
 | PHP | Any PSR-18 client. For `GuzzleHttp\ClientInterface` the SDK calls `send()` with `allow_redirects => false`, `http_errors => false` and its timeout options. For Symfony `HttpClientInterface` it uses `withOptions()` with `max_redirects: 0` and `timeout` (an inactivity limit). The SDK-built Guzzle client names its handler: curl when ext-curl is loaded, with `connect_timeout` and curl's low-speed options as the body inactivity limit, otherwise the stream handler. An injected Guzzle client gets only options every handler accepts. Any other PSR-18 client owns its timeouts and redirects, and the README warns that a redirect-following client sends `X-Api-Key` to the new host. Factories come from probing `GuzzleHttp\Psr7\HttpFactory` and `Nyholm\Psr7\Factory\Psr17Factory`; with neither, construction raises `ConfigurationError` with the `composer require` line. A Symfony client wrapped as `Psr18Client` gets the probed factory. |
 | TypeScript | Any `fetch`-compatible function. The SDK passes `redirect: 'manual'` and its own `AbortSignal` per request. |
 | .NET | An injected `HttpClient` keeps its redirect setting, and its `Timeout` caps each attempt. The README's IHttpClientFactory snippet sets `AllowAutoRedirect = false` and `Timeout = Timeout.InfiniteTimeSpan`. A `TaskCanceledException` with an inner `TimeoutException` maps to `ApiTimeoutError`. |
-| Python | An httpx2 client; the SDK sets timeouts and `follow_redirects=False` per request. |
+| Python | An httpx2 client; the SDK sets timeouts and `follow_redirects=False` per request. The sync client the SDK creates holds `requestTimeout` in total; an injected sync client limits each socket read, so its time to headers can run past `requestTimeout`. The async client holds it in total with `asyncio.timeout`. |
 | Rust | A `Transport` implementation, which must not follow redirects (the trait's doc says so). `examples/custom_transport.rs` builds its `reqwest::Client` with `redirect(Policy::none())`. |
 | Go | A shallow copy of the injected `*http.Client` with its own `CheckRedirect` (returning `http.ErrUseLastResponse`) and `Timeout = 0`, sharing its Transport and Jar. |
 
@@ -919,10 +921,10 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `IdempotencyKeyMismatchError` | `ApiError` | `idempotency_key_mismatch` (422; has no `errors` field) | `false` | as its parent |
 | `RateLimitError` | `ApiError` | `rate_limit_exceeded` or any 429 | `true` | page |
 | `ServerError` | `ApiError` | `internal_server` (500) | `true` | as its parent |
-| `UnexpectedResponseError` | `AlsoAskedError` | A 3xx, or a complete 2xx body that isn't JSON or doesn't decode; on POST /search after an ambiguous attempt too, carrying the key | `false` | statusCode, message, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt, location |
+| `UnexpectedResponseError` | `AlsoAskedError` | A 3xx (on POST /search after an ambiguous attempt it is a SearchOutcomeUnknownError, with the 3xx as its cause), or a complete 2xx body that isn't JSON or doesn't decode; on POST /search after an ambiguous attempt too, carrying the key | `false` | statusCode, message, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt, location |
 | `ApiConnectionError` | `AlsoAskedError` | No response (connect, reset, TLS) after retries, or a 2xx body cut off or failing to decompress mid-transfer | `true` | message, requestIds, rayIds, attempts, idempotencyKey, retryable, cause |
 | `ApiTimeoutError` | `ApiConnectionError` | `requestTimeout`, the body inactivity limit or the deadline expired with no response | `true` | as its parent |
-| `SearchOutcomeUnknownError` | `AlsoAskedError` | POST /search ended without a 2xx after an ambiguous attempt, including when its 409 budget ran out | `false` | message, idempotencyKey, searchInputs, firstSentAt, retryBefore, attempts, requestIds, rayIds, retryable, cause |
+| `SearchOutcomeUnknownError` | `AlsoAskedError` | POST /search ended without a 2xx after an ambiguous attempt, including when its 409 budget ran out or the last response was a 3xx | `false` | message, idempotencyKey, searchInputs, firstSentAt, retryBefore, attempts, requestIds, rayIds, retryable, cause |
 | `SearchWaitTimeoutError` | `AlsoAskedError` | `waitTimeout` or the deadline passed while the search was still running | `false` | message, lastSearch, idempotencyKey, retryable |
 | `SearchDeletedError` | `AlsoAskedError` | performSearch or waitForSearch saw `deleted: true`: on a poll, or on the POST's own replayed 200 | `false` | message, idempotencyKey, retryable |
 | `WebhookVerificationError` | `AlsoAskedError` | Plan section 2.11, with a `reason` | `false` | message, reason, retryable |
@@ -1005,6 +1007,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 - A typed response's message is the body's `message`, extended by its class's template where the class has one; an untyped one's is the first shape in "Messages for untyped responses" that matches.
 - The message of every error from a call that sent a request ends with one more sentence after a space, the request-ID sentence: `suffix.requestIds` with every request ID of the failing request's attempts in order, joined by ", "; without any, `suffix.noRequestId` (the Ray ID, the time the last response arrived and the endpoint), `suffix.noRequestOrRayId` without a Ray ID either, or `suffix.noResponse` when no attempt got a response. The string form is the message.
 - Times in messages are RFC 3339 in UTC, to the second (2026-12-02T12:00:00Z); the endpoint is the method and the path after the base URL, without the query (GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba).
+- A template's `{attempts} attempts` reads `1 attempt` for one attempt.
 - RateLimitError states the wait in whole seconds, rounded up; `resetAt` never appears in a message.
 - An InvalidArgumentError message names the argument in the SDK's own spelling, the same text as its `argument` field.
 - A message never contains the API key or the webhook signing key.
@@ -1109,7 +1112,9 @@ The retry rule is by response class, not a closed status list.
   of the DELETE's attempts: `deleteSearch` returns the ResponseMeta of the DELETE's last response, and when the GET
   doesn't show `deleted: true`, or fails itself, it raises the DELETE's `NotFoundError`, with the DELETE's attempts and
   IDs (`lifecycle/delete-not-found-after-lost-response-unconfirmed`).
-- `requestTimeout` is measured to the response headers per attempt. Each attempt's time-to-headers limit is the
+- `requestTimeout` is measured to the response headers per attempt, in total: a server that sends the headers a few
+  bytes at a time doesn't extend it (`wire/trickled-headers`). PHP's inactivity limit (below) and an injected sync
+  Python client's per-read limit are the exceptions, and each README says so. Each attempt's time-to-headers limit is the
   smallest of `requestTimeout` (or its default for the attempt), the remaining `waitTimeout` (in `performSearch` and
   `waitForSearch`) and the remaining deadline the SDK can read. The body inactivity limit bounds each gap without
   body bytes. `waitTimeout` bounds `performSearch` and `waitForSearch` including the final body. `deadline` bounds a
@@ -1118,7 +1123,8 @@ The retry rule is by response class, not a closed status list.
   deadline gives the same error classes as the `deadline` option (the rules below), each wrapping
   `context.DeadlineExceeded`; the SDK tells a deadline from a cancel by comparing its clock seam with `ctx.Deadline()`,
   never by `ctx.Err()`. A .NET token, an `AbortSignal` and an asyncio timeout end the call like a cancellation, because
-  they can't tell the SDK it was a deadline.
+  they can't tell the SDK it was a deadline. A native deadline spans whatever the caller wraps, usually the whole
+  iteration of `iterateSearches`, not one request.
 - Every call accepts the language's native cancellation; sleeps and polls honour it. Cancelling neither stops nor
   refunds a search, and an auto-generated key is lost on cancellation unless the caller read or supplied it.
 - A deadline that ends a 429 sleep raises the last response's `RateLimitError`, unless an earlier POST /search attempt
@@ -1427,9 +1433,12 @@ don't run them: their native deadline ends a call like a cancellation, which the
   `timeToHeaders`, the limit the SDK gave the attempt, read from its transport seam, which receives it as a duration
   in every language (Go included: a context deadline would also cut the body read, and runs on the real clock).
 - Replies: status, headers as ordered `[name, value]` pairs (casing and duplicates kept), and a body (`json`, `text`, a
-  byte-exact `file` under `scenarios/bodies/`, or `generated`), or a pre-encoded body (`encoding`), plus `fault`
-  (`reset-before-write`, `reset-after-write`, `timeout`, `truncated-body`, `bad-encoding`), `delayHeaders` and
-  `bodyGap`.
+  byte-exact `file` under `scenarios/bodies/`, or `generated`), or a pre-encoded body (`encoding`, whose `cut` with
+  the `short-encoded-body` fault ends the compressed stream early under a matching Content-Length), plus `fault`
+  (`reset-before-write`, `reset-after-write`, `timeout`, `truncated-body`, `bad-encoding`, `short-encoded-body`),
+  `delayHeaders` (with `trickleHeaders`, the header block arrives a line at a time over those seconds) and
+  `bodyGap`. A wire-only scenario's `expect.realTime.max` is a real-seconds ceiling for the call, which the runner
+  measures on a monotonic clock; a reply that the SDK must cut short is only proved by it.
 - Seams: `random` is the sequence the randomness seam returns (default `[0]`); `keys` is the sequence the key seam
   returns (absent: the real generator); an SDK that asks for more keys than the list holds fails the run, and keys
   left unused are fine. `client.seams.bodyInactivityLimit` sets the body inactivity limit (wire cases use 1 s);
@@ -1548,7 +1557,7 @@ file:
 {
   "sdk": "python",
   "sdkVersion": "1.0.0b1",
-  "contract": "contract-v1.0.0",
+  "contract": "contract-v1.1.0",
   "contractCommit": "0123456789abcdef0123456789abcdef01234567",
   "runtime": "CPython 3.15.2",
   "results": {
