@@ -6,8 +6,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.2] - 2026-12-08
+
+The wording and mock fixes the Python pilot's fix check and final verification found. No scenario changes, so it is a patch release.
+
 ### Changed
 
+- `CONTRACT.md` names its own version: the title line and the results-file example said `contract-v1.1.0` in v1.1.1.
 - The mock server writes its `--port-file` by rename, so a runner that polls for the file never reads an empty one; a Python CI cell failed with `int('')` for that reason.
 - The wording of the cut-off redirect and the injected sync Python client: a 3xx whose body is cut off or fails to decompress is the redirect error and isn't retried (the "1 attempt" claim is gone, since an earlier attempt can precede it), and the injected client's exception covers a body read as well as the header phase.
 
