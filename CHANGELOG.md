@@ -6,6 +6,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+### Fixed
+
+- The mock records a request outside the base URL's path before it answers, so a verdict fetched straight after the 404 always holds the failure; the self-test's base-path check failed about one run in several hundred on a slow runner.
+
 ## [contract-v1.1.0] - 2026-12-08
 
 The contract changes the Python pilot's independent review found. Every item is a wording fix, a test-only addition or an additive form, so it is a minor release; each SDK pins it in its next release.
