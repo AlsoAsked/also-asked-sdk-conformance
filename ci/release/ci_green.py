@@ -33,12 +33,45 @@ def push_run_conclusion(repo: str, sha: str, workflow: str = "ci.yml") -> str | 
     return str(state) if state is not None else None
 
 
-def require_green(repo: str, sha: str) -> None:
-    """Raise unless the CI push run on `sha` concluded success."""
+SMOKE_SKIPPED = "sandbox-smoke-skipped"
+
+
+def require_smoke_ran(repo: str, sha: str, job_name: str, workflow: str = "ci.yml") -> None:
+    """Raise unless the smoke job of the CI push run on `sha` succeeded without skipping its cases.
+
+    A smoke test that finds too few credits or too little rate limit exits 0, so the job reads
+    success; it says so in a check-run annotation titled `sandbox-smoke-skipped`, and a skipped
+    smoke test doesn't count (plan 4.3).
+    """
+    query = urllib.parse.urlencode({"head_sha": sha, "event": "push", "per_page": 20})
+    runs = request(f"{API}/repos/{repo}/actions/workflows/{workflow}/runs?{query}")["workflow_runs"]
+    runs = [run for run in runs if run["head_sha"] == sha]
+    if not runs:
+        msg = f"no CI push run on {sha[:12]} in {repo}"
+        raise ReleaseError(msg)
+    newest = max(runs, key=lambda run: (run["run_number"], run["run_attempt"]))
+    jobs = request(f"{API}/repos/{repo}/actions/runs/{newest['id']}/jobs?per_page=100")["jobs"]
+    job = next((item for item in jobs if item["name"] == job_name), None)
+    if job is None or job["conclusion"] != "success":
+        state = "missing" if job is None else str(job["conclusion"])
+        msg = f"the {job_name!r} job of the CI push run on {sha[:12]} is {state}, not success"
+        raise ReleaseError(msg)
+    annotations = request(f"{API}/repos/{repo}/check-runs/{job['id']}/annotations?per_page=100")
+    if any(item.get("title") == SMOKE_SKIPPED for item in annotations):
+        msg = (
+            f"the {job_name!r} job on {sha[:12]} skipped its cases (too few credits or rate limit)"
+        )
+        raise ReleaseError(msg)
+
+
+def require_green(repo: str, sha: str, smoke_job: str | None = None) -> None:
+    """Raise unless the CI push run on `sha` concluded success, and its smoke job ran if named."""
     conclusion = push_run_conclusion(repo, sha)
     if conclusion != "success":
         msg = f"the CI push run on {sha[:12]} in {repo} is {conclusion or 'missing'}, not success"
         raise ReleaseError(msg)
+    if smoke_job is not None:
+        require_smoke_ran(repo, sha, smoke_job)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -46,9 +79,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo", required=True)
     parser.add_argument("--sha", required=True)
+    parser.add_argument(
+        "--smoke-job", help="the name of the smoke job, which must not have skipped"
+    )
     args = parser.parse_args(argv)
     try:
-        require_green(args.repo, args.sha)
+        require_green(args.repo, args.sha, args.smoke_job)
     except ReleaseError as exc:
         print(f"error: {exc}", file=sys.stderr)  # noqa: T201
         return 1

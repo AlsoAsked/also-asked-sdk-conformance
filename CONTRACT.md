@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.1.3`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.1.4`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -718,8 +718,8 @@ stream handlers, `allow_url_fopen` on and off; Symfony HttpClient 8.2.0 curl and
 - curl's low-speed check averages over its window, so after a fast start it fires up to a few seconds late; a PHP
   runner on curl allows for that in the slow-body wire case.
 - An injected Guzzle client gets `connect_timeout`, `read_timeout` and `timeout` (the remaining deadline only), plus
-  a throwing `progress` callback for the header phase on Guzzle 8; an injected Guzzle 7 client on curl therefore has
-  no inactivity bound except the deadline, which the README says. Symfony native reports a header-phase timeout as a
+  a throwing `progress` callback for the header phase on Guzzle 8; an injected Guzzle 7 client, on curl or on the stream
+  handler, therefore has no header-phase bound except the deadline, which the README says. Symfony native reports a header-phase timeout as a
   plain `TransportException` and Guzzle 7 stream as a `ConnectException`, so the SDK maps a timeout by the elapsed
   time against the limit, not by the exception class.
 
@@ -1000,7 +1000,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | cloudflare-json-429 | a 429 whose body is a JSON object with an integer `status` (Cloudflare's error 1015), with a usable `Retry-After` | `Cloudflare returned error {body.error_code} ({statusCode}). Ray ID {rayId}. Retry after {retryAfterSeconds} seconds.` |
 | cloudflare-json | a JSON object whose `status` is an integer (RFC 9457 from Cloudflare) | `Cloudflare returned error {body.error_code} ({statusCode}). Ray ID {rayId}.` |
 | untyped-404-405 | a 404 or 405 without a string `status` | `The AlsoAsked API didn't send this {statusCode} response. Check the base URL and the HTTP method.` |
-| untyped-403 | a 403 without a string `status` | `The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}).` |
+| untyped-403 | a 403 without a string `status` | `The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}). With no `Content-Type`, `{contentType}` reads `no content type`.` |
 | no-content-type | any other response without a `Content-Type` (`contentType` stays absent) | `The AlsoAsked API returned {statusCode} with an empty body.` |
 | html-or-empty | any other body: HTML, text or empty | `The AlsoAsked API returned {statusCode} with a {contentType} body.` |
 

@@ -443,7 +443,7 @@
     {
       "shape": "untyped-403",
       "match": "a 403 without a string `status`",
-      "message": "The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType})."
+      "message": "The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}). With no `Content-Type`, `{contentType}` reads `no content type`."
     },
     {
       "shape": "no-content-type",

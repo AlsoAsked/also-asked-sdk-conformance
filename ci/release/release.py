@@ -164,7 +164,9 @@ def run_checks(repo: Path, tag: str, language: str, *, urgent: bool, today: dt.d
     if git("tag", "--list", tag, cwd=repo):
         msg = f"{tag} already exists; a version number is never reused"
         raise ReleaseError(msg)
-    require_green(f"{ORG}/also-asked-{language}", head)
+    require_green(
+        f"{ORG}/also-asked-{language}", head, "sandbox smoke" if language in {"go", "php"} else None
+    )
     settings = load_languages()[language]
     expected = pep440(tag) if language == "python" else version
     constant = version_constant(repo, settings)
