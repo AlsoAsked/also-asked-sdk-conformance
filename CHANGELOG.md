@@ -6,6 +6,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.0.1] - 2026-12-08
+
 ### Added
 
 - Scenario `idempotency/conflict-retries-keep-max-retries`: two 409 replies then a reset, with

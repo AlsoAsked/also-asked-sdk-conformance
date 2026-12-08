@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "idempotency/conflict-retries-keep-max-retries",
   "title": "Two 409s don't spend maxRetries, so a later connection reset is still retried",
-  "description": "409 retries have their own budget and never count against maxRetries (CONTRACT.md, \"Retries, timeouts and deadlines\"). The first 409 waits max(Retry-After 1 s, conflictMinimumWait 1 s) x 1 plus jitter 0 = 1 s, the second waits 2 s. The reset after the request is written is ambiguous and uses retry 1 of maxRetries 2: backoff 1 s x 0.5 = 0.5 s, so the fourth request succeeds. Before the fix, the reset was refused after the two 409s had spent maxRetries.",
+  "description": "409 retries have their own budget and never count against maxRetries (CONTRACT.md, \"Retries, timeouts and deadlines\"). The first 409 waits max(Retry-After 1 s, conflictMinimumWait 1 s) x 1 plus jitter 0 = 1 s, the second waits 2 s. The reset after the request is written is ambiguous and uses retry 1 of maxRetries 2: backoff 1 s x 0.5 = 0.5 s, so the fourth request succeeds.",
   "contract": ["2.6", "2.7"],
   "tags": ["synthetic"],
   "provenance": {
