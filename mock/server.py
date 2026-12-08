@@ -1296,7 +1296,10 @@ def serve(root: Path, host: str, port: int, port_file: Path | None) -> None:
     """Serve until interrupted."""
     server = MockServer((host, port), Repository(root))
     if port_file is not None:
-        port_file.write_text(str(server.port), encoding="utf-8")
+        # Write then rename, so a reader that sees the file sees the whole port.
+        pending = port_file.with_name(f"{port_file.name}.tmp")
+        pending.write_text(str(server.port), encoding="utf-8")
+        pending.replace(port_file)
     print(f"listening on {server.base_url}", flush=True)  # noqa: T201
     try:
         server.serve_forever(poll_interval=0.2)
