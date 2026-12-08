@@ -6,6 +6,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+### Added
+
+- Scenario `idempotency/conflict-retries-keep-max-retries`: two 409 replies then a reset, with
+  `maxRetries: 2`, prove the separate 409 budget doesn't spend the connection/5xx/429 budget.
+
 ## [contract-v1.0.0] - 2026-12-07
 
 The frozen contract v1 (plan section 6 step 3): the complete scenario set of plan section 2.15, the names table proven by the six signature-only stubs and accepted by the owner, the error table, options and defaults, the README template, the CI and release templates, and the eval tasks. From here a contract change goes through the versioned process in CONTRACT.md, "Versions".
