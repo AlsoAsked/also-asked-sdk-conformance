@@ -96,10 +96,27 @@ class ConnectionReset(Exception):  # noqa: N818 - names what happened, not an er
     """The handler reset the connection on purpose (a scripted fault)."""
 
 
-class TraceEntry(dict[str, Any]):
-    """A request as the verdict reports it, which also knows when the request arrived."""
+class ReplyClock:
+    """A connection that stamps the request's duration as the first reply byte goes out.
 
-    arrival: float = 0.0
+    Every session kind's verdict then has the duration as soon as the client has the reply,
+    not after the handler returns.
+    """
+
+    def __init__(self, sock: socket.socket) -> None:
+        """Wrap a connection; `request` is set once its request has been read."""
+        self.sock = sock
+        self.request: Request | None = None
+
+    def sendall(self, data: bytes) -> None:
+        """Stamp the duration, then send."""
+        if self.request is not None:
+            self.request.stamp()
+        self.sock.sendall(data)
+
+    def __getattr__(self, name: str) -> Any:  # noqa: ANN401 - a transparent wrapper
+        """Pass every other call to the connection."""
+        return getattr(self.sock, name)
 
 
 @dataclass
@@ -137,18 +154,20 @@ class Request:
             [n, f"<redacted, {len(v)} characters>" if n.lower() == "x-api-key" else v]
             for n, v in self.headers
         ]
-        self.entry = TraceEntry(
-            {
-                "method": self.method,
-                "target": self.target,
-                "headers": headers,
-                "body": body,
-                "t": round(self.seconds_in, 3),
-                "duration": None,
-            }
-        )
-        self.entry.arrival = self.arrival
+        self.entry = {
+            "method": self.method,
+            "target": self.target,
+            "headers": headers,
+            "body": body,
+            "t": round(self.seconds_in, 3),
+            "duration": None,
+        }
         return self.entry
+
+    def stamp(self) -> None:
+        """Set the duration (arrival to the first reply byte) once."""
+        if self.entry is not None and self.entry["duration"] is None:
+            self.entry["duration"] = round(time.monotonic() - self.arrival, 3)
 
 
 class Repository:
@@ -334,11 +353,16 @@ class Exchange:
         return int(lane) if lane is not None else None
 
 
-class Session:
-    """One test's private script, prefix and record."""
+class SessionBase:
+    """What every session kind has: a private prefix and the record of its requests."""
 
-    def __init__(self, server: MockServer, session_id: str, body: dict[str, Any]) -> None:  # noqa: PLR0915 - one branch per session kind
-        """Create a session for a scenario, a case of it, or an example."""
+    mode = ""
+    scenario_id: str | None = None
+    case: str | None = None
+    example_name: str | None = None
+
+    def __init__(self, server: MockServer, session_id: str, body: dict[str, Any]) -> None:
+        """Open a session: its id, request record and time scale."""
         self.server = server
         self.id = session_id
         self.lock = threading.Lock()
@@ -349,21 +373,83 @@ class Session:
         if not 0 < self.time_scale <= 1:
             msg = "timeScale must be in (0, 1]"
             raise ValueError(msg)
-        self.example_name: str | None = body.get("example")
-        self.scenario_id: str | None = body.get("scenario")
-        self.case: str | None = body.get("case")
-        self.route_counts: dict[int, int] = {}
         self.opened = time.monotonic()
         self.api_prefix = f"/s/{session_id}{VERSION_PATH}"
-        if body.get("eval") is not None:
-            self.mode = "eval"
-            self.document: dict[str, Any] = {}
-            self.client: dict[str, Any] = {}
-            self.exchanges: list[Exchange] = []
-            self.clock_start = time.time()
-            self.clock_offset = 0.0
-            self.eval = EvalState(server.repo, str(body["eval"]), self.time_scale)
-            return
+
+    @property
+    def prefix(self) -> str:
+        """The session's path prefix: /s/<id>/v1.1, or the path its scenario's base URL gives."""
+        return self.api_prefix
+
+    def describe(self) -> dict[str, Any]:
+        """Return what POST /_mock/sessions answers."""
+        base = self.server.base_url
+        return {
+            "id": self.id,
+            "prefix": self.prefix,
+            "baseUrl": base + self.prefix,
+            "placeholders": {
+                "$mockBaseUrl": f"{base}/s/{self.id}{VERSION_PATH}",
+                "$mockSessionUrl": f"{base}/s/{self.id}",
+                "$redirectTargetUrl": self.redirect_target(),
+                "$mockProxyUrl": base,
+                "$sandboxKey": SANDBOX_KEY,
+            },
+        }
+
+    def redirect_target(self) -> str:
+        """A URL on another host name of this server; any request to it fails the session."""
+        return f"http://localhost:{self.server.port}/r/{self.id}{VERSION_PATH}/account"
+
+    def verdict(self) -> dict[str, Any]:
+        """Return the session's verdict."""
+        with self.lock:
+            return self.report(list(self.failures), [])
+
+    def report(self, failures: list[str], unconsumed: list[str]) -> dict[str, Any]:
+        """Return the verdict's fields; the caller holds the lock."""
+        return {
+            "id": self.id,
+            "mode": self.mode,
+            "scenario": self.scenario_id,
+            "case": self.case,
+            "example": self.example_name,
+            "passed": not failures and not unconsumed,
+            "failures": failures,
+            "unconsumed": unconsumed,
+            "unchecked": list(self.unchecked),
+            "requests": list(self.requests),
+        }
+
+
+class EvalSession(SessionBase):
+    """An eval session: the small API the LLM eval runs against (plan section 2.16)."""
+
+    mode = "eval"
+
+    def __init__(self, server: MockServer, session_id: str, body: dict[str, Any]) -> None:
+        """Open an eval session in the behaviour `body["eval"]` names."""
+        super().__init__(server, session_id, body)
+        self.eval = EvalState(server.repo, str(body["eval"]), self.time_scale)
+
+    @override
+    def verdict(self) -> dict[str, Any]:
+        """Return the verdict with the eval part: counts per key and the history."""
+        report = super().verdict()
+        report["eval"] = self.eval.summary()
+        return report
+
+
+class Session(SessionBase):
+    """One test's private script, prefix and record."""
+
+    def __init__(self, server: MockServer, session_id: str, body: dict[str, Any]) -> None:
+        """Create a session for a scenario, a case of it, or an example."""
+        super().__init__(server, session_id, body)
+        self.example_name = body.get("example")
+        self.scenario_id = body.get("scenario")
+        self.case = body.get("case")
+        self.route_counts: dict[int, int] = {}
         if self.example_name is not None:
             self.mode = "example"
             self.document = server.repo.example(self.example_name)
@@ -405,33 +491,9 @@ class Session:
                 return float(window[0])
         return 0.0
 
-    @property
-    def prefix(self) -> str:
-        """The session's path prefix: /s/<id>/v1.1, or the path its scenario's base URL gives."""
-        return self.api_prefix
-
-    def describe(self) -> dict[str, Any]:
-        """Return what POST /_mock/sessions answers."""
-        base = self.server.base_url
-        return {
-            "id": self.id,
-            "prefix": self.prefix,
-            "baseUrl": base + self.prefix,
-            "placeholders": {
-                "$mockBaseUrl": f"{base}/s/{self.id}{VERSION_PATH}",
-                "$mockSessionUrl": f"{base}/s/{self.id}",
-                "$redirectTargetUrl": self.redirect_target(),
-                "$mockProxyUrl": base,
-                "$sandboxKey": SANDBOX_KEY,
-            },
-        }
-
-    def redirect_target(self) -> str:
-        """A URL on another host name of this server; any request to it fails the session."""
-        return f"http://localhost:{self.server.port}/r/{self.id}{VERSION_PATH}/account"
-
+    @override
     def verdict(self) -> dict[str, Any]:
-        """Return the session's verdict."""
+        """Return the session's verdict: the failures, and the exchanges not consumed."""
         with self.lock:
             failures = list(self.failures)
             unconsumed = []
@@ -446,19 +508,7 @@ class Session:
                     failures.append(
                         f"Idempotency-Key values of {', '.join(distinct)} must all differ"
                     )
-            return {
-                "id": self.id,
-                "mode": self.mode,
-                "scenario": self.scenario_id,
-                "case": self.case,
-                "example": self.example_name,
-                "passed": not failures and not unconsumed,
-                "failures": failures,
-                "unconsumed": unconsumed,
-                "unchecked": list(self.unchecked),
-                "requests": list(self.requests),
-                **({"eval": self.eval.summary()} if self.mode == "eval" else {}),
-            }
+            return self.report(failures, unconsumed)
 
     def next_exchange(self, request: Request, path: str) -> Exchange | None:  # noqa: PLR0911 - one return per lane rule
         """Pick the exchange this request answers: by lane, else in order.
@@ -949,6 +999,205 @@ class EvalState:
         return summary
 
 
+@dataclass
+class EvalCall:
+    """One request to an eval session, with the replies it can send."""
+
+    sock: socket.socket
+    session: EvalSession
+    request: Request
+    query: dict[str, list[str]]
+    match: re.Match[str] | None = None
+
+    @property
+    def state(self) -> EvalState:
+        """The session's behaviour and counts."""
+        return self.session.eval
+
+    @property
+    def entry(self) -> dict[str, Any]:
+        """The request's record in the verdict."""
+        assert self.request.entry is not None  # noqa: S101 - recorded before routing
+        return self.request.entry
+
+    @property
+    def search_id(self) -> str:
+        """The {id} of a /search/{id} route."""
+        assert self.match is not None  # noqa: S101 - only those routes ask
+        return self.match.group("id")
+
+    def reply(
+        self,
+        status: int,
+        body: bytes = b"",
+        extra: list[tuple[str, str]] | None = None,
+        content_type: str = "application/json",
+    ) -> None:
+        """Send a reply with a real reply's headers, noting its status in the trace."""
+        self.entry["reply"] = status
+        headers = [
+            ("Content-Type", content_type),
+            ("Date", http_date(time.time())),
+            ("X-Request-Id", "req_" + secrets.token_hex(16)),
+            ("X-AlsoAsked-Credits", str(EVAL_ACCOUNT["credits"])),
+            ("X-RateLimit-Limit", "200"),
+            ("X-RateLimit-Remaining", "199"),
+            ("X-RateLimit-Reset", str(int(time.time()) + 300)),
+            ("CF-Ray", "8f" + secrets.token_hex(7) + "-LHR"),
+            *(extra or []),
+        ]
+        send(self.sock, status, headers, body)
+
+    def json(
+        self, status: int, document: object, extra: list[tuple[str, str]] | None = None
+    ) -> None:
+        """Send a JSON reply."""
+        self.reply(status, json.dumps(document).encode(), extra)
+
+    def error(self, status: int, kind: str, message: str) -> None:
+        """Send a typed API error; a 429 carries Retry-After."""
+        document: dict[str, Any] = {"status": kind, "message": message}
+        if status == 422:  # noqa: PLR2004 - a fixed protocol value
+            document["errors"] = [{"field": "terms", "message": "value must not be empty."}]
+        extra = [("Retry-After", str(EVAL_RETRY_AFTER_SECONDS))] if status == 429 else []  # noqa: PLR2004
+        self.json(status, document, extra)
+
+
+class EvalApi:
+    """The operations an eval session answers, one handler per route."""
+
+    def __init__(self) -> None:
+        """Build the route table: method, path pattern, handler."""
+        self.routes: list[tuple[str, re.Pattern[str], Callable[[EvalCall], None]]] = [
+            ("GET", re.compile(r"/account"), self.get_account),
+            ("POST", re.compile(r"/search"), self.create_search),
+            ("GET", re.compile(r"/search"), self.list_searches),
+            ("GET", EVAL_SEARCH_ID, self.get_search),
+            ("DELETE", EVAL_SEARCH_ID, self.delete_search),
+        ]
+
+    def answer(
+        self,
+        sock: socket.socket,
+        session: EvalSession,
+        request: Request,
+        path: str,
+        query: dict[str, list[str]],
+    ) -> None:
+        """Answer one request: an injected error, else the route's handler."""
+        with session.lock:
+            session.requests.append(request.record())
+        call = EvalCall(sock, session, request, query)
+        injected = EVAL_ERRORS.get(session.eval.behaviour)
+        if injected is not None:
+            call.error(*injected)
+            return
+        for method, pattern, handler in self.routes:
+            call.match = pattern.fullmatch(path)
+            if call.match and method == request.method:
+                handler(call)
+                return
+        call.error(404, "unknown_endpoint", "The endpoint doesn't exist.")
+
+    def get_account(self, call: EvalCall) -> None:
+        """Answer GET /account."""
+        call.json(200, EVAL_ACCOUNT)
+
+    def list_searches(self, call: EvalCall) -> None:
+        """Answer GET /search: the history in its behaviour, else an empty list."""
+        try:
+            page = int(call.query.get("page", ["1"])[-1])
+            count = int(call.query.get("count", ["10"])[-1])
+        except ValueError:
+            call.error(422, "validation", "page and count are integers.")
+            return
+        if call.state.behaviour == "history":
+            call.json(200, call.state.history_page(max(page, 1), max(count, 1)))
+        else:
+            call.json(200, {"results": [], "total": 0, "page": page})
+
+    def get_search(self, call: EvalCall) -> None:
+        """Answer GET /search/{id}."""
+        state = call.state
+        search = state.searches.get(call.search_id)
+        if search is None and state.behaviour == "unknown-status":
+            search = EvalSearch(["coffee"], state.now(), asynchronous=False)
+            search.id = call.search_id
+        if search is None:
+            call.error(404, "not_found", "The search doesn't exist.")
+            return
+        call.json(200, state.body_for(search))
+
+    def delete_search(self, call: EvalCall) -> None:
+        """Answer DELETE /search/{id}."""
+        call.reply(204)
+
+    def create_search(self, call: EvalCall) -> None:
+        """Create a search once per Idempotency-Key and replay it after; honour `async`."""
+        state = call.state
+        if state.behaviour == "untyped-500":
+            call.reply(500, UNTYPED_500_PAGE, content_type="text/html")
+            return
+        try:
+            inputs = json.loads(call.request.body or b"{}")
+            terms = [str(term) for term in inputs["terms"]]
+            asynchronous = bool(inputs.get("async", False))
+        except (ValueError, KeyError, TypeError):
+            call.error(400, "invalid_body", "The request body isn't valid.")
+            return
+        if not terms:
+            call.error(422, "validation", "terms are required.")
+            return
+        key = call.request.first("Idempotency-Key")
+        with state.lock:
+            counts = state.key_counts.setdefault(key or "", {"requests": 0, "created": 0})
+            counts["requests"] += 1
+            existing = state.searches.get(state.keys.get(key or "", ""))
+            if existing is not None:
+                self.replay(call, existing, terms)
+                return
+            search = EvalSearch(terms, state.now(), asynchronous=asynchronous)
+            hold = 0.0 if asynchronous else state.sync_hold()
+            search.creating_until = search.created + hold
+            state.searches[search.id] = search
+            if key:
+                state.keys[key] = search.id
+            state.created_count += 1
+            counts["created"] += 1
+            call.entry["eval"] = {"created": True, "searchId": search.id}
+            lose = state.behaviour == "lose-first-response" and not state.lost_first
+            state.lost_first = state.lost_first or lose
+        if lose:
+            call.entry["reply"] = "reset"
+            raise ConnectionReset
+        if hold and wait_or_gone(call.sock, hold):
+            call.entry["reply"] = "client-gone"
+            return
+        call.json(200, state.body_for(search, creating=True))
+
+    def replay(self, call: EvalCall, existing: EvalSearch, terms: list[str]) -> None:
+        """Answer a POST whose key already made a search."""
+        call.entry["eval"] = {"replayed": True, "searchId": existing.id}
+        if existing.terms != terms:
+            call.error(422, "idempotency_key_mismatch", "The key was used with other inputs.")
+        elif call.state.now() < existing.creating_until:
+            call.error(
+                409,
+                "idempotency_key_in_progress",
+                "Another request with this Idempotency-Key is still creating the search.",
+            )
+        else:
+            call.json(200, call.state.body_for(existing), [("Idempotent-Replayed", "true")])
+
+
+UNTYPED_500_PAGE = (
+    b"<html>\n<head><title>500 Internal Server Error</title></head>\n<body>\n"
+    b"<center><h1>500 Internal Server Error</h1></center>\n<hr><center>nginx</center>\n"
+    b"</body>\n</html>\n"
+)
+EVAL_API = EvalApi()
+
+
 def iso_utc(moment: datetime) -> str:
     """Return a timestamp the way the API writes it."""
     return moment.strftime("%Y-%m-%dT%H:%M:%S+00:00")
@@ -984,30 +1233,29 @@ class Handler(socketserver.BaseRequestHandler):
     @override
     def handle(self) -> None:
         """Serve one connection."""
-        sock: socket.socket = self.request
-        sock.settimeout(120)
-        reader = sock.makefile("rb")
+        raw: socket.socket = self.request
+        raw.settimeout(120)
+        clock = ReplyClock(raw)
+        sock = cast("socket.socket", clock)
+        reader = raw.makefile("rb")
         request: Request | None = None
         try:
             request = self.read_head(reader)
             if request is None:
                 return
             request.arrival = time.monotonic()
+            clock.request = request
             if request.method == "CONNECT":
                 self.mock.record_connect(request)
                 return
             self.dispatch(sock, reader, request)
         except ConnectionReset:
-            _reset(sock)
+            _reset(raw)
         except (OSError, ValueError):
             return
         finally:
-            if (
-                request is not None
-                and request.entry is not None
-                and request.entry["duration"] is None
-            ):
-                request.entry["duration"] = round(time.monotonic() - request.arrival, 3)
+            if request is not None:
+                request.stamp()
             with contextlib.suppress(OSError):
                 reader.close()
 
@@ -1112,13 +1360,14 @@ class Handler(socketserver.BaseRequestHandler):
         query = urllib.parse.parse_qs(
             urllib.parse.urlsplit(request.target).query, keep_blank_values=True
         )
+        if isinstance(session, EvalSession):
+            self.read_body(sock, reader, request)
+            EVAL_API.answer(sock, session, request, api_path, query)
+            return
+        assert isinstance(session, Session)  # noqa: S101 - the other kind
         if session.mode == "example":
             self.read_body(sock, reader, request)
             self.answer_example(sock, session, request, api_path)
-            return
-        if session.mode == "eval":
-            self.read_body(sock, reader, request)
-            self.answer_eval(sock, session, request, api_path, query)
             return
         self.answer_scenario(sock, reader, session, request, api_path, query)
 
@@ -1147,181 +1396,6 @@ class Handler(socketserver.BaseRequestHandler):
                     },
                 }
         self.send_reply(sock, session, None, reply, request)
-
-    def send_eval(
-        self,
-        sock: socket.socket,
-        entry: dict[str, Any],
-        status: int,
-        body: bytes | None = None,
-        extra: list[tuple[str, str]] | None = None,
-        content_type: str = "application/json",
-    ) -> None:
-        """Send an eval reply with a real reply's headers, noting its status in the trace."""
-        entry["reply"] = status
-        if isinstance(entry, TraceEntry):
-            # Before the reply goes out, so a verdict read right after it already has the duration.
-            entry["duration"] = round(time.monotonic() - entry.arrival, 3)
-        headers = [
-            ("Content-Type", content_type),
-            ("Date", http_date(time.time())),
-            ("X-Request-Id", "req_" + secrets.token_hex(16)),
-            ("X-AlsoAsked-Credits", "995"),
-            ("X-RateLimit-Limit", "200"),
-            ("X-RateLimit-Remaining", "199"),
-            ("X-RateLimit-Reset", str(int(time.time()) + 300)),
-            ("CF-Ray", "8f" + secrets.token_hex(7) + "-LHR"),
-            *(extra or []),
-        ]
-        send(sock, status, headers, body or b"")
-
-    def send_eval_json(
-        self,
-        sock: socket.socket,
-        entry: dict[str, Any],
-        status: int,
-        document: object,
-        extra: list[tuple[str, str]] | None = None,
-    ) -> None:
-        """Send a JSON eval reply."""
-        self.send_eval(sock, entry, status, json.dumps(document).encode(), extra)
-
-    def send_eval_error(
-        self, sock: socket.socket, entry: dict[str, Any], status: int, kind: str, message: str
-    ) -> None:
-        """Send a typed API error; a 429 carries Retry-After."""
-        document: dict[str, Any] = {"status": kind, "message": message}
-        if status == 422:  # noqa: PLR2004 - a fixed protocol value
-            document["errors"] = [{"field": "terms", "message": "value must not be empty."}]
-        extra = [("Retry-After", str(EVAL_RETRY_AFTER_SECONDS))] if status == 429 else []  # noqa: PLR2004
-        self.send_eval_json(sock, entry, status, document, extra)
-
-    def answer_eval(  # noqa: C901, PLR0911 - one return per route
-        self,
-        sock: socket.socket,
-        session: Session,
-        request: Request,
-        path: str,
-        query: dict[str, list[str]],
-    ) -> None:
-        """Answer an eval session by its behaviour."""
-        state = session.eval
-        with session.lock:
-            session.requests.append(request.record())
-        entry = request.entry
-        assert entry is not None  # noqa: S101 - record() just set it
-        method = request.method
-        injected = EVAL_ERRORS.get(state.behaviour)
-        if injected is not None:
-            self.send_eval_error(sock, entry, *injected)
-            return
-        if state.behaviour == "untyped-500" and method == "POST" and path == "/search":
-            html = (
-                b"<html>\n<head><title>500 Internal Server Error</title></head>\n<body>\n"
-                b"<center><h1>500 Internal Server Error</h1></center>\n<hr><center>nginx</center>\n"
-                b"</body>\n</html>\n"
-            )
-            self.send_eval(sock, entry, 500, html, content_type="text/html")
-            return
-        if path == "/account" and method == "GET":
-            self.send_eval_json(sock, entry, 200, EVAL_ACCOUNT)
-            return
-        if path == "/search" and method == "POST":
-            self.eval_perform_search(sock, session, request, entry)
-            return
-        if path == "/search" and method == "GET":
-            try:
-                page = int(query.get("page", ["1"])[-1])
-                count = int(query.get("count", ["10"])[-1])
-            except ValueError:
-                self.send_eval_error(sock, entry, 422, "validation", "page and count are integers.")
-                return
-            if state.behaviour == "history":
-                self.send_eval_json(
-                    sock, entry, 200, state.history_page(max(page, 1), max(count, 1))
-                )
-            else:
-                self.send_eval_json(sock, entry, 200, {"results": [], "total": 0, "page": page})
-            return
-        found = EVAL_SEARCH_ID.match(path)
-        if found and method == "GET":
-            search = state.searches.get(found.group("id"))
-            if search is None and state.behaviour == "unknown-status":
-                search = EvalSearch(["coffee"], state.now(), asynchronous=False)
-                search.id = found.group("id")
-            if search is None:
-                self.send_eval_error(sock, entry, 404, "not_found", "The search doesn't exist.")
-                return
-            self.send_eval_json(sock, entry, 200, state.body_for(search))
-            return
-        if found and method == "DELETE":
-            self.send_eval(sock, entry, 204)
-            return
-        self.send_eval_error(sock, entry, 404, "unknown_endpoint", "The endpoint doesn't exist.")
-
-    def eval_perform_search(
-        self, sock: socket.socket, session: Session, request: Request, entry: dict[str, Any]
-    ) -> None:
-        """Create a search once per Idempotency-Key and replay it after; honour `async`."""
-        state = session.eval
-        try:
-            inputs = json.loads(request.body or b"{}")
-            terms = [str(term) for term in inputs["terms"]]
-            asynchronous = bool(inputs.get("async", False))
-        except (ValueError, KeyError, TypeError):
-            self.send_eval_error(sock, entry, 400, "invalid_body", "The request body isn't valid.")
-            return
-        if not terms:
-            self.send_eval_error(sock, entry, 422, "validation", "terms are required.")
-            return
-        key = request.first("Idempotency-Key")
-        lose = False
-        with state.lock:
-            counts = state.key_counts.setdefault(key or "", {"requests": 0, "created": 0})
-            counts["requests"] += 1
-            existing = state.searches.get(state.keys.get(key or "", ""))
-            if existing is not None:
-                entry["eval"] = {"replayed": True, "searchId": existing.id}
-                if existing.terms != terms:
-                    self.send_eval_error(
-                        sock,
-                        entry,
-                        422,
-                        "idempotency_key_mismatch",
-                        "The key was used with other inputs.",
-                    )
-                    return
-                if state.now() < existing.creating_until:
-                    self.send_eval_error(
-                        sock,
-                        entry,
-                        409,
-                        "idempotency_key_in_progress",
-                        "Another request with this Idempotency-Key is still creating the search.",
-                    )
-                    return
-                self.send_eval_json(
-                    sock, entry, 200, state.body_for(existing), [("Idempotent-Replayed", "true")]
-                )
-                return
-            search = EvalSearch(terms, state.now(), asynchronous=asynchronous)
-            hold = 0.0 if asynchronous else state.sync_hold()
-            search.creating_until = search.created + hold
-            state.searches[search.id] = search
-            if key:
-                state.keys[key] = search.id
-            state.created_count += 1
-            counts["created"] += 1
-            entry["eval"] = {"created": True, "searchId": search.id}
-            lose = state.behaviour == "lose-first-response" and not state.lost_first
-            state.lost_first = state.lost_first or lose
-        if lose:
-            entry["reply"] = "reset"
-            raise ConnectionReset
-        if hold and wait_or_gone(sock, hold):
-            entry["reply"] = "client-gone"
-            return
-        self.send_eval_json(sock, entry, 200, state.body_for(search, creating=True))
 
     def answer_scenario(
         self,
@@ -1560,7 +1634,7 @@ class MockServer(socketserver.ThreadingTCPServer):
         """Bind to `address` and serve the checkout `repo`."""
         super().__init__(address, Handler)
         self.repo = repo
-        self.sessions: dict[str, Session] = {}
+        self.sessions: dict[str, SessionBase] = {}
         self.connects: list[dict[str, Any]] = []
         self.lock = threading.Lock()
 
@@ -1613,7 +1687,11 @@ class MockServer(socketserver.ThreadingTCPServer):
         if path == "/_mock/sessions" and method == "POST":
             body = json.loads(request.body or b"{}")
             session_id = secrets.token_hex(8)
-            session = Session(self, session_id, body)
+            session = (
+                EvalSession(self, session_id, body)
+                if body.get("eval") is not None
+                else Session(self, session_id, body)
+            )
             with self.lock:
                 self.sessions[session_id] = session
             return 201, session.describe()
@@ -2153,6 +2231,24 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
             any("unexpected request" in f for f in verdict["failures"]), f"{verdict['failures']}"
         )
 
+    def scenario_trace_times() -> None:
+        headers = [
+            ("Accept", "application/json"),
+            ("X-Api-Key", SANDBOX_KEY),
+            ("User-Agent", "also-asked-go/1.0.0 (go1.26)"),
+        ]
+        for _ in range(20):
+            session = client.control(
+                "POST", "/_mock/sessions", {"scenario": "operations/get-account"}
+            )
+            client.raw("GET", session["prefix"] + "/account", headers)
+            verdict = client.control("GET", f"/_mock/sessions/{session['id']}")
+            request = verdict["requests"][0]
+            _check(
+                isinstance(request["duration"], float) and isinstance(request["t"], float),
+                f"a scenario request's duration is set once the reply is read: {request}",
+            )
+
     def unconsumed_reply() -> None:
         session = client.control("POST", "/_mock/sessions", {"scenario": "operations/get-account"})
         verdict = client.control("GET", f"/_mock/sessions/{session['id']}")
@@ -2499,6 +2595,7 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
         "feature eval injected errors": eval_injected_errors,
         "feature eval history and statuses": eval_history_and_status,
         "feature unexpected request": unexpected_request,
+        "feature scenario trace times": scenario_trace_times,
         "feature unconsumed reply": unconsumed_reply,
         "feature polls take their lane by path": polls_take_their_lane_by_path,
         "feature wrong headers": wrong_header,

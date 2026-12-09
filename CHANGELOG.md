@@ -6,13 +6,31 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.8] - 2026-12-09
+
+The mock server's eval kind is restructured and its trace is complete, and the contract states what a PHP error's `previous` is. Test infrastructure and wording only, so it is a patch release. Pin this one, not v1.1.6 or v1.1.7.
+
+### Added
+
+- Webhook vector `tolerance-300-4-past` (an event 300.4 s old is rejected) and a step of `helpers/verify-webhook-clock-fraction` that runs it, so a clock that rounds to the nearest second fails too.
+- A mock self-test that a scenario session's requests carry `t` and `duration` as soon as the reply is read.
+
+### Changed
+
+- Mock server: every session kind sets a request's `duration` when the first reply byte goes out (it was set after the reply for scenario and example sessions, so a verdict read straight away could show `null`). The eval kind is its own session class with its own route table, with no placeholder fields on the scripted sessions and no complexity suppressions. Its replies carry the account's credits (110) in `X-AlsoAsked-Credits`.
+- CONTRACT.md: the `cause` field says the stack's error is kept as is, except that where it holds the request (and so the `X-Api-Key`) PHP keeps a request-free copy that has the original class name and message, as `previous`; the history behaviour's wording matches its data (three of five ages are over 30 days).
+
 ## [contract-v1.1.7] - 2026-12-09
+
+Only the eval sessions' duration was set before the reply, so scenario and example sessions could still show `null`. Use v1.1.8.
 
 ### Fixed
 
 - The mock server sets a request's `duration` before it sends an eval reply, so a verdict read straight after the reply has it (the self-test failed on a slower machine).
 
 ## [contract-v1.1.6] - 2026-12-09
+
+Do not pin this tag: it was made on a commit whose CI failed (its mock self-test of request durations is flaky). Use v1.1.8.
 
 The mock server gets the session kind the LLM eval needs, and the eval's blocking rule follows the plan. Both are test infrastructure and protocol wording, so it is a patch release.
 
@@ -28,6 +46,8 @@ The mock server gets the session kind the LLM eval needs, and the eval's blockin
 ## [contract-v1.1.5] - 2026-12-09
 
 Wording and two webhook vectors from the independent PHP review. The vectors are new files and no existing one changes, so it is a patch release.
+
+The release landed in two commits (`3969412`, then `e2b0d02` with the scenario that runs the vectors), and the tag `contract-v1.1.5` was moved to the second.
 
 ### Added
 

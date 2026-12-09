@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.1.7`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.1.8`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -645,7 +645,9 @@ unlisted public member.
   `traceback.format_exception`; .NET `ToString()`; Rust `{:?}`; Go `%+v`; TypeScript `util.inspect` and
   `JSON.stringify`.
 - Transport exceptions hold the request with its `X-Api-Key`, so Python keeps the stack's exception only as
-  `__cause__`, never in an attribute. PHP SDK exceptions implement `__serialize()` keeping message, code, file, line
+  `__cause__`, never in an attribute. PHP keeps no stack exception that holds the request: `previous` is a
+  request-free copy that keeps the original class name and message, so the key never reaches any string or debug
+  form of the error. PHP SDK exceptions implement `__serialize()` keeping message, code, file, line
   and every error field (all scalars, lists or SDK value objects), dropping only `previous` and the trace, and
   `__unserialize()` restoring them (owner, 2026-12-07). Errors carry the search inputs as sent, never headers:
   `SearchInputs` holds the terms and the options the call passed, never the idempotency key, which is the error's own
@@ -1703,8 +1705,7 @@ are permissive: routes answer by method and path in any order, each route's repl
 `Date` is the fixed clock start, `2026-12-01T12:00:00Z`, which their `X-RateLimit-Reset` values assume, so pacing
 code and expected stdout don't depend on the day the example runs.
 
-Every request in a verdict carries `t` (seconds since the session opened, at arrival) and `duration` (seconds until
-the reply was sent or the connection ended), so a runner can check pacing, such as no poll less than 5 s after the
+Every request in a verdict carries `t` (seconds since the session opened, at arrival) and `duration` (seconds until the first byte of the reply was sent, or until the connection ended when none was), so a runner can check pacing, such as no poll less than 5 s after the
 previous one.
 
 Eval sessions (`{"eval": behaviour}`, for the LLM eval of plan section 2.16, `llm-eval/PROTOCOL.md`) are not
@@ -1726,7 +1727,7 @@ carries `eval` (`created` or `replayed`, and the `searchId`) and `reply` (the st
 | `timeout-term` | A search stays running for 12 s; a synchronous POST is held 5 s and answered running |
 | `statuses` | The terms `[error]` and `[no_results]` come back with those query statuses |
 | `unknown-status` | `GET /search/{id}` answers any ID with status `reviewing` and the queries set |
-| `history` | 250 searches in pages of `count`, 32-character IDs; every third kind old (over 30 days), some deleted; `DELETE` answers 204 |
+| `history` | 250 searches in pages of `count`, 32-character IDs; three of every five are older than 30 days (31, 45 and 200 days), two recent (1 and 29 days), some deleted; `DELETE` answers 204 |
 | `untyped-500` | Every POST answers an nginx HTML 500 and creates nothing |
 | `error-402`, `error-429`, `error-422` | Every request answers that typed error (429 with `Retry-After: 900`) |
 

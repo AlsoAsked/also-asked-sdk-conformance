@@ -357,6 +357,14 @@ RECIPES = [
         now=NOW + 0.5,
     ),
     Recipe(
+        "tolerance-300-4-past",
+        "A timestamp 300.4 s old fails: a clock that rounds to the nearest second reads 300",
+        "v1.1-success",
+        _error("WebhookVerificationError", OUTSIDE),
+        timestamp=str(NOW - 300),
+        now=NOW + 0.4,
+    ),
+    Recipe(
         "tolerance-299-5-past",
         "A timestamp 299.5 s old verifies",
         "v1.1-success",
