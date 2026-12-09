@@ -1788,8 +1788,9 @@ class MockServer(socketserver.ThreadingTCPServer):
 def _padded_event(body: bytes, size: int) -> bytes:
     """Grow an event body to at least `size` bytes with an extra field, which SDKs ignore.
 
-    The padded copy is its own event: its `event_id` differs from the original's in the first character, so
-    a handler that queues each event ID once still queues it after the valid delivery.
+    The padded copy is its own event: its `event_id` differs from the original's in the first
+    character, so a handler that queues each event ID once still queues it after the valid
+    delivery.
     """
     body = re.sub(
         rb'("event_id":")([^"])',
