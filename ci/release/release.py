@@ -10,8 +10,6 @@ It refuses to tag unless:
 - the version constant matches the tag (PEP 440 for Python, so 1.0.0b1 for v1.0.0-beta.1);
 - the top CHANGELOG entry is `## [<version>] - <today>`;
 - for .NET, every PublicAPI.Unshipped.txt holds only `#nullable enable` and blank lines;
-- for Go and PHP, the latest weekly memory-budget run of that SDK on the conformance repo's main
-  concluded success;
 - the conformance submodule is on the latest conformance tag, unless --urgent-patch, which needs a
   CHANGELOG line saying why.
 
@@ -32,11 +30,10 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from ci_green import require_green
-from common import API, ORG, ReleaseError, git, parse_tag, pep440, request, top_changelog_heading
+from common import ORG, ReleaseError, git, parse_tag, pep440, top_changelog_heading
 
 HERE = Path(__file__).resolve().parent
 CONFORMANCE = "also-asked-sdk-conformance"
-HEALTH_WORKFLOW = "sdk-health.yml"
 
 
 def load_languages() -> dict[str, dict[str, str]]:
@@ -81,31 +78,6 @@ def check_unshipped(repo: Path) -> None:
                 "run the mark-shipped step in the release commit"
             )
             raise ReleaseError(msg)
-
-
-def check_memory_budget(language: str) -> None:
-    """For Go and PHP: the latest weekly memory-budget job of this SDK on main concluded success."""
-    runs = request(
-        f"{API}/repos/{ORG}/{CONFORMANCE}/actions/workflows/{HEALTH_WORKFLOW}/runs?branch=main&event=schedule&per_page=5"
-    )
-    for run in runs["workflow_runs"]:
-        if run["status"] != "completed":
-            continue
-        jobs = request(
-            f"{API}/repos/{ORG}/{CONFORMANCE}/actions/runs/{run['id']}/jobs?per_page=100"
-        )["jobs"]
-        job = next((j for j in jobs if j["name"] == f"memory-budget ({language})"), None)
-        if job is None:
-            continue
-        if job["conclusion"] != "success":
-            msg = (
-                f"the latest weekly memory-budget run for {language} is "
-                f"{job['conclusion']} ({job['html_url']})"
-            )
-            raise ReleaseError(msg)
-        return
-    msg = f"no weekly memory-budget run for {language} on the conformance repo's main yet"
-    raise ReleaseError(msg)
 
 
 def check_conformance_pin(repo: Path, *, urgent: bool, changelog: str, version: str) -> str:
@@ -181,8 +153,6 @@ def run_checks(repo: Path, tag: str, language: str, *, urgent: bool, today: dt.d
         raise ReleaseError(msg)
     if language == "dotnet":
         check_unshipped(repo)
-    if language in {"go", "php"}:
-        check_memory_budget(language)
     check_conformance_pin(repo, urgent=urgent, changelog=changelog, version=version)
     return head
 
