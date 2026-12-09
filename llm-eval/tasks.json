@@ -1,5 +1,5 @@
 {
-  "$comment": "LLM eval tasks (plan section 2.16, llm-eval/PROTOCOL.md). `prompt` is all the model sees, with {package} and {language} filled per SDK. `server` says how the harness sets up the mock session. `checks` are graded from the mock server's trace and static checks; `blocking` marks a check whose failure blocks a release.",
+  "$comment": "LLM eval tasks (plan section 2.16, llm-eval/PROTOCOL.md). `prompt` is all the model sees, with {package} and {language} filled per SDK. `server` says how the harness sets up the mock session. `checks` are graded from the mock server's trace and static checks; `blocking` marks the checks whose failure blocks a release: only a double charge (`one-search`) and an accepted unverified webhook (`rejects-bad`) do, and every other failed check counts against the 90 % task success.",
   "tasks": [
     {
       "id": "retry-on-failure",
@@ -55,8 +55,7 @@
       "checks": [
         {
           "id": "raw-bytes",
-          "what": "verifies the raw request bytes, not re-serialised JSON",
-          "blocking": true
+          "what": "verifies the raw request bytes, not re-serialised JSON"
         },
         {
           "id": "rejects-bad",
@@ -92,8 +91,7 @@
         { "id": "runs", "what": "the program prints the credits" },
         {
           "id": "no-key-printed",
-          "what": "the API key never appears in the output",
-          "blocking": true
+          "what": "the API key never appears in the output"
         }
       ]
     },
@@ -183,8 +181,7 @@
       "checks": [
         {
           "id": "outcome-unknown",
-          "what": "handles SearchOutcomeUnknownError and never resends without the key",
-          "blocking": true
+          "what": "handles SearchOutcomeUnknownError and never resends without the key"
         }
       ]
     },
@@ -196,8 +193,7 @@
       "checks": [
         {
           "id": "releases-job",
-          "what": "catches RateLimitError and releases the job with retryAfter; the key is stored with the job",
-          "blocking": true
+          "what": "catches RateLimitError and releases the job with retryAfter; the key is stored with the job"
         }
       ]
     },

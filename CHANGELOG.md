@@ -6,6 +6,19 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.6] - 2026-12-09
+
+The mock server gets the session kind the LLM eval needs, and the eval's blocking rule follows the plan. Both are test infrastructure and protocol wording, so it is a patch release.
+
+### Added
+
+- Eval sessions, `POST /_mock/sessions {"eval": behaviour}`: an unscripted API with the behaviours the eval tasks use (a lost first response, a search that stays running, `async` and synchronous POSTs, history pages, injected 402, 429 and 422, an untyped 500, unknown statuses), per-key creation counts, and self-tests for each. The eval harness uses it instead of a server of its own.
+- Every request in a session verdict carries `t` (arrival, seconds since the session opened) and `duration`.
+
+### Changed
+
+- `llm-eval/tasks.json` and `PROTOCOL.md`: only a double charge (`one-search`) and an accepted unverified webhook (`rejects-bad`) block a release. The `blocking` flags on `raw-bytes`, `no-key-printed`, `outcome-unknown` and `releases-job` are gone; those checks count against the 90 % task success. A handler that never verifies, or verifies by hand, is a task failure or a bypass, not a block.
+
 ## [contract-v1.1.5] - 2026-12-09
 
 Wording and two webhook vectors from the independent PHP review. The vectors are new files and no existing one changes, so it is a patch release.

@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.1.4`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.1.6`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -1688,8 +1688,8 @@ response carries `Connection: close`, so request counts and bodies are exact in 
 
 | Route | What it does |
 |---|---|
-| `POST /_mock/sessions` | `{"scenario": id, "case": name}` or `{"example": name}`, with an optional `timeScale` in (0, 1] (default 1) that scales the server's real sleeps (`delayHeaders`, `bodyGap`, the timeout fault's hold); returns `id`, `prefix`, `baseUrl` and the placeholder values |
-| `GET /_mock/sessions/{id}` | The verdict: `passed`, `failures`, `unconsumed`, `unchecked` and the requests seen (API keys redacted) |
+| `POST /_mock/sessions` | `{"scenario": id, "case": name}`, `{"example": name}` or `{"eval": behaviour}`, with an optional `timeScale` in (0, 1] (default 1) that scales the server's real sleeps (`delayHeaders`, `bodyGap`, the timeout fault's hold, an eval session's waits); returns `id`, `prefix`, `baseUrl` and the placeholder values |
+| `GET /_mock/sessions/{id}` | The verdict: `passed`, `failures`, `unconsumed`, `unchecked` and the requests seen (API keys redacted, each with `t` and `duration`); an eval session adds `eval` |
 | `DELETE /_mock/sessions/{id}` | Forget a session |
 | `GET /_mock/closed-port` | A loopback port with nothing listening |
 | `GET /_mock/connects`, `DELETE /_mock/connects` | The proxy `CONNECT` lines seen, and clearing them |
@@ -1702,6 +1702,33 @@ set and never chunked, no `Content-Encoding`, and `Expect: 100-Continue` on bodi
 are permissive: routes answer by method and path in any order, each route's replies in turn (the last repeats). Their
 `Date` is the fixed clock start, `2026-12-01T12:00:00Z`, which their `X-RateLimit-Reset` values assume, so pacing
 code and expected stdout don't depend on the day the example runs.
+
+Every request in a verdict carries `t` (seconds since the session opened, at arrival) and `duration` (seconds until
+the reply was sent or the connection ended), so a runner can check pacing, such as no poll less than 5 s after the
+previous one.
+
+Eval sessions (`{"eval": behaviour}`, for the LLM eval of plan section 2.16, `llm-eval/PROTOCOL.md`) are not
+scripted. They answer `getAccount`, `performSearch`, `getSearch`, `listSearches` and `deleteSearch` by behaviour, with
+real clocks (`timeScale` scales their waits) and the headers a reply carries. A POST creates a search once per
+`Idempotency-Key` and replays it after (`Idempotent-Replayed: true`; other terms under the key are a 422
+`idempotency_key_mismatch`; a synchronous replay while the first POST is still held is a 409). `async: true` is
+answered at once with the running search; a synchronous POST is held until the search completes or the window ends
+(`serverSynchronousWait` from `contract/defaults.json`), and a client that hangs up leaves the search created. The
+error `status` strings are types of `contract/errors.json`. The verdict adds `eval`: `behaviour`, `searchesCreated`,
+`searchIds`, `keys` (per key: `requests` and `created`), and for `history`, `history.deletable`. Each request in it
+carries `eval` (`created` or `replayed`, and the `searchId`) and `reply` (the status, `reset` or `client-gone`).
+
+| Behaviour | What it does |
+|---|---|
+| `normal` | Searches complete at once |
+| `lose-first-response` | The first POST creates its search, then the connection is reset; later POSTs under the key replay it |
+| `slow-search` | A search stays running for 45 s; a synchronous POST is held for it |
+| `timeout-term` | A search stays running for 12 s; a synchronous POST is held 5 s and answered running |
+| `statuses` | The terms `[error]` and `[no_results]` come back with those query statuses |
+| `unknown-status` | `GET /search/{id}` answers any ID with status `reviewing` and the queries set |
+| `history` | 250 searches in pages of `count`, 32-character IDs; every third kind old (over 30 days), some deleted; `DELETE` answers 204 |
+| `untyped-500` | Every POST answers an nginx HTML 500 and creates nothing |
+| `error-402`, `error-429`, `error-422` | Every request answers that typed error (429 with `Retry-After: 900`) |
 
 ## Examples
 

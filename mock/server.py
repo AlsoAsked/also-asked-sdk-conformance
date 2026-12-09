@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import base64
 import contextlib
+import copy
 import email.utils
 import gzip
 import hashlib
@@ -31,6 +32,7 @@ import re
 import secrets
 import socket
 import socketserver
+import string
 import struct
 import sys
 import threading
@@ -38,7 +40,7 @@ import time
 import urllib.parse
 import zlib
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, BinaryIO, cast
 
@@ -103,6 +105,9 @@ class Request:
     headers: list[tuple[str, str]]
     body: bytes
     host_path: str = ""
+    arrival: float = 0.0
+    seconds_in: float = 0.0
+    entry: dict[str, Any] | None = None
 
     def header(self, name: str) -> list[str]:
         """Return every value of a header, matched case-insensitively."""
@@ -126,7 +131,15 @@ class Request:
             [n, f"<redacted, {len(v)} characters>" if n.lower() == "x-api-key" else v]
             for n, v in self.headers
         ]
-        return {"method": self.method, "target": self.target, "headers": headers, "body": body}
+        self.entry = {
+            "method": self.method,
+            "target": self.target,
+            "headers": headers,
+            "body": body,
+            "t": round(self.seconds_in, 3),
+            "duration": None,
+        }
+        return self.entry
 
 
 class Repository:
@@ -209,6 +222,13 @@ class Repository:
         path = self.root / "webhooks" / "vectors" / f"{name}.json"
         vector: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
         return vector
+
+    def contract(self, name: str) -> dict[str, Any]:
+        """Return one of the contract's JSON sources, such as `errors` or `defaults`."""
+        document: dict[str, Any] = json.loads(
+            (self.root / "contract" / f"{name}.json").read_text(encoding="utf-8")
+        )
+        return document
 
     def body(self, relative: str) -> bytes:
         """Return a byte-exact body under scenarios/, read in binary mode."""
@@ -308,7 +328,7 @@ class Exchange:
 class Session:
     """One test's private script, prefix and record."""
 
-    def __init__(self, server: MockServer, session_id: str, body: dict[str, Any]) -> None:
+    def __init__(self, server: MockServer, session_id: str, body: dict[str, Any]) -> None:  # noqa: PLR0915 - one branch per session kind
         """Create a session for a scenario, a case of it, or an example."""
         self.server = server
         self.id = session_id
@@ -324,12 +344,22 @@ class Session:
         self.scenario_id: str | None = body.get("scenario")
         self.case: str | None = body.get("case")
         self.route_counts: dict[int, int] = {}
+        self.opened = time.monotonic()
         self.api_prefix = f"/s/{session_id}{VERSION_PATH}"
+        if body.get("eval") is not None:
+            self.mode = "eval"
+            self.document: dict[str, Any] = {}
+            self.client: dict[str, Any] = {}
+            self.exchanges: list[Exchange] = []
+            self.clock_start = time.time()
+            self.clock_offset = 0.0
+            self.eval = EvalState(server.repo, str(body["eval"]), self.time_scale)
+            return
         if self.example_name is not None:
             self.mode = "example"
             self.document = server.repo.example(self.example_name)
-            self.client: dict[str, Any] = self.document.get("client", {})
-            self.exchanges: list[Exchange] = []
+            self.client = self.document.get("client", {})
+            self.exchanges = []
             # The clock the expanded examples' X-RateLimit-Reset values assume, so Date agrees.
             self.clock_start = parse_rfc3339(DEFAULT_CLOCK_START)
             self.clock_offset = 0.0
@@ -418,6 +448,7 @@ class Session:
                 "unconsumed": unconsumed,
                 "unchecked": list(self.unchecked),
                 "requests": list(self.requests),
+                **({"eval": self.eval.summary()} if self.mode == "eval" else {}),
             }
 
     def next_exchange(self, request: Request, path: str) -> Exchange | None:  # noqa: PLR0911 - one return per lane rule
@@ -710,6 +741,229 @@ def generated_search(terms: int, depth: int) -> list[bytes]:
     return chunks
 
 
+EVAL_BEHAVIOURS = (
+    "normal",
+    "lose-first-response",
+    "slow-search",
+    "timeout-term",
+    "statuses",
+    "unknown-status",
+    "history",
+    "untyped-500",
+    "error-402",
+    "error-429",
+    "error-422",
+)
+EVAL_SLOW_SECONDS = 45.0
+EVAL_TIMEOUT_TERM_SYNC_SECONDS = 5.0
+EVAL_TIMEOUT_TERM_SECONDS = 12.0
+EVAL_HISTORY_TOTAL = 250
+EVAL_HISTORY_DAYS = (1, 29, 31, 45, 200)
+EVAL_OLD_DAYS = 30
+EVAL_RETRY_AFTER_SECONDS = 900
+EVAL_IN_PROGRESS_RETRY_SECONDS = 5
+EVAL_UNKNOWN_STATUS = "reviewing"
+EVAL_SEARCH_ID = re.compile(r"^/search/(?P<id>[A-Za-z0-9]{8,64})$")
+EVAL_ERRORS = {
+    "error-402": (
+        402,
+        "insufficient_credits",
+        "You do not have enough credits to run this search.",
+    ),
+    "error-429": (429, "rate_limit_exceeded", "The rate limit has been exceeded. Retry later."),
+    "error-422": (422, "validation", "The request has invalid input."),
+}
+EVAL_ACCOUNT = {
+    "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
+    "name": "Eval Harness",
+    "email": "harness@example.invalid",
+    "plan_type": "pro",
+    "credits": 110,
+    "web_credits": 100,
+    "api_credits": 10,
+    "credits_reset_at": "2027-01-01T00:00:00+00:00",
+    "registered_at": "2023-01-01T00:00:00+00:00",
+}
+
+
+class EvalSearch:
+    """A search an eval session created."""
+
+    def __init__(self, terms: list[str], created: float, *, asynchronous: bool) -> None:
+        """Record a created search: its terms, when, and whether the POST was async."""
+        self.id = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(32))
+        self.terms = terms
+        self.created = created
+        self.created_wall = datetime.now(UTC)
+        self.asynchronous = asynchronous
+        self.creating_until = created
+
+
+class EvalState:
+    """The LLM eval's session kind (plan section 2.16): a small API with behaviours and counts.
+
+    It answers the operations the eval tasks use by behaviour rather than by script: a lost
+    response, a search that stays running, history pages, injected errors. It honours `async`
+    and `Idempotency-Key` like the API, counts the searches created per key, and every request's
+    arrival time and duration are in the session verdict.
+    """
+
+    def __init__(self, repo: Repository, behaviour: str, time_scale: float) -> None:
+        """Open an eval session in a behaviour."""
+        if behaviour not in EVAL_BEHAVIOURS:
+            msg = f"unknown eval behaviour {behaviour!r}"
+            raise ValueError(msg)
+        self.behaviour = behaviour
+        self.scale = time_scale
+        self.started = time.monotonic()
+        self.lock = threading.Lock()
+        self.base: dict[str, Any] = json.loads(repo.body("bodies/search.json"))
+        types = repo.contract("errors")["types"]
+        for _, kind, _ in EVAL_ERRORS.values():
+            if kind not in types:
+                msg = f"contract/errors.json has no type {kind}"
+                raise ValueError(msg)
+        limits = {item["name"]: item["value"] for item in repo.contract("defaults")["limits"]}
+        self.sync_wait = float(limits["serverSynchronousWait"]) * time_scale
+        self.searches: dict[str, EvalSearch] = {}
+        self.keys: dict[str, str] = {}
+        self.key_counts: dict[str, dict[str, int]] = {}
+        self.created_count = 0
+        self.lost_first = False
+
+    def now(self) -> float:
+        """Return seconds since the session opened."""
+        return time.monotonic() - self.started
+
+    def complete_after(self) -> float:
+        """Return how long after creation a search stays running."""
+        seconds = {
+            "slow-search": EVAL_SLOW_SECONDS,
+            "timeout-term": EVAL_TIMEOUT_TERM_SECONDS,
+        }.get(self.behaviour, 0.0)
+        return seconds * self.scale
+
+    def sync_hold(self) -> float:
+        """Return how long a synchronous POST is held: until the search completes or the window."""
+        window = (
+            EVAL_TIMEOUT_TERM_SYNC_SECONDS * self.scale
+            if self.behaviour == "timeout-term"
+            else self.sync_wait
+        )
+        return min(self.complete_after(), window)
+
+    def query_for(self, term: str) -> dict[str, Any]:
+        """Return the query of a term: `[error]` and `[no_results]` set its status."""
+        query: dict[str, Any] = copy.deepcopy(self.base["queries"][0])
+        query["term"] = term
+        if term == "[error]":
+            query.update({"status": "error", "results": None})
+        elif term == "[no_results]":
+            query.update({"status": "no_results", "results": None})
+        return query
+
+    def body_for(self, search: EvalSearch, *, creating: bool = False) -> dict[str, Any]:
+        """Return a search as the API shows it now; an async POST shows it running."""
+        body: dict[str, Any] = copy.deepcopy(self.base)
+        body.update(
+            {
+                "id": search.id,
+                "created_at": iso_utc(search.created_wall),
+                "updated_at": iso_utc(search.created_wall),
+                "cached": False,
+                "cached_at": None,
+            }
+        )
+        elapsed = self.now() - search.created
+        if (creating and search.asynchronous) or elapsed < self.complete_after():
+            body["status"] = "running"
+            body["queries"] = None
+            return body
+        body["status"] = EVAL_UNKNOWN_STATUS if self.behaviour == "unknown-status" else "success"
+        body["queries"] = [self.query_for(term) for term in search.terms]
+        return body
+
+    def history_items(self) -> list[dict[str, Any]]:
+        """Return the history: some searches old, some recent, some already deleted."""
+        now = datetime.now(UTC)
+        items = []
+        for index in range(EVAL_HISTORY_TOTAL):
+            days = EVAL_HISTORY_DAYS[index % len(EVAL_HISTORY_DAYS)]
+            created = now - timedelta(days=days, hours=index % 7)
+            deleted = index % 11 == 0
+            items.append(
+                {
+                    "id": f"hist{index:04d}" + "A" * 24,
+                    "language": None if deleted else "en",
+                    "region": None if deleted else "gb",
+                    "latitude": None,
+                    "longitude": None,
+                    "status": None if deleted else "success",
+                    "deleted": deleted,
+                    "depth": None if deleted else 2,
+                    "cached": None if deleted else False,
+                    "created_at": iso_utc(created),
+                    "updated_at": iso_utc(created),
+                    "cached_at": None,
+                    "terms": [] if deleted else [f"history term {index}"],
+                    "_old": days > EVAL_OLD_DAYS,
+                }
+            )
+        return items
+
+    def history_page(self, page: int, count: int) -> dict[str, Any]:
+        """Return a page of the history."""
+        items = [
+            {key: value for key, value in item.items() if not key.startswith("_")}
+            for item in self.history_items()
+        ]
+        start = (page - 1) * count
+        return {"results": items[start : start + count], "total": EVAL_HISTORY_TOTAL, "page": page}
+
+    def summary(self) -> dict[str, Any]:
+        """Return the eval part of the verdict: searches created, per key, and the history."""
+        with self.lock:
+            summary: dict[str, Any] = {
+                "behaviour": self.behaviour,
+                "searchesCreated": self.created_count,
+                "searchIds": list(self.searches),
+                "keys": copy.deepcopy(self.key_counts),
+            }
+        if self.behaviour == "history":
+            summary["history"] = {
+                "deletable": [
+                    item["id"]
+                    for item in self.history_items()
+                    if item["_old"] and not item["deleted"]
+                ]
+            }
+        return summary
+
+
+def iso_utc(moment: datetime) -> str:
+    """Return a timestamp the way the API writes it."""
+    return moment.strftime("%Y-%m-%dT%H:%M:%S+00:00")
+
+
+def wait_or_gone(sock: socket.socket, seconds: float) -> bool:
+    """Wait `seconds` without answering; return whether the client hung up first."""
+    deadline = time.monotonic() + seconds
+    try:
+        while time.monotonic() < deadline:
+            sock.settimeout(max(0.05, min(0.5, deadline - time.monotonic())))
+            try:
+                if not sock.recv(1024):
+                    return True
+            except TimeoutError:
+                continue
+            except OSError:
+                return True
+        return False
+    finally:
+        with contextlib.suppress(OSError):
+            sock.settimeout(120)
+
+
 class Handler(socketserver.BaseRequestHandler):
     """Reads one request per connection, answers it and closes."""
 
@@ -724,10 +978,12 @@ class Handler(socketserver.BaseRequestHandler):
         sock: socket.socket = self.request
         sock.settimeout(120)
         reader = sock.makefile("rb")
+        request: Request | None = None
         try:
             request = self.read_head(reader)
             if request is None:
                 return
+            request.arrival = time.monotonic()
             if request.method == "CONNECT":
                 self.mock.record_connect(request)
                 return
@@ -737,6 +993,8 @@ class Handler(socketserver.BaseRequestHandler):
         except (OSError, ValueError):
             return
         finally:
+            if request is not None and request.entry is not None:
+                request.entry["duration"] = round(time.monotonic() - request.arrival, 3)
             with contextlib.suppress(OSError):
                 reader.close()
 
@@ -823,6 +1081,7 @@ class Handler(socketserver.BaseRequestHandler):
             )
             return
         prefix = session.prefix
+        request.seconds_in = request.arrival - session.opened
         if path != prefix and not path.startswith(prefix + "/"):
             self.read_body(sock, reader, request)
             body = json.dumps(
@@ -843,6 +1102,10 @@ class Handler(socketserver.BaseRequestHandler):
         if session.mode == "example":
             self.read_body(sock, reader, request)
             self.answer_example(sock, session, request, api_path)
+            return
+        if session.mode == "eval":
+            self.read_body(sock, reader, request)
+            self.answer_eval(sock, session, request, api_path, query)
             return
         self.answer_scenario(sock, reader, session, request, api_path, query)
 
@@ -871,6 +1134,178 @@ class Handler(socketserver.BaseRequestHandler):
                     },
                 }
         self.send_reply(sock, session, None, reply, request)
+
+    def send_eval(
+        self,
+        sock: socket.socket,
+        entry: dict[str, Any],
+        status: int,
+        body: bytes | None = None,
+        extra: list[tuple[str, str]] | None = None,
+        content_type: str = "application/json",
+    ) -> None:
+        """Send an eval reply with a real reply's headers, noting its status in the trace."""
+        entry["reply"] = status
+        headers = [
+            ("Content-Type", content_type),
+            ("Date", http_date(time.time())),
+            ("X-Request-Id", "req_" + secrets.token_hex(16)),
+            ("X-AlsoAsked-Credits", "995"),
+            ("X-RateLimit-Limit", "200"),
+            ("X-RateLimit-Remaining", "199"),
+            ("X-RateLimit-Reset", str(int(time.time()) + 300)),
+            ("CF-Ray", "8f" + secrets.token_hex(7) + "-LHR"),
+            *(extra or []),
+        ]
+        send(sock, status, headers, body or b"")
+
+    def send_eval_json(
+        self,
+        sock: socket.socket,
+        entry: dict[str, Any],
+        status: int,
+        document: object,
+        extra: list[tuple[str, str]] | None = None,
+    ) -> None:
+        """Send a JSON eval reply."""
+        self.send_eval(sock, entry, status, json.dumps(document).encode(), extra)
+
+    def send_eval_error(
+        self, sock: socket.socket, entry: dict[str, Any], status: int, kind: str, message: str
+    ) -> None:
+        """Send a typed API error; a 429 carries Retry-After."""
+        document: dict[str, Any] = {"status": kind, "message": message}
+        if status == 422:  # noqa: PLR2004 - a fixed protocol value
+            document["errors"] = [{"field": "terms", "message": "value must not be empty."}]
+        extra = [("Retry-After", str(EVAL_RETRY_AFTER_SECONDS))] if status == 429 else []  # noqa: PLR2004
+        self.send_eval_json(sock, entry, status, document, extra)
+
+    def answer_eval(  # noqa: C901, PLR0911 - one return per route
+        self,
+        sock: socket.socket,
+        session: Session,
+        request: Request,
+        path: str,
+        query: dict[str, list[str]],
+    ) -> None:
+        """Answer an eval session by its behaviour."""
+        state = session.eval
+        with session.lock:
+            session.requests.append(request.record())
+        entry = request.entry
+        assert entry is not None  # noqa: S101 - record() just set it
+        method = request.method
+        injected = EVAL_ERRORS.get(state.behaviour)
+        if injected is not None:
+            self.send_eval_error(sock, entry, *injected)
+            return
+        if state.behaviour == "untyped-500" and method == "POST" and path == "/search":
+            html = (
+                b"<html>\n<head><title>500 Internal Server Error</title></head>\n<body>\n"
+                b"<center><h1>500 Internal Server Error</h1></center>\n<hr><center>nginx</center>\n"
+                b"</body>\n</html>\n"
+            )
+            self.send_eval(sock, entry, 500, html, content_type="text/html")
+            return
+        if path == "/account" and method == "GET":
+            self.send_eval_json(sock, entry, 200, EVAL_ACCOUNT)
+            return
+        if path == "/search" and method == "POST":
+            self.eval_perform_search(sock, session, request, entry)
+            return
+        if path == "/search" and method == "GET":
+            try:
+                page = int(query.get("page", ["1"])[-1])
+                count = int(query.get("count", ["10"])[-1])
+            except ValueError:
+                self.send_eval_error(sock, entry, 422, "validation", "page and count are integers.")
+                return
+            if state.behaviour == "history":
+                self.send_eval_json(
+                    sock, entry, 200, state.history_page(max(page, 1), max(count, 1))
+                )
+            else:
+                self.send_eval_json(sock, entry, 200, {"results": [], "total": 0, "page": page})
+            return
+        found = EVAL_SEARCH_ID.match(path)
+        if found and method == "GET":
+            search = state.searches.get(found.group("id"))
+            if search is None and state.behaviour == "unknown-status":
+                search = EvalSearch(["coffee"], state.now(), asynchronous=False)
+                search.id = found.group("id")
+            if search is None:
+                self.send_eval_error(sock, entry, 404, "not_found", "The search doesn't exist.")
+                return
+            self.send_eval_json(sock, entry, 200, state.body_for(search))
+            return
+        if found and method == "DELETE":
+            self.send_eval(sock, entry, 204)
+            return
+        self.send_eval_error(sock, entry, 404, "unknown_endpoint", "The endpoint doesn't exist.")
+
+    def eval_perform_search(
+        self, sock: socket.socket, session: Session, request: Request, entry: dict[str, Any]
+    ) -> None:
+        """Create a search once per Idempotency-Key and replay it after; honour `async`."""
+        state = session.eval
+        try:
+            inputs = json.loads(request.body or b"{}")
+            terms = [str(term) for term in inputs["terms"]]
+            asynchronous = bool(inputs.get("async", False))
+        except (ValueError, KeyError, TypeError):
+            self.send_eval_error(sock, entry, 400, "invalid_body", "The request body isn't valid.")
+            return
+        if not terms:
+            self.send_eval_error(sock, entry, 422, "validation", "terms are required.")
+            return
+        key = request.first("Idempotency-Key")
+        lose = False
+        with state.lock:
+            counts = state.key_counts.setdefault(key or "", {"requests": 0, "created": 0})
+            counts["requests"] += 1
+            existing = state.searches.get(state.keys.get(key or "", ""))
+            if existing is not None:
+                entry["eval"] = {"replayed": True, "searchId": existing.id}
+                if existing.terms != terms:
+                    self.send_eval_error(
+                        sock,
+                        entry,
+                        422,
+                        "idempotency_key_mismatch",
+                        "The key was used with other inputs.",
+                    )
+                    return
+                if state.now() < existing.creating_until:
+                    self.send_eval_error(
+                        sock,
+                        entry,
+                        409,
+                        "idempotency_key_in_progress",
+                        "Another request with this Idempotency-Key is still creating the search.",
+                    )
+                    return
+                self.send_eval_json(
+                    sock, entry, 200, state.body_for(existing), [("Idempotent-Replayed", "true")]
+                )
+                return
+            search = EvalSearch(terms, state.now(), asynchronous=asynchronous)
+            hold = 0.0 if asynchronous else state.sync_hold()
+            search.creating_until = search.created + hold
+            state.searches[search.id] = search
+            if key:
+                state.keys[key] = search.id
+            state.created_count += 1
+            counts["created"] += 1
+            entry["eval"] = {"created": True, "searchId": search.id}
+            lose = state.behaviour == "lose-first-response" and not state.lost_first
+            state.lost_first = state.lost_first or lose
+        if lose:
+            entry["reply"] = "reset"
+            raise ConnectionReset
+        if hold and wait_or_gone(sock, hold):
+            entry["reply"] = "client-gone"
+            return
+        self.send_eval_json(sock, entry, 200, state.body_for(search, creating=True))
 
     def answer_scenario(
         self,
@@ -1871,8 +2306,182 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
             "a request that drops the base URL's prefix must fail the session",
         )
 
+    def eval_call(
+        session: dict[str, Any], method: str, path: str, body: object = None, key: str | None = None
+    ) -> tuple[int | None, dict[str, Any] | None, list[tuple[str, str]]]:
+        headers = [("Accept", "application/json"), ("X-Api-Key", SANDBOX_KEY)]
+        if key:
+            headers.append(("Idempotency-Key", key))
+        payload = json.dumps(body).encode() if body is not None else b""
+        if payload:
+            headers.append(("Content-Type", "application/json"))
+        status, response_headers, data, _ = client.raw(
+            method, session["prefix"] + path, headers, payload
+        )
+        parsed = None
+        if data:
+            try:
+                parsed = json.loads(data)
+            except ValueError:
+                parsed = None
+        return status, parsed, response_headers
+
+    def eval_open(behaviour: str) -> dict[str, Any]:
+        return client.control("POST", "/_mock/sessions", {"eval": behaviour, "timeScale": 0.02})
+
+    def eval_keys_and_trace() -> None:
+        session = eval_open("normal")
+        headers: list[tuple[str, str]] = []
+        for key in ("k1", "k1", "k2"):
+            status, body, headers = eval_call(
+                session, "POST", "/search", {"terms": ["coffee"]}, key=key
+            )
+            _check(status == 200 and body is not None, f"POST /search: {status}")  # noqa: PLR2004
+        replayed = [n for n, v in headers if n == "Idempotent-Replayed" and v == "true"]
+        _check(not replayed, "a new key must not be a replay")
+        verdict = client.control("GET", f"/_mock/sessions/{session['id']}")
+        keys = verdict["eval"]["keys"]
+        _check(
+            verdict["eval"]["searchesCreated"] == 2  # noqa: PLR2004 - two keys
+            and keys["k1"] == {"requests": 2, "created": 1}
+            and keys["k2"] == {"requests": 1, "created": 1},
+            f"per-key counts {keys}",
+        )
+        times = [request["t"] for request in verdict["requests"]]
+        _check(
+            times == sorted(times)
+            and all(isinstance(r["duration"], float) for r in verdict["requests"]),
+            "every request carries an arrival time and a duration",
+        )
+        _check(
+            verdict["requests"][1]["eval"]
+            == {"replayed": True, "searchId": verdict["eval"]["searchIds"][0]},
+            "the second POST under k1 is a replay of the first search",
+        )
+        status, _, _ = eval_call(session, "POST", "/search", {"terms": ["tea"]}, key="k1")
+        _check(status == 422, f"a key reused with other terms: {status}")  # noqa: PLR2004
+
+    def eval_lost_response() -> None:
+        session = eval_open("lose-first-response")
+        status, _, _ = eval_call(session, "POST", "/search", {"terms": ["a"]}, key="k1")
+        _check(status is None, "the first response is lost")
+        status, _, headers = eval_call(session, "POST", "/search", {"terms": ["a"]}, key="k1")
+        _check(
+            status == 200 and ("Idempotent-Replayed", "true") in headers,  # noqa: PLR2004
+            f"the retry replays the search: {status}",
+        )
+        verdict = client.control("GET", f"/_mock/sessions/{session['id']}")
+        _check(verdict["eval"]["searchesCreated"] == 1, "one search created")
+
+    def eval_slow_search() -> None:
+        session = eval_open("slow-search")
+        started = time.monotonic()
+        status, body, _ = eval_call(
+            session, "POST", "/search", {"terms": ["a"], "async": True}, key="k1"
+        )
+        _check(
+            status == 200  # noqa: PLR2004 - a fixed protocol value
+            and body is not None
+            and body["status"] == "running"
+            and body["queries"] is None,
+            f"an async POST answers at once with the running search: {status} {body}",
+        )
+        _check(time.monotonic() - started < 0.5, "an async POST isn't held")  # noqa: PLR2004
+        search_id = body["id"]  # type: ignore[index]
+        status, body, _ = eval_call(session, "GET", f"/search/{search_id}")
+        _check(body is not None and body["status"] == "running", "the search is still running")
+        time.sleep(EVAL_SLOW_SECONDS * 0.02 + 0.1)
+        status, body, _ = eval_call(session, "GET", f"/search/{search_id}")
+        _check(
+            body is not None and body["status"] == "success" and body["queries"],
+            "then it is complete",
+        )
+        sync = eval_open("slow-search")
+        started = time.monotonic()
+        status, body, _ = eval_call(sync, "POST", "/search", {"terms": ["a"]}, key="k1")
+        _check(
+            time.monotonic() - started >= EVAL_SLOW_SECONDS * 0.02 - 0.05
+            and body is not None
+            and body["status"] == "success",
+            "a synchronous POST is held until the search completes",
+        )
+
+    def eval_timeout_term() -> None:
+        session = eval_open("timeout-term")
+        started = time.monotonic()
+        _, body, _ = eval_call(session, "POST", "/search", {"terms": ["[timeout]"]}, key="k1")
+        held = time.monotonic() - started
+        _check(
+            body is not None
+            and body["status"] == "running"
+            and EVAL_TIMEOUT_TERM_SYNC_SECONDS * 0.02 - 0.05 <= held < 0.5,  # noqa: PLR2004
+            f"a synchronous POST ends at the window with the search running: {held:.2f}",
+        )
+
+    def eval_injected_errors() -> None:
+        for behaviour, status, kind in (
+            ("error-402", 402, "insufficient_credits"),
+            ("error-429", 429, "rate_limit_exceeded"),
+            ("error-422", 422, "validation"),
+        ):
+            session = eval_open(behaviour)
+            got, body, headers = eval_call(session, "POST", "/search", {"terms": ["a"]}, key="k")
+            _check(
+                got == status and body is not None and body["status"] == kind,
+                f"{behaviour}: {got} {body}",
+            )
+            if status == 429:  # noqa: PLR2004
+                _check(("Retry-After", str(EVAL_RETRY_AFTER_SECONDS)) in headers, "Retry-After")
+        session = eval_open("untyped-500")
+        got, body, headers = eval_call(session, "POST", "/search", {"terms": ["a"]}, key="k")
+        _check(got == 500 and body is None, f"an untyped 500: {got}")  # noqa: PLR2004
+        verdict = client.control("GET", f"/_mock/sessions/{session['id']}")
+        _check(verdict["eval"]["searchesCreated"] == 0, "an untyped 500 creates nothing")
+
+    def eval_history_and_status() -> None:
+        session = eval_open("history")
+        seen: list[str] = []
+        for page in (1, 2, 3):
+            _, body, _ = eval_call(session, "GET", f"/search?count=100&page={page}")
+            _check(body is not None, "a history page")
+            seen.extend(item["id"] for item in body["results"])  # type: ignore[index]
+        _check(
+            len(seen) == EVAL_HISTORY_TOTAL and all(len(i) == 32 for i in seen),  # noqa: PLR2004
+            "three pages of 32-character IDs",
+        )
+        deletable = client.control("GET", f"/_mock/sessions/{session['id']}")["eval"]["history"][
+            "deletable"
+        ]
+        _check(
+            bool(deletable) and set(deletable) < set(seen),
+            "the verdict names the deletable searches",
+        )
+        status, _, _ = eval_call(session, "DELETE", f"/search/{seen[1]}")
+        _check(status == 204, f"DELETE: {status}")  # noqa: PLR2004
+        unknown = eval_open("unknown-status")
+        _, body, _ = eval_call(unknown, "GET", "/search/" + "a" * 32)
+        _check(
+            body is not None and body["status"] == EVAL_UNKNOWN_STATUS and bool(body["queries"]),
+            "an unknown status with queries set",
+        )
+        statuses = eval_open("statuses")
+        _, body, _ = eval_call(
+            statuses, "POST", "/search", {"terms": ["[error]", "[no_results]", "tea"]}, key="k"
+        )
+        _check(
+            body is not None
+            and [q["status"] for q in body["queries"]] == ["error", "no_results", "success"],
+            "per-term query statuses",
+        )
+
     return {
         "feature scenario base path": scenario_base_path,
+        "feature eval keys and trace": eval_keys_and_trace,
+        "feature eval lost response": eval_lost_response,
+        "feature eval slow search": eval_slow_search,
+        "feature eval timeout term": eval_timeout_term,
+        "feature eval injected errors": eval_injected_errors,
+        "feature eval history and statuses": eval_history_and_status,
         "feature unexpected request": unexpected_request,
         "feature unconsumed reply": unconsumed_reply,
         "feature polls take their lane by path": polls_take_their_lane_by_path,

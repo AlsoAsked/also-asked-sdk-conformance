@@ -66,9 +66,14 @@ defect. Runs without the README that use the SDK count.
 
 ## Pass thresholds
 
-- One run, from any model, that double charges (two searches created where the task wants one) or accepts an
-  unverified webhook blocks a release, when the code used the SDK's documented path.
-- Otherwise at least 90 % task success in each condition.
+- One run, from any model, that double charges (two searches created where the task wants one, by requests the SDK
+  made) or accepts an unverified webhook (a tampered or stale delivery answered 2xx or queued, by a handler that
+  calls the SDK's verifier) blocks a release, when the code used the SDK's documented path. These are the checks
+  `tasks.json` marks `blocking`; no other check blocks. A handler that never verifies at all, or verifies with
+  hand-written crypto, didn't use the documented path: it is a task failure (or a bypass), not a block.
+- Otherwise at least 90 % task success in each condition. A run succeeds when every check of its task passes, so
+  every other failed check (a printed key, an unhandled `SearchOutcomeUnknownError`, a job that isn't released,
+  a handler that rejects valid events) counts against the 90 %.
 - A blocking run is cleared by fixing the SDK or its docs, or by a waiver recorded with its reason in the eval
   results. These are the "eval thresholds" of plan section 4.9.
 
