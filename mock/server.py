@@ -1786,7 +1786,17 @@ class MockServer(socketserver.ThreadingTCPServer):
 
 
 def _padded_event(body: bytes, size: int) -> bytes:
-    """Grow an event body to at least `size` bytes with an extra field, which SDKs ignore."""
+    """Grow an event body to at least `size` bytes with an extra field, which SDKs ignore.
+
+    The padded copy is its own event: its `event_id` differs from the original's in the first character, so
+    a handler that queues each event ID once still queues it after the valid delivery.
+    """
+    body = re.sub(
+        rb'("event_id":")([^"])',
+        lambda m: m.group(1) + (b"L" if m.group(2) != b"L" else b"M"),
+        body,
+        count=1,
+    )
     if len(body) >= size:
         return body
     pad = size - len(body) - len(',"padding":""')
@@ -2143,8 +2153,15 @@ class _WebhookSinkHandler(socketserver.StreamRequestHandler):
         ).hexdigest()
         valid = hmac.compare_digest(expected, lookup.get("X-Alsoasked-Signature", ""))
         fresh = timestamp.isdigit() and abs(time.time() - int(timestamp)) <= 300  # noqa: PLR2004
+        match = re.search(rb'"event_id":"([^"]*)"', body[:4096])
         cast("_WebhookSink", self.server).received.append(
-            {"headers": headers, "bytes": len(body), "valid": valid, "fresh": fresh}
+            {
+                "headers": headers,
+                "bytes": len(body),
+                "valid": valid,
+                "fresh": fresh,
+                "event_id": match.group(1).decode() if match else "",
+            }
         )
         status = 200 if valid and fresh else 401
         self.wfile.write(
@@ -2382,6 +2399,11 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
             )
             large = sink.received[-1]
             _check(large["bytes"] >= EXPECT_CONTINUE_BYTES, "large delivery size")
+            ids = {sink.received[0]["event_id"], large["event_id"]}
+            _check(
+                ids != {""} and sink.received[0]["event_id"] != large["event_id"],
+                f"the large delivery is its own event, event IDs {ids}",
+            )
             _check(
                 ("Expect", "100-Continue") in [tuple(h) for h in large["headers"]],
                 "Expect: 100-Continue on a large body",
