@@ -96,6 +96,12 @@ class ConnectionReset(Exception):  # noqa: N818 - names what happened, not an er
     """The handler reset the connection on purpose (a scripted fault)."""
 
 
+class TraceEntry(dict[str, Any]):
+    """A request as the verdict reports it, which also knows when the request arrived."""
+
+    arrival: float = 0.0
+
+
 @dataclass
 class Request:
     """One HTTP request as the server read it."""
@@ -131,14 +137,17 @@ class Request:
             [n, f"<redacted, {len(v)} characters>" if n.lower() == "x-api-key" else v]
             for n, v in self.headers
         ]
-        self.entry = {
-            "method": self.method,
-            "target": self.target,
-            "headers": headers,
-            "body": body,
-            "t": round(self.seconds_in, 3),
-            "duration": None,
-        }
+        self.entry = TraceEntry(
+            {
+                "method": self.method,
+                "target": self.target,
+                "headers": headers,
+                "body": body,
+                "t": round(self.seconds_in, 3),
+                "duration": None,
+            }
+        )
+        self.entry.arrival = self.arrival
         return self.entry
 
 
@@ -993,7 +1002,11 @@ class Handler(socketserver.BaseRequestHandler):
         except (OSError, ValueError):
             return
         finally:
-            if request is not None and request.entry is not None:
+            if (
+                request is not None
+                and request.entry is not None
+                and request.entry["duration"] is None
+            ):
                 request.entry["duration"] = round(time.monotonic() - request.arrival, 3)
             with contextlib.suppress(OSError):
                 reader.close()
@@ -1146,6 +1159,9 @@ class Handler(socketserver.BaseRequestHandler):
     ) -> None:
         """Send an eval reply with a real reply's headers, noting its status in the trace."""
         entry["reply"] = status
+        if isinstance(entry, TraceEntry):
+            # Before the reply goes out, so a verdict read right after it already has the duration.
+            entry["duration"] = round(time.monotonic() - entry.arrival, 3)
         headers = [
             ("Content-Type", content_type),
             ("Date", http_date(time.time())),

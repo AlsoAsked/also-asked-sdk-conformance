@@ -6,6 +6,12 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.7] - 2026-12-09
+
+### Fixed
+
+- The mock server sets a request's `duration` before it sends an eval reply, so a verdict read straight after the reply has it (the self-test failed on a slower machine).
+
 ## [contract-v1.1.6] - 2026-12-09
 
 The mock server gets the session kind the LLM eval needs, and the eval's blocking rule follows the plan. Both are test infrastructure and protocol wording, so it is a patch release.
