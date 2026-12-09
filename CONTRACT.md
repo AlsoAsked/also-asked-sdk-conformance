@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.1.8`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.1.9`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -1344,9 +1344,11 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   the signature check, so they have `webhookMaxBodyBytes`, changed per call with a trailing optional `maxBodyBytes`
   (Go: a `WebhookOption`). Past the cap the form stops reading and raises `WebhookBodyTooLargeError`. The TypeScript
   request overload rejects a `Content-Length` over the cap, then counts while reading.
-- Memory budget: each SDK decodes a generated 1,000-term depth-3 body in its weekly run and upload-registry release
-  verify job, records peak memory and time, and states the figure and the runtime setting needed in the README. It
-  fails a release only if the decode doesn't complete. Large bodies are generated at test time, never committed.
+- Memory budget: each SDK except Go and PHP decodes a generated 1,000-term depth-3 body in its weekly run and
+  upload-registry release verify job, records peak memory and time, and states the figure and the runtime setting
+  needed in the README. It fails a release only if the decode doesn't complete. Go and PHP have no memory-budget job
+  and no release check for it; PHP states its figure in the README from a local run. Large bodies are generated at test
+  time, never committed.
 
 ## v1 surface budget
 
