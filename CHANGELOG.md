@@ -12,7 +12,7 @@ Wording and two webhook vectors from the independent PHP review. The vectors are
 
 ### Added
 
-- Webhook vectors `tolerance-300-5-past` (an event 300.5 s old is rejected) and `tolerance-299-5-past` (299.5 s old verifies), whose `now` is fractional, so a runner proves that an SDK keeps the clock's fraction.
+- Webhook vectors `tolerance-300-5-past` (an event 300.5 s old is rejected) and `tolerance-299-5-past` (299.5 s old verifies), whose `now` is fractional, and the scenario `helpers/verify-webhook-clock-fraction` that runs them, so a runner proves that an SDK keeps the clock's fraction.
 
 ### Changed
 
