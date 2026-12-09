@@ -639,7 +639,9 @@ unlisted public member.
   or log line; anything that shows request headers redacts `X-Api-Key`. Each SDK marks them sensitive where it can
   (PHP `#[\SensitiveParameter]`). A conformance case stringifies and serialises the client and every error and asserts
   the key is absent, including the errors from the fault wire cases, cause chain included, on the SDK-built client and
-  each injected client the SDK supports. Forms checked: PHP `serialize()` and `(string)`; Python `pickle`, `repr` and
+  each injected client the SDK supports. Forms checked: PHP `serialize()`, `(string)`, `print_r`, `var_dump`,
+  `var_export` and `json_encode`, including the exception's trace arguments and its `previous` chain, and `__debugInfo`
+  where defined; Python `pickle`, `repr` and
   `traceback.format_exception`; .NET `ToString()`; Rust `{:?}`; Go `%+v`; TypeScript `util.inspect` and
   `JSON.stringify`.
 - Transport exceptions hold the request with its `X-Api-Key`, so Python keeps the stack's exception only as
@@ -1558,7 +1560,8 @@ or time-to-headers. In-process runners synthesise `Date` by the same rule, and n
 was due, not when the reply left: after a timeout fault or `delayHeaders` it is earlier than a real server's would be,
 which no scenario depends on.
 
-A runner fails on an unknown field or step kind, an unconsumed reply or an unexpected request. In process it
+A runner fails on an unknown field or step kind (an unknown key in a step's expectation or at the top level of
+`expect` included), an unconsumed reply or an unexpected request. In process it
 also checks what the socket pass checks on the wire, so a scenario that runs only in process isn't left
 unchecked: every listed header, the `Idempotency-Key` value of each request (the scenario's key, the same across
 `sameIdempotencyKeyAs`, different across `distinctIdempotencyKeys`), and `exactlyOnce` and `forbidden` headers. It
@@ -1647,7 +1650,8 @@ fewer scenarios than the manifest.
 
 `webhooks/vectors/*.json` hold the raw body as base64, the signing key, the headers as ordered pairs, `now`, the
 tolerance, the forms that run it (`raw`, `stream`, `request`), the body cap, and the expected event or error with its
-`reason`. `now` is the scenario clock's start, 1796126400. Bodies are fixtures (the spec's webhook example and
+`reason`. `now` is the scenario clock's start, 1796126400, or a fractional time near it for the vectors that test the
+tolerance's fraction (`tolerance-300-5-past`, `tolerance-299-5-past`); a runner sets its clock to the number as given. Bodies are fixtures (the spec's webhook example and
 patches of it) encoded by PHP `json_encode` (`webhooks/bodies.php`), so the bytes match production, or the v1 and
 v1.1 bodies the web repo's server test recorded under `webhooks/bodies/server-test/`, taken byte for byte once their
 SHA-256 matches `webhooks/bodies/provenance.json` (those vectors have `server-test` provenance). Signatures come from

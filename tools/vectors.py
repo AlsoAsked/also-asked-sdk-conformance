@@ -240,6 +240,9 @@ class Recipe:
     max_body_bytes: int | None = None
     environment: str = "live"
     event_type: str = "search_succeeded"
+    # The clock the runner sets. It keeps its fraction, so a recipe can put an event just inside
+    # or outside the tolerance.
+    now: float = NOW
     # Sends a Content-Length header with the body's length, as production deliveries do.
     content_length: bool = False
     only_for: list[str] | None = None
@@ -344,6 +347,22 @@ RECIPES = [
         "v1.1-success",
         {"event": EVENT},
         timestamp=str(NOW - 300),
+    ),
+    Recipe(
+        "tolerance-300-5-past",
+        "A timestamp 300.5 s old fails: the clock keeps its fraction",
+        "v1.1-success",
+        _error("WebhookVerificationError", OUTSIDE),
+        timestamp=str(NOW - 300),
+        now=NOW + 0.5,
+    ),
+    Recipe(
+        "tolerance-299-5-past",
+        "A timestamp 299.5 s old verifies",
+        "v1.1-success",
+        {"event": EVENT},
+        timestamp=str(NOW - 300),
+        now=NOW - 0.5,
     ),
     Recipe(
         "tolerance-301-past",
@@ -748,7 +767,7 @@ def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
         "body": {"base64": base64.b64encode(sent).decode("ascii"), "source": recipe.body},
         "signingKey": recipe.verify_key,
         "headers": headers,
-        "now": NOW,
+        "now": recipe.now,
         "tolerance": TOLERANCE,
         "forms": recipe.forms,
         "maxBodyBytes": recipe.max_body_bytes,
