@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.1.10`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.1.11`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -1697,7 +1697,7 @@ response carries `Connection: close`, so request counts and bodies are exact in 
 | `DELETE /_mock/sessions/{id}` | Forget a session |
 | `GET /_mock/closed-port` | A loopback port with nothing listening |
 | `GET /_mock/connects`, `DELETE /_mock/connects` | The proxy `CONNECT` lines seen, and clearing them |
-| `POST /_mock/deliver` | Sign and deliver a webhook: `{"url", "signingKey", "kind"}` with kind `valid`, `tampered`, `stale`, `empty`, `other-environment` or `large` (`bytes`); a delivery that can't connect answers 502 with `error` |
+| `POST /_mock/deliver` | Sign and deliver a webhook: `{"url", "signingKey", "kind"}` with kind `valid`, `tampered`, `stale`, `empty`, `other-environment` or `large` (`bytes`; the padded body is its own event, its `event_id` differing from the valid delivery's, so a handler that queues each event ID once still queues it); a delivery that can't connect answers 502 with `error` |
 | `GET /_mock/health` | Liveness |
 | `CONNECT host:port` | Recorded, then the connection is closed (the proxy case) |
 

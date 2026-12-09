@@ -6,6 +6,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.11] - 2026-12-09
+
+The mock server's `large` webhook delivery is its own event: its `event_id` now differs from the valid delivery's. Before, a handler that queues each event ID once (as the READMEs advise) dropped the large delivery after the valid one, which an eval run counted as a failure. Test infrastructure only, so it is a patch release.
+
 ## [contract-v1.1.10] - 2026-12-09
 
 The shared `.gitattributes` block and the two Vale config files no longer cite plan sections, so the SDK repos that copy them carry no reference to a document outside the repository. Comments only, so it is a patch release.
