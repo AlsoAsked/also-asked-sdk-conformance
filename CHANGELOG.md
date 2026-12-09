@@ -6,6 +6,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.10] - 2026-12-09
+
+The shared `.gitattributes` block and the two Vale config files no longer cite plan sections, so the SDK repos that copy them carry no reference to a document outside the repository. Comments only, so it is a patch release.
+
 ## [contract-v1.1.9] - 2026-12-09
 
 Go and PHP no longer have a memory-budget job or a release check for it. `mise run release` for Go and PHP no longer reads the weekly memory-budget run, and the weekly workflow skips both. The other SDKs keep the budget in their release verify jobs. Release tooling and wording only, so it is a patch release.
