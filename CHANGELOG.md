@@ -6,6 +6,20 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.5] - 2026-12-09
+
+Wording and two webhook vectors from the independent PHP review. The vectors are new files and no existing one changes, so it is a patch release.
+
+### Added
+
+- Webhook vectors `tolerance-300-5-past` (an event 300.5 s old is rejected) and `tolerance-299-5-past` (299.5 s old verifies), whose `now` is fractional, so a runner proves that an SDK keeps the clock's fraction.
+
+### Changed
+
+- The PHP secret forms in "Configuration and secrets" list `print_r`, `var_dump`, `var_export`, `json_encode`, the trace arguments, the `previous` chain and `__debugInfo`, as `stringFormsOmit` already did.
+- The webhook vector text says `now` may be fractional and a runner sets its clock as given.
+- The runner rules say that an unknown key in a step's expectation or at the top level of `expect` fails a runner.
+
 ## [contract-v1.1.4] - 2026-12-08
 
 The release gate for a skipped smoke test, and wording fixes from the PHP review. No scenario changes, so it is a patch release.
