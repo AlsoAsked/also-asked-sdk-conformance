@@ -6,11 +6,17 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.17] - 2026-12-10
+
+"Runners" describes the optional `trace` of an in-process `passed` result, which PHP, Python and TypeScript now write:
+the elapsed virtual time, the requests in order with their virtual time (a lane request counts from its lane's first
+request), and each step's outcome, with `{"cancelled": true}` for a step the caller's cancellation ended. A test-only
+change: no SDK release is needed, and each SDK's next release pins it.
+
 ### Added
 
-- "Runners" describes the optional `trace` of an in-process `passed` result (elapsed virtual time, the requests in order
-  with their virtual time, each step's outcome), and `tools/review_artefacts.py traces` compares the traces of the
-  SDKs that write one, as an advisory section (a problem with `--strict-traces`).
+- `tools/review_artefacts.py traces` compares the traces of the SDKs that write one, with requests sorted by time and
+  then request, as an advisory section (a problem with `--strict-traces`).
 
 ## [contract-v1.1.16] - 2026-12-10
 
