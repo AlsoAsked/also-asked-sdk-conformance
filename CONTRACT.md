@@ -745,6 +745,9 @@ callers to set `AllowAutoRedirect = false`.
   never set the header; the stack negotiates and decodes. Rust enables reqwest's `gzip` feature only, and a
   response that still has `Content-Encoding` (a `br` 200, say) is an `UnexpectedResponseError`, never retried, whose
   message names the encoding (`edge/rust-br-on-200`).
+- TypeScript can't see a gzip stream that is whole but for its trailer, because Node, Bun and Deno decode inside
+  `fetch` with a lenient final flush, so `wire/compressed-body-short#gzip-no-trailer` isn't run for it. It still
+  treats a compressed 2xx body that stops inside its JSON document as a cut-off transfer (`gzip-half`).
 - Unknown fields are ignored at every level; strict decoding happens only in tests of these fixtures. Any JSON number
   is accepted (`52`, not only `52.0`). Null lists become empty lists. A 2xx never fails on a missing or null field
   other than `id`; "Decoding" states what each missing field decodes to.
