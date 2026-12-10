@@ -867,6 +867,9 @@
         },
         {
           "name": "after-lost-response"
+        },
+        {
+          "name": "after-lost-response-then-429"
         }
       ]
     },

@@ -1117,7 +1117,8 @@ The retry rule is by response class, not a closed status list.
   in its message (`idempotency/undecodable-2xx-after-ambiguous`).
 - Go's own net/http resend of a keyed POST (HTTP/1.1 on a dead reused connection, or HTTP/2 when the server signalled
   the request wasn't processed) isn't an SDK attempt and doesn't count against `maxRetries`.
-- DELETE: a typed `not_found` on a retry that followed no response or a 5xx (never a 429) counts as success, after one
+- DELETE: a typed `not_found` on a retry that followed no response or a 5xx (never a 429 alone: any earlier attempt that
+  had no response or a 5xx is enough, in either order with a 429) counts as success, after one
   GET confirms `deleted: true`. A 404 on the first attempt is always `NotFoundError`. The confirming GET isn't one
   of the DELETE's attempts: `deleteSearch` returns the ResponseMeta of the DELETE's last response, and when the GET
   doesn't show `deleted: true`, or fails itself, it raises the DELETE's `NotFoundError`, with the DELETE's attempts and
