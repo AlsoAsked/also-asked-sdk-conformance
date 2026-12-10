@@ -15,7 +15,7 @@ adversarial and graded on behaviour, from the mock server's trace and static che
 - Models: the Claude models the owner's Claude subscription offers (for example Opus, Sonnet and Haiku), each pinned
   with `--model` and recorded with the `claude` CLI version. One vendor only: no other vendors' models, no
   open-weight model, no vendor API keys.
-- Conditions: with the README (the package's `README.md` and `llms.txt`) and without.
+- Conditions: with the README (the package's `README.md`) and without.
 - Runs: 3 per task, model and condition in the reduced set, 5 in the full sweep.
 
 ## Task sets and cadence
@@ -35,7 +35,7 @@ yes. Each run is one headless `claude -p` call, never `--bare` (which reads only
 `apiKeyHelper`, not the subscription's login), with:
 
 - a fresh scratch directory as the working directory, holding only the task text and, in the README condition, the
-  README and `llms.txt`;
+  README;
 - `--strict-mcp-config` with no MCP servers, `--setting-sources` limited so the owner's user settings and memory don't
   load, `--no-session-persistence` and `--output-format json`;
 - `--tools` set to file tools only (`Read,Write,Edit,Glob,Grep`; no shell, no web) and `--permission-mode

@@ -1,7 +1,7 @@
-"""Copy example regions into README.md, llms.txt and docs pages, or fail on a difference (2.17).
+"""Copy example regions into README.md and docs pages, or fail on a difference (2.17).
 
 Usage, from an SDK repo with this repo at `conformance/`:
-    python3 conformance/tools/snippets.py check --language python   # README.md and llms.txt
+    python3 conformance/tools/snippets.py check --language python   # README.md
     python3 conformance/tools/snippets.py write --language python   # copy the regions in
     python3 conformance/tools/snippets.py docs --language python \
         --sdk ../also-asked-python --tag v1.0.0 \
@@ -138,10 +138,10 @@ def check_or_write(
     language: str,
     *,
     write: bool,
-    targets: tuple[str, ...] = ("README.md", "llms.txt"),
+    targets: tuple[str, ...] = ("README.md",),
     coverage: bool = True,
 ) -> list[str]:
-    """Check (or rewrite) README.md and llms.txt, and the concept coverage."""
+    """Check (or rewrite) README.md, and the concept coverage."""
     regions = find_regions(repo / "examples")
     problems: list[str] = []
     for target in targets:
@@ -240,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--target",
         action="append",
-        help="check or write only these files (default README.md and llms.txt)",
+        help="check or write only these files (default README.md)",
     )
     parser.add_argument(
         "--no-coverage",
@@ -254,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.repo,
                 args.language,
                 write=args.command == "write",
-                targets=tuple(args.target or ("README.md", "llms.txt")),
+                targets=tuple(args.target or ("README.md",)),
                 coverage=not args.no_coverage,
             )
         elif args.command == "docs":

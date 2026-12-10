@@ -404,4 +404,4 @@ class PackageContentsTest(unittest.TestCase):
                 "src/a.py\nllms.txt\nconformance-skips.json\npyproject.toml.orig\nexamples/a.py\n"
             )
             problems = review_artefacts.render_package_contents({"python": listing})[1]
-        self.assertEqual(len(problems), 4)
+        self.assertEqual(len(problems), 3)

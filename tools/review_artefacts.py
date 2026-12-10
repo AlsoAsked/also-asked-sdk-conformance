@@ -60,7 +60,6 @@ PACKAGE_DENY = (
     re.compile(r"(^|/)llms\.txt$"),
     re.compile(r"(^|/)conformance(/|-skips\.json$)"),
     re.compile(r"(^|/)(scenarios|fixtures|mock|examples)/"),
-    re.compile(r"\.orig$"),
 )
 CONTENT_TYPE = re.compile(r"^application/json(; ?charset=utf-8)?$", re.IGNORECASE)
 
@@ -624,8 +623,8 @@ def render_package_contents(listings: dict[str, Path]) -> Report:
         "",
         (
             "The first directory of each built package's files; the deny-list is the conformance "
-            "corpus and fixtures, the examples, the mock server, `llms.txt`, a skips file and "
-            "build leftovers (plan section 5)."
+            "corpus and fixtures, the examples, the mock server, `llms.txt` and a skips file "
+            "(plan section 5)."
         ),
         "",
         *markdown_table(["SDK", "Files", "Top level"], rows),

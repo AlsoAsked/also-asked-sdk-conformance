@@ -17,8 +17,8 @@ from tools.common import ROOT, load_json
 
 EXAMPLES = ROOT / "examples"
 EXPANDED = EXAMPLES / "expanded"
-# Every example of plan section 2.17 that calls the API. verify_webhook and testing don't: they run
-# without a server.
+# Every example of plan section 2.17 that calls the API, then the README's own (CONTRACT.md,
+# "Examples"). verify_webhook, testing and sign_webhook don't call it: they run without a server.
 RUNNABLE = (
     "quickstart",
     "get_account",
@@ -39,6 +39,9 @@ RUNNABLE = (
     "queue_job",
     "serverless",
     "bulk_search",
+    "search_options",
+    "catch_errors",
+    "configuration",
 )
 
 
@@ -79,7 +82,7 @@ def check() -> list[str]:
         f"examples/src/{name}.json is missing" for name in RUNNABLE if name not in names
     )
     problems.extend(
-        f"examples/src/{name}.json isn't a runnable example of plan section 2.17"
+        f"examples/src/{name}.json isn't in RUNNABLE (tools/examples.py)"
         for name in sorted(names - set(RUNNABLE))
     )
     return problems

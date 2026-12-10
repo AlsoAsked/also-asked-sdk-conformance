@@ -1,0 +1,22 @@
+{
+  "name": "search_options",
+  "description": "The README's search options: performSearch with a language, a region and a depth.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "CONTRACT.md, README"
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "search"
+          }
+        }
+      ]
+    }
+  ]
+}

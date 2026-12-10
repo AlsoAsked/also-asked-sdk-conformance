@@ -88,7 +88,7 @@ unlisted public member.
   `to_string()` and `source()`) aren't expected from the SDK's own declarations. `surface.py matrix` renders the
   concept-by-language matrix from the six surface files.
 - Clash check: the "Also defined by" table lists names the standard library and the frameworks each README covers
-  also define. The error names stay; README, `llms.txt` and examples catch a clashing class through the package
+  also define. The error names stay; the README and the examples catch a clashing class through the package
   namespace (PHP `use AlsoAsked\Api\Exception as AlsoAsked;` then `catch (AlsoAsked\ValidationException $e)`; Python
   `import alsoasked` then `except alsoasked.ValidationError`).
 
@@ -657,7 +657,7 @@ unlisted public member.
 - User-Agent: `also-asked-<lang>/<version> (<runtime>/<version>)`, then a space and `userAgentSuffix` if given, on
   every request, including through an injected client. No other telemetry headers.
 - Proxy and CA trust come from the HTTP stack's defaults; the one supported way to change them is the injected client.
-  The proxy wire case records whether the stack used `HTTPS_PROXY`, and the README states the result.
+  The proxy wire case records whether the stack used `HTTPS_PROXY`, and the SDK's docs page states the result.
 - Account's string, debug and repr forms leave out `email` and `name`.
 
 ## Requests
@@ -723,7 +723,7 @@ stream handlers, `allow_url_fopen` on and off; Symfony HttpClient 8.2.0 curl and
   runner on curl allows for that in the slow-body wire case.
 - An injected Guzzle client gets `connect_timeout`, `read_timeout` and `timeout` (the remaining deadline only), plus
   a throwing `progress` callback for the header phase on Guzzle 8; an injected Guzzle 7 client, on curl or on the stream
-  handler, therefore has no header-phase bound except the deadline, which the README says. Symfony native reports a header-phase timeout as a
+  handler, therefore has no header-phase bound except the deadline, which the SDK's docs page says. Symfony native reports a header-phase timeout as a
   plain `TransportException` and Guzzle 7 stream as a `ConnectException`, so the SDK maps a timeout by the elapsed
   time against the limit, not by the exception class.
 
@@ -1129,7 +1129,7 @@ The retry rule is by response class, not a closed status list.
   IDs (`lifecycle/delete-not-found-after-lost-response-unconfirmed`).
 - `requestTimeout` is measured to the response headers per attempt, in total: a server that sends the headers a few
   bytes at a time doesn't extend it (`wire/trickled-headers`). PHP's inactivity limit (below) and an injected sync
-  Python client's per-read limit are the exceptions, and each README says so; the Python exception covers `deadline`
+  Python client's per-read limit are the exceptions, and each SDK's docs page says so; the Python exception covers `deadline`
   and `waitTimeout` as well as `requestTimeout`, in the header phase and in a body read. Each attempt's time-to-headers limit is the
   smallest of `requestTimeout` (or its default for the attempt), the remaining `waitTimeout` (in `performSearch` and
   `waitForSearch`) and the remaining deadline the SDK can read. The body inactivity limit bounds each gap without
@@ -1248,7 +1248,7 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   true` doesn't refetch on a replay. The server compares terms in order.
 - Format, validated locally: 1 to 255 visible ASCII characters, no space, `"`, `,` or `\`, no CR or LF. The SDK sends
   it bare and never trims or rewrites it.
-- Scope, for the README: keys are per team member and per API (live or sandbox), shared across that member's API
+- Scope, for the SDK's docs page: keys are per team member and per API (live or sandbox), shared across that member's API
   keys. The 24 h run from the first request and restart after an abandoned claim is taken over.
 
 ## Searching and waiting
@@ -1345,12 +1345,12 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   `WebhookBodyTooLargeError` with 413, compare `event.environment` with the app's environment (2xx and ignore when
   they differ; a v1 body only when `search.id` is the app's), read the key from `ALSOASKED_WEBHOOK_SIGNING_KEY`, and
   queue the event or its `search.id`, never the raw request.
-- The README's Webhooks section says, before its handler, that a delivery can be hundreds of megabytes (a 1,000-term
-  depth-3 search is about 250 MB) and that the framework's default body limit must be raised for it, and names that
-  setting for each framework of the section's table. A handler that keeps the framework's default answers a large
-  delivery with a 413 before the SDK sees it. The setting is given as the literal line to write (for PHP, the
-  `php.ini` lines), and where a framework parses JSON for the whole app (Express's `express.json()`), the section
-  shows the variant that keeps the raw bytes and the raised limit for the webhook route.
+- The README's Webhooks section says that a delivery can be hundreds of megabytes (a 1,000-term depth-3 search is
+  about 250 MB) and that the default body limit must be raised for it, and names that setting for the README
+  handler's framework. A handler that keeps the framework's default answers a large delivery with a 413 before the SDK
+  sees it. The SDK's docs page gives the setting as the literal line to write for each framework (for PHP, the
+  `php.ini` lines), and where a framework parses JSON for the whole app (Express's `express.json()`), the README
+  handler is the variant that keeps the raw bytes for the webhook route.
 
 ## Large bodies
 
@@ -1360,8 +1360,8 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   request overload rejects a `Content-Length` over the cap, then counts while reading.
 - Memory budget: each SDK except Go and PHP decodes a generated 1,000-term depth-3 body in its weekly run and
   upload-registry release verify job, records peak memory and time, and states the figure and the runtime setting
-  needed in the README. It fails a release only if the decode doesn't complete. Go and PHP have no memory-budget job
-  and no release check for it; PHP states its figure in the README from a local run. Large bodies are generated at test
+  needed on its docs page. It fails a release only if the decode doesn't complete. Go and PHP have no memory-budget job
+  and no release check for it; PHP states its figure on its docs page from a local run. Large bodies are generated at test
   time, never committed.
 
 ## v1 surface budget
@@ -1372,16 +1372,40 @@ per-language allow-list in the names table are exhaustive. Not in v1: a .NET DI 
 `WebhookSigner`, and `toArray`; a PHP PSR-7 webhook form; TypeScript `logger`, `defaultHeaders`, `appInfo`,
 `dangerouslyAllowBrowser`; Python `raw`; Go `WithLogger`, `WebhookHandler`, `WithResponseMeta`; any public reqwest
 type; a Rust blocking client; every `withResponse` variant; flat results; find-my-search helpers; per-call retry
-overrides; `llms.txt` inside packages. Every Go method except the wait calls takes a trailing `opts ...RequestOption`
+overrides; an `llms.txt`, in a repo or a package. Every Go method except the wait calls takes a trailing `opts ...RequestOption`
 from v1.
 
 ## README
 
-READMEs follow plan section 2.14, checked by `python tools/readme_check.py <README.md> --language <lang>`: the
-"Package `X`, import `Y`" line under the title; the install command and runtime floor as the first code block; the
-import plus `fromEnv()` construction as the second, after the sandbox-key line; the section order; and a quick start of
-at most 10 statements. Snippet regions are copied from `examples/` by `python tools/snippets.py`, which fails on any
-difference and on an operation or helper without a region.
+A README is short and led by tasks: what a developer, or a coding assistant, needs to install the package, perform a
+search, receive a webhook event and handle an error. This section replaces the README template of plan section 2.14.
+Every README has the sections of `readmeSections` in `contract/packages.json`, in this order:
+
+| Section | What it holds |
+|---|---|
+| Above the first section | One sentence on what the package does. Before 1.0.0 (PHP 2.0.0), one line with "pre-release; names may change before" and the version. |
+| Install | The install command as the README's first code block, then the runtime floor. |
+| Quick start | Where to create a key (<https://alsoasked.com/developer/keys>) and `ALSOASKED_API_KEY`, then the `quickstart` region: the import line, the `fromEnv()` construction and at most 10 statements. After it: `performSearch` waits, each term has a status of its own, and results are a tree. |
+| What the client does | One table of the eight methods and `verifyWebhook`. |
+| Search options | A short search with options, a table of the search inputs with the API's defaults, and what a term costs. |
+| Start now, collect later | `startSearch` with `waitForSearch`. |
+| Webhooks | The README handler ("Webhooks" above and "Webhook handlers" below), then the few rules a handler must follow. |
+| Errors | A handful of catches that end with the base class, through the package namespace where a name clashes, and a short table of the error classes. |
+| Retrying without paying twice | The idempotency key created once and kept with the work, and the resend after `SearchOutcomeUnknownError`. |
+| Configuration | The client options in one table, the warning to turn redirects off in an injected client, and `deadline` and `waitTimeout`. A platform's one essential snippet goes here (.NET: IHttpClientFactory). |
+| Testing | The sandbox, an injected mock client and `signWebhookForTesting`. |
+| More | Links: the API documentation, `examples/`, the changelog (and PHP's UPGRADE.md), where to report a bug and SECURITY.md; then one line on versioning. |
+
+The rest stays out of the README. Transport and timeout detail, blocking times, body sizes and memory figures, webhook
+delivery rules and longer recipes go on the SDK's docs page on developers.alsoasked.com, in doc comments and in
+`examples/`. Release verification and the support and deprecation policy go in SECURITY.md. An SDK repo has no
+`llms.txt`: the API documentation serves one at <https://developers.alsoasked.com/llms.txt>, and inside a project an
+assistant reads the README and the doc comments, which ship in the package.
+
+`python tools/readme_check.py <README.md> --language <lang>` checks the pre-release notice, the install block and
+the runtime floor, the section order, and the quick start: the key line before it, its import and `fromEnv()`
+construction, and its statement count. Every code block that can run is a region copied from `examples/` by
+`python tools/snippets.py`, which fails on any difference and on an operation or helper without a region.
 
 ## Scenarios
 
@@ -1773,7 +1797,10 @@ carries `eval` (`created` or `replayed`, and the `searchId`) and `reply` (the st
 
 ## Examples
 
-Every SDK ships the example set of plan section 2.17 with the same names in the language's casing. Each runnable one
+Every SDK ships the example set of plan section 2.17 with the same names in the language's casing, plus four short
+examples the README copies: `search_options` (Search options), `catch_errors` (Errors), `configuration`
+(Configuration) and `sign_webhook` (Testing, without a server). The README's other regions are `quickstart`,
+`start_and_wait`, `idempotency_key` and the README handler. Each runnable one
 has an example scenario `examples/expanded/<name>.json` (source `examples/src/<name>.json`) that CI opens in
 `example` mode with `ALSOASKED_BASE_URL` set to the session's base URL; the check is the exit code plus an
 expected-stdout file in the SDK repo.

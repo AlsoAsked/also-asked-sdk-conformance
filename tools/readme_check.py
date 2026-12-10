@@ -1,14 +1,15 @@
-"""Check an SDK README against the template in plan section 2.14.
+"""Check an SDK README against the template in CONTRACT.md, "README".
 
 Usage, from an SDK repo with this repo at `conformance/`:
     python3 conformance/tools/readme_check.py README.md --language python [--pre-release]
 
-Checks: the "Package `X`, import `Y`" line under the title; the pre-release notice before 1.0.0; the
-first code block is the install command followed by a line naming the runtime floor; the second is
-the import plus fromEnv() construction, preceded by the sandbox-key line; the H2 sections are
-exactly the template's, in order; and the quick start has at most 10 statements, not counting the
-package clause, imports, `main` and its braces, Go's `if err != nil` blocks and Rust's
-`#[tokio::main]`. Standard library only.
+Checks: the pre-release notice above the first section before 1.0.0; the first code block is the
+install command, in the Install section, followed by a line naming the runtime floor; the H2
+sections are exactly the template's, in order; the Quick start section names the page to create a
+key on and `ALSOASKED_API_KEY` before its code block, which has the import line and the fromEnv()
+construction; and the quick start has at most 10 statements, not counting the package clause,
+imports, `main` and its braces, Go's `if err != nil` blocks and Rust's `#[tokio::main]`. Standard
+library only.
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ IMPORT_LINE = {
 
 @dataclass
 class Block:
-    """A fenced code block and the text before it."""
+    """A fenced code block and the prose before it, back to the last block or section heading."""
 
     language: str
     lines: list[str]
@@ -67,7 +68,7 @@ def parse(text: str) -> tuple[str | None, list[str], list[Block], list[tuple[str
     for number, line in enumerate(lines, 1):
         if fence is not None:
             if line.startswith(fence):
-                blocks.append(Block(language, current, start, prose[-3:], section))
+                blocks.append(Block(language, current, start, prose, section))
                 fence, current, prose = None, [], []
             else:
                 current.append(line)
@@ -82,6 +83,7 @@ def parse(text: str) -> tuple[str | None, list[str], list[Block], list[tuple[str
         if line.startswith("## "):
             section = line[3:].strip()
             headings.append((section, number))
+            prose = []
             continue
         if title is not None and section is None and line.strip():
             intro.append(line.strip())
@@ -145,17 +147,19 @@ def check(text: str, language: str, *, pre_release: bool) -> list[str]:  # noqa:
     title, intro, blocks, headings = parse(text)
     if title is None:
         return ["the README has no `# ` title"]
-    expected_line = f"Package `{package['package']}`, import `{package['import']}`"
-    if not intro or not intro[0].startswith(expected_line):
-        problems.append(f"the first line under the title must be: {expected_line}")
-    if pre_release and not any(config["preReleaseNotice"] in line.lower() for line in intro[:3]):
-        problems.append(f"before 1.0.0 the README opens with: {config['preReleaseNotice']}")
-    if len(blocks) < 2:  # noqa: PLR2004 - the install and construction blocks
-        problems.append("the README needs the install block and the construction block first")
+    if pre_release and not any(config["preReleaseNotice"] in line.lower() for line in intro):
+        problems.append(
+            f"before 1.0.0 the README says, above its first section: {config['preReleaseNotice']}"
+        )
+    if not blocks:
+        problems.append("the README needs the install block first")
         return problems
-    install, construct = blocks[0], blocks[1]
-    if package["install"] not in "\n".join(install.lines):
-        problems.append(f"the first code block must be the install command `{package['install']}`")
+    install = blocks[0]
+    if install.section != "Install" or package["install"] not in "\n".join(install.lines):
+        problems.append(
+            f"the first code block must be the install command `{package['install']}`, "
+            "in the Install section"
+        )
     after_install = text.splitlines()[
         install.line_number + len(install.lines) + 1 : install.line_number + len(install.lines) + 4
     ]
@@ -163,18 +167,6 @@ def check(text: str, language: str, *, pre_release: bool) -> list[str]:  # noqa:
     if not any(floor.split()[0] in line for line in after_install):
         problems.append(
             f"the line after the install block must name the runtime floor ({package['floor']})"
-        )
-    construction = "\n".join(construct.lines)
-    if IMPORT_LINE[language] not in construction or FROM_ENV[language] not in construction:
-        problems.append(
-            f"the second code block must be the import ({IMPORT_LINE[language]}) "
-            f"plus {FROM_ENV[language]}"
-        )
-    before = " ".join(construct.before)
-    if config["sandboxKeyLine"] not in before or "ALSOASKED_API_KEY" not in before:
-        problems.append(
-            "the construction block must follow the line about creating a sandbox key "
-            "and setting ALSOASKED_API_KEY"
         )
     names = [name for name, _ in headings]
     if names != config["readmeSections"]:
@@ -186,6 +178,18 @@ def check(text: str, language: str, *, pre_release: bool) -> list[str]:  # noqa:
     if quick is None:
         problems.append("the Quick start section has no code block")
     else:
+        code = "\n".join(quick.lines)
+        if IMPORT_LINE[language] not in code or FROM_ENV[language] not in code:
+            problems.append(
+                f"the quick start must have the import ({IMPORT_LINE[language]}) "
+                f"and {FROM_ENV[language]}"
+            )
+        before = " ".join(quick.before)
+        if config["sandboxKeyLine"] not in before or "ALSOASKED_API_KEY" not in before:
+            problems.append(
+                "the Quick start section must say, before its code, where to create a key "
+                f"({config['sandboxKeyLine']}) and to set ALSOASKED_API_KEY"
+            )
         count = count_statements(quick.lines, language)
         limit = int(config["quickStartMaxStatements"])
         if count > limit:

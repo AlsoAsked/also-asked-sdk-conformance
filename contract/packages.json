@@ -1,5 +1,5 @@
 {
-  "$comment": "Package names, imports, install lines and runtime floors (plan sections 1, 2.14 and 3). The README check reads this file.",
+  "$comment": "Package names, imports, install lines and runtime floors (plan sections 1 and 3), and the README template (CONTRACT.md, \"README\"). The README check reads this file.",
   "lookalikesNotPublished": ["also-asked", "alsoasked-sdk", "@alsoasked/sdk"],
   "packages": {
     "php": {
@@ -60,20 +60,17 @@
   "readmeSections": [
     "Install",
     "Quick start",
-    "Configuration",
-    "Errors",
-    "Retrying yourself",
-    "Queue jobs",
+    "What the client does",
+    "Search options",
+    "Start now, collect later",
     "Webhooks",
-    "Rate limits",
-    "Large bodies",
-    "Blocking times",
-    "Network",
-    "Verifying a release",
-    "Support policy",
-    "Links"
+    "Errors",
+    "Retrying without paying twice",
+    "Configuration",
+    "Testing",
+    "More"
   ],
   "quickStartMaxStatements": 10,
   "sandboxKeyLine": "https://alsoasked.com/developer/keys",
-  "preReleaseNotice": "pre-release; names may change before 1.0.0"
+  "preReleaseNotice": "pre-release; names may change before"
 }

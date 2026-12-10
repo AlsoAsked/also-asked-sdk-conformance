@@ -6,6 +6,37 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+The README template is new: eleven short sections led by tasks, in place of the fourteen of plan section 2.14, and
+CONTRACT.md's "README" section now holds it. Reference detail (transport and timeouts, blocking times, body sizes,
+webhook delivery rules) moves to each SDK's docs page, and release verification and the support policy to SECURITY.md.
+An SDK repo no longer has an `llms.txt`. A wording and tooling change: no SDK release is needed, but an SDK that pins
+this version needs its README in the new template first.
+
+### Changed
+
+- `contract/packages.json`: `readmeSections` is Install, Quick start, What the client does, Search options, Start
+  now, collect later, Webhooks, Errors, Retrying without paying twice, Configuration, Testing, More. `preReleaseNotice`
+  no longer ends with a version, so PHP's README can say 2.0.0.
+- `tools/readme_check.py` no longer asks for the "Package `X`, import `Y`" line or a construction block after the
+  install block. It checks the pre-release notice anywhere above the first section, the install block in the Install
+  section, and in the Quick start section the key line, the import, the `fromEnv()` construction and the statement
+  count.
+- `tools/snippets.py check` and `write` read `README.md` only by default.
+- CONTRACT.md: the facts that other sections asked each README to state (the proxy result, the header-phase bound of
+  an injected Guzzle 7 client, the inactivity-limit exceptions, the scope of an idempotency key, the memory figure)
+  are asked of the SDK's docs page. The README's Webhooks section still names the body-limit setting for its handler's
+  framework, and the literal setting line for each framework goes on the docs page.
+- `llm-eval/PROTOCOL.md`: the README condition gives the model the README only.
+
+### Added
+
+- The example scenarios `search_options`, `catch_errors` and `configuration`, for the short examples the new README
+  copies; `sign_webhook`, the fourth, needs no server.
+
+### Removed
+
+- `llms.txt` from the SDK repos, with the snippet sync's `llms.txt` target.
+
 ## [contract-v1.1.17] - 2026-12-10
 
 "Runners" describes the optional `trace` of an in-process `passed` result, which PHP, Python and TypeScript now write:
