@@ -209,6 +209,66 @@ class TracesTest(unittest.TestCase):
         problems = self._render({"php": _results("php"), "python": other})[1]
         self.assertTrue(any(key in problem and "different" in problem for problem in problems))
 
+    def test_traces_are_compared_and_differences_are_advisory_unless_strict(self) -> None:
+        key = "decoding/2xx-json-array"
+        trace = {
+            "elapsed": 5.0,
+            "requests": [
+                {"request": "GET /account", "at": 0},
+                {"request": "GET /account", "at": 5.0},
+            ],
+            "steps": {"s1": {"ok": True}},
+        }
+        other = {
+            **trace,
+            "requests": [
+                {"request": "GET /account", "at": 0},
+                {"request": "GET /account", "at": 5.2},
+            ],
+        }
+        same = _results(
+            "php",
+            **{
+                key.replace("/", "__"): {
+                    "status": "passed",
+                    "pass": ["in-process", "socket"],
+                    "trace": trace,
+                }
+            },
+        )
+        later = _results(
+            "python",
+            **{
+                key.replace("/", "__"): {
+                    "status": "passed",
+                    "pass": ["in-process", "socket"],
+                    "trace": other,
+                }
+            },
+        )
+        text, problems = self._render({"php": same, "python": later})
+        self.assertEqual(problems, [])
+        self.assertIn(f"- {key}: Python against PHP: request times [0, 5.2] against [0, 5.0]", text)
+        equal = _results(
+            "python",
+            **{
+                key.replace("/", "__"): {
+                    "status": "passed",
+                    "pass": ["in-process", "socket"],
+                    "trace": trace,
+                }
+            },
+        )
+        self.assertIn("No differences.", self._render({"php": same, "python": equal})[0])
+        with tempfile.TemporaryDirectory() as directory:
+            paths = {
+                "php": _write(directory, "php.json", same),
+                "python": _write(directory, "python.json", later),
+            }
+            strict = review_artefacts.render_traces(paths, socket_pass=True, strict_traces=True)[1]
+        self.assertEqual(len(strict), 1)
+        self.assertTrue(strict[0].startswith("trace: "))
+
     def test_a_case_row_shows_only_its_own_window(self) -> None:
         text, _ = self._render({"php": _results("php")})
         row = next(line for line in text.splitlines() if "429-during-wait#three-429s" in line)
