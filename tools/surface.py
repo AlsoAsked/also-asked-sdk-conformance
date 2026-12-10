@@ -46,12 +46,12 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools.common import ROOT, TITLES, load_json, parse_pairs, write_output
+from tools.common import ROOT, TITLES, load_json, markdown_table, parse_pairs, write_output
 from tools.names import _case_for, all_enums
 
 CATEGORIES = {
@@ -245,6 +245,10 @@ class Expected:
                 symbols[name] = (cell["symbol"], str(cell.get("kind", "property")))
         return symbols
 
+    def error_holders(self, name: str) -> list[str]:
+        """Return the error classes that carry a class's fields in this language."""
+        return self._holders(name, {entry["name"]: entry for entry in self.errors["classes"]})
+
     def _holders(self, name: str, classes: dict[str, dict[str, Any]]) -> list[str]:
         """Return the error classes that carry a class's fields in this language.
 
@@ -333,30 +337,48 @@ def show(key: Key) -> str:
     return f"{'.'.join(owner)} -> {symbol}" if owner else symbol
 
 
-def compare(
+class Difference(NamedTuple):
+    """One difference between the expected and the exported surface."""
+
+    message: str
+    row: str | None  # the names.json row of a missing or mistyped symbol; None for the others
+    owner: tuple[str, ...]  # the owner path of the symbol, or the child type of a parent difference
+
+
+def differences(
     expected: Expected, actual: dict[Key, dict[str, Any]], actual_parents: dict[str, str]
-) -> list[str]:
+) -> list[Difference]:
     """Return every difference between the expected and the exported surface."""
-    problems = []
+    found_differences = []
     want = effective(expected.entries, expected.parents)
     have = effective(actual, actual_parents)
     for key, entry in sorted(want.items()):
         found = have.get(key)
         if found is None:
-            problems.append(f"missing {entry['kind']} {show(key)} ({entry['row']})")
+            message = f"missing {entry['kind']} {show(key)} ({entry['row']})"
+            found_differences.append(Difference(message, entry["row"], key[0]))
         elif found["category"] != entry["category"]:
-            problems.append(
+            message = (
                 f"{show(key)} is a {found['kind']}, expected a {entry['kind']} ({entry['row']})"
             )
-    problems.extend(
-        f"unlisted {entry['kind']} {show(key)}"
+            found_differences.append(Difference(message, entry["row"], key[0]))
+    found_differences.extend(
+        Difference(f"unlisted {entry['kind']} {show(key)}", None, key[0])
         for key, entry in sorted(have.items())
         if key not in want and (entry["category"] != "argument" or entry["kind"] in NAMED_ARGUMENTS)
     )
     for child, parent in sorted(expected.parents.items()):
         if actual_parents.get(child) != parent:
-            problems.append(f"{child} extends {actual_parents.get(child)}, expected {parent}")
-    return problems
+            message = f"{child} extends {actual_parents.get(child)}, expected {parent}"
+            found_differences.append(Difference(message, None, (child,)))
+    return found_differences
+
+
+def compare(
+    expected: Expected, actual: dict[Key, dict[str, Any]], actual_parents: dict[str, str]
+) -> list[str]:
+    """Return every difference between the expected and the exported surface, as messages."""
+    return [item.message for item in differences(expected, actual, actual_parents)]
 
 
 def _matrix_cell(row: dict[str, Any], lang: str, found: dict[str, dict[str, list[str]]]) -> str:
@@ -399,14 +421,18 @@ def render_matrix(names: dict[str, Any], surfaces: dict[str, Path]) -> str:
             "MISSING marks an expected symbol the SDK doesn't export."
         ),
         "",
-        "| Concept | " + " | ".join(TITLES[lang] for lang in languages) + " |",
-        "|---|" + "---|" * len(languages),
+        *markdown_table(
+            ["Concept", *[TITLES[lang] for lang in languages]],
+            [
+                [f"`{row['id']}`", *cells]
+                for row in names["rows"]
+                if any(cells := [_matrix_cell(row, lang, found) for lang in languages])
+            ],
+        ),
+        "",
+        "## Check results",
+        "",
     ]
-    for row in names["rows"]:
-        cells = [_matrix_cell(row, lang, found) for lang in languages]
-        if any(cells):
-            lines.append(f"| `{row['id']}` | " + " | ".join(cells) + " |")
-    lines += ["", "## Check results", ""]
     for lang in languages:
         lines.append(f"- {TITLES[lang]}: {len(status[lang])} problems")
         lines.extend(f"  - {problem}" for problem in status[lang])
@@ -446,7 +472,11 @@ def main(argv: list[str] | None = None) -> int:
             print(problem, file=sys.stderr)  # noqa: T201
         print(f"{args.language}: {len(problems)} problems against contract/names.json")  # noqa: T201
         return 1 if problems else 0
-    text = render_matrix(load_json(ROOT / "contract" / "names.json"), parse_pairs(args.actual))
+    try:
+        surfaces = parse_pairs(args.actual)
+    except ValueError as error:
+        parser.error(str(error))
+    text = render_matrix(load_json(ROOT / "contract" / "names.json"), surfaces)
     write_output(text, args.output)
     return 0
 
