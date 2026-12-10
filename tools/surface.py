@@ -51,7 +51,7 @@ from typing import Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools.common import ROOT, load_json
+from tools.common import ROOT, TITLES, load_json, parse_pairs, write_output
 from tools.names import _case_for, all_enums
 
 CATEGORIES = {
@@ -359,16 +359,6 @@ def compare(
     return problems
 
 
-TITLES = {
-    "php": "PHP",
-    "typescript": "TypeScript",
-    "dotnet": ".NET",
-    "python": "Python",
-    "rust": "Rust",
-    "go": "Go",
-}
-
-
 def _matrix_cell(row: dict[str, Any], lang: str, found: dict[str, dict[str, list[str]]]) -> str:
     keys = [row["id"]]
     if row["id"].startswith("enum."):
@@ -456,15 +446,8 @@ def main(argv: list[str] | None = None) -> int:
             print(problem, file=sys.stderr)  # noqa: T201
         print(f"{args.language}: {len(problems)} problems against contract/names.json")  # noqa: T201
         return 1 if problems else 0
-    surfaces = dict(item.split("=", 1) for item in args.actual)
-    text = render_matrix(
-        load_json(ROOT / "contract" / "names.json"),
-        {lang: Path(path) for lang, path in surfaces.items()},
-    )
-    if args.output:
-        args.output.write_text(text, encoding="utf-8", newline="\n")
-    else:
-        sys.stdout.write(text)
+    text = render_matrix(load_json(ROOT / "contract" / "names.json"), parse_pairs(args.actual))
+    write_output(text, args.output)
     return 0
 
 

@@ -6,6 +6,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+### Added
+
+- `tools/review_artefacts.py` renders the cross-SDK review's artefacts (defaults, the error table, scenario
+  verdicts, User-Agents and package contents) from each SDK's own files, with each command a view over the check that
+  owns the rule (`surface.compare`, `check_results.check`). `tools/common.py` holds the language registry and the table
+  and `<lang>=<file>` helpers it shares with `tools/surface.py` and `tools/check_results.py`.
+
 ### Changed
 
 - "Webhooks" says the README's Webhooks section states, before its handler, that a delivery can be hundreds of

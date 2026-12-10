@@ -25,8 +25,12 @@ import sys
 from pathlib import Path
 from typing import Any
 
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from tools.common import LANGUAGES
+
 HERE = Path(__file__).resolve().parent.parent
-LANGUAGES = ("php", "typescript", "dotnet", "python", "rust", "go")
 
 
 def is_release(version: str) -> bool:
