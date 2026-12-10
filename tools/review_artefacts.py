@@ -4,7 +4,7 @@ Usage:
     python3 tools/review_artefacts.py defaults --dump <lang>=<dump.json> [--results <lang>=<f>]
     python3 tools/review_artefacts.py errors --surface <lang>=<surface.json> [--results <lang>=<f>]
     python3 tools/review_artefacts.py traces --results <lang>=<results.json> [--skips <lang>=<f>]
-        [--socket-pass]
+        [--socket-pass] [--strict-traces]
     python3 tools/review_artefacts.py user-agents --headers <lang>=<headers.jsonl> [--suffix <s>]
     python3 tools/review_artefacts.py package-contents --listing <lang>=<files.txt>
 Each takes `--output <file.md>` and exits 1 when its Problems section lists anything. The commands
@@ -400,6 +400,7 @@ def render_traces(
     skips: dict[str, Path] | None = None,
     *,
     socket_pass: bool = False,
+    strict_traces: bool = False,
     contract: str | None = None,
     manifest: dict[str, Any] | None = None,
 ) -> Report:
@@ -462,18 +463,81 @@ def render_traces(
         "# Scenario verdicts",
         "",
         (
-            "Each SDK's results file, checked by `check_results.check`. A runner compares its "
-            "normalised trace with the scenario and writes the verdict, so a pass means the "
-            "trace was inside the scenario's windows, not that two traces are equal. The window "
-            "column is `expect.elapsed` (min-max seconds of virtual time) of the scenario or "
-            "its case."
+            "Each SDK's results file, checked by `check_results.check`. A pass means the runner's "
+            "trace was inside the scenario's windows, not that two traces are equal; the trace "
+            "comparison below does that for the results that carry a trace (CONTRACT.md, "
+            '"Runners"). The window column is `expect.elapsed` (min-max seconds of virtual '
+            "time) of the scenario or its case."
         ),
         "",
         f"SDKs: {runtimes}",
         "",
         *markdown_table(["Scenario", "Window (s)", *[TITLES[lang] for lang in docs]], rows),
+        "",
+        *_trace_section(docs, problems, strict=strict_traces),
     ]
     return "\n".join([*lines, "", *problems_section(problems)]) + "\n", problems
+
+
+TRACE_TOLERANCE = 0.05
+
+
+def trace_differences(traces: dict[str, dict[str, Any]]) -> list[str]:
+    """Return how the other SDKs' traces of one scenario differ from the first one's."""
+    (first_language, first), *others = traces.items()
+    found = []
+    for language, trace in others:
+        label = f"{TITLES[language]} against {TITLES[first_language]}"
+        if abs(trace["elapsed"] - first["elapsed"]) > TRACE_TOLERANCE:
+            found.append(f"{label}: elapsed {trace['elapsed']} against {first['elapsed']}")
+        mine, theirs = trace["requests"], first["requests"]
+        if [item["request"] for item in mine] != [item["request"] for item in theirs]:
+            found.append(
+                f"{label}: requests {[i['request'] for i in mine]} against "
+                f"{[i['request'] for i in theirs]}"
+            )
+        elif any(
+            abs(a["at"] - b["at"]) > TRACE_TOLERANCE for a, b in zip(mine, theirs, strict=True)
+        ):
+            times = ([i["at"] for i in mine], [i["at"] for i in theirs])
+            found.append(f"{label}: request times {times[0]} against {times[1]}")
+        if trace["steps"] != first["steps"]:
+            found.append(f"{label}: steps {_json(trace['steps'])} against {_json(first['steps'])}")
+    return found
+
+
+def _trace_section(
+    docs: dict[str, dict[str, Any]], problems: list[str], *, strict: bool
+) -> list[str]:
+    """Render the trace comparison, and add its differences to the problems when strict."""
+    keys = sorted(
+        {key for doc in docs.values() for key, item in doc["results"].items() if "trace" in item}
+    )
+    counts = ", ".join(
+        f"{TITLES[lang]} {sum('trace' in item for item in doc['results'].values())}"
+        for lang, doc in docs.items()
+    )
+    lines = ["## Trace comparison", "", f"Results carrying a trace: {counts}.", ""]
+    found: list[str] = []
+    for key in keys:
+        traces = {
+            lang: doc["results"][key]["trace"]
+            for lang, doc in docs.items()
+            if "trace" in doc["results"].get(key, {})
+        }
+        if len(traces) > 1:
+            found += [f"{key}: {difference}" for difference in trace_differences(traces)]
+    compared = sum(
+        1
+        for key in keys
+        if sum("trace" in doc["results"].get(key, {}) for doc in docs.values()) > 1
+    )
+    lines.append(f"Scenarios traced by two or more SDKs: {compared}.")
+    lines.append("")
+    lines += [f"- {item}" for item in found] or ["No differences."]
+    if strict:
+        problems += [f"trace: {item}" for item in found]
+    return lines
 
 
 def render_user_agents(captures: dict[str, Path], suffix: str | None = None) -> Report:
@@ -593,6 +657,7 @@ def _parser() -> argparse.ArgumentParser:
             sub_parser.add_argument("--contract", help="the contract tag the SDKs must pin")
         sub_parser.add_argument("--output", type=Path)
     sub.choices["traces"].add_argument("--socket-pass", action="store_true")
+    sub.choices["traces"].add_argument("--strict-traces", action="store_true")
     sub.choices["user-agents"].add_argument("--suffix")
     return parser
 
@@ -605,7 +670,11 @@ def _render(args: argparse.Namespace) -> Report:
         "defaults": lambda: render_defaults(main_input, extra, args.contract),
         "errors": lambda: render_errors(main_input, extra, args.contract),
         "traces": lambda: render_traces(
-            main_input, extra, socket_pass=args.socket_pass, contract=args.contract
+            main_input,
+            extra,
+            socket_pass=args.socket_pass,
+            strict_traces=args.strict_traces,
+            contract=args.contract,
         ),
         "user-agents": lambda: render_user_agents(main_input, args.suffix),
         "package-contents": lambda: render_package_contents(main_input),

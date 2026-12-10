@@ -1606,7 +1606,26 @@ file:
 `python tools/check_results.py <results.json> --language <lang> --skips <skips.json> --sdk-version <v> --contract <tag>
 [--socket-pass]`
 compares it with the manifest. A scenario with cases is reported once per case, as `id#case`; a case's `onlyFor` narrows
-its languages. The file's `sdk`, `sdkVersion` and `contract` must equal `--language`, `--sdk-version` and `--contract`;
+its languages.
+
+A `passed` result may carry a `trace` from the in-process run, the normalised record the cross-SDK review compares
+(`tools/review_artefacts.py traces`), so that two SDKs that pass within a scenario's windows are also shown to behave
+the same inside them:
+
+```json
+"trace": {
+  "elapsed": 5.01,
+  "requests": [{ "request": "POST /search", "at": 0 }, { "request": "GET /search/<id>?x=1", "at": 5.01 }],
+  "steps": { "s1": { "ok": true }, "s2": { "error": "RateLimitError", "retryable": true, "attempts": 3 } }
+}
+```
+
+`elapsed` and each request's `at` are virtual seconds since the first step started, rounded to two decimals. `request`
+is the method, a space, and the path after the base URL's path, with the query keys sorted. `steps` has an entry per
+step: `{"ok": true}`, or the contract's name of the error class with its `retryable` and `attempts`. A trace is
+optional until every SDK writes one; once a runner writes traces, it writes one for every in-process `passed` result.
+The review reports two traces that differ by more than 0.05 s in any time, or at all otherwise, as an advisory
+problem. The file's `sdk`, `sdkVersion` and `contract` must equal `--language`, `--sdk-version` and `--contract`;
 the optional `contractCommit` is the 40-hex commit of this repo the SDK ran, for a submodule past its tag.
 Every scenario or case for that language must be reported; a negative control must be `failed` with a `reason` naming
 what differed; any other `failed` fails; each result lists the passes it ran, and needs `in-process` unless the scenario

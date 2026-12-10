@@ -6,6 +6,12 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+### Added
+
+- "Runners" describes the optional `trace` of an in-process `passed` result (elapsed virtual time, the requests in order
+  with their virtual time, each step's outcome), and `tools/review_artefacts.py traces` compares the traces of the
+  SDKs that write one, as an advisory section (a problem with `--strict-traces`).
+
 ## [contract-v1.1.16] - 2026-12-10
 
 The README's Webhooks section must state, before its handler, that a delivery can be hundreds of megabytes and that the
