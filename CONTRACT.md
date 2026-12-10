@@ -1621,8 +1621,10 @@ the same inside them:
 ```
 
 `elapsed` and each request's `at` are virtual seconds since the first step started, rounded to two decimals. `request`
-is the method, a space, and the path after the base URL's path, with the query keys sorted. `steps` has an entry per
-step: `{"ok": true}`, or the contract's name of the error class with its `retryable` and `attempts`. A trace is
+is the method, a space, and the path after the base URL's path, with the query keys sorted. Requests of parallel steps
+may arrive in any order, so the review compares them sorted by `at` and then `request`. `steps` has an entry per step:
+`{"ok": true}`; `{"cancelled": true}` for a step the caller's cancellation ended (whatever the language's cancel
+error is); or the contract's name of the error class with its `retryable` and `attempts`. A trace is
 optional until every SDK writes one; once a runner writes traces, it writes one for every in-process `passed` result.
 The review reports two traces that differ by more than 0.05 s in any time, or at all otherwise, as an advisory
 problem. The file's `sdk`, `sdkVersion` and `contract` must equal `--language`, `--sdk-version` and `--contract`;
