@@ -6,6 +6,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.14] - 2026-12-10
+
+The `after-lost-response-then-429` case of `lifecycle/delete-not-found-after-lost-response-confirmed` fixes the 429's `Date` at the server's whole second, so its `Retry-After` date gives the same 2 s wait on the wire as in the timing model (the request after it comes at 2.5 s). A scenario fix to `contract-v1.1.13`, so a patch.
+
 ## [contract-v1.1.13] - 2026-12-10
 
 The retried DELETE rule says that any earlier attempt without a response or with a 5xx is enough to confirm a typed `not_found`, whatever order a 429 came in, and `lifecycle/delete-not-found-after-lost-response-confirmed` gains the case `after-lost-response-then-429`. The reference was already the rule; this pins it. A scenario only, so a patch.

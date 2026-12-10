@@ -167,7 +167,10 @@
             "body": {
               "fixture": "rate-limit-exceeded"
             },
-            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:02 GMT"]]
+            "headers": [
+              ["Retry-After", "Tue, 01 Dec 2026 12:00:02 GMT"],
+              ["Date", "Tue, 01 Dec 2026 12:00:00 GMT"]
+            ]
           }
         },
         {
@@ -176,7 +179,7 @@
           "request": {
             "method": "DELETE",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "window": [2, 2.01]
+            "window": [2.5, 2.51]
           },
           "reply": {
             "status": 404,
@@ -192,7 +195,7 @@
             "method": "GET",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
-            "window": [2, 2.01]
+            "window": [2.5, 2.51]
           },
           "reply": {
             "status": 200,
@@ -218,8 +221,8 @@
           }
         },
         "elapsed": {
-          "min": 2,
-          "max": 2.05
+          "min": 2.5,
+          "max": 2.55
         }
       }
     }
