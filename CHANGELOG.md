@@ -6,6 +6,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.13] - 2026-12-10
+
 The retried DELETE rule says that any earlier attempt without a response or with a 5xx is enough to confirm a typed `not_found`, whatever order a 429 came in, and `lifecycle/delete-not-found-after-lost-response-confirmed` gains the case `after-lost-response-then-429`. The reference was already the rule; this pins it. A scenario only, so a patch.
 
 ## [contract-v1.1.12] - 2026-12-10
