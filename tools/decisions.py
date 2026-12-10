@@ -30,7 +30,7 @@ import base64
 import json
 from typing import TYPE_CHECKING, Any
 
-from tools.common import ROOT, CheckError, load_json
+from tools.common import ROOT, CheckError, is_idempotency_conflict, load_json
 from tools.normalise import Normaliser, mismatches, webhook_event
 
 if TYPE_CHECKING:
@@ -42,7 +42,6 @@ NEVER_RETRIED = {525, 526}
 PROVES_NO_SEARCH = {(400, "invalid_body"), (402, "insufficient_credits")}
 HTTP_OK = 200
 HTTP_UNPROCESSABLE = 422
-HTTP_CONFLICT = 409
 HTTP_TOO_MANY = 429
 HTTP_REDIRECT = 300
 HTTP_ERROR = 400
@@ -122,7 +121,7 @@ class Decisions:
             or (timed_out and "delayHeaders" in reply)
         ):
             return True
-        if status == HTTP_CONFLICT:
+        if is_idempotency_conflict(reply):
             return True
         return (
             status >= HTTP_SERVER

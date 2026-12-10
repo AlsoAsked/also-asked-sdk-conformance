@@ -16,7 +16,7 @@ import math
 import re
 from typing import TYPE_CHECKING, Any
 
-from tools.common import ROOT, load_json
+from tools.common import ROOT, is_idempotency_conflict, load_json
 
 if TYPE_CHECKING:
     from tools.references import ScenarioReferences
@@ -273,7 +273,7 @@ class MessageCheck:
         if cls in NO_TEMPLATE:
             return None
         if cls == "SearchOutcomeUnknownError":
-            name = "SearchOutcomeUnknownError.409" if reply.get("status") == 409 else cls  # noqa: PLR2004
+            name = "SearchOutcomeUnknownError.409" if is_idempotency_conflict(reply) else cls
             return fill(templates[name], values)
         if cls == "SearchWaitTimeoutError":
             return fill(templates[cls], values)
