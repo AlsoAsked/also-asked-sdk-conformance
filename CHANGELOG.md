@@ -6,6 +6,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+The health check's reminder suggests a dated commit to `INTERNAL_CHANGELOG.md`, the development log each SDK repo now keeps beside its user-facing `CHANGELOG.md`. Wording only.
+
 ## [contract-v1.1.11] - 2026-12-09
 
 The mock server's `large` webhook delivery is its own event: its `event_id` now differs from the valid delivery's. Before, a handler that queues each event ID once (as the READMEs advise) dropped the large delivery after the valid one, which an eval run counted as a failure. Test infrastructure only, so it is a patch release.
