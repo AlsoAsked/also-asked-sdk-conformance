@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
-from unittest import mock
 
 from tools import check_results, review_artefacts, surface
 from tools.common import ROOT, load_json, parse_pairs
@@ -109,22 +110,62 @@ class ErrorTableTest(unittest.TestCase):
         self.assertTrue(any("AuthenticationError extends AlsoAskedError" in p for p in problems))
         self.assertTrue(any("fieldErrors" in problem for problem in problems))
 
-    def test_asserted_retryable_is_read_from_passing_scenarios_and_checked(self) -> None:
+    def test_asserted_retryable_is_read_from_passing_scenarios_only(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             surface_path = _write(directory, "surface.json", _surface("php"))
             results_path = _write(directory, "results.json", _results("php"))
             clean = review_artefacts.render_errors({"php": surface_path}, {"php": results_path})
-            self.assertEqual(clean[1], [])
-            self.assertIn("asserted retryable true", clean[0])
-            wrong = {"php": {"AuthenticationError": {True}}}
-            with mock.patch.object(review_artefacts, "_asserted_retryable", return_value=wrong):
-                problems = review_artefacts.render_errors(
-                    {"php": surface_path}, {"php": results_path}
-                )[1]
-        message = (
-            "PHP: scenarios assert retryable [True] for AuthenticationError, errors.json says "
+        self.assertEqual(clean[1], [])
+        self.assertIn("asserted retryable true", clean[0])
+        document = _results("php")
+        asserted = review_artefacts.asserted_retryable({"php": document}, MANIFEST)["php"]
+        self.assertEqual(asserted[("AuthenticationError", 401)], {False})
+        for key in document["results"]:
+            document["results"][key] = {"status": "failed", "reason": "x", "pass": []}
+        self.assertEqual(
+            review_artefacts.asserted_retryable({"php": document}, MANIFEST)["php"], {}
         )
-        self.assertEqual(problems, [message + "False"])
+
+    def test_an_asserted_retryable_that_contradicts_errors_json_is_a_problem(self) -> None:
+        classes = {
+            entry["name"]: entry
+            for entry in load_json(ROOT / "contract" / "errors.json")["classes"]
+        }
+        problems = review_artefacts.retryable_problems(
+            "php",
+            {
+                ("AuthenticationError", 401): {True},
+                ("ApiError", 525): {True},
+                ("ApiError", 502): {True},
+            },
+            classes,
+        )
+        says = ", errors.json says False"
+        self.assertEqual(
+            problems,
+            [
+                "PHP: scenarios assert retryable [True] for ApiError with status 525" + says,
+                "PHP: scenarios assert retryable [True] for AuthenticationError with status 401"
+                + says,
+            ],
+        )
+
+    def test_the_problems_of_one_sdk_do_not_depend_on_the_others_in_the_run(self) -> None:
+        document = _surface("typescript", drop=("RateLimit",))  # the model, not the error
+        with tempfile.TemporaryDirectory() as directory:
+            ts = _write(directory, "ts.json", document)
+            rust = _write(directory, "rust.json", _surface("rust"))
+            alone = review_artefacts.render_errors({"typescript": ts})[1]
+            beside = review_artefacts.render_errors({"typescript": ts, "rust": rust})[1]
+        self.assertEqual(alone, beside)
+
+    def test_fields_are_listed_on_the_class_that_holds_them(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = _write(directory, "surface.json", _surface("go"))
+            text, _ = review_artefacts.render_errors({"go": path})
+        row = next(line for line in text.splitlines() if line.startswith("| `AuthenticationError`"))
+        self.assertIn("fields on `alsoasked.APIError`: ", row)
+        self.assertNotIn("fields: none", row)
 
 
 class TracesTest(unittest.TestCase):
@@ -173,6 +214,46 @@ class TracesTest(unittest.TestCase):
         row = next(line for line in text.splitlines() if "429-during-wait#three-429s" in line)
         self.assertIn("| 8-8.05 |", row)
 
+    def test_a_key_the_manifest_lacks_is_a_problem_and_does_not_crash(self) -> None:
+        document = _results("php")
+        document["results"]["rate-limits/429-during-wait#no-such-case"] = {"status": "passed"}
+        document["results"]["decoding/2xx-json-array#no-cases-here"] = {"status": "passed"}
+        problems = self._render({"php": document})[1]
+        self.assertTrue(any("no-such-case: not in the manifest" in p for p in problems))
+
+    def test_an_owed_result_that_is_missing_is_marked_missing_in_its_row(self) -> None:
+        key = "cancel/cancel-during-rate-limit-sleep"
+        document = _results("php")
+        del document["results"][key]
+        text, _ = self._render({"php": document, "python": _results("python")})
+        row = next(line for line in text.splitlines() if line.startswith(f"| `{key}`"))
+        self.assertIn("MISSING (not reported)", row)
+        other = next(line for line in text.splitlines() if "wire/trickled-headers" in line)
+        self.assertIn("not owed (onlyFor", other)
+
+    def test_a_skipped_result_needs_its_reason_in_the_skips_file(self) -> None:
+        key = "decoding/2xx-json-array"
+        document = _results("php", **{key.replace("/", "__"): {"status": "skipped", "pass": []}})
+        with tempfile.TemporaryDirectory() as directory:
+            path = _write(directory, "php.json", document)
+            bare = review_artefacts.render_traces({"php": path}, socket_pass=True)[1]
+            skips = _write(directory, "skips.json", [{"id": key, "reason": "no Brotli here"}])
+            listed = review_artefacts.render_traces(
+                {"php": path}, {"php": skips}, socket_pass=True
+            )[1]
+        self.assertTrue(any(key in problem and "skips file" in problem for problem in bare))
+        self.assertEqual(listed, [])
+
+    def test_a_contract_tag_other_than_the_one_given_is_a_problem(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = _write(directory, "php.json", _results("php"))
+            problems = review_artefacts.render_traces(
+                {"php": path}, socket_pass=True, contract="contract-v9.9.9"
+            )[1]
+        self.assertTrue(
+            any("pins contract-v1.1.15, expected contract-v9.9.9" in p for p in problems)
+        )
+
 
 class InputTest(unittest.TestCase):
     def test_an_unknown_or_repeated_label_is_an_error(self) -> None:
@@ -190,6 +271,26 @@ class InputTest(unittest.TestCase):
             self.assertEqual(review_artefacts.main([*args, f"php={good}"]), 0)
             self.assertEqual(review_artefacts.main([*args, f"php={bad}"]), 1)
 
+    def test_an_unreadable_input_is_a_usage_error_that_names_the_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            broken = Path(directory) / "broken.json"
+            broken.write_text("{not json")
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr), self.assertRaises(SystemExit) as raised:
+                review_artefacts.main(["traces", "--results", f"php={broken}"])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("broken.json", stderr.getvalue())
+
+    def test_a_defaults_run_whose_results_lack_the_unit_scenario_is_a_problem(self) -> None:
+        dump = {name: value for name, value, _ in review_artefacts.contract_defaults()}
+        document = _results("php")
+        del document["results"]["options/duration-wrong-unit"]
+        with tempfile.TemporaryDirectory() as directory:
+            dump_path = _write(directory, "dump.json", dump)
+            results = _write(directory, "results.json", document)
+            problems = review_artefacts.render_defaults({"php": dump_path}, {"php": results})[1]
+        self.assertEqual(problems, ["PHP: options/duration-wrong-unit isn't reported"])
+
 
 class UserAgentTest(unittest.TestCase):
     def _line(self, agent: str, **extra: str) -> str:
@@ -200,25 +301,35 @@ class UserAgentTest(unittest.TestCase):
         }
         return json.dumps({"method": "POST", "path": "/search", "headers": {**headers, **extra}})
 
-    def test_the_form_and_the_suffix_rule_are_checked(self) -> None:
+    def _problems(self, line: str, suffix: str | None = "my-app/1.2") -> list[str]:
         with tempfile.TemporaryDirectory() as directory:
-            good = Path(directory) / "good.jsonl"
-            good.write_text(self._line("also-asked-php/2.0.0 (PHP/8.5.13) my-app/1.2") + "\n")
-            bad = Path(directory) / "bad.jsonl"
-            bad.write_text(
-                self._line("also-asked-php/2.0.0 (PHP/8.5.13)", **{"X-Request-Id": "a"}) + "\n"
-            )
-            self.assertEqual(
-                review_artefacts.render_user_agents({"php": good}, "my-app/1.2")[1], []
-            )
-            problems = review_artefacts.render_user_agents({"php": bad}, "my-app/1.2")[1]
-        self.assertEqual(len(problems), 2)
+            path = Path(directory) / "headers.jsonl"
+            path.write_text(line + "\n")
+            return review_artefacts.render_user_agents({"php": path}, suffix)[1]
+
+    def test_a_correct_user_agent_and_a_charset_content_type_pass(self) -> None:
+        agent = "also-asked-php/2.0.0 (PHP/8.5.13) my-app/1.2"
+        self.assertEqual(self._problems(self._line(agent)), [])
+        line = self._line(agent, **{"Content-Type": "application/json; charset=utf-8"})
+        self.assertEqual(self._problems(line), [])
+
+    def test_the_form_the_suffix_and_the_banned_headers_are_checked(self) -> None:
+        missing_suffix = self._line("also-asked-php/2.0.0 (PHP/8.5.13)")
+        spaced_runtime = self._line("also-asked-php/2.0.0 (PHP 8.5.13) my-app/1.2")
+        other_language = self._line("also-asked-go/2.0.0 (go/1.26)")
+        self.assertEqual(len(self._problems(missing_suffix)), 1)
+        self.assertEqual(len(self._problems(spaced_runtime)), 1)
+        self.assertEqual(len(self._problems(other_language, suffix=None)), 1)
+        banned = self._line("also-asked-php/2.0.0 (PHP/8.5.13) my-app/1.2", **{"X-Request-Id": "a"})
+        self.assertEqual(self._problems(banned), ["PHP POST: sends x-request-id"])
 
 
 class PackageContentsTest(unittest.TestCase):
     def test_a_denied_path_is_a_problem(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             listing = Path(directory) / "files.txt"
-            listing.write_text("src/a.py\nllms.txt\nconformance-skips.json\npyproject.toml.orig\n")
+            listing.write_text(
+                "src/a.py\nllms.txt\nconformance-skips.json\npyproject.toml.orig\nexamples/a.py\n"
+            )
             problems = review_artefacts.render_package_contents({"python": listing})[1]
-        self.assertEqual(len(problems), 3)
+        self.assertEqual(len(problems), 4)

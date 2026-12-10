@@ -47,6 +47,13 @@ HTTP_REDIRECT = 300
 HTTP_ERROR = 400
 HTTP_SERVER = 500
 EPSILON = 1e-6
+
+
+def server_error_retryable(status: int | None) -> bool:
+    """Whether an `ApiError` with this status is retryable: a 5xx except 525 and 526."""
+    return status is not None and status >= HTTP_SERVER and status not in NEVER_RETRIED
+
+
 WAIT_CALLS = {"op.performSearch", "helper.waitForSearch"}
 SEARCH_CALLS = {"op.getSearch", "op.performSearch", "op.startSearch", "helper.waitForSearch"}
 WEBHOOK_CALLS = {"helper.verifyWebhook", "helper.verifyWebhook.request"}
@@ -218,7 +225,7 @@ class Decisions:
         status = last.get("status")
         retryable = self.classes[error["class"]]["retryable"]
         if not isinstance(retryable, bool):
-            retryable = status is not None and status >= HTTP_SERVER and status not in NEVER_RETRIED
+            retryable = server_error_retryable(status)
         if error["retryable"] != retryable:
             self.refs.problem(
                 f"{label}.retryable is {error['retryable']}; {error['class']} gives {retryable}"

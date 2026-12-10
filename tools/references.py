@@ -576,7 +576,9 @@ class _StepModel:
             return "rate"
         if is_idempotency_conflict(reply):
             return "conflict"
-        if status is not None and status >= 500 and status not in {525, 526}:  # noqa: PLR2004
+        from tools.decisions import server_error_retryable  # noqa: PLC0415 - circular import
+
+        if server_error_retryable(status):
             return "retry"
         return None
 
