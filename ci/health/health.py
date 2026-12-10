@@ -201,7 +201,8 @@ def reminder() -> int:
     if age >= REMINDER_DAYS:
         print(  # noqa: T201
             f"The last commit to this repo is {age} days old. GitHub disables a public repo's "
-            "schedule after 60 quiet days: push a dated commit (for example to CHANGELOG.md) now.\n"
+            "schedule after 60 quiet days: push a dated commit (for example to "
+            "INTERNAL_CHANGELOG.md in an SDK repo) now.\n"
         )
         return 1
     print(f"The last commit is {age} days old; the reminder fires at {REMINDER_DAYS}.\n")  # noqa: T201
