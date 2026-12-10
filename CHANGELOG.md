@@ -6,6 +6,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+The retried DELETE rule says that any earlier attempt without a response or with a 5xx is enough to confirm a typed `not_found`, whatever order a 429 came in, and `lifecycle/delete-not-found-after-lost-response-confirmed` gains the case `after-lost-response-then-429`. The reference was already the rule; this pins it. A scenario only, so a patch.
+
 ## [contract-v1.1.12] - 2026-12-10
 
 The case `wire/compressed-body-short#gzip-no-trailer` is not run for TypeScript (`onlyFor`), and "Responses" says why: Node, Bun and Deno decode gzip inside `fetch` with a lenient final flush, so a stream that lacks only its trailer can't be told from a whole body. Test-only, so a patch.
