@@ -1716,7 +1716,8 @@
           "name": "gzip-half"
         },
         {
-          "name": "gzip-no-trailer"
+          "name": "gzip-no-trailer",
+          "onlyFor": ["php", "python", "dotnet", "go", "rust"]
         },
         {
           "name": "zstd-half",

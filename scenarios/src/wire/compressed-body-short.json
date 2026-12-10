@@ -59,7 +59,7 @@
       "description": "Every SDK: half the gzip stream."
     },
     "gzip-no-trailer": {
-      "description": "Every SDK: the whole gzip stream but its 8-byte CRC and length trailer.",
+      "description": "Every SDK but TypeScript: the whole gzip stream but its 8-byte CRC and length trailer. Node, Bun and Deno decode gzip inside `fetch` with a lenient final flush, so a stream that lacks only its trailer reads as a whole body and TypeScript has no way to tell; it still detects a stream cut inside its JSON (`gzip-half`).",
       "exchanges": [
         {
           "id": "x1",
@@ -82,7 +82,8 @@
             "fault": "short-encoded-body"
           }
         }
-      ]
+      ],
+      "onlyFor": ["php", "python", "dotnet", "go", "rust"]
     },
     "br-half": {
       "description": "Python with brotli importable.",
