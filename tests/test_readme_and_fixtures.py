@@ -53,7 +53,59 @@ print("credits left:", search.meta.credits)
 """
 
 
+def python_readme(quickstart: str = PYTHON_QUICKSTART) -> str:
+    """Return a Python README in the template: its sections, install block and quick start."""
+    sections = json.loads(
+        (Path(__file__).resolve().parent.parent / "contract" / "packages.json").read_text(
+            encoding="utf-8"
+        )
+    )["readmeSections"]
+    parts = [
+        "# AlsoAsked Python SDK\n",
+        "The official Python client for the AlsoAsked API.\n",
+        "> Version 1 is a pre-release; names may change before 1.0.0.\n",
+    ]
+    for name in sections:
+        parts.append(f"## {name}\n")
+        if name == "Install":
+            parts.append("```sh\npip install alsoasked\n```\n\nRequires Python 3.11 or later.\n")
+        elif name == "Quick start":
+            parts.append(
+                "Create an API key at <https://alsoasked.com/developer/keys> and set it as\n"
+                "`ALSOASKED_API_KEY`.\n\n"
+                f"<!-- snippet: quickstart -->\n```python\n{quickstart}```\n"
+            )
+        else:
+            parts.append("Text.\n")
+    return "\n".join(parts)
+
+
 class ReadmeCheckTest(unittest.TestCase):
+    def test_a_readme_in_the_template_passes(self) -> None:
+        self.assertEqual(readme_check.check(python_readme(), "python", pre_release=True), [])
+
+    def test_a_missing_section_and_a_missing_notice_fail(self) -> None:
+        text = python_readme().replace("## Testing\n\nText.\n", "").replace("> Version 1", "> It")
+        text = text.replace("names may change before 1.0.0", "expect changes")
+        problems = readme_check.check(text, "python", pre_release=True)
+        self.assertEqual(len(problems), 2)
+        self.assertIn("the H2 sections must be, in order", problems[1])
+        self.assertEqual(readme_check.check(text, "python", pre_release=False), problems[1:])
+
+    def test_the_quick_start_needs_the_key_line_and_the_construction(self) -> None:
+        text = python_readme().replace("<https://alsoasked.com/developer/keys>", "the website")
+        text = text.replace("AlsoAskedClient.from_env()", "AlsoAskedClient('aa-sandbox-...')")
+        problems = readme_check.check(text, "python", pre_release=True)
+        self.assertEqual(len(problems), 2)
+        self.assertIn("from_env(", problems[0])
+        self.assertIn("where to create a key", problems[1])
+
+    def test_the_install_block_comes_first_in_its_section(self) -> None:
+        text = python_readme().replace("pip install alsoasked", "pip install also-asked")
+        problems = readme_check.check(text, "python", pre_release=True)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("pip install alsoasked", problems[0])
+
     def test_go_statement_count_leaves_out_the_plumbing(self) -> None:
         self.assertEqual(readme_check.count_statements(GO_QUICKSTART.splitlines(), "go"), 4)
 
@@ -83,10 +135,9 @@ class SnippetsTest(unittest.TestCase):
                 "# snippet:start quickstart op.performSearch\nprint('hi')\n# snippet:end\n",
                 encoding="utf-8",
             )
-            for name in ("README.md", "llms.txt"):
-                (repo / name).write_text(
-                    "# T\n\n<!-- snippet: quickstart -->\n```python\nold\n```\n", encoding="utf-8"
-                )
+            (repo / "README.md").write_text(
+                "# T\n\n<!-- snippet: quickstart -->\n```python\nold\n```\n", encoding="utf-8"
+            )
             problems = snippets.check_or_write(repo, "python", write=False)
             self.assertIn(
                 "README.md: a snippet differs from its example region; run `snippets.py write`",

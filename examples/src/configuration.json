@@ -1,0 +1,22 @@
+{
+  "name": "configuration",
+  "description": "The README's configuration: fromEnv() with client options, then getAccount.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "CONTRACT.md, README"
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/account",
+      "replies": [
+        {
+          "status": 200,
+          "body": {
+            "fixture": "account"
+          }
+        }
+      ]
+    }
+  ]
+}

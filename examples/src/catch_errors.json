@@ -1,0 +1,22 @@
+{
+  "name": "catch_errors",
+  "description": "The README's errors: a few catches that end with the base class; the mock answers a 422 validation error.",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "CONTRACT.md, README"
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/search",
+      "replies": [
+        {
+          "status": 422,
+          "body": {
+            "fixture": "validation-terms"
+          }
+        }
+      ]
+    }
+  ]
+}
