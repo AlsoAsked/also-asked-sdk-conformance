@@ -269,6 +269,18 @@ class TracesTest(unittest.TestCase):
         self.assertEqual(len(strict), 1)
         self.assertTrue(strict[0].startswith("trace: "))
 
+    def test_requests_that_arrive_in_another_order_at_the_same_time_are_the_same_trace(
+        self,
+    ) -> None:
+        first = {"request": "GET /a", "at": 1}
+        second = {"request": "GET /b", "at": 1}
+        base = {"elapsed": 1.0, "steps": {}}
+        traces = {
+            "php": {**base, "requests": [first, second]},
+            "python": {**base, "requests": [second, first]},
+        }
+        self.assertEqual(review_artefacts.trace_differences(traces), [])
+
     def test_a_case_row_shows_only_its_own_window(self) -> None:
         text, _ = self._render({"php": _results("php")})
         row = next(line for line in text.splitlines() if "429-during-wait#three-429s" in line)

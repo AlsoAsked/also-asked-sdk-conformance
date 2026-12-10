@@ -490,7 +490,8 @@ def trace_differences(traces: dict[str, dict[str, Any]]) -> list[str]:
         label = f"{TITLES[language]} against {TITLES[first_language]}"
         if abs(trace["elapsed"] - first["elapsed"]) > TRACE_TOLERANCE:
             found.append(f"{label}: elapsed {trace['elapsed']} against {first['elapsed']}")
-        mine, theirs = trace["requests"], first["requests"]
+        mine = sorted(trace["requests"], key=lambda item: (item["at"], item["request"]))
+        theirs = sorted(first["requests"], key=lambda item: (item["at"], item["request"]))
         if [item["request"] for item in mine] != [item["request"] for item in theirs]:
             found.append(
                 f"{label}: requests {[i['request'] for i in mine]} against "
