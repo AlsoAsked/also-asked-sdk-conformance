@@ -6,6 +6,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+### Changed
+
+- "Webhooks" says the README's Webhooks section states, before its handler, that a delivery can be hundreds of
+  megabytes and that the framework's default body limit must be raised for it, naming the setting for each framework.
+  The reduced eval's `large-body` check fails for PHP and TypeScript with and without the README, so the rule is
+  stated where a model reads first.
+
 ## [contract-v1.1.15] - 2026-12-10
 
 An untyped 409 on `POST /search` (a proxy's HTML, or JSON without `status` `idempotency_key_in_progress`) is no longer retried as an idempotency conflict: it is the last response of the outcome rule, so one request ends in `ApiError` 409, or in `SearchOutcomeUnknownError` with the generic message after a lost response. "Retries, timeouts and deadlines" and the `ApiError` row say so, and the scenario `idempotency/untyped-409-is-not-a-conflict` pins it. The retry table already limited the conflict wait to the typed response, so this is a clarification with a scenario, a patch; an SDK that retried any 409 must narrow the loop to the typed response.
