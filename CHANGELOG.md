@@ -6,20 +6,20 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.16] - 2026-12-10
+
+The README's Webhooks section must state, before its handler, that a delivery can be hundreds of megabytes and that the
+framework's default body limit must be raised for it, with the literal setting line for each framework and, for an app
+that already parses JSON globally, the variant that keeps the raw bytes. The reduced eval's `large-body` check fails for
+PHP and TypeScript with and without the README, so the rule is stated where a model reads first. A wording change: each
+SDK's next release pins it.
+
 ### Added
 
 - `tools/review_artefacts.py` renders the cross-SDK review's artefacts (defaults, the error table, scenario
   verdicts, User-Agents and package contents) from each SDK's own files, with each command a view over the check that
   owns the rule (`surface.compare`, `check_results.check`). `tools/common.py` holds the language registry and the table
   and `<lang>=<file>` helpers it shares with `tools/surface.py` and `tools/check_results.py`.
-
-### Changed
-
-- "Webhooks" says the README's Webhooks section states, before its handler, that a delivery can be hundreds of
-  megabytes and that the framework's default body limit must be raised for it, naming the setting for each framework.
-  The reduced eval's `large-body` check fails for PHP and TypeScript with and without the README, so the rule is
-  stated where a model reads first, with the literal setting line per framework and, for an app that already parses
-  JSON globally, the variant that keeps the raw bytes.
 
 ## [contract-v1.1.15] - 2026-12-10
 
