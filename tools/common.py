@@ -42,5 +42,14 @@ def relative(path: Path) -> str:
     return path.resolve().relative_to(ROOT).as_posix()
 
 
+def is_idempotency_conflict(reply: dict[str, Any]) -> bool:
+    """Whether a reply is the API's own 409, the typed `idempotency_key_in_progress` JSON object."""
+    body = reply.get("body")
+    if reply.get("status") != 409 or not isinstance(body, dict):  # noqa: PLR2004
+        return False
+    payload = body.get("json")
+    return isinstance(payload, dict) and payload.get("status") == "idempotency_key_in_progress"
+
+
 class CheckError(Exception):
     """A check found a problem; the message says what and how to fix it."""

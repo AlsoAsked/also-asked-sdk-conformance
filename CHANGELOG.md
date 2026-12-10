@@ -6,6 +6,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.15] - 2026-12-10
+
+An untyped 409 on `POST /search` (a proxy's HTML, or JSON without `status` `idempotency_key_in_progress`) is no longer retried as an idempotency conflict: it is the last response of the outcome rule, so one request ends in `ApiError` 409, or in `SearchOutcomeUnknownError` with the generic message after a lost response. "Retries, timeouts and deadlines" and the `ApiError` row say so, and the scenario `idempotency/untyped-409-is-not-a-conflict` pins it. The retry table already limited the conflict wait to the typed response, so this is a clarification with a scenario, a patch; an SDK that retried any 409 must narrow the loop to the typed response.
+
 ## [contract-v1.1.14] - 2026-12-10
 
 The `after-lost-response-then-429` case of `lifecycle/delete-not-found-after-lost-response-confirmed` fixes the 429's `Date` at the server's whole second, so its `Retry-After` date gives the same 2 s wait on the wire as in the timing model (the request after it comes at 2.5 s). A scenario fix to `contract-v1.1.13`, so a patch.

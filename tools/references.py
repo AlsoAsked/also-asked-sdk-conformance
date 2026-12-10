@@ -33,7 +33,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from tools import expand
-from tools.common import ROOT, load_json
+from tools.common import ROOT, is_idempotency_conflict, load_json
 from tools.messages import MessageCheck, Messages
 
 if TYPE_CHECKING:
@@ -574,7 +574,7 @@ class _StepModel:
             return "retry"
         if status == 429:  # noqa: PLR2004
             return "rate"
-        if status == 409:  # noqa: PLR2004
+        if is_idempotency_conflict(reply):
             return "conflict"
         if status is not None and status >= 500 and status not in {525, 526}:  # noqa: PLR2004
             return "retry"

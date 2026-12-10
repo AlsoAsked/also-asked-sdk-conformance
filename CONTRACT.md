@@ -919,7 +919,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `AlsoAskedError` |  | Base of every SDK error, except in Go and Rust | see the subclass | message, retryable, requestId, rayId, credits, rateLimit, retryAfter, searchId |
 | `ConfigurationError` | `AlsoAskedError` | Bad key, unknown prefix, environment mismatch, blank webhook signing key, an option the stack can't honour | `false` | message, retryable |
 | `InvalidArgumentError` | `AlsoAskedError` | A call argument fails a local check; nothing sent | `false` | message, retryable, argument |
-| `ApiError` | `AlsoAskedError` | Any other response: no type, unknown type, nginx, ALB or Cloudflare bodies, untyped 404 or 405, 413; also a non-2xx body that is cut off or fails to decompress, which keeps its status and has no type | true for 5xx except 525 and 526, else false | type, statusCode, message, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt |
+| `ApiError` | `AlsoAskedError` | Any other response: no type, unknown type, nginx, ALB or Cloudflare bodies, untyped 404 or 405, an untyped 409, 413; also a non-2xx body that is cut off or fails to decompress, which keeps its status and has no type | true for 5xx except 525 and 526, else false | type, statusCode, message, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt |
 | `AuthenticationError` | `ApiError` | `missing_api_key`, `api_access_disabled` (401), `invalid_api_key` (403) | `false` | as its parent |
 | `InsufficientPlanError` | `ApiError` | `insufficient_plan` (402) | `false` | as its parent |
 | `InsufficientCreditsError` | `ApiError` | `insufficient_credits` (402) | `false` | as its parent |
@@ -1027,7 +1027,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | Template | Text |
 |---|---|
 | `SearchOutcomeUnknownError` | `No usable response from POST /search after {attempts} attempts. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` startSearch's error says the same: the resend through performSearch replays the search and waits for it (triage B26). |
-| `SearchOutcomeUnknownError.409` | `No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` |
+| `SearchOutcomeUnknownError.409` | `No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` Used only when the last response was a typed idempotency_key_in_progress 409; any other 409 follows the outcome rule with the generic template. |
 | `SearchWaitTimeoutError` | `Search {searchId} is still running. Call {call.waitForSearch} to keep waiting; don't perform it again.` |
 | `SearchDeletedError` | `Search {searchId} was deleted while waiting for it. Perform a new search to get results.` |
 | `SearchDeletedError.replayed` | `Search {searchId} was deleted. Perform a new search with a new {input.idempotencyKey}.` |
@@ -1081,6 +1081,7 @@ The retry rule is by response class, not a closed status list.
 | 525 and 526 | Never | Never; not ambiguous |
 | 429 | Retry if the wait is within `maxRetryWait` | Same |
 | 409 `idempotency_key_in_progress` | (not returned) | Its own rule, below; ambiguous |
+| Any other 409 (no `status`, another `status`, HTML or empty) | Never | Never; it isn't the API's conflict, so it is the last response of the outcome rule below |
 | 3xx | Never | Never |
 | 400, 401, 402, 403, 404, 422 | Never (DELETE 404: below) | Never |
 
@@ -1099,11 +1100,14 @@ The retry rule is by response class, not a closed status list.
   `Retry-After` sleep), in the order it sleeps, and never for a poll gap or for an attempt that ends the call. A
   scenario's `random` list gives the draws in turn; after it runs out, its last value repeats
   (`clock/jitter-draw-order`).
-- 409 is counted separately from `maxRetries`: retry n waits `min(conflictIntervalCap, max(Retry-After,
+- A 409 whose body is a JSON object with `status` exactly `idempotency_key_in_progress` is counted separately from
+  `maxRetries`: retry n waits `min(conflictIntervalCap, max(Retry-After,
   conflictMinimumWait) × 2^(n−1))` plus the Retry-After jitter. `performSearch` keeps retrying a 409 until
   `waitTimeout` or the deadline; `startSearch` stops after `startSearchConflictBudget`, measured from the call's start
   like `waitTimeout`: its last sleep is cut at the budget, then it raises. When either runs out, the SDK
-  raises `SearchOutcomeUnknownError`, whose message adds that the key becomes usable again within 6 minutes.
+  raises `SearchOutcomeUnknownError`, whose message adds that the key becomes usable again within 6 minutes. Any
+  other 409 (a proxy's HTML, a body without that `status`) isn't the API's conflict: it is never retried and is the
+  last response of the outcome rule below (`idempotency/untyped-409-is-not-a-conflict`).
 - A bounded sleep (backoff, 409, 429 or poll) that would end past `waitTimeout` or the deadline sleeps until the bound,
   then raises.
 - Outcome of a failed POST /search: when it ends without a 2xx and any attempt was ambiguous, the error is

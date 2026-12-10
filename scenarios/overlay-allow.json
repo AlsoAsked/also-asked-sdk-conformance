@@ -165,6 +165,11 @@
       "scenario": "idempotency/keyed-sync-repeat-wait-fails-untyped-500",
       "exchange": "x1",
       "reason": "The app's untyped 500, {\"message\": \"Server Error\"}, with no status: the spec's Error schema requires one, and the SDK treats the reply as ambiguous (plan section 2.6, R3-77)."
+    },
+    {
+      "scenario": "idempotency/untyped-409-is-not-a-conflict",
+      "exchange": "x1",
+      "reason": "A 409 whose JSON body has no status: the spec's Error schema requires one, and the SDK doesn't treat it as the idempotency conflict (plan section 2.6)."
     }
   ]
 }

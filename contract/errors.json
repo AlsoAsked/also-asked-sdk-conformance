@@ -59,7 +59,7 @@
     {
       "name": "ApiError",
       "parent": "AlsoAskedError",
-      "chosenWhen": "Any other response: no type, unknown type, nginx, ALB or Cloudflare bodies, untyped 404 or 405, 413; also a non-2xx body that is cut off or fails to decompress, which keeps its status and has no type",
+      "chosenWhen": "Any other response: no type, unknown type, nginx, ALB or Cloudflare bodies, untyped 404 or 405, an untyped 409, 413; also a non-2xx body that is cut off or fails to decompress, which keeps its status and has no type",
       "retryable": "true for 5xx except 525 and 526, else false",
       "fields": [
         "type",
@@ -488,7 +488,8 @@
     },
     "SearchOutcomeUnknownError.409": {
       "text": "No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.",
-      "source": "plan section 2.6"
+      "source": "plan section 2.6",
+      "note": "Used only when the last response was a typed idempotency_key_in_progress 409; any other 409 follows the outcome rule with the generic template."
     },
     "SearchWaitTimeoutError": {
       "text": "Search {searchId} is still running. Call {call.waitForSearch} to keep waiting; don't perform it again.",
