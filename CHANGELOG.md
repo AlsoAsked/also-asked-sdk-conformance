@@ -6,6 +6,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.12] - 2026-12-10
+
 The case `wire/compressed-body-short#gzip-no-trailer` is not run for TypeScript (`onlyFor`), and "Responses" says why: Node, Bun and Deno decode gzip inside `fetch` with a lenient final flush, so a stream that lacks only its trailer can't be told from a whole body. Test-only, so a patch.
 
 The health check's reminder suggests a dated commit to `INTERNAL_CHANGELOG.md`, the development log each SDK repo now keeps beside its user-facing `CHANGELOG.md`. Wording only.
