@@ -1620,7 +1620,10 @@ the same inside them:
 }
 ```
 
-`elapsed` and each request's `at` are virtual seconds since the first step started, rounded to two decimals. `request`
+`elapsed` and each request's `at` are virtual seconds since the first step started, rounded to two decimals; for a request
+of a scripted lane (the exchanges of parallel steps), `at` counts from that lane's first request, as the lane's window
+checks do, because an SDK that runs parallel steps one after another and one that runs them together give the same
+lane times. `request`
 is the method, a space, and the path after the base URL's path, with the query keys sorted. Requests of parallel steps
 may arrive in any order, so the review compares them sorted by `at` and then `request`. `steps` has an entry per step:
 `{"ok": true}`; `{"cancelled": true}` for a step the caller's cancellation ended (whatever the language's cancel
