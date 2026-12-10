@@ -1348,7 +1348,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 - The README's Webhooks section says, before its handler, that a delivery can be hundreds of megabytes (a 1,000-term
   depth-3 search is about 250 MB) and that the framework's default body limit must be raised for it, and names that
   setting for each framework of the section's table. A handler that keeps the framework's default answers a large
-  delivery with a 413 before the SDK sees it.
+  delivery with a 413 before the SDK sees it. The setting is given as the literal line to write (for PHP, the
+  `php.ini` lines), and where a framework parses JSON for the whole app (Express's `express.json()`), the section
+  shows the variant that keeps the raw bytes and the raised limit for the webhook route.
 
 ## Large bodies
 
