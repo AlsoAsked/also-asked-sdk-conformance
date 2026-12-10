@@ -199,7 +199,8 @@ def render_errors(surfaces: dict[str, Path]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _elapsed(scenario_id: str) -> str:
+def asserted_elapsed(scenario_id: str) -> str:
+    """Return the elapsed virtual times a scenario asserts, in seconds."""
     path = ROOT / "scenarios" / "expanded" / f"{scenario_id}.json"
     if not path.exists():
         return ""
@@ -208,7 +209,9 @@ def _elapsed(scenario_id: str) -> str:
     def walk(node: Any) -> None:  # noqa: ANN401 - a JSON value
         if isinstance(node, dict):
             for key, child in node.items():
-                if key == "elapsed" and isinstance(child, int | float):
+                if key == "elapsed" and isinstance(child, dict) and "min" in child:
+                    values.append(f"{child['min']}-{child['max']}")
+                elif key == "elapsed" and isinstance(child, int | float):
                     values.append(str(child))
                 else:
                     walk(child)
@@ -243,7 +246,7 @@ def render_traces(results: dict[str, Path]) -> str:
             else:
                 passes = "+".join(result.get("pass", []))
                 cells.append(f"{result['status']} ({passes})" if passes else result["status"])
-        rows.append([f"`{key}`", _elapsed(key.split("#", maxsplit=1)[0]), *cells])
+        rows.append([f"`{key}`", asserted_elapsed(key.split("#", maxsplit=1)[0]), *cells])
     lines = [
         "# Scenario traces",
         "",

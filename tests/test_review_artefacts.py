@@ -60,6 +60,12 @@ class ErrorTableTest(unittest.TestCase):
 
 
 class TracesTest(unittest.TestCase):
+    def test_the_elapsed_time_a_scenario_asserts_is_listed(self) -> None:
+        self.assertIn(
+            "120-120.05",
+            review_artefacts.asserted_elapsed("lifecycle/deadline-option-error-carries-key"),
+        )
+
     def test_an_owed_scenario_missing_from_results_is_flagged(self) -> None:
         manifest = load_json(ROOT / "scenarios" / "manifest.json")
         keys = [
