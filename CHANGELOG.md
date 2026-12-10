@@ -18,7 +18,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - "Webhooks" says the README's Webhooks section states, before its handler, that a delivery can be hundreds of
   megabytes and that the framework's default body limit must be raised for it, naming the setting for each framework.
   The reduced eval's `large-body` check fails for PHP and TypeScript with and without the README, so the rule is
-  stated where a model reads first.
+  stated where a model reads first, with the literal setting line per framework and, for an app that already parses
+  JSON globally, the variant that keeps the raw bytes.
 
 ## [contract-v1.1.15] - 2026-12-10
 
