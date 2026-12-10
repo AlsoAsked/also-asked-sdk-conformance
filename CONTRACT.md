@@ -1345,6 +1345,10 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   `WebhookBodyTooLargeError` with 413, compare `event.environment` with the app's environment (2xx and ignore when
   they differ; a v1 body only when `search.id` is the app's), read the key from `ALSOASKED_WEBHOOK_SIGNING_KEY`, and
   queue the event or its `search.id`, never the raw request.
+- The README's Webhooks section says, before its handler, that a delivery can be hundreds of megabytes (a 1,000-term
+  depth-3 search is about 250 MB) and that the framework's default body limit must be raised for it, and names that
+  setting for each framework of the section's table. A handler that keeps the framework's default answers a large
+  delivery with a 413 before the SDK sees it.
 
 ## Large bodies
 
