@@ -360,7 +360,7 @@
               ["X-RateLimit-Remaining", "0"],
               ["X-RateLimit-Reset", "1796126700"],
               ["CF-Ray", "8f00000000000002-LHR"],
-              ["Retry-After", "1"]
+              ["Retry-After", "Tue, 01 Dec 2026 12:00:02 GMT"]
             ]
           }
         },
@@ -370,7 +370,7 @@
           "request": {
             "method": "DELETE",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "window": [1.5, 1.51],
+            "window": [2, 2.01],
             "body": null,
             "headers": {
               "required": {
@@ -397,7 +397,7 @@
               ["X-AlsoAsked-Credits", "995"],
               ["X-RateLimit-Limit", "200"],
               ["X-RateLimit-Remaining", "199"],
-              ["X-RateLimit-Reset", "1796126701"],
+              ["X-RateLimit-Reset", "1796126702"],
               ["CF-Ray", "8f00000000000003-LHR"]
             ]
           }
@@ -409,7 +409,7 @@
             "method": "GET",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
-            "window": [1.5, 1.51],
+            "window": [2, 2.01],
             "body": null,
             "headers": {
               "required": {
@@ -447,7 +447,7 @@
               ["X-AlsoAsked-Credits", "995"],
               ["X-RateLimit-Limit", "200"],
               ["X-RateLimit-Remaining", "199"],
-              ["X-RateLimit-Reset", "1796126701"],
+              ["X-RateLimit-Reset", "1796126702"],
               ["CF-Ray", "8f00000000000004-LHR"]
             ]
           }
@@ -463,14 +463,14 @@
               "rateLimit": {
                 "limit": 200,
                 "remaining": 199,
-                "resetAt": "2026-12-01T12:05:01Z"
+                "resetAt": "2026-12-01T12:05:02Z"
               }
             }
           }
         },
         "elapsed": {
-          "min": 1.5,
-          "max": 1.55
+          "min": 2,
+          "max": 2.05
         }
       }
     }
