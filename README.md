@@ -141,6 +141,8 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 | `tools/scenarios.py`, `tools/examples.py`, `tools/vectors.py` | here | Validate scenarios, examples and webhook vectors |
 | `tools/fixtures.py` | here and SDK repos | Fail on live keys, real emails and real signing keys |
 | `tools/check_results.py` | SDK repos | Compare a runner's results with the manifest |
+| `tools/surface.py`, `tools/names.py` | SDK repos, here | Compare an SDK's exported names with `contract/names.json`; generate its rows |
+| `tools/review_artefacts.py` | here, cross-SDK review | Render defaults, error tables, scenario verdicts, User-Agents and package contents side by side |
 | `tools/sync_shared.py` | SDK repos and here | Copy and check the shared blocks |
 | `tools/readme_check.py`, `tools/snippets.py` | SDK repos, spec repo | The README template and snippet sync |
 | `tools/duties.py` | here, weekly | Check and report `duties.yaml` |

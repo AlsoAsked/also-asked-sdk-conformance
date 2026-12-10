@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -53,3 +54,49 @@ def is_idempotency_conflict(reply: dict[str, Any]) -> bool:
 
 class CheckError(Exception):
     """A check found a problem; the message says what and how to fix it."""
+
+
+TITLES = {
+    "php": "PHP",
+    "typescript": "TypeScript",
+    "dotnet": ".NET",
+    "python": "Python",
+    "rust": "Rust",
+    "go": "Go",
+}
+LANGUAGES = tuple(TITLES)
+
+
+def parse_pairs(values: list[str]) -> dict[str, Path]:
+    """Read `<lang>=<file>` options into a map; an unknown or repeated language is an error."""
+    pairs: dict[str, Path] = {}
+    for value in values:
+        language, _, path = value.partition("=")
+        if language not in TITLES or not path:
+            msg = f"expected <lang>=<file> with a language of {', '.join(TITLES)}, got {value!r}"
+            raise ValueError(msg)
+        if language in pairs:
+            msg = f"{language} is given twice"
+            raise ValueError(msg)
+        pairs[language] = Path(path)
+    return pairs
+
+
+def markdown_table(header: list[str], rows: list[list[str]]) -> list[str]:
+    """Render a Markdown table, escaping the pipes in its cells."""
+    lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    lines.extend("| " + " | ".join(cell.replace("|", "\\|") for cell in row) + " |" for row in rows)
+    return lines
+
+
+def problems_section(problems: list[str]) -> list[str]:
+    """Render the "Problems" section of a generated report: a list, or the word none."""
+    return ["## Problems", "", *(f"- {problem}" for problem in problems or ["none"])]
+
+
+def write_output(text: str, output: Path | None) -> None:
+    """Write generated text to a file, or to standard output without one."""
+    if output is None:
+        sys.stdout.write(text)
+    else:
+        output.write_text(text, encoding="utf-8", newline="\n")
