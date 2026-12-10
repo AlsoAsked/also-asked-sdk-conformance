@@ -360,7 +360,8 @@
               ["X-RateLimit-Remaining", "0"],
               ["X-RateLimit-Reset", "1796126700"],
               ["CF-Ray", "8f00000000000002-LHR"],
-              ["Retry-After", "Tue, 01 Dec 2026 12:00:02 GMT"]
+              ["Retry-After", "Tue, 01 Dec 2026 12:00:02 GMT"],
+              ["Date", "Tue, 01 Dec 2026 12:00:00 GMT"]
             ]
           }
         },
@@ -370,7 +371,7 @@
           "request": {
             "method": "DELETE",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "window": [2, 2.01],
+            "window": [2.5, 2.51],
             "body": null,
             "headers": {
               "required": {
@@ -409,7 +410,7 @@
             "method": "GET",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
-            "window": [2, 2.01],
+            "window": [2.5, 2.51],
             "body": null,
             "headers": {
               "required": {
@@ -469,8 +470,8 @@
           }
         },
         "elapsed": {
-          "min": 2,
-          "max": 2.05
+          "min": 2.5,
+          "max": 2.55
         }
       }
     }
