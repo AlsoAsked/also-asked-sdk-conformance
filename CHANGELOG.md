@@ -27,6 +27,9 @@ this version needs its README in the new template first.
   are asked of the SDK's docs page. The README's Webhooks section still names the body-limit setting for its handler's
   framework, and the literal setting line for each framework goes on the docs page.
 - `llm-eval/PROTOCOL.md`: the README condition gives the model the README only.
+- CONTRACT.md: the README's `httpClient` row says what happens to redirects with an injected client for that
+  language. Where the SDK turns redirects off on every request (Python), it says so; the warning to turn them off is
+  for a client that keeps its own setting.
 
 ### Added
 
