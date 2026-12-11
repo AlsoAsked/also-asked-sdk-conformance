@@ -6,6 +6,33 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+The snippet sync is ready for the developer docs pages, and examples that turn retries off must say why. A tooling
+change: no SDK release is needed, but an SDK that pins this version needs a comment on each example line that turns
+retries off.
+
+### Changed
+
+- `tools/snippets.py docs` copies one language's regions and leaves the other languages' blocks on a page as they
+  are; before, it emptied them. A marker whose region is missing keeps its block and is reported. It copies only from
+  a clean SDK checkout at a release tag, or at a later commit that changes none of the package's `packagePaths`, on
+  which CI passed, and records the release and the commit, not a tag name alone.
+- `tools/snippets.py verify-record` checks every block on the recorded pages, and with `--pages` fails on a marker
+  without a record entry, or a recorded marker that is gone.
+- `tools/snippets.py` reports an indented marker, an unclosed code block and a marker without a code block.
+- `tools/snippets.py check` fails on a region that sets `maxRetries` or `maxRetryWait` to 0 without a comment on that
+  line or the line before (CONTRACT.md "Examples").
+- `tools/readme_check.py` checks the install block against the `install` line exactly, not as a substring.
+- `contract/packages.json`: PHP's `install` adds `guzzlehttp/guzzle`, as the README has it, since the SDK needs an
+  HTTP client.
+
+### Added
+
+- `tools/snippets.py docs-check`, run by each SDK's CI against the spec repo's docs pages: it lists the blocks the
+  next docs sync changes and fails on a marker whose region the SDK no longer has (CONTRACT.md "Docs pages").
+- `contract/packages.json`: `runtimes` (every runtime a docs page lists), `released` (whether the docs list the SDK)
+  and `packagePaths` (what the package ships).
+- `ci/release/release.py` prints the docs sync command after it pushes a release tag.
+
 ## [contract-v1.1.18] - 2026-12-11
 
 The README template is new: eleven short sections led by tasks, in place of the fourteen of plan section 2.14, and

@@ -155,7 +155,9 @@ def check(text: str, language: str, *, pre_release: bool) -> list[str]:  # noqa:
         problems.append("the README needs the install block first")
         return problems
     install = blocks[0]
-    if install.section != "Install" or package["install"] not in "\n".join(install.lines):
+    if install.section != "Install" or [line.strip() for line in install.lines if line.strip()] != [
+        package["install"]
+    ]:
         problems.append(
             f"the first code block must be the install command `{package['install']}`, "
             "in the Install section"

@@ -1,5 +1,5 @@
 {
-  "$comment": "Package names, imports, install lines and runtime floors (plan sections 1 and 3), and the README template (CONTRACT.md, \"README\"). The README check reads this file.",
+  "$comment": "Package names, imports, install lines and runtime floors (plan sections 1 and 3), and the README template (CONTRACT.md, \"README\"). The README check reads this file, and the docs pages' SDK list comes from it: `runtimes` is the full list a docs page gives, `released` says whether the docs list the SDK yet, and `packagePaths` are the repo paths the package ships, which a docs sync from a commit after a release must not have changed (dir/ for a directory, a root-level glob, or a file).",
   "lookalikesNotPublished": ["also-asked", "alsoasked-sdk", "@alsoasked/sdk"],
   "packages": {
     "php": {
@@ -8,8 +8,11 @@
       "package": "alsoasked/also-asked-php",
       "import": "AlsoAsked\\Api\\AlsoAskedClient",
       "userAgent": "also-asked-php/<version>",
-      "install": "composer require alsoasked/also-asked-php",
-      "floor": "PHP 8.3"
+      "install": "composer require alsoasked/also-asked-php guzzlehttp/guzzle",
+      "floor": "PHP 8.3",
+      "runtimes": "PHP 8.3 or later, with Guzzle or symfony/http-client",
+      "released": true,
+      "packagePaths": ["src/", "composer.json"]
     },
     "typescript": {
       "repo": "AlsoAsked/also-asked-typescript",
@@ -18,7 +21,10 @@
       "import": "alsoasked",
       "userAgent": "also-asked-typescript/<version>",
       "install": "npm install alsoasked",
-      "floor": "Node.js 22.12"
+      "floor": "Node.js 22.12",
+      "runtimes": "Node.js 22.12 or later, Bun, Deno or Cloudflare Workers; TypeScript 5.0 or later for the types",
+      "released": true,
+      "packagePaths": ["src/", "testing/", "package.json", "tsconfig.json", "tsdown.config.ts"]
     },
     "dotnet": {
       "repo": "AlsoAsked/also-asked-dotnet",
@@ -27,7 +33,10 @@
       "import": "AlsoAsked",
       "userAgent": "also-asked-dotnet/<version>",
       "install": "dotnet add package AlsoAsked",
-      "floor": ".NET 10, or .NET Framework 4.7.2 through netstandard2.0"
+      "floor": ".NET 10, or .NET Framework 4.7.2 through netstandard2.0",
+      "runtimes": ".NET 10, or .NET Framework 4.7.2 or later through netstandard2.0",
+      "released": false,
+      "packagePaths": ["src/", "Directory.Build.props", "Directory.Packages.props", "AlsoAsked.snk"]
     },
     "python": {
       "repo": "AlsoAsked/also-asked-python",
@@ -36,7 +45,10 @@
       "import": "alsoasked",
       "userAgent": "also-asked-python/<version>",
       "install": "pip install alsoasked",
-      "floor": "Python 3.11"
+      "floor": "Python 3.11",
+      "runtimes": "Python 3.11 or later",
+      "released": true,
+      "packagePaths": ["src/", "pyproject.toml"]
     },
     "rust": {
       "repo": "AlsoAsked/also-asked-rust",
@@ -45,7 +57,10 @@
       "import": "alsoasked",
       "userAgent": "also-asked-rust/<version>",
       "install": "cargo add alsoasked tokio --features tokio/macros,tokio/rt-multi-thread",
-      "floor": "Rust 1.88"
+      "floor": "Rust 1.88",
+      "runtimes": "Rust 1.88 or later, with a Tokio runtime",
+      "released": false,
+      "packagePaths": ["src/", "Cargo.toml"]
     },
     "go": {
       "repo": "AlsoAsked/also-asked-go",
@@ -54,7 +69,10 @@
       "import": "github.com/AlsoAsked/also-asked-go",
       "userAgent": "also-asked-go/<version>",
       "install": "go get github.com/AlsoAsked/also-asked-go",
-      "floor": "Go 1.26"
+      "floor": "Go 1.26",
+      "runtimes": "Go 1.26 or later",
+      "released": false,
+      "packagePaths": ["*.go", "go.mod", "internal/", "alsoaskedtest/"]
     }
   },
   "readmeSections": [
