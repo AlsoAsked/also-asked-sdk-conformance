@@ -6,6 +6,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.18] - 2026-12-11
+
 The README template is new: eleven short sections led by tasks, in place of the fourteen of plan section 2.14, and
 CONTRACT.md's "README" section now holds it. Reference detail (transport and timeouts, blocking times, body sizes,
 webhook delivery rules) moves to each SDK's docs page, and release verification and the support policy to SECURITY.md.
