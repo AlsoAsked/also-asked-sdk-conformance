@@ -1402,10 +1402,24 @@ delivery rules and longer recipes go on the SDK's docs page on developers.alsoas
 `llms.txt`: the API documentation serves one at <https://developers.alsoasked.com/llms.txt>, and inside a project an
 assistant reads the README and the doc comments, which ship in the package.
 
-`python tools/readme_check.py <README.md> --language <lang>` checks the pre-release notice, the install block and
-the runtime floor, the section order, and the quick start: the key line before it, its import and `fromEnv()`
+`python tools/readme_check.py <README.md> --language <lang>` checks the pre-release notice, the install block (the
+`install` line of `contract/packages.json`, exactly) and the runtime floor, the section order, and the quick start: the key line before it, its import and `fromEnv()`
 construction, and its statement count. Every code block that can run is a region copied from `examples/` by
 `python tools/snippets.py`, which fails on any difference and on an operation or helper without a region.
+
+### Docs pages
+
+The developer docs copy example regions too, with `<!-- snippet: <language>/<name> -->` markers. `snippets.py docs`,
+run from the spec repo, copies one language's regions and leaves every other language's blocks as they are. It
+copies from a clean SDK checkout at a release tag, or at a later commit whose changes since that tag touch none of
+the package's `packagePaths` (`contract/packages.json`), on which CI passed; so the docs never show an API that
+isn't released, and an example fix doesn't need a package release. It records the release, the commit and each
+block's SHA-256 in the spec repo's `tools/sdk-snippets.json`, and `snippets.py verify-record` (and its port in the
+spec repo's checks) fails when a block was edited by hand, removed, or added without the script.
+
+Each SDK runs `snippets.py docs-check` in CI against the spec repo's `main`. It lists the blocks the next docs sync
+will change, in the job summary, and fails only when a docs marker names a region the SDK no longer has, because the
+next sync couldn't fill it. After each release, `release.py` prints the docs sync command.
 
 ## Scenarios
 
@@ -1804,6 +1818,11 @@ examples the README copies: `search_options` (Search options), `catch_errors` (E
 has an example scenario `examples/expanded/<name>.json` (source `examples/src/<name>.json`) that CI opens in
 `example` mode with `ALSOASKED_BASE_URL` set to the session's base URL; the check is the exit code plus an
 expected-stdout file in the SDK repo.
+
+A reader, or a coding assistant, copies an example as the recommended way to do something. Where an example sets an
+option only so that CI finishes quickly or reaches an error path, such as `maxRetries` or `maxRetryWait` set to 0,
+the line, or the line before it, has a comment saying why and what to use in production. `snippets.py check` fails
+on a region that turns retries off without one.
 
 ### Webhook frameworks
 

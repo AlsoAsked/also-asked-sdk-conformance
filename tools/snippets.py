@@ -3,28 +3,41 @@
 Usage, from an SDK repo with this repo at `conformance/`:
     python3 conformance/tools/snippets.py check --language python   # README.md
     python3 conformance/tools/snippets.py write --language python   # copy the regions in
-    python3 conformance/tools/snippets.py docs --language python \
-        --sdk ../also-asked-python --tag v1.0.0 \
-        --pages docs --record tools/sdk-snippets.json                       # from the spec repo
-    python3 conformance/tools/snippets.py verify-record --record tools/sdk-snippets.json
+    python3 conformance/tools/snippets.py docs-check --language python \
+        --pages ../also-asked-api-specification/docs   # blocks the next docs sync changes
+From the spec repo, with an SDK checkout at a release tag or a later commit:
+    python3 <conformance>/tools/snippets.py docs --language python \
+        --sdk ../also-asked-python --ref main \
+        --pages docs --record tools/sdk-snippets.json
+    python3 <conformance>/tools/snippets.py verify-record \
+        --record tools/sdk-snippets.json --pages docs
 
 An example file holds one region between `snippet:start <name> [concept ...]` and `snippet:end`, in
 the language's comment syntax; the concept IDs (names.json, for example op.performSearch) say what
 the region shows. A target names a region with `<!-- snippet: <name> -->` on the line before a
-fenced code block (in docs pages, `<!-- snippet: <language>/<name> -->`). `check` also fails when an
-operation or helper the language has in the names table appears in no region. Standard library only.
+fenced code block (in docs pages, `<!-- snippet: <language>/<name> -->`), both at the start of the
+line. `check` also fails when an operation or helper the language has in the names table appears in
+no region, and when a region turns retries off without a comment saying why. `docs` copies only
+the language's own blocks and leaves the others as they are. Standard library only.
 """
 
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
+import os
 import re
+import subprocess
 import sys
 import textwrap
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 HERE = Path(__file__).resolve().parent.parent
 START = re.compile(
@@ -32,6 +45,12 @@ START = re.compile(
 )
 END = re.compile(r"^\s*(?://|#|--|<!--|/\*)\s*snippet:end\s*(?:-->|\*/)?\s*$")
 MARKER = re.compile(r"^<!-- snippet: (?P<name>[a-z0-9_/-]+) -->$")
+INDENTED_MARKER = re.compile(r"^\s+<!-- snippet: (?P<name>[a-z0-9_/-]+) -->\s*$")
+# A comment on a line of example code, or a whole comment line.
+COMMENT = re.compile(r"(?:^|\s)(?:#|//|/\*)")
+# The client options whose value 0 turns retries off (names.json).
+RETRY_OPTIONS = ("option.maxRetries", "option.maxRetryWait")
+ZERO = r"(?:0(?:\.0+)?\b|TimeSpan\.Zero\b|Duration::ZERO\b|Duration::from_secs\(0\))"
 FENCE = re.compile(r"^(```+|~~~+)")
 SKIP_DIRS = {"node_modules", "vendor", "target", "bin", "obj", ".venv", "conformance"}
 
@@ -86,51 +105,116 @@ def find_regions(examples: Path) -> dict[str, Region]:  # noqa: C901 - one branc
     return regions
 
 
-def apply(
-    text: str, regions: dict[str, Region], prefix: str = ""
-) -> tuple[str, list[str], list[str]]:
-    """Return the text with each block replaced, the regions used and unknown markers."""
+@dataclass
+class Applied:
+    """The result of copying regions into one target."""
+
+    text: str
+    used: list[str] = field(default_factory=list)
+    problems: list[str] = field(default_factory=list)
+    # The marker names whose block differs from its region (before the copy).
+    changed: list[str] = field(default_factory=list)
+
+
+def apply(text: str, regions: dict[str, Region], prefix: str = "") -> Applied:
+    """Return the text with each of the prefix's blocks replaced by its region.
+
+    A marker without the prefix belongs to another language: its block is kept as it is. A marker
+    whose region is missing keeps its block too, and is reported, so a failed copy never empties a
+    block.
+    """
     lines = text.splitlines()
+    result = Applied(text="")
     out: list[str] = []
-    used: list[str] = []
-    unknown: list[str] = []
     index = 0
     while index < len(lines):
         line = lines[index]
         out.append(line)
-        marker = MARKER.match(line)
         index += 1
-        if marker is None:
+        indented = INDENTED_MARKER.match(line)
+        if indented is not None and indented.group("name").startswith(prefix):
+            result.problems.append(
+                f"the marker {indented.group('name')} is indented; put the marker and its code "
+                "block at the start of the line"
+            )
             continue
-        name = marker.group("name").removeprefix(prefix)
-        if index >= len(lines) or not FENCE.match(lines[index]):
-            unknown.append(f"{marker.group('name')} (no code block after the marker)")
+        marker = MARKER.match(line)
+        if marker is None or not marker.group("name").startswith(prefix):
             continue
-        fence = FENCE.match(lines[index])
-        assert fence is not None  # noqa: S101
+        full = marker.group("name")
+        name = full.removeprefix(prefix)
+        fence = FENCE.match(lines[index]) if index < len(lines) else None
+        if fence is None:
+            result.problems.append(f"the marker {full} has no code block on the next line")
+            continue
         out.append(lines[index])
         index += 1
+        body_start = index
         while index < len(lines) and not lines[index].startswith(fence.group(1)):
             index += 1
+        if index >= len(lines):
+            result.problems.append(f"the code block after the marker {full} isn't closed")
+            out.extend(lines[body_start:])
+            break
+        old = lines[body_start:index]
         if name in regions:
-            out.extend(regions[name].text.splitlines())
-            used.append(name)
+            new = regions[name].text.splitlines()
+            out.extend(new)
+            result.used.append(name)
+            if old != new:
+                result.changed.append(full)
         else:
-            unknown.append(marker.group("name"))
-        if index < len(lines):
-            out.append(lines[index])
-            index += 1
-    return "\n".join(out) + ("\n" if text.endswith("\n") else ""), used, unknown
+            out.extend(old)
+            result.problems.append(f"no region for the marker {full}")
+        out.append(lines[index])
+        index += 1
+    result.text = "\n".join(out) + ("\n" if text.endswith("\n") else "")
+    return result
+
+
+def names_table() -> dict[str, Any]:
+    """Return the names table rows by ID."""
+    names = json.loads((HERE / "contract" / "names.json").read_text(encoding="utf-8"))
+    return {row["id"]: row for row in names["rows"]}
 
 
 def required_concepts(language: str) -> list[str]:
     """Return the operations and helpers the language has in the names table."""
-    names = json.loads((HERE / "contract" / "names.json").read_text(encoding="utf-8"))
     return [
-        row["id"]
-        for row in names["rows"]
-        if row["id"].startswith(("op.", "helper.")) and "symbol" in row["cells"].get(language, {})
+        row_id
+        for row_id, row in names_table().items()
+        if row_id.startswith(("op.", "helper.")) and "symbol" in row["cells"].get(language, {})
     ]
+
+
+def retry_off_problems(regions: dict[str, Region], language: str) -> list[str]:
+    """Return the regions that turn retries off without a comment saying why.
+
+    Examples set maxRetries or maxRetryWait to 0 so that CI reaches an error path quickly. A reader
+    who copies the region needs to know that, so the line, or the line before it, has a comment.
+    """
+    rows = names_table()
+    patterns = []
+    for option in RETRY_OPTIONS:
+        cell = rows[option]["cells"].get(language, {})
+        symbol = cell.get("symbol") if isinstance(cell, dict) else None
+        if isinstance(symbol, str):
+            last = re.escape(symbol.rsplit(".", 1)[-1])
+            patterns.append(re.compile(rf"\b{last}\s*(?:=|:|\()\s*{ZERO}"))
+    problems = []
+    for region in sorted(regions.values(), key=lambda r: r.name):
+        lines = region.text.splitlines()
+        for number, line in enumerate(lines):
+            if not any(pattern.search(line) for pattern in patterns):
+                continue
+            before = next((lines[i] for i in range(number - 1, -1, -1) if lines[i].strip()), "")
+            if not (COMMENT.search(line) or COMMENT.match(before.strip())):
+                problems.append(
+                    f"{region.path}: region {region.name} turns retries off without a comment; "
+                    "say on that line, or the line before, why, and what to use in production"
+                )
+                break
+    return problems
 
 
 def check_or_write(
@@ -141,7 +225,7 @@ def check_or_write(
     targets: tuple[str, ...] = ("README.md",),
     coverage: bool = True,
 ) -> list[str]:
-    """Check (or rewrite) README.md, and the concept coverage."""
+    """Check (or rewrite) README.md, the concept coverage and the retry comments."""
     regions = find_regions(repo / "examples")
     problems: list[str] = []
     for target in targets:
@@ -150,91 +234,255 @@ def check_or_write(
             problems.append(f"{target} doesn't exist")
             continue
         text = path.read_text(encoding="utf-8")
-        new, _, unknown = apply(text, regions)
-        problems.extend(f"{target}: no region for the marker {name}" for name in unknown)
-        if new != text:
+        applied = apply(text, regions)
+        problems.extend(f"{target}: {problem}" for problem in applied.problems)
+        if applied.text != text:
             if write:
-                path.write_text(new, encoding="utf-8", newline="\n")
+                path.write_text(applied.text, encoding="utf-8", newline="\n")
             else:
                 problems.append(
                     f"{target}: a snippet differs from its example region; run `snippets.py write`"
                 )
-    covered = {concept for region in regions.values() for concept in region.concepts}
     if not coverage:
         return problems
+    covered = {concept for region in regions.values() for concept in region.concepts}
     problems.extend(
         f"no example region covers {concept}; list it after the region name in a snippet:start line"
         for concept in required_concepts(language)
         if concept not in covered
     )
+    problems.extend(retry_off_problems(regions, language))
     return problems
 
 
+def git(repo: Path, *args: str) -> str:
+    """Run a git command in `repo` and return its output, stripped."""
+    done = subprocess.run(  # noqa: S603 - fixed git arguments
+        ["git", "-C", str(repo), *args],  # noqa: S607 - git from PATH, as every tool here
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    if done.returncode != 0:
+        msg = f"git {' '.join(args)} failed in {repo}: {done.stderr.strip()}"
+        raise ValueError(msg)
+    return done.stdout.strip()
+
+
+@dataclass
+class Source:
+    """The SDK commit a docs sync copies from."""
+
+    commit: str
+    release: str
+
+
+def check_source(sdk: Path, ref: str, language: str) -> tuple[Source | None, list[str]]:
+    """Check that the SDK checkout is clean, at `ref`, and changes nothing shipped since a release.
+
+    The docs copy from a release tag, or from a later commit whose changes since that tag touch only
+    files the package doesn't ship (examples, README, repo files), so the docs never show an API
+    that isn't released.
+    """
+    commit = git(sdk, "rev-parse", "--verify", f"{ref}^{{commit}}")
+    problems = []
+    if git(sdk, "rev-parse", "HEAD") != commit:
+        problems.append(f"{sdk} isn't checked out at {ref} ({commit[:12]}); check it out first")
+    if git(sdk, "status", "--porcelain"):
+        problems.append(f"{sdk} has uncommitted changes; copy from a clean checkout")
+    try:
+        release = git(
+            sdk,
+            "describe",
+            "--tags",
+            "--abbrev=0",
+            "--match",
+            "v[0-9]*",
+            "--exclude",
+            "*-*",
+            commit,
+        )
+    except ValueError:
+        return None, [*problems, f"{ref} has no release tag before it in {sdk}"]
+    packages = json.loads((HERE / "contract" / "packages.json").read_text(encoding="utf-8"))
+    shipped = packages["packages"][language]["packagePaths"]
+    changed = git(sdk, "diff", "--name-only", release, commit).splitlines()
+    unreleased = [path for path in changed if any(ships(path, pattern) for pattern in shipped)]
+    if unreleased:
+        problems.append(
+            f"{ref} changes files the package ships since {release} ({', '.join(unreleased[:5])}); "
+            "copy from a release tag, or from a commit that changes only examples and docs"
+        )
+    return Source(commit, release), problems
+
+
+def ships(path: str, pattern: str) -> bool:
+    """Return whether a repo path is in one of the package's `packagePaths`.
+
+    `dir/` covers everything under the directory, `*.go` the matching files at the repo root, and
+    any other pattern one file.
+    """
+    if pattern.endswith("/"):
+        return path.startswith(pattern)
+    if "/" not in pattern:
+        return "/" not in path and fnmatch.fnmatchcase(path, pattern)
+    return fnmatch.fnmatchcase(path, pattern)
+
+
+def ci_conclusion(repo_name: str, commit: str) -> str | None:
+    """Return the conclusion of the CI push run on `commit`, from the GitHub API."""
+    sys.path.insert(0, str(HERE / "ci" / "release"))
+    from ci_green import push_run_conclusion  # noqa: PLC0415 - only `docs` needs the network
+
+    return push_run_conclusion(repo_name, commit)
+
+
 def docs(
-    language: str, sdk: Path, tag: str, pages: Path, record: Path, repo_name: str
+    language: str,
+    sdk: Path,
+    ref: str,
+    pages: Path,
+    record: Path,
+    repo_name: str,
+    ci_status: Callable[[str, str], str | None] = ci_conclusion,
 ) -> list[str]:
-    """Copy regions from a released SDK checkout into the docs pages and record each one's hash."""
+    """Copy one language's regions from an SDK checkout into the docs pages and record each one."""
+    source, problems = check_source(sdk, ref, language)
+    if source is not None:
+        state = ci_status(repo_name, source.commit)
+        if state != "success":
+            problems.append(
+                f"CI on {source.commit[:12]} in {repo_name} is {state or 'missing'}, not success"
+            )
+    if problems or source is None:
+        return problems
     regions = find_regions(sdk / "examples")
     entries = (
         json.loads(record.read_text(encoding="utf-8")) if record.exists() else {"snippets": []}
     )
     kept = [e for e in entries["snippets"] if e["language"] != language]
-    problems: list[str] = []
     for page in sorted(pages.rglob("*.md")):
         text = page.read_text(encoding="utf-8")
-        new, used, unknown = apply(text, regions, prefix=f"{language}/")
-        problems.extend(
-            f"{page}: no region {name}" for name in unknown if name.startswith(f"{language}/")
-        )
-        if new != text:
-            page.write_text(new, encoding="utf-8", newline="\n")
+        applied = apply(text, regions, prefix=f"{language}/")
+        problems.extend(f"{page}: {problem}" for problem in applied.problems)
+        if applied.text != text:
+            page.write_text(applied.text, encoding="utf-8", newline="\n")
         kept.extend(
             {
                 "language": language,
                 "page": page.as_posix(),
                 "region": name,
                 "repo": repo_name,
-                "tag": tag,
+                "release": source.release,
+                "commit": source.commit,
                 "path": regions[name].path.relative_to(sdk).as_posix(),
                 "sha256": hashlib.sha256(regions[name].text.encode()).hexdigest(),
             }
-            for name in used
+            for name in dict.fromkeys(applied.used)
         )
+    kept.sort(key=lambda e: (e["page"], e["language"], e["region"]))
     record.write_text(json.dumps({"snippets": kept}, indent=2) + "\n", encoding="utf-8")
     return problems
 
 
-def verify_record(record: Path) -> list[str]:
-    """Fail when a recorded docs snippet was edited by hand (its hash no longer matches)."""
-    problems = []
-    for entry in json.loads(record.read_text(encoding="utf-8"))["snippets"]:
-        text = Path(entry["page"]).read_text(encoding="utf-8")
-        lines = text.splitlines()
-        marker = f"<!-- snippet: {entry['language']}/{entry['region']} -->"
-        if marker not in lines:
-            problems.append(f"{entry['page']}: the marker {marker} is gone")
+def blocks(text: str) -> list[tuple[str, str]]:
+    """Return each marker name in a page with the text of its code block."""
+    lines = text.splitlines()
+    found = []
+    for index, line in enumerate(lines):
+        marker = MARKER.match(line)
+        if marker is None or index + 1 >= len(lines):
             continue
-        index = lines.index(marker) + 2
-        end = next(i for i in range(index, len(lines)) if FENCE.match(lines[i]))
-        digest = hashlib.sha256("\n".join(lines[index:end]).encode()).hexdigest()
-        if digest != entry["sha256"]:
-            problems.append(
-                f"{entry['page']}: {entry['region']} differs from {entry['repo']} "
-                f"{entry['tag']}; re-run the snippet script"
-            )
+        fence = FENCE.match(lines[index + 1])
+        if fence is None:
+            continue
+        end = next(
+            (i for i in range(index + 2, len(lines)) if lines[i].startswith(fence.group(1))),
+            len(lines),
+        )
+        found.append((marker.group("name"), "\n".join(lines[index + 2 : end])))
+    return found
+
+
+def verify_record(record: Path, pages: Path | None = None) -> list[str]:
+    """Fail when a recorded docs snippet was edited by hand, removed or added without the script."""
+    entries = json.loads(record.read_text(encoding="utf-8"))["snippets"]
+    recorded = {(e["page"], f"{e['language']}/{e['region']}"): e for e in entries}
+    problems = []
+    seen: set[tuple[str, str]] = set()
+    page_paths = sorted({e["page"] for e in entries})
+    if pages is not None:
+        page_paths = sorted({*page_paths, *(p.as_posix() for p in pages.rglob("*.md"))})
+    for page in page_paths:
+        path = Path(page)
+        if not path.exists():
+            problems.append(f"{page}: the page is gone; re-run the snippet script")
+            continue
+        for name, text in blocks(path.read_text(encoding="utf-8")):
+            if "/" not in name:
+                continue
+            entry = recorded.get((page, name))
+            if entry is None:
+                problems.append(
+                    f"{page}: the marker {name} isn't in {record}; run the snippet script"
+                )
+                continue
+            seen.add((page, name))
+            if hashlib.sha256(text.encode()).hexdigest() != entry["sha256"]:
+                problems.append(
+                    f"{page}: {name} differs from {entry['repo']} {entry['commit'][:12]}; "
+                    "re-run the snippet script"
+                )
+    problems.extend(
+        f"{page}: the marker {name} is gone; re-run the snippet script"
+        for page, name in sorted(set(recorded) - seen)
+    )
     return problems
+
+
+def docs_check(language: str, repo: Path, pages: Path) -> tuple[list[str], list[str]]:
+    """Compare the docs pages' blocks for `language` with this SDK's examples.
+
+    Returns the problems (a marker naming a region the SDK no longer has, which the next docs sync
+    can't fill) and the notices (blocks the next docs sync will change).
+    """
+    regions = find_regions(repo / "examples")
+    problems: list[str] = []
+    notices: list[str] = []
+    for page in sorted(pages.rglob("*.md")):
+        applied = apply(page.read_text(encoding="utf-8"), regions, prefix=f"{language}/")
+        problems.extend(f"{page.name}: {problem}" for problem in applied.problems)
+        notices.extend(f"{page.name}: {name}" for name in applied.changed)
+    return problems, notices
+
+
+def report_notices(notices: list[str]) -> None:
+    """Print the docs sync notices, and add them to the GitHub job summary when there is one."""
+    if not notices:
+        print("The docs pages match this SDK's examples.")  # noqa: T201
+        return
+    lines = ["The next docs sync changes these blocks on developers.alsoasked.com:", ""]
+    lines += [f"- {notice}" for notice in notices]
+    print("\n".join(lines))  # noqa: T201
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with Path(summary).open("a", encoding="utf-8") as handle:
+            handle.write("\n".join(["### Docs sync", "", *lines[2:], ""]) + "\n")
 
 
 def main(argv: list[str] | None = None) -> int:
     """Run the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("command", choices=["check", "write", "docs", "verify-record"])
+    parser.add_argument(
+        "command", choices=["check", "write", "docs", "docs-check", "verify-record"]
+    )
     parser.add_argument(
         "--language", choices=["php", "typescript", "dotnet", "python", "rust", "go"]
     )
     parser.add_argument("--repo", type=Path, default=Path())
     parser.add_argument("--sdk", type=Path)
-    parser.add_argument("--tag")
+    parser.add_argument("--ref", help="the SDK release tag or later commit to copy from")
     parser.add_argument("--pages", type=Path)
     parser.add_argument("--record", type=Path)
     parser.add_argument(
@@ -245,7 +493,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-coverage",
         action="store_true",
-        help="skip the concept coverage check (the stub step's README drafts have three regions)",
+        help="skip the concept coverage and retry comment checks (the stub step's README drafts)",
     )
     args = parser.parse_args(argv)
     try:
@@ -259,9 +507,12 @@ def main(argv: list[str] | None = None) -> int:
             )
         elif args.command == "docs":
             repo_name = f"AlsoAsked/also-asked-{args.language}"
-            problems = docs(args.language, args.sdk, args.tag, args.pages, args.record, repo_name)
+            problems = docs(args.language, args.sdk, args.ref, args.pages, args.record, repo_name)
+        elif args.command == "docs-check":
+            problems, notices = docs_check(args.language, args.repo, args.pages)
+            report_notices(notices)
         else:
-            problems = verify_record(args.record)
+            problems = verify_record(args.record, args.pages)
     except (ValueError, OSError) as exc:
         problems = [str(exc)]
     for problem in problems:

@@ -189,7 +189,19 @@ def main(argv: list[str] | None = None) -> int:
     git("tag", "--annotate", args.tag, "--message", f"Release {args.tag}", head, cwd=args.repo)
     git("push", "origin", f"refs/tags/{args.tag}", cwd=args.repo)
     print(f"Pushed {args.tag}. The release workflow runs on it.")  # noqa: T201
+    print(docs_sync_step(language, args.tag))  # noqa: T201
     return 0
+
+
+def docs_sync_step(language: str, tag: str) -> str:
+    """Return the after-release step that copies the examples into the developer docs (2.17)."""
+    return (
+        "After the release is on its registry, sync the docs pages: in the spec repo, with this "
+        f"SDK checked out at {tag}, run\n"
+        f"  python3 <conformance>/tools/snippets.py docs --language {language} --sdk <this repo> "
+        f"--ref {tag} --pages docs --record tools/sdk-snippets.json\n"
+        "CI's docs check on main lists the blocks it changes."
+    )
 
 
 if __name__ == "__main__":

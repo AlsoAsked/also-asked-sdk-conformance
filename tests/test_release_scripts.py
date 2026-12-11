@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "ci" / "release"))
 import check_template  # noqa: E402 - imported after the sys.path insert
 import common  # noqa: E402 - imported after the sys.path insert
 import notes  # noqa: E402 - imported after the sys.path insert
+import release  # noqa: E402 - imported after the sys.path insert
 import same_bytes  # noqa: E402 - imported after the sys.path insert
 
 CHANGELOG = """# Changelog
@@ -97,6 +98,13 @@ class ReleaseScriptsTest(unittest.TestCase):
             problems = check_template.check_pins(workflows)
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("actions/setup-go@v7", problems[0])
+
+
+class DocsSyncStepTest(unittest.TestCase):
+    def test_the_step_names_the_language_and_tag(self) -> None:
+        step = release.docs_sync_step("python", "v1.0.1")
+        self.assertIn("--language python", step)
+        self.assertIn("--ref v1.0.1", step)
 
 
 if __name__ == "__main__":
