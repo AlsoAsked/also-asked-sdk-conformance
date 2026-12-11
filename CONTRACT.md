@@ -1392,7 +1392,7 @@ Every README has the sections of `readmeSections` in `contract/packages.json`, i
 | Webhooks | The README handler ("Webhooks" above and "Webhook handlers" below), then the few rules a handler must follow. |
 | Errors | A handful of catches that end with the base class, through the package namespace where a name clashes, and a short table of the error classes. |
 | Retrying without paying twice | The idempotency key created once and kept with the work, and the resend after `SearchOutcomeUnknownError`. |
-| Configuration | The client options in one table, the warning to turn redirects off in an injected client, and `deadline` and `waitTimeout`. A platform's one essential snippet goes here (.NET: IHttpClientFactory). |
+| Configuration | The client options in one table, and `deadline` and `waitTimeout`. The `httpClient` row says what happens to redirects with an injected client, as "Injected clients" above has it for the language: that the SDK turns them off on every request, or, where the injected client keeps its own setting, the warning to turn them off in it. A platform's one essential snippet goes here (.NET: IHttpClientFactory). |
 | Testing | The sandbox, an injected mock client and `signWebhookForTesting`. |
 | More | Links: the API documentation, `examples/`, the changelog (and PHP's UPGRADE.md), where to report a bug and SECURITY.md; then one line on versioning. |
 
