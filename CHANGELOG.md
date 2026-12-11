@@ -6,6 +6,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.19] - 2026-12-11
+
 The snippet sync is ready for the developer docs pages, and examples that turn retries off must say why. A tooling
 change: no SDK release is needed, but an SDK that pins this version needs a comment on each example line that turns
 retries off.
