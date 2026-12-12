@@ -6,6 +6,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.21] - 2026-12-12
+
+Each SDK's page in the developer docs gets its tables from the contract data. A tooling change: no SDK release is
+needed, and an SDK that pins this version needs no change.
+
 ### Added
 
 - `tools/docs_tables.py` renders each SDK page's tables (`<language>/install`, `methods`, `options`, `errors` and
