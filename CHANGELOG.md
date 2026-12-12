@@ -6,6 +6,26 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+## [contract-v1.1.23] - 2026-12-12
+
+The TypeScript `httpClient` default in the SDK page's options table, and .NET in the Linux health jobs. A tooling
+change: no SDK release is needed, and an SDK that pins this version needs no change.
+
+### Changed
+
+- The `<language>/options` table gives the TypeScript `httpClient` default as the runtime's `fetch`, not a client the
+  SDK creates.
+- The weekly SDK health workflow's Linux `sdk` and `memory-budget` jobs set up .NET from the SDK's `global.json` and
+  fetch the conformance tags for the .NET repo, and a test compares the `dotnet-net481` job's actions and commands
+  with also-asked-dotnet's `net481.yml`.
+
+## [contract-v1.1.22] - 2026-12-12
+
+Runtime conditions for cases that assume no HTTP stack resend, a raw `Retry-After` text or no followed redirect (for
+.NET Framework), the .NET message for an injected client that followed a redirect, the .NET Framework 4.8.1 health
+job, and zstd cases gated on what the runtime asks for. The PHP runner must match the new `resend a request` wording
+when it pins this version.
+
 ### Added
 
 - The message template `UnexpectedResponseError.injectedRedirect`, used only by .NET, for an injected `HttpClient` that
@@ -17,13 +37,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   whose `messageContains` uses it. Other SDKs need no change.
 - The weekly SDK health workflow runs the .NET SDK's netstandard2.0 build under .NET Framework 4.8.1 on Windows
   (`dotnet-net481`, with the steps of also-asked-dotnet's `net481.yml`) while that repo is public. A tooling change:
-  no SDK needs to change. The Linux `sdk` and `memory-budget` jobs set up .NET from the SDK's `global.json` and fetch
-  the conformance tags for the .NET repo, and a test compares the job's actions and commands with `net481.yml`'s.
+  no SDK needs to change.
 
 ### Changed
 
-- The `<language>/options` table gives the TypeScript `httpClient` default as the runtime's `fetch`, not a client the
-  SDK creates.
 - Cases that assume the HTTP stack doesn't resend a request after a connection reset `require` exactly that, instead of
   "the HTTP client doesn't resend a GET itself after a connection reset": `edge/reset-on-get-search`,
   `faults/reset-before-write`, `idempotency/first-request-never-arrived` (new), `lifecycle/poll-faults-after-success`,
