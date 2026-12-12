@@ -389,3 +389,116 @@ class DocsSharedTest(SyncFixture):
         self.sdks_json.write_text("{}\n", encoding="utf-8")
         problems = snippets.verify_record(self.record, self.pages)
         self.assertEqual(len([p for p in problems if "differs from contract-v" in p]), 2, problems)
+
+
+SDK_PAGE = """# Python SDK
+
+<!-- contract: python/install -->
+<!-- contract:end -->
+
+<!-- contract: python/options -->
+<!-- contract:end -->
+
+<!-- snippet: python/quickstart -->
+```python
+old python
+```
+"""
+
+
+class LanguageTablesTest(SyncFixture):
+    def start_pinned(self) -> None:
+        """An SDK whose v1.0.0 pins a clone of this repo at a contract tag, and an SDK page."""
+        self.start()
+        self.conformance = self.root / "conformance"
+        run = [
+            "git",
+            "clone",
+            "--quiet",
+            "--no-hardlinks",
+            str(snippets.HERE),
+            str(self.conformance),
+        ]
+        subprocess.run(run, check=True, capture_output=True)  # noqa: S603
+        git(self.conformance, "tag", "-f", "contract-v9.9.9")
+        pinned = snippets.git(self.conformance, "rev-parse", "HEAD")
+        (self.sdk / "conformance").mkdir()
+        git(self.sdk, "update-index", "--add", "--cacheinfo", f"160000,{pinned},conformance")
+        git(self.sdk, "commit", "-q", "-m", "Pin the contract")
+        git(self.sdk, "tag", "-f", "v1.0.0")
+        (self.pages / "sdk-python.md").write_text(SDK_PAGE, encoding="utf-8")
+
+    def sync_pinned(self) -> list[str]:
+        return snippets.docs(
+            "python",
+            self.sdk,
+            "v1.0.0",
+            self.pages,
+            self.record,
+            "AlsoAsked/also-asked-python",
+            ci_status=lambda _repo, _sha: "success",
+            conformance=self.conformance,
+        )
+
+    def entries(self) -> list[dict[str, str]]:
+        entries: list[dict[str, str]] = json.loads(self.record.read_text(encoding="utf-8"))[
+            "snippets"
+        ]
+        return entries
+
+    def test_fills_and_records_the_language_tables_with_the_snippets(self) -> None:
+        self.start_pinned()
+        self.assertEqual(self.sync_pinned(), [])
+        text = (self.pages / "sdk-python.md").read_text(encoding="utf-8")
+        self.assertIn("pip install alsoasked", text)
+        self.assertIn("| `max_retries` | 2 |", text)
+        self.assertIn("print('new')", text)
+        tables = sorted(e["region"] for e in self.entries() if e.get("kind") == "table")
+        self.assertEqual(tables, ["install", "options"])
+        self.assertTrue(
+            all(e["contract"].startswith("contract-v") for e in self.entries() if e.get("kind"))
+        )
+        # Syncing again changes nothing and keeps every entry.
+        before = self.entries()
+        self.assertEqual(self.sync_pinned(), [])
+        self.assertEqual(self.entries(), before)
+        problems = snippets.verify_record(self.record, self.pages)
+        self.assertEqual([p for p in problems if "typescript/quickstart" not in p], [])
+
+    def test_refuses_a_contract_the_sdk_does_not_pin(self) -> None:
+        self.start_pinned()
+        git(self.conformance, "commit", "-q", "--allow-empty", "-m", "Later")
+        problems = self.sync_pinned()
+        self.assertEqual(len(problems), 1)
+        self.assertIn("run the docs sync from the pinned commit", problems[0])
+
+    def test_docs_check_lists_a_table_the_next_sync_changes(self) -> None:
+        self.start_pinned()
+        self.assertEqual(self.sync_pinned(), [])
+        problems, notices = snippets.docs_check("python", self.sdk, self.pages)
+        self.assertEqual(problems, [])
+        self.assertEqual(notices, [])
+        page = self.pages / "sdk-python.md"
+        page.write_text(
+            page.read_text(encoding="utf-8").replace(
+                "| `max_retries` | 2 |", "| `max_retries` | 3 |"
+            ),
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            snippets.docs_check("python", self.sdk, self.pages)[1],
+            ["sdk-python.md: python/options"],
+        )
+
+    def test_every_released_sdk_renders_its_tables(self) -> None:
+        from tools import docs_tables  # noqa: PLC0415
+
+        data = docs_tables.load()
+        for lang, _ in docs_tables.released(data):
+            rendered = docs_tables.render_language(data, lang)
+            self.assertEqual(
+                sorted(rendered), ["blocking", "errors", "install", "methods", "options"]
+            )
+        options = docs_tables.render_language(data, "typescript")["options"]
+        self.assertIn("| `waitTimeout` | 1200000 |", options)
+        self.assertIn("`Webhooks::verify()`", docs_tables.render_language(data, "php")["methods"])

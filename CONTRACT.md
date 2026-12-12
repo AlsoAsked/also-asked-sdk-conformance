@@ -1427,6 +1427,10 @@ values); the contract's own wording is for SDK authors, so a docs page says in i
 rendered table with plan references, "(p)" or check dates fails. `snippets.py docs-shared` fills the `all/` tables,
 which cover every released SDK, from a clean checkout of this repo at a `contract-v*` tag, records them with the tag
 in `tools/sdk-snippets.json`, and writes the released SDKs to the spec repo's `tools/sdks.json` for its `llms.txt`.
+Each SDK's page has `<language>/` tables too (install, methods, options, errors and blocking times). `snippets.py
+docs` fills them with that language's examples, from a clean checkout of this repo at the commit the SDK pins at the
+copied commit, so a page's tables describe the contract the SDK is tested against; and `docs-check` lists the tables
+the next sync changes, as it does the examples.
 
 ## Scenarios
 
