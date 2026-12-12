@@ -482,17 +482,31 @@ def apply(text: str, blocks: dict[str, str]) -> str:
     return result
 
 
-def check() -> list[str]:
-    """Return a problem when CONTRACT.md's generated blocks differ from the JSON."""
-    text = CONTRACT.read_text(encoding="utf-8")
-    if apply(text, render_all()) != text:
-        return [
-            (
-                "CONTRACT.md differs from contract/*.json or spec/models.json; "
-                "run `python tools/contract.py write`"
-            )
-        ]
+def version_problems(text: str, changelog: str) -> list[str]:
+    """Return a problem when CONTRACT.md's version line isn't the CHANGELOG's newest release."""
+    released = re.search(r"^## \[(contract-v\d+\.\d+\.\d+)\]", changelog, re.MULTILINE)
+    stated = re.search(r"^Contract version: `([^`]+)`", text, re.MULTILINE)
+    if released is None or stated is None:
+        return ["CONTRACT.md has no `Contract version:` line, or CHANGELOG.md no release entry"]
+    if stated.group(1) != released.group(1):
+        newest = released.group(1)
+        message = (
+            f"CONTRACT.md says {stated.group(1)}, but the newest CHANGELOG release is {newest}"
+        )
+        return [f"{message}: a release commit updates the `Contract version:` line too"]
     return []
+
+
+def check() -> list[str]:
+    """Return a problem when CONTRACT.md's generated blocks or version line are stale."""
+    text = CONTRACT.read_text(encoding="utf-8")
+    problems = version_problems(text, (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
+    if apply(text, render_all()) != text:
+        problems.append(
+            "CONTRACT.md differs from contract/*.json or spec/models.json; "
+            "run `python tools/contract.py write`"
+        )
+    return problems
 
 
 def main(argv: list[str] | None = None) -> int:

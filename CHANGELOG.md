@@ -6,6 +6,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+### Fixed
+
+- CONTRACT.md's `Contract version:` line said `contract-v1.1.14` through the releases since. `python tools/contract.py
+  check` now fails when the line isn't the newest release in this changelog, so a release commit updates both.
+
 ## [contract-v1.1.23] - 2026-12-12
 
 The TypeScript `httpClient` default in the SDK page's options table, and .NET in the Linux health jobs. A tooling

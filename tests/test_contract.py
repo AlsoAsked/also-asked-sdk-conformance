@@ -31,5 +31,19 @@ class CellTest(unittest.TestCase):
         self.assertEqual(contract.flag(False), "no")
 
 
+class VersionLineTest(unittest.TestCase):
+    def test_the_line_must_name_the_newest_changelog_release(self) -> None:
+        changelog = "## [Unreleased]\n\n## [contract-v1.2.0] - 2026-12-13\n\n## [contract-v1.1.9]\n"
+        self.assertEqual(
+            contract.version_problems("Contract version: `contract-v1.2.0`.", changelog), []
+        )
+        stale = contract.version_problems("Contract version: `contract-v1.1.9`.", changelog)
+        self.assertIn("newest CHANGELOG release is contract-v1.2.0", stale[0])
+        self.assertTrue(contract.version_problems("no line", changelog))
+
+    def test_this_repos_line_is_current(self) -> None:
+        self.assertEqual(contract.check(), [])
+
+
 if __name__ == "__main__":
     unittest.main()
