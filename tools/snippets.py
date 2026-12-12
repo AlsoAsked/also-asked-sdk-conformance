@@ -415,8 +415,9 @@ def docs(
     record: Path,
     repo_name: str,
     ci_status: Callable[[str, str], str | None] = ci_conclusion,
+    conformance: Path = HERE,
 ) -> list[str]:
-    """Copy one language's regions from an SDK checkout into the docs pages and record each one."""
+    """Copy one language's regions and tables into the docs pages and record each one."""
     source, problems = check_source(sdk, ref, language)
     if source is not None:
         state = ci_status(repo_name, source.commit)
@@ -425,6 +426,9 @@ def docs(
                 f"CI on {source.commit[:12]} in {repo_name} is {state or 'missing'}, not success"
             )
     if problems or source is None:
+        return problems
+    tables, contract, problems = language_tables(language, sdk, source.commit, pages, conformance)
+    if problems:
         return problems
     regions = find_regions(sdk / "examples")
     entries = (
@@ -435,8 +439,24 @@ def docs(
         text = page.read_text(encoding="utf-8")
         applied = apply(text, regions, prefix=f"{language}/")
         problems.extend(f"{page}: {problem}" for problem in applied.problems)
-        if applied.text != text:
-            page.write_text(applied.text, encoding="utf-8", newline="\n")
+        filled = apply_tables(applied.text, tables, prefix=f"{language}/") if tables else None
+        if filled is not None:
+            problems.extend(f"{page}: {problem}" for problem in filled.problems)
+            bodies = dict(table_blocks(filled.text))
+            kept.extend(
+                {
+                    "kind": "table",
+                    "language": language,
+                    "page": page.as_posix(),
+                    "region": name,
+                    **contract,
+                    "sha256": hashlib.sha256(bodies[f"{language}/{name}"].encode()).hexdigest(),
+                }
+                for name in dict.fromkeys(filled.used)
+            )
+        new_text = filled.text if filled is not None else applied.text
+        if new_text != text:
+            page.write_text(new_text, encoding="utf-8", newline="\n")
         kept.extend(
             {
                 "language": language,
@@ -453,6 +473,54 @@ def docs(
     kept.sort(key=lambda e: (e["page"], e.get("kind", "snippet"), e["language"], e["region"]))
     record.write_text(json.dumps({"snippets": kept}, indent=2) + "\n", encoding="utf-8")
     return problems
+
+
+def language_tables(
+    language: str, sdk: Path, commit: str, pages: Path, conformance: Path = HERE
+) -> tuple[dict[str, str], dict[str, str], list[str]]:
+    """Render one SDK's page tables, from the contract commit that the SDK pins at `commit`.
+
+    Returns the tables by name, the record fields (`contract`, `commit`) and the problems. Without a
+    `<language>/` table marker in the pages there is nothing to render and nothing to check.
+    """
+    marked = any(
+        name.startswith(f"{language}/")
+        for page in pages.rglob("*.md")
+        for name, _ in table_blocks(page.read_text(encoding="utf-8"))
+    )
+    if not marked:
+        return {}, {}, []
+    pinned = git(sdk, "rev-parse", f"{commit}:conformance")
+    here = git(conformance, "rev-parse", "HEAD")
+    if pinned != here:
+        return (
+            {},
+            {},
+            [
+                (
+                    f"{sdk} pins conformance {pinned[:12]} at {commit[:12]}, but {conformance} is "
+                    f"at {here[:12]}; run the docs sync from the pinned commit, so the tables "
+                    "match the contract the SDK is tested against"
+                )
+            ],
+        )
+    if git(conformance, "status", "--porcelain"):
+        return (
+            {},
+            {},
+            [f"{conformance} has uncommitted changes; render the tables from a clean checkout"],
+        )
+    try:
+        contract = git(
+            conformance, "describe", "--tags", "--exact-match", "--match", "contract-v*", "HEAD"
+        )
+    except ValueError:
+        contract = here
+    sys.path.insert(0, str(HERE))
+    from tools import docs_tables  # noqa: PLC0415 - also when this file runs as a script
+
+    rendered = docs_tables.render_language(docs_tables.load(conformance), language)
+    return rendered, {"contract": contract, "commit": here}, []
 
 
 def docs_shared(pages: Path, record: Path, sdks_json: Path, conformance: Path = HERE) -> list[str]:
@@ -593,12 +661,19 @@ def docs_check(language: str, repo: Path, pages: Path) -> tuple[list[str], list[
     can't fill) and the notices (blocks the next docs sync will change).
     """
     regions = find_regions(repo / "examples")
+    sys.path.insert(0, str(HERE))
+    from tools import docs_tables  # noqa: PLC0415 - also when this file runs as a script
+
+    tables = docs_tables.render_language(docs_tables.load(), language)
     problems: list[str] = []
     notices: list[str] = []
     for page in sorted(pages.rglob("*.md")):
         applied = apply(page.read_text(encoding="utf-8"), regions, prefix=f"{language}/")
         problems.extend(f"{page.name}: {problem}" for problem in applied.problems)
         notices.extend(f"{page.name}: {name}" for name in applied.changed)
+        filled = apply_tables(applied.text, tables, prefix=f"{language}/")
+        problems.extend(f"{page.name}: {problem}" for problem in filled.problems)
+        notices.extend(f"{page.name}: {name}" for name in filled.changed)
     return problems, notices
 
 
