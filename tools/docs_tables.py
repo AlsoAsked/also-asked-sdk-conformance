@@ -281,8 +281,12 @@ def render_language_methods(data: dict[str, Any], lang: str) -> str:
 def duration(value: float, lang: str) -> str:
     """Return a duration in seconds in the language's unit."""
     factor = DURATION_UNITS.get(lang, ("seconds", 1))[1]
-    scaled = value * factor
-    return str(int(scaled)) if float(scaled).is_integer() else f"{scaled}"
+    return number(value * factor)
+
+
+def number(value: float) -> str:
+    """Write a number as the docs do: `1,200`, `0.5`."""
+    return f"{int(value):,}" if float(value).is_integer() else f"{value:,}"
 
 
 def render_options(data: dict[str, Any], lang: str) -> str:
@@ -317,9 +321,17 @@ def render_options(data: dict[str, Any], lang: str) -> str:
         elif row_id in DURATION_OPTIONS:
             default = duration(defaults[key], lang)
         else:
-            default = f"{defaults[key]}"
-        rows.append([f"`{short(name)}`", default, meaning.format(perform=perform, wait=wait)])
-    return table(["Option", f"Default ({unit} for a time)", "What it does"], rows)
+            default = number(defaults[key])
+        if row_id == "call.waitTimeout":
+            where = f"{perform} and {wait}"
+        elif row_id.startswith("call."):
+            where = "Each call"
+        else:
+            where = "The client"
+        rows.append(
+            [f"`{short(name)}`", where, default, meaning.format(perform=perform, wait=wait)]
+        )
+    return table(["Option", "Set on", f"Default (times in {unit})", "What it does"], rows)
 
 
 def error_types(data: dict[str, Any]) -> dict[str, list[str]]:
@@ -330,11 +342,20 @@ def error_types(data: dict[str, Any]) -> dict[str, list[str]]:
     return found
 
 
+def type_list(types: list[str]) -> str:
+    """Write error types as code, and a status fallback (`or any ...`) as words after them."""
+    codes = [f"`{t}`" for t in types if not t.startswith("or ")]
+    words = [t for t in types if t.startswith("or ")]
+    return " ".join([", ".join(codes), *words]).strip()
+
+
 def render_errors(data: dict[str, Any], lang: str) -> str:
     """One row per error class: its parent, its API error types, and whether to retry."""
     rows_by_id = {row["id"]: row for row in data["names"]["rows"]}
     types = error_types(data)
     fallback = data["errors"]["classification"]["untypedFallback"].split()[0]
+    for status, name in data["errors"]["classification"]["statusFallbacks"].items():
+        types.setdefault(name, []).append(f"or any `{status}` response without an error type")
     rows = []
     for entry in data["errors"]["classes"]:
         name = symbol_of(rows_by_id, f"error.{entry['name']}", lang)
@@ -345,7 +366,7 @@ def render_errors(data: dict[str, Any], lang: str) -> str:
             [
                 f"`{short(name)}`",
                 f"`{short(parent)}`" if parent else "None",
-                ", ".join(f"`{t}`" for t in types.get(entry["name"], []))
+                type_list(types.get(entry["name"], []))
                 or ("Any other error response" if entry["name"] == fallback else "None"),
                 RETRYABLE[entry["retryable"]],
             ]
@@ -397,7 +418,7 @@ def render_blocking(data: dict[str, Any], lang: str) -> str:
             ", ".join(names_here[:-1]) + (joiner if len(names_here) > 1 else "") + names_here[-1]
         )
         rows.append(
-            [calls + extra, f"{seconds:g} seconds (about {round(seconds / 60, 1):g} minutes)"]
+            [calls + extra, f"{number(seconds)} seconds (about {round(seconds / 60, 1):g} minutes)"]
         )
     return table(["Call", "Longest time with the default options"], rows)
 

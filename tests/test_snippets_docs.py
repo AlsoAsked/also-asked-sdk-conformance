@@ -451,7 +451,7 @@ class LanguageTablesTest(SyncFixture):
         self.assertEqual(self.sync_pinned(), [])
         text = (self.pages / "sdk-python.md").read_text(encoding="utf-8")
         self.assertIn("pip install alsoasked", text)
-        self.assertIn("| `max_retries` | 2 |", text)
+        self.assertIn("| `max_retries` | The client | 2 |", text)
         self.assertIn("print('new')", text)
         tables = sorted(e["region"] for e in self.entries() if e.get("kind") == "table")
         self.assertEqual(tables, ["install", "options"])
@@ -491,7 +491,7 @@ class LanguageTablesTest(SyncFixture):
         page = self.pages / "sdk-python.md"
         page.write_text(
             page.read_text(encoding="utf-8").replace(
-                "| `max_retries` | 2 |", "| `max_retries` | 3 |"
+                "| `max_retries` | The client | 2 |", "| `max_retries` | The client | 3 |"
             ),
             encoding="utf-8",
         )
@@ -510,5 +510,13 @@ class LanguageTablesTest(SyncFixture):
                 sorted(rendered), ["blocking", "errors", "install", "methods", "options"]
             )
         options = docs_tables.render_language(data, "typescript")["options"]
-        self.assertIn("| `waitTimeout` | 1200000 |", options)
+        self.assertIn(
+            "| `waitTimeout` | `performSearch()` and `waitForSearch()` | 1,200,000 |", options
+        )
         self.assertIn("`Webhooks::verify()`", docs_tables.render_language(data, "php")["methods"])
+        errors = docs_tables.render_language(data, "python")["errors"]
+        self.assertIn("`rate_limit_exceeded` or any `429` response without an error type", errors)
+        self.assertIn(
+            "| 1,200 seconds (about 20 minutes) |",
+            docs_tables.render_language(data, "python")["blocking"],
+        )
