@@ -1421,6 +1421,13 @@ Each SDK runs `snippets.py docs-check` in CI against the spec repo's `main`. It 
 will change, in the job summary, and fails only when a docs marker names a region the SDK no longer has, because the
 next sync couldn't fill it. After each release, `release.py` prints the docs sync command.
 
+The docs tables come from the contract data. A table sits between `<!-- contract: <scope>/<name> -->` and
+`<!-- contract:end -->`, and `tools/docs_tables.py` renders it. A table holds facts only (names, packages, endpoints,
+values); the contract's own wording is for SDK authors, so a docs page says in its own words what they mean, and a
+rendered table with plan references, "(p)" or check dates fails. `snippets.py docs-shared` fills the `all/` tables,
+which cover every released SDK, from a clean checkout of this repo at a `contract-v*` tag, records them with the tag
+in `tools/sdk-snippets.json`, and writes the released SDKs to the spec repo's `tools/sdks.json` for its `llms.txt`.
+
 ## Scenarios
 
 Scenarios are the normative artefact. Each is authored once as a compact source, `scenarios/src/<id>.json`, and

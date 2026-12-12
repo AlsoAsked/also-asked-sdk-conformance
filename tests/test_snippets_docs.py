@@ -130,7 +130,9 @@ class ShipsTest(unittest.TestCase):
         self.assertFalse(snippets.ships("README.md", "pyproject.toml"))
 
 
-class DocsSyncTest(unittest.TestCase):
+class SyncFixture(unittest.TestCase):
+    """An SDK repo with a release, a docs page and a record path; no tests of its own."""
+
     def start(self) -> None:
         """Create the SDK repo, the docs page and the record path (Python 3.11 has no @override)."""
         self.tmp = tempfile.TemporaryDirectory()
@@ -154,6 +156,8 @@ class DocsSyncTest(unittest.TestCase):
             ci_status=lambda _repo, _sha: self.ci["state"],
         )
 
+
+class DocsSyncTest(SyncFixture):
     def test_sync_records_and_verify_passes(self) -> None:
         self.start()
         self.assertEqual(self.sync(), [])
@@ -229,3 +233,145 @@ class DocsSyncTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+TABLE_PAGE = """# SDKs
+
+<!-- contract: all/packages -->
+old table
+<!-- contract:end -->
+
+<!-- contract: python/options -->
+keep me
+<!-- contract:end -->
+
+<!-- snippet: python/quickstart -->
+```python
+old python
+```
+"""
+
+
+class ApplyTablesTest(unittest.TestCase):
+    def test_fills_the_scope_and_keeps_other_scopes(self) -> None:
+        applied = snippets.apply_tables(TABLE_PAGE, {"packages": "| A |\n|---|"}, "all/")
+        self.assertIn(
+            "<!-- contract: all/packages -->\n\n| A |\n|---|\n\n<!-- contract:end -->", applied.text
+        )
+        self.assertIn("keep me", applied.text)
+        self.assertEqual(applied.problems, [])
+        self.assertEqual(applied.changed, ["all/packages"])
+        again = snippets.apply_tables(applied.text, {"packages": "| A |\n|---|"}, "all/")
+        self.assertEqual((again.text, again.changed), (applied.text, []))
+
+    def test_a_missing_end_or_table_is_reported_and_kept(self) -> None:
+        no_end = "<!-- contract: all/packages -->\nold\n"
+        self.assertEqual(snippets.apply_tables(no_end, {"packages": "x"}, "all/").text, no_end)
+        self.assertIn(
+            "has no", snippets.apply_tables(no_end, {"packages": "x"}, "all/").problems[0]
+        )
+        unknown = snippets.apply_tables(TABLE_PAGE, {}, "all/")
+        self.assertEqual(unknown.text, TABLE_PAGE)
+        self.assertEqual(unknown.problems, ["no table for the marker all/packages"])
+
+
+class DocsTablesTest(unittest.TestCase):
+    def test_shared_tables_cover_the_released_sdks_and_the_spec(self) -> None:
+        from tools import docs_tables  # noqa: PLC0415
+
+        data = docs_tables.load()
+        rendered = docs_tables.render_shared(data)
+        self.assertEqual(
+            [line.split(" | ")[0] for line in rendered["packages"].splitlines()[2:]],
+            ["| Python", "| TypeScript", "| PHP"],
+        )
+        self.assertIn(
+            "| `POST /v1.1/search` | `perform_search()`, `start_search()` |", rendered["methods"]
+        )
+        self.assertIn("`Webhooks::verify()`", rendered["methods"])
+        self.assertEqual(
+            [s["language"] for s in docs_tables.sdks_json(data)["sdks"]],
+            ["Python", "TypeScript", "PHP"],
+        )
+
+    def test_contract_wording_is_refused(self) -> None:
+        from tools import docs_tables  # noqa: PLC0415
+
+        data = docs_tables.load()
+        data["packages"]["packages"]["python"]["runtimes"] = "Python 3.11 (plan section 2.1)"
+        with self.assertRaisesRegex(ValueError, "contract wording"):
+            docs_tables.render_shared(data)
+
+
+class DocsSharedTest(SyncFixture):
+    def start_shared(self) -> None:
+        self.start()
+        self.conformance = self.root / "conformance"
+        run = [
+            "git",
+            "clone",
+            "--quiet",
+            "--no-hardlinks",
+            str(snippets.HERE),
+            str(self.conformance),
+        ]
+        subprocess.run(run, check=True, capture_output=True)  # noqa: S603
+        (self.pages / "sdks.md").write_text(
+            TABLE_PAGE.replace("python/options", "all/methods"), encoding="utf-8"
+        )
+        self.sdks_json = self.root / "sdks.json"
+
+    def shared(self) -> list[str]:
+        return snippets.docs_shared(self.pages, self.record, self.sdks_json, self.conformance)
+
+    def test_refuses_an_untagged_or_dirty_checkout(self) -> None:
+        self.start_shared()
+        git(self.conformance, "tag", "-d", *self.tags_at_head())
+        self.assertIn("isn't at a contract-v* tag", self.shared()[0])
+        git(self.conformance, "tag", "contract-v9.9.9")
+        (self.conformance / "contract" / "packages.json").write_text("{}", encoding="utf-8")
+        self.assertIn("uncommitted changes", self.shared()[0])
+
+    def tags_at_head(self) -> list[str]:
+        done = subprocess.run(  # noqa: S603
+            ["git", "-C", str(self.conformance), "tag", "--points-at", "HEAD"],  # noqa: S607
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return done.stdout.split() or ["--no-such-tag-ok"]
+
+    def test_fills_records_and_keeps_snippets_both_ways(self) -> None:
+        self.start_shared()
+        git(self.conformance, "tag", "-f", "contract-v9.9.9")
+        self.assertEqual(self.sync(), [])
+        self.assertEqual(self.shared(), [])
+        entries = json.loads(self.record.read_text(encoding="utf-8"))["snippets"]
+        kinds = sorted({(e.get("kind", "snippet"), e["region"]) for e in entries})
+        self.assertIn(("table", "methods"), kinds)
+        self.assertIn(("file", "sdks"), kinds)
+        self.assertIn(("snippet", "quickstart"), kinds)
+        self.assertTrue(all(e["contract"].startswith("contract-v") for e in entries if "kind" in e))
+        # A per-language sync after the shared one keeps the shared entries, and the reverse.
+        self.assertEqual(self.sync(), [])
+        self.assertEqual(self.shared(), [])
+        entries = json.loads(self.record.read_text(encoding="utf-8"))["snippets"]
+        self.assertEqual(sorted({(e.get("kind", "snippet"), e["region"]) for e in entries}), kinds)
+        # page.md's TypeScript marker was never synced, in this test.
+        problems = snippets.verify_record(self.record, self.pages)
+        self.assertEqual([p for p in problems if "typescript/quickstart" not in p], [])
+        self.assertIn(
+            "| `GET /v1.1/account` |", (self.pages / "sdks.md").read_text(encoding="utf-8")
+        )
+
+    def test_verify_finds_edited_tables_and_files(self) -> None:
+        self.start_shared()
+        git(self.conformance, "tag", "-f", "contract-v9.9.9")
+        self.assertEqual(self.shared(), [])
+        page = self.pages / "sdks.md"
+        page.write_text(
+            page.read_text(encoding="utf-8").replace("Python", "Ruby", 1), encoding="utf-8"
+        )
+        self.sdks_json.write_text("{}\n", encoding="utf-8")
+        problems = snippets.verify_record(self.record, self.pages)
+        self.assertEqual(len([p for p in problems if "differs from contract-v" in p]), 2, problems)

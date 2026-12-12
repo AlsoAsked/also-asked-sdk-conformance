@@ -9,6 +9,8 @@ From the spec repo, with an SDK checkout at a release tag or a later commit:
     python3 <conformance>/tools/snippets.py docs --language python \
         --sdk ../also-asked-python --ref main \
         --pages docs --record tools/sdk-snippets.json
+    python3 <conformance>/tools/snippets.py docs-shared \
+        --pages docs --record tools/sdk-snippets.json --sdks-json tools/sdks.json
     python3 <conformance>/tools/snippets.py verify-record \
         --record tools/sdk-snippets.json --pages docs
 
@@ -18,7 +20,12 @@ the region shows. A target names a region with `<!-- snippet: <name> -->` on the
 fenced code block (in docs pages, `<!-- snippet: <language>/<name> -->`), both at the start of the
 line. `check` also fails when an operation or helper the language has in the names table appears in
 no region, and when a region turns retries off without a comment saying why. `docs` copies only
-the language's own blocks and leaves the others as they are. Standard library only.
+the language's own blocks and leaves the others as they are.
+
+A docs table sits between `<!-- contract: <scope>/<name> -->` and `<!-- contract:end -->`, rendered
+from the contract data by `docs_tables.py`. `docs-shared` fills the `all/` tables from a clean
+checkout of this repo at a `contract-v*` tag, and writes the released SDKs to `--sdks-json` for the
+site's llms.txt. Standard library only.
 """
 
 from __future__ import annotations
@@ -45,6 +52,8 @@ START = re.compile(
 )
 END = re.compile(r"^\s*(?://|#|--|<!--|/\*)\s*snippet:end\s*(?:-->|\*/)?\s*$")
 MARKER = re.compile(r"^<!-- snippet: (?P<name>[a-z0-9_/-]+) -->$")
+TABLE_START = re.compile(r"^<!-- contract: (?P<name>[a-z0-9_-]+/[a-z0-9_-]+) -->$")
+TABLE_END = "<!-- contract:end -->"
 INDENTED_MARKER = re.compile(r"^\s+<!-- snippet: (?P<name>[a-z0-9_/-]+) -->\s*$")
 # A comment on a line of example code, or a whole comment line.
 COMMENT = re.compile(r"(?:^|\s)(?:#|//|/\*)")
@@ -170,6 +179,66 @@ def apply(text: str, regions: dict[str, Region], prefix: str = "") -> Applied:
         index += 1
     result.text = "\n".join(out) + ("\n" if text.endswith("\n") else "")
     return result
+
+
+def apply_tables(text: str, rendered: dict[str, str], prefix: str) -> Applied:
+    """Return the text with each of the prefix's tables replaced by its rendering.
+
+    The table goes between the start marker and `<!-- contract:end -->`, with a blank line on each
+    side. A marker of another scope keeps its table; a marker without an end, or whose table isn't
+    rendered, keeps its text and is reported.
+    """
+    lines = text.splitlines()
+    result = Applied(text="")
+    out: list[str] = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        out.append(line)
+        index += 1
+        start = TABLE_START.match(line)
+        if start is None or not start.group("name").startswith(prefix):
+            continue
+        full = start.group("name")
+        end = next(
+            (
+                i
+                for i in range(index, len(lines))
+                if lines[i] == TABLE_END or TABLE_START.match(lines[i])
+            ),
+            None,
+        )
+        if end is None or lines[end] != TABLE_END:
+            result.problems.append(f"the marker {full} has no {TABLE_END} after it")
+            continue
+        old = lines[index:end]
+        name = full.removeprefix(prefix)
+        if name in rendered:
+            new = ["", *rendered[name].splitlines(), ""]
+            out.extend(new)
+            result.used.append(name)
+            if old != new:
+                result.changed.append(full)
+        else:
+            out.extend(old)
+            result.problems.append(f"no table for the marker {full}")
+        index = end
+    result.text = "\n".join(out) + ("\n" if text.endswith("\n") else "")
+    return result
+
+
+def table_blocks(text: str) -> list[tuple[str, str]]:
+    """Return each table marker name in a page with the text up to its end marker."""
+    lines = text.splitlines()
+    found = []
+    for index, line in enumerate(lines):
+        start = TABLE_START.match(line)
+        if start is None:
+            continue
+        end = next((i for i in range(index + 1, len(lines)) if lines[i] == TABLE_END), None)
+        if end is not None:
+            found.append((start.group("name"), "\n".join(lines[index + 1 : end])))
+    return found
 
 
 def names_table() -> dict[str, Any]:
@@ -381,7 +450,71 @@ def docs(
             }
             for name in dict.fromkeys(applied.used)
         )
-    kept.sort(key=lambda e: (e["page"], e["language"], e["region"]))
+    kept.sort(key=lambda e: (e["page"], e.get("kind", "snippet"), e["language"], e["region"]))
+    record.write_text(json.dumps({"snippets": kept}, indent=2) + "\n", encoding="utf-8")
+    return problems
+
+
+def docs_shared(pages: Path, record: Path, sdks_json: Path, conformance: Path = HERE) -> list[str]:
+    """Fill the shared (`all/`) docs tables and write the released SDKs, from a contract release."""
+    sys.path.insert(0, str(HERE))
+    from tools import docs_tables  # noqa: PLC0415 - also when this file runs as a script
+
+    if git(conformance, "status", "--porcelain"):
+        return [f"{conformance} has uncommitted changes; render the tables from a clean checkout"]
+    try:
+        tag = git(
+            conformance, "describe", "--tags", "--exact-match", "--match", "contract-v*", "HEAD"
+        )
+    except ValueError:
+        return [
+            f"{conformance} isn't at a contract-v* tag; render the tables from a contract release"
+        ]
+    commit = git(conformance, "rev-parse", "HEAD")
+    data = docs_tables.load(conformance)
+    rendered = docs_tables.render_shared(data)
+    entries = (
+        json.loads(record.read_text(encoding="utf-8")) if record.exists() else {"snippets": []}
+    )
+    kept = [
+        e
+        for e in entries["snippets"]
+        if not (e.get("kind") in {"table", "file"} and e["language"] == "all")
+    ]
+    problems: list[str] = []
+    for page in sorted(pages.rglob("*.md")):
+        text = page.read_text(encoding="utf-8")
+        applied = apply_tables(text, rendered, prefix="all/")
+        problems.extend(f"{page}: {problem}" for problem in applied.problems)
+        if applied.text != text:
+            page.write_text(applied.text, encoding="utf-8", newline="\n")
+        bodies = dict(table_blocks(applied.text))
+        kept.extend(
+            {
+                "kind": "table",
+                "language": "all",
+                "page": page.as_posix(),
+                "region": name,
+                "contract": tag,
+                "commit": commit,
+                "sha256": hashlib.sha256(bodies[f"all/{name}"].encode()).hexdigest(),
+            }
+            for name in dict.fromkeys(applied.used)
+        )
+    text = json.dumps(docs_tables.sdks_json(data), indent=2) + "\n"
+    sdks_json.write_text(text, encoding="utf-8", newline="\n")
+    kept.append(
+        {
+            "kind": "file",
+            "language": "all",
+            "page": sdks_json.as_posix(),
+            "region": "sdks",
+            "contract": tag,
+            "commit": commit,
+            "sha256": hashlib.sha256(text.encode()).hexdigest(),
+        }
+    )
+    kept.sort(key=lambda e: (e["page"], e.get("kind", "snippet"), e["language"], e["region"]))
     record.write_text(json.dumps({"snippets": kept}, indent=2) + "\n", encoding="utf-8")
     return problems
 
@@ -405,38 +538,50 @@ def blocks(text: str) -> list[tuple[str, str]]:
     return found
 
 
+def record_key(entry: dict[str, Any]) -> tuple[str, str, str]:
+    """Return a record entry's page, kind and marker name."""
+    return entry["page"], entry.get("kind", "snippet"), f"{entry['language']}/{entry['region']}"
+
+
 def verify_record(record: Path, pages: Path | None = None) -> list[str]:
-    """Fail when a recorded docs snippet was edited by hand, removed or added without the script."""
+    """Fail when a recorded docs block was edited by hand, removed or added without the script.
+
+    Covers the snippets, the tables and the files (sdks.json) the record lists.
+    """
     entries = json.loads(record.read_text(encoding="utf-8"))["snippets"]
-    recorded = {(e["page"], f"{e['language']}/{e['region']}"): e for e in entries}
+    recorded = {record_key(e): e for e in entries}
     problems = []
-    seen: set[tuple[str, str]] = set()
-    page_paths = sorted({e["page"] for e in entries})
+    seen: set[tuple[str, str, str]] = set()
+    page_paths = sorted({e["page"] for e in entries if e.get("kind") != "file"})
     if pages is not None:
         page_paths = sorted({*page_paths, *(p.as_posix() for p in pages.rglob("*.md"))})
+    found: list[tuple[str, str, str, str]] = []
     for page in page_paths:
         path = Path(page)
         if not path.exists():
             problems.append(f"{page}: the page is gone; re-run the snippet script")
             continue
-        for name, text in blocks(path.read_text(encoding="utf-8")):
-            if "/" not in name:
-                continue
-            entry = recorded.get((page, name))
-            if entry is None:
-                problems.append(
-                    f"{page}: the marker {name} isn't in {record}; run the snippet script"
-                )
-                continue
-            seen.add((page, name))
-            if hashlib.sha256(text.encode()).hexdigest() != entry["sha256"]:
-                problems.append(
-                    f"{page}: {name} differs from {entry['repo']} {entry['commit'][:12]}; "
-                    "re-run the snippet script"
-                )
+        text = path.read_text(encoding="utf-8")
+        found.extend((page, "snippet", name, body) for name, body in blocks(text) if "/" in name)
+        found.extend((page, "table", name, body) for name, body in table_blocks(text))
+    for entry in entries:
+        if entry.get("kind") == "file" and Path(entry["page"]).exists():
+            body = Path(entry["page"]).read_text(encoding="utf-8")
+            found.append((entry["page"], "file", f"all/{entry['region']}", body))
+    for page, kind, name, text in found:
+        entry = recorded.get((page, kind, name))
+        if entry is None:
+            problems.append(
+                f"{page}: the {kind} marker {name} isn't in {record}; run the snippet script"
+            )
+            continue
+        seen.add((page, kind, name))
+        if hashlib.sha256(text.encode()).hexdigest() != entry["sha256"]:
+            source = entry.get("contract") or f"{entry['repo']} {entry['commit'][:12]}"
+            problems.append(f"{page}: {name} differs from {source}; re-run the snippet script")
     problems.extend(
-        f"{page}: the marker {name} is gone; re-run the snippet script"
-        for page, name in sorted(set(recorded) - seen)
+        f"{page}: the {kind} marker {name} is gone; re-run the snippet script"
+        for page, kind, name in sorted(set(recorded) - seen)
     )
     return problems
 
@@ -475,7 +620,7 @@ def main(argv: list[str] | None = None) -> int:
     """Run the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
-        "command", choices=["check", "write", "docs", "docs-check", "verify-record"]
+        "command", choices=["check", "write", "docs", "docs-shared", "docs-check", "verify-record"]
     )
     parser.add_argument(
         "--language", choices=["php", "typescript", "dotnet", "python", "rust", "go"]
@@ -485,6 +630,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ref", help="the SDK release tag or later commit to copy from")
     parser.add_argument("--pages", type=Path)
     parser.add_argument("--record", type=Path)
+    parser.add_argument(
+        "--sdks-json", type=Path, help="docs-shared: where to write the released SDKs"
+    )
     parser.add_argument(
         "--target",
         action="append",
@@ -508,6 +656,8 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "docs":
             repo_name = f"AlsoAsked/also-asked-{args.language}"
             problems = docs(args.language, args.sdk, args.ref, args.pages, args.record, repo_name)
+        elif args.command == "docs-shared":
+            problems = docs_shared(args.pages, args.record, args.sdks_json)
         elif args.command == "docs-check":
             problems, notices = docs_check(args.language, args.repo, args.pages)
             report_notices(notices)

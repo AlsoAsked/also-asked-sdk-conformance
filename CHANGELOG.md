@@ -6,6 +6,19 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+### Added
+
+- `tools/docs_tables.py` and `tools/snippets.py docs-shared`: the developer docs' tables of released SDKs (install,
+  requirements, registry, source), of the methods that send each endpoint's request, and of the package names
+  AlsoAsked doesn't publish, rendered from `contract/packages.json`, `contract/names.json` and `spec/openapi.json`
+  between `<!-- contract: all/<name> -->` and `<!-- contract:end -->` markers, from a checkout at a `contract-v*`
+  tag; and the released SDKs as JSON for the spec repo's `llms.txt` (CONTRACT.md "Docs pages").
+
+### Changed
+
+- `tools/snippets.py verify-record` checks the recorded tables and files too, and a per-language `docs` sync keeps
+  their record entries.
+
 ## [contract-v1.1.19] - 2026-12-11
 
 The snippet sync is ready for the developer docs pages, and examples that turn retries off must say why. A tooling
