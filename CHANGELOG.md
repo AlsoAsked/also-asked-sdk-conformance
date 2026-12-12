@@ -6,6 +6,12 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+### Added
+
+- The weekly SDK health workflow runs the .NET SDK's netstandard2.0 build under .NET Framework 4.8.1 on Windows
+  (`dotnet-net481`, with the steps of also-asked-dotnet's `net481.yml`) while that repo is public. A tooling change:
+  no SDK needs to change.
+
 ### Changed
 
 - The `zstd` cases of `wire/compressed-body` and `wire/compressed-body-short` require that httpx2 asks for zstd

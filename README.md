@@ -112,7 +112,7 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 | `ci.yml` | push to `main`, dispatch | `lint` (`mise run lint`), `test` (`mise run test`), `ci-passed` |
 | `codeql.yml` | push to `main`, weekly, dispatch | CodeQL for `actions` and `python` (advisory) |
 | `sandbox.yml` | push touching `sandbox/`, weekly (Monday 06:47 UTC), dispatch | The replay and mismatch tests in the `sandbox` environment |
-| `sdk-health.yml` | weekly (Monday 06:17 UTC), dispatch | The central weekly schedule of contract |
+| `sdk-health.yml` | weekly (Monday 06:17 UTC), dispatch | The central weekly schedule of contract: the repo checks, each public SDK's `health:*` tasks, the memory budget (`health:memory`, for every SDK with a release workflow except Go and PHP, .NET included) and `dotnet-net481`, the .NET SDK's netstandard2.0 build under .NET Framework 4.8.1 on Windows |
 
 ### Environments of this repo
 
@@ -127,9 +127,9 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 | mise | v2026.11.14 | CI binary by SHA-256 (`ci/ci-template.yml`) |
 | actionlint, gh, rumdl, shellcheck, typos, Vale, zizmor | see `shared/blocks/mise-tools.block` | `mise.toml` shared block, `mise.lock` |
 | Biome, tombi, uv | see `mise.toml` | `mise.toml`, `mise.lock` |
-| Python | 3.11.18 and 3.15.2 | `actions/setup-python` in the workflows |
+| Python | 3.11.18 and 3.15.2; 3.12.10 in the .NET Framework job (Windows has no 3.11 installer) | `actions/setup-python` in the workflows |
 | jsonschema, mypy, PyYAML, ruff, yamllint | see `pyproject.toml` | `uv.lock` |
-| Actions | checkout v7.0.1, setup-python v7.1.0, upload-artifact v7.0.2, download-artifact v8.0.2, attest v4.2.2, codeql-action v4.39.5 | full commit SHAs in the workflows and templates |
+| Actions | checkout v7.0.1, setup-dotnet v6.1.0, setup-python v7.1.0, upload-artifact v7.0.2, download-artifact v8.0.2, attest v4.2.2, codeql-action v4.39.5 | full commit SHAs in the workflows and templates |
 
 ### Scripts
 
