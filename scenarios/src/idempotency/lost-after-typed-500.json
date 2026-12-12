@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/lost-after-typed-500",
+  "title": "A typed 500, then lost responses until the retries run out, gives SearchOutcomeUnknownError with the 500's metadata",
+  "description": "maxRetries 2: three attempts. The first gets the app's typed 500 with every header, and the two retries reset after the request is written: the first retry is still synchronous, the second asynchronous after the lost response. The search may exist, so the error is SearchOutcomeUnknownError; it has no response of its own, so its requestId, rayId, credits and rateLimit come from the 500, the last response among the attempts (CONTRACT.md, error fields; review). The PHP SDK 2.0.1, the TypeScript SDK 1.0.1 and the Python SDK 1.0.1 left out rayId, credits and rateLimit. Backoff with random 0: 0.5 s, then 1 s.",
+  "contract": ["2.4", "2.6", "2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "keys": ["7c1e4a2b-3d5f-4e6a-8b9c-0d1e2f3a4b5c"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "7c1e4a2b-3d5f-4e6a-8b9c-0d1e2f3a4b5c"
+          }
+        }
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [0.5, 0.51],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "7c1e4a2b-3d5f-4e6a-8b9c-0d1e2f3a4b5c"
+          }
+        }
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [1.5, 1.51],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "7c1e4a2b-3d5f-4e6a-8b9c-0d1e2f3a4b5c"
+          }
+        }
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchOutcomeUnknownError",
+          "retryable": false,
+          "attempts": 3,
+          "idempotencyKey": "7c1e4a2b-3d5f-4e6a-8b9c-0d1e2f3a4b5c",
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayId": "8f00000000000001-LHR",
+          "rayIds": ["8f00000000000001-LHR"],
+          "messageContains": [
+            "{op.performSearch}",
+            "{input.idempotencyKey}",
+            "7c1e4a2b-3d5f-4e6a-8b9c-0d1e2f3a4b5c",
+            "3 attempts",
+            "2026-12-02T12:00:00"
+          ],
+          "secretsAbsent": true,
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"],
+          "retryBefore": "2026-12-02T12:00:00Z"
+        }
+      }
+    },
+    "elapsed": {
+      "min": 1.5,
+      "max": 1.55
+    }
+  }
+}

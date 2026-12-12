@@ -6,6 +6,19 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+### Added
+
+- `faults/timeout-after-answered-attempt` (in process) and `idempotency/lost-after-typed-500`: an error without a
+  response of its own, after an answered attempt. CONTRACT.md already gives it `requestId` as the last value in
+  `requestIds`, and `rayId`, `credits`, `rateLimit` and `retryAfter` from the last response among the request's
+  attempts (review), but no scenario had an answered attempt followed by an unanswered one. The first has a `429`
+  then two timeouts, and two `500`s, the second with only `X-Request-Id`, then a timeout: the error must carry the
+  last response's fields and none of an earlier one's. The second has a typed `500` on POST /search, then two lost
+  responses: `SearchOutcomeUnknownError` carries the `500`'s. The PHP SDK 2.0.1, the TypeScript SDK 1.0.1 and the
+  Python SDK 1.0.1 fail both; their fixes are on `main` (PHP `07ec37f`, TypeScript `080029a`, Python `70e720a`),
+  unreleased. The Go, Rust and .NET SDKs haven't run them yet: a contract tag that includes them needs each SDK to
+  pass them before it moves its pin.
+
 ### Fixed
 
 - CONTRACT.md's `Contract version:` line said `contract-v1.1.14` through the releases since. `python tools/contract.py

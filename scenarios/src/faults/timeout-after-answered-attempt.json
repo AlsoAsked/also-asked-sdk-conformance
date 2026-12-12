@@ -1,0 +1,174 @@
+{
+  "schemaVersion": "0.1",
+  "id": "faults/timeout-after-answered-attempt",
+  "title": "A timeout after an answered attempt carries that attempt's request ID and metadata",
+  "description": "An ApiTimeoutError has no response of its own, so its requestId is the last value in requestIds, and its rayId, credits, rateLimit and retryAfter come from the last response among the request's attempts (CONTRACT.md, error fields; review). s1: a 429 with Retry-After 2 and no credits header, then two timeouts: the error carries the 429's request ID, Ray ID, rate limit and Retry-After. s2: a typed 500 with every header, a second with only X-Request-Id, then a timeout: the error carries the second's request ID and nothing else, never a field of the first. The PHP SDK 2.0.1, the TypeScript SDK 1.0.1 and the Python SDK 1.0.1 left out rayId, rateLimit and retryAfter in s1. maxRetries 2, random 0: s1 waits the 429's 2 s, then backs off 1 s; s2 backs off 0.5 s, then 1 s; in process, the runner's transport seam advances the virtual clock by the attempt's limit (1 s), as in faults/timeout.",
+  "contract": ["2.4", "2.6"],
+  "tags": ["synthetic", "in-process"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "requestTimeout": {
+        "seconds": 1
+      }
+    }
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s2",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "timeToHeaders": 1
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "2"]],
+        "outsideSpec": "The seconds form of Retry-After, which SDKs accept (CONTRACT.md, \"Rate limits\") although the spec documents only the HTTP date."
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [2, 2.01],
+        "timeToHeaders": 1
+      },
+      "reply": {
+        "fault": "timeout"
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [4, 4.01],
+        "timeToHeaders": 1
+      },
+      "reply": {
+        "fault": "timeout"
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [5, 5.01],
+        "timeToHeaders": 1
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x5",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [5.5, 5.51],
+        "timeToHeaders": 1
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        },
+        "omitHeaders": [
+          "CF-Ray",
+          "X-AlsoAsked-Credits",
+          "X-RateLimit-Limit",
+          "X-RateLimit-Remaining",
+          "X-RateLimit-Reset"
+        ]
+      }
+    },
+    {
+      "id": "x6",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [6.5, 6.51],
+        "timeToHeaders": 1
+      },
+      "reply": {
+        "fault": "timeout"
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiTimeoutError",
+          "retryable": true,
+          "attempts": 3,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayId": "8f00000000000001-LHR",
+          "rayIds": ["8f00000000000001-LHR"],
+          "retryAfter": 2,
+          "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+          "absent": ["credits"]
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "ApiTimeoutError",
+          "retryable": true,
+          "attempts": 3,
+          "requestId": "req_00000000000000000000000000000005",
+          "requestIds": [
+            "req_00000000000000000000000000000004",
+            "req_00000000000000000000000000000005"
+          ],
+          "rayIds": ["8f00000000000004-LHR"],
+          "present": ["requestId"],
+          "absent": ["rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    },
+    "elapsed": {
+      "min": 7.5,
+      "max": 7.55
+    }
+  }
+}
