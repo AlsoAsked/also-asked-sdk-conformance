@@ -326,7 +326,8 @@ class DocsSharedTest(SyncFixture):
 
     def test_refuses_an_untagged_or_dirty_checkout(self) -> None:
         self.start_shared()
-        git(self.conformance, "tag", "-d", *self.tags_at_head())
+        for tag in self.tags_at_head():
+            git(self.conformance, "tag", "-d", tag)
         self.assertIn("isn't at a contract-v* tag", self.shared()[0])
         git(self.conformance, "tag", "contract-v9.9.9")
         (self.conformance / "contract" / "packages.json").write_text("{}", encoding="utf-8")
@@ -339,7 +340,7 @@ class DocsSharedTest(SyncFixture):
             capture_output=True,
             text=True,
         )
-        return done.stdout.split() or ["--no-such-tag-ok"]
+        return done.stdout.split()
 
     def test_fills_records_and_keeps_snippets_both_ways(self) -> None:
         self.start_shared()
