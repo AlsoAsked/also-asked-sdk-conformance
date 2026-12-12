@@ -21,6 +21,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- The `<language>/options` table gives the TypeScript `httpClient` default as the runtime's `fetch`, not a client the
+  SDK creates.
 - Cases that assume the HTTP stack doesn't resend a request after a connection reset `require` exactly that, instead of
   "the HTTP client doesn't resend a GET itself after a connection reset": `edge/reset-on-get-search`,
   `faults/reset-before-write`, `idempotency/first-request-never-arrived` (new), `lifecycle/poll-faults-after-success`,
