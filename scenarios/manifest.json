@@ -1742,7 +1742,7 @@
         {
           "name": "zstd-half",
           "onlyFor": ["python"],
-          "requires": "Python 3.14 or later (compression.zstd)"
+          "requires": "httpx2 asks for zstd: Python 3.14 or later, or backports.zstd"
         }
       ]
     },
@@ -1763,7 +1763,7 @@
         {
           "name": "zstd",
           "onlyFor": ["python"],
-          "requires": "Python 3.14 or later (compression.zstd)"
+          "requires": "httpx2 asks for zstd: Python 3.14 or later, or backports.zstd"
         }
       ]
     },

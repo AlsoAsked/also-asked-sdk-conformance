@@ -6,6 +6,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ## [Unreleased]
 
+### Changed
+
+- The `zstd` cases of `wire/compressed-body` and `wire/compressed-body-short` require that httpx2 asks for zstd
+  (Python 3.14 or later, or backports.zstd), not `compression.zstd`: a runner gates each encoding case on what the
+  runtime asks for, as the API answers. CONTRACT.md "Responses" says the Python SDK decodes every encoding httpx2
+  asks for. The Python SDK 1.0.0 asked for zstd with backports.zstd installed and couldn't decode it; 1.0.1 fixes
+  that. The mock server checks zstd bodies with backports.zstd too.
+
 ## [contract-v1.1.21] - 2026-12-12
 
 Each SDK's page in the developer docs gets its tables from the contract data. A tooling change: no SDK release is

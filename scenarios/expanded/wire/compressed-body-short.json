@@ -188,7 +188,7 @@
       "requires": "brotli is importable"
     },
     "zstd-half": {
-      "description": "Python 3.14 and later.",
+      "description": "Python, when httpx2 asks for zstd: Python 3.14 or later, or backports.zstd.",
       "exchanges": [
         {
           "id": "x1",
@@ -233,7 +233,7 @@
         }
       ],
       "onlyFor": ["python"],
-      "requires": "Python 3.14 or later (compression.zstd)"
+      "requires": "httpx2 asks for zstd: Python 3.14 or later, or backports.zstd"
     }
   }
 }

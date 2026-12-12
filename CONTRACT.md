@@ -741,8 +741,11 @@ callers to set `AllowAutoRedirect = false`.
 
 - Compression: PHP sends `Accept-Encoding: gzip` when ext-zlib is loaded and decodes only when the response says
   `Content-Encoding: gzip` and the body starts with `1f 8b`. .NET sends `Accept-Encoding: gzip` on every request and
-  wraps the stream in GZipStream when the response still carries `Content-Encoding: gzip`. Go, TypeScript and Python
-  never set the header; the stack negotiates and decodes. Rust enables reqwest's `gzip` feature only, and a
+  wraps the stream in GZipStream when the response still carries `Content-Encoding: gzip`. Go and TypeScript never
+  set the header; the stack negotiates and decodes. Python never sets it either, but httpx2 builds it from the
+  decoders it can import (`zstd` with Python 3.14 or later, or with backports.zstd) and the SDK decodes the body
+  itself, so the SDK decodes every encoding httpx2 asks for. A runner gates each encoding case on what the runtime
+  asks for, as the API answers, never on what the SDK can decode. Rust enables reqwest's `gzip` feature only, and a
   response that still has `Content-Encoding` (a `br` 200, say) is an `UnexpectedResponseError`, never retried, whose
   message names the encoding (`edge/rust-br-on-200`).
 - TypeScript can't see a gzip stream that is whole but for its trailer, because Node, Bun and Deno decode inside
@@ -1647,7 +1650,7 @@ file:
     "operations/get-account": { "status": "passed", "pass": ["in-process", "socket"] },
     "controls/wrong-outcome-expectation": { "status": "failed", "pass": ["in-process"], "reason": "expected AuthenticationError" },
     "wire/compressed-body#gzip": { "status": "passed", "pass": ["socket"] },
-    "wire/compressed-body#zstd": { "status": "not-applicable", "reason": "Python 3.11 has no compression.zstd" }
+    "wire/compressed-body#zstd": { "status": "not-applicable", "reason": "httpx2 doesn't ask for zstd on this runtime" }
   }
 }
 ```

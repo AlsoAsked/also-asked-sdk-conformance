@@ -27,6 +27,7 @@ import gzip
 import hashlib
 import hmac
 import http.client
+import importlib
 import json
 import re
 import secrets
@@ -2107,10 +2108,9 @@ class ScriptedClient:
 
 
 def _zstd() -> Any:  # noqa: ANN401 - the decompress function, when the runtime has one
-    with contextlib.suppress(ImportError):
-        from compression import zstd  # type: ignore[import-not-found] # noqa: PLC0415 - 3.14+ only
-
-        return zstd.decompress
+    for name in ("compression.zstd", "backports.zstd"):  # 3.14+, or the backport before it
+        with contextlib.suppress(ImportError):
+            return importlib.import_module(name).decompress
     return None
 
 
