@@ -467,6 +467,8 @@ class LanguageTablesTest(SyncFixture):
 
     def test_refuses_a_contract_the_sdk_does_not_pin(self) -> None:
         self.start_pinned()
+        git(self.conformance, "config", "user.email", "test@example.com")
+        git(self.conformance, "config", "user.name", "Test")
         git(self.conformance, "commit", "-q", "--allow-empty", "-m", "Later")
         problems = self.sync_pinned()
         self.assertEqual(len(problems), 1)
