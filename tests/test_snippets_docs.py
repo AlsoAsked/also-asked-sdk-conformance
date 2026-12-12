@@ -294,6 +294,19 @@ class DocsTablesTest(unittest.TestCase):
             ["Python", "TypeScript", "PHP"],
         )
 
+    def test_import_lines_match_the_readmes(self) -> None:
+        from tools import docs_tables  # noqa: PLC0415
+
+        data = docs_tables.load()
+        self.assertEqual(
+            {lang: docs_tables.import_line(data, lang) for lang in ("python", "typescript", "php")},
+            {
+                "python": "from alsoasked import AlsoAskedClient",
+                "typescript": "import { AlsoAskedClient } from 'alsoasked';",
+                "php": "use AlsoAsked\\Api\\AlsoAskedClient;",
+            },
+        )
+
     def test_contract_wording_is_refused(self) -> None:
         from tools import docs_tables  # noqa: PLC0415
 

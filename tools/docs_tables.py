@@ -74,6 +74,28 @@ def table(headers: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+# The line that imports the client, from names.json (`type.AlsoAskedClient`) and packages.json.
+IMPORT_LINES = {
+    "python": "from {module} import {name}",
+    "typescript": "import {{ {name} }} from '{package_import}';",
+    "php": "use {symbol};",
+    "dotnet": "using {module};",
+    "rust": "use {symbol};",
+    "go": 'import "{package_import}"',
+}
+
+
+def import_line(data: dict[str, Any], lang: str) -> str:
+    """Return the line that imports the client: `from alsoasked import AlsoAskedClient`."""
+    rows_by_id = {row["id"]: row for row in data["names"]["rows"]}
+    symbol = rows_by_id["type.AlsoAskedClient"]["cells"][lang]["symbol"]
+    module, _, name = symbol.replace("::", ".").replace("\\", ".").rpartition(".")
+    package_import = data["packages"]["packages"][lang]["import"]
+    return IMPORT_LINES[lang].format(
+        module=module, name=name, symbol=symbol, package_import=package_import
+    )
+
+
 def render_packages(data: dict[str, Any]) -> str:
     """One row per released SDK: the install command, what it needs, and where it's published."""
     rows = []
@@ -83,12 +105,13 @@ def render_packages(data: dict[str, Any]) -> str:
             [
                 TITLES[lang],
                 f"`{package['install']}`",
+                f"`{import_line(data, lang)}`",
                 package["runtimes"],
                 f"[`{package['package']}` on {package['registry']}]({registry})",
                 f"[{package['repo']}](https://github.com/{package['repo']})",
             ]
         )
-    return table(["SDK", "Install", "Requires", "Package", "Source code"], rows)
+    return table(["SDK", "Install", "Import", "Requires", "Package", "Source code"], rows)
 
 
 def short(symbol: str) -> str:
