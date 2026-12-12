@@ -141,6 +141,14 @@ jobs:
           repository: AlsoAsked/also-asked-${{ matrix.sdk }}
           persist-credentials: false
           submodules: true
+      - name: Set up .NET
+        if: ${{ matrix.sdk == 'dotnet' }}
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Fetch the conformance tags
+        if: ${{ matrix.sdk == 'dotnet' }}
+        run: git -C conformance fetch --quiet --depth=1 origin 'refs/tags/contract-*:refs/tags/contract-*'
       - name: Install mise
         env:
           MISE_VERSION: v2026.11.14
@@ -207,6 +215,14 @@ jobs:
           repository: AlsoAsked/also-asked-${{ matrix.sdk }}
           persist-credentials: false
           submodules: true
+      - name: Set up .NET
+        if: ${{ matrix.sdk == 'dotnet' }}
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Fetch the conformance tags
+        if: ${{ matrix.sdk == 'dotnet' }}
+        run: git -C conformance fetch --quiet --depth=1 origin 'refs/tags/contract-*:refs/tags/contract-*'
       - name: Install mise
         env:
           MISE_VERSION: v2026.11.14
@@ -244,8 +260,9 @@ jobs:
     needs: visibility
     # A private .NET repo is skipped, and the visibility job's summary says so.
     if: ${{ contains(fromJSON(needs.visibility.outputs.public), 'dotnet') }}
-    # The RunsOn Windows image, with the larger .NET label (contract).
-    runs-on: runs-on=${{ github.run_id }}/image=windows25-full-x64/cpu=4/ram=16/family=m7a+m7i+c7a+c7i
+    # The steps mirror also-asked-dotnet's .github/workflows/net481.yml (tests/test_workflows.py checks that the `run:`
+    # lines match). The RunsOn Windows image, with the larger .NET label (contract).
+    runs-on: runs-on=${{ github.run_id }}/image=windows25-full-x64/cpu=4/ram=16/family=m7a+m7i+c7a+c7i/spot=false/retry=false
     timeout-minutes: 30
     env:
       DOTNET_NOLOGO: "true"
@@ -264,6 +281,8 @@ jobs:
           repository: AlsoAsked/also-asked-dotnet
           persist-credentials: false
           submodules: true
+      - name: Fetch the conformance tags
+        run: git -C conformance fetch --quiet --depth=1 origin 'refs/tags/contract-*:refs/tags/contract-*'
       - name: Check that a byte-exact fixture has no CR byte
         run: test "$(tr -cd '\r' < conformance/scenarios/bodies/search.json | wc -c)" -eq 0
       - name: Set up .NET
@@ -279,7 +298,7 @@ jobs:
       - name: Check the results file
         run: |
           results=artifacts/conformance-netstandard2.0.json
-          version="$(python -c "import json; print(json.load(open('$results'))['sdkVersion'])")"
-          contract="$(python -c "import json; print(json.load(open('$results'))['contract'])")"
-          python conformance/tools/check_results.py "$results" --language dotnet --skips conformance-skips-net481.json \
+          version="$(python -c "import re; print(re.search(r'<Version>([^<]+)</Version>', open('Directory.Build.props').read()).group(1))")"
+          contract="$(git -C conformance describe --tags --exact-match)"
+          python conformance/tools/check_results.py "$results" --language dotnet --skips conformance-skips.json \
             --sdk-version "$version" --contract "$contract" --socket-pass

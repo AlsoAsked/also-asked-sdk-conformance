@@ -17,7 +17,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   whose `messageContains` uses it. Other SDKs need no change.
 - The weekly SDK health workflow runs the .NET SDK's netstandard2.0 build under .NET Framework 4.8.1 on Windows
   (`dotnet-net481`, with the steps of also-asked-dotnet's `net481.yml`) while that repo is public. A tooling change:
-  no SDK needs to change.
+  no SDK needs to change. The Linux `sdk` and `memory-budget` jobs set up .NET from the SDK's `global.json` and fetch
+  the conformance tags for the .NET repo, and a test compares the job's actions and commands with `net481.yml`'s.
 
 ### Changed
 
