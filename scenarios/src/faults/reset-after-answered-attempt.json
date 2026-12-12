@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "0.1",
+  "id": "faults/reset-after-answered-attempt",
+  "title": "A connection error after an answered attempt carries that attempt's request ID and metadata",
+  "description": "A typed 500 with every header, then two resets before the request is written. The ApiConnectionError has no response of its own, so its requestId is the last value in requestIds, and its rayId, credits and rateLimit come from the 500, the last response among the attempts (CONTRACT.md, error fields; review). The PHP SDK 2.0.1, the TypeScript SDK 1.0.1 and the Python SDK 1.0.1 left out rayId, credits and rateLimit. maxRetries 2, backoff with random 0: 0.5 s, then 1 s.",
+  "contract": ["2.4", "2.6"],
+  "tags": ["synthetic"],
+  "requires": "the HTTP stack doesn't resend a request after a connection reset",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "fault": "reset-before-write"
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [1.5, 1.51]
+      },
+      "reply": {
+        "fault": "reset-before-write"
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiConnectionError",
+          "retryable": true,
+          "attempts": 3,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayId": "8f00000000000001-LHR",
+          "rayIds": ["8f00000000000001-LHR"],
+          "credits": 995,
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      }
+    },
+    "elapsed": {
+      "min": 1.5,
+      "max": 1.55
+    }
+  }
+}

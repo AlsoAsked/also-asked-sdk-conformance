@@ -8,16 +8,23 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
-- `faults/timeout-after-answered-attempt` (in process) and `idempotency/lost-after-typed-500`: an error without a
-  response of its own, after an answered attempt. CONTRACT.md already gives it `requestId` as the last value in
-  `requestIds`, and `rayId`, `credits`, `rateLimit` and `retryAfter` from the last response among the request's
-  attempts (review), but no scenario had an answered attempt followed by an unanswered one. The first has a `429`
-  then two timeouts, and two `500`s, the second with only `X-Request-Id`, then a timeout: the error must carry the
-  last response's fields and none of an earlier one's. The second has a typed `500` on POST /search, then two lost
-  responses: `SearchOutcomeUnknownError` carries the `500`'s. The PHP SDK 2.0.1, the TypeScript SDK 1.0.1 and the
-  Python SDK 1.0.1 fail both; their fixes are on `main` (PHP `07ec37f`, TypeScript `080029a`, Python `70e720a`),
-  unreleased. The Go, Rust and .NET SDKs haven't run them yet: a contract tag that includes them needs each SDK to
-  pass them before it moves its pin.
+- Four scenarios for the metadata of an error without a response of its own. CONTRACT.md already gives such an error
+  `requestId` as the last value in `requestIds`, and `rayId`, `credits`, `rateLimit` and `retryAfter` from the last
+  response among the failing request's attempts, never an earlier poll's (review), but no scenario had an answered
+  attempt followed by an unanswered one.
+  - `faults/timeout-after-answered-attempt` (in process): a `429` then two timeouts, and two `500`s, the second with
+    only `X-Request-Id`, then a timeout. The error carries the last response's fields and none of an earlier one's.
+  - `faults/reset-after-answered-attempt`: a typed `500` then two resets; the `ApiConnectionError` carries the `500`'s.
+  - `idempotency/lost-after-typed-500`: a typed `500` on POST /search, then two lost responses;
+    `SearchOutcomeUnknownError` carries the `500`'s.
+  - `lifecycle/wait-timeout-after-poll-attempts` (in process): a wait timeout during a poll whose only attempt timed
+    out carries none of the five, though the poll before had them all; after a `500` and a timeout, the `500`'s.
+
+  The released PHP SDK 2.0.1, TypeScript SDK 1.0.1 and Python SDK 1.0.1 fail all four (TypeScript only the second
+  step of the last). Their fixes are on `main`, unreleased (PHP `07ec37f`, `19c0792` and `f536c42`; TypeScript
+  `080029a`; Python `70e720a` and `b6e359d`), and pass all four in both passes.
+  The Go, Rust and .NET SDKs haven't run them: a contract tag that includes them needs each SDK to pass them before it
+  moves its pin.
 
 ### Fixed
 
