@@ -478,7 +478,9 @@
     "lastAttemptAt": "when the last attempt was sent, RFC 3339 UTC to the second",
     "method": "the request's HTTP method",
     "path": "the request's path after the base URL, without the query",
-    "contentType": "the response's Content-Type"
+    "contentType": "the response's Content-Type",
+    "sentHost": "the host of the URI the request was sent to (.NET's injectedRedirect message)",
+    "finalHost": "the host of the URI the injected client's response came from, after it followed a redirect (.NET's injectedRedirect message)"
   },
   "templates": {
     "SearchOutcomeUnknownError": {
@@ -505,6 +507,11 @@
     "UnexpectedResponseError.afterAmbiguous": {
       "text": "POST /search returned {statusCode} with a body that doesn't decode, after an attempt whose outcome was unknown. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again within 24 hours of the first attempt, with the same terms in the same order and the same options.",
       "source": "review"
+    },
+    "UnexpectedResponseError.injectedRedirect": {
+      "text": "An injected HttpClient followed a redirect from {sentHost} to {finalHost}; its API key was sent to the other host. Set AllowAutoRedirect = false on its handler.",
+      "source": "CONTRACT.md, \"Redirected requests in .NET\"",
+      "note": "Used only by .NET, when the response's request URI names another host than the one the SDK sent to; the SDK's own client never follows redirects."
     },
     "UnknownEndpointError": {
       "text": "{body.message} Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1."

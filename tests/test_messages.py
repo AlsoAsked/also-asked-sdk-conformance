@@ -78,6 +78,18 @@ class MessagesTest(unittest.TestCase):
             )
         )
 
+    def test_the_injected_redirect_message_renders_with_both_hosts(self) -> None:
+        scenario = _scenario("requests/secrets-redaction")
+        error = scenario["expect"]["steps"]["s4"]["error"]
+        error["messageContains"] = [
+            "followed a redirect from {sentHost} to elsewhere.example; its API key was sent"
+        ]
+        self.assertEqual(_problems(scenario), "")
+        error["messageContains"] = ["followed a redirect from {sentHost} to {finalHost}; its API"]
+        self.assertEqual(_problems(scenario), "")
+        error["messageContains"] = ["followed a redirect from {sentHost} to other.example;"]
+        self.assertIn("isn't in the message errors.json gives", _problems(scenario))
+
     def test_a_message_part_the_message_doesnt_hold_fails(self) -> None:
         scenario = _scenario("edge/cloudflare-json-524")
         error = scenario["expect"]["steps"]["s1"]["error"]

@@ -8,6 +8,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- The message template `UnexpectedResponseError.injectedRedirect`, used only by .NET, for an injected `HttpClient` that
+  followed a redirect: "An injected HttpClient followed a redirect from {sentHost} to {finalHost}; its API key was sent
+  to the other host. Set AllowAutoRedirect = false on its handler." plus the request-ID sentence, with the placeholders
+  `{sentHost}` and `{finalHost}`. CONTRACT.md "Redirected requests in .NET" names it. No scenario asserts it: the
+  mock server fails a session that gets a request on the redirect's other host, and an injected default client ends
+  in `ApiConnectionError` when the redirect's host doesn't resolve. `tools/messages.py` renders it for a scenario
+  whose `messageContains` uses it. Other SDKs need no change.
 - The weekly SDK health workflow runs the .NET SDK's netstandard2.0 build under .NET Framework 4.8.1 on Windows
   (`dotnet-net481`, with the steps of also-asked-dotnet's `net481.yml`) while that repo is public. A tooling change:
   no SDK needs to change.

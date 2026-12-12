@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 import re
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlsplit
 
 from tools.common import ROOT, is_idempotency_conflict, load_json
 
@@ -100,6 +101,21 @@ class Messages:
             if name not in CALL_FORM_NAMES:
                 problems.append(f"contract/errors.json callForms.{name} has no names check")
         return problems
+
+
+def _host(url: object) -> str | None:
+    """Return the host of a literal URL, or None for a placeholder such as `$mockBaseUrl`."""
+    if not isinstance(url, str) or url.startswith("$"):
+        return None
+    return urlsplit(url).hostname
+
+
+def _names_injected_redirect(error: dict[str, Any]) -> bool:
+    """Whether an expectation's message parts are the injected-redirect message's."""
+    return any(
+        "{sentHost}" in part or "{finalHost}" in part or "followed a redirect" in part
+        for part in error.get("messageContains", [])
+    )
 
 
 def _headers(reply: dict[str, Any]) -> dict[str, str]:
@@ -197,6 +213,7 @@ class MessageCheck:
             for key in ("message", "error_code"):
                 if key in body:
                     values[f"body.{key}"] = body[key]
+        values.update(self.hosts(headers))
         ray = _ray_id(headers, body)
         if ray is not None:
             values["rayId"] = ray
@@ -217,6 +234,12 @@ class MessageCheck:
         start = self.refs.start + (first[0] if first else 0)
         values["retryBefore"] = iso(start + self.refs.contract.limits["idempotencyKeyRetention"])
         return values
+
+    def hosts(self, headers: dict[str, str]) -> dict[str, str]:
+        """Return the redirect hosts the script names literally; the others stay placeholders."""
+        base = self.refs.scenario.get("client", {}).get("options", {}).get("baseUrl")
+        found = {"sentHost": _host(base), "finalHost": _host(headers.get("location"))}
+        return {name: host for name, host in found.items() if host is not None}
 
     def key(self, error: dict[str, Any], exchanges: list[dict[str, Any]]) -> str | None:
         """Return the idempotency key a call sent: the expectation's, the script's or the seam's."""
@@ -281,6 +304,8 @@ class MessageCheck:
             replayed = last["request"]["method"] == "POST"
             return fill(templates["SearchDeletedError.replayed" if replayed else cls], values)
         if cls == "UnexpectedResponseError":
+            if _names_injected_redirect(error):
+                return fill(templates["UnexpectedResponseError.injectedRedirect"], values)
             decisions = Decisions(self.refs)
             posts = [e for e in exchanges if e["request"]["method"] == "POST"]
             if posts and any(decisions.ambiguous(e["reply"]) for e in posts[:-1]):

@@ -733,7 +733,10 @@ Both .NET handlers rewrite the request's URI when they follow a redirect: `Socke
 sets the new URI (and turns a redirected POST into a GET), and .NET Framework's `HttpClientHandler` copies
 `HttpWebResponse.ResponseUri` back into `RequestMessage.RequestUri` (it also changes for a response with
 `Content-Location`). So after each response the SDK compares `response.RequestMessage.RequestUri` with the URI it
-sent and raises `UnexpectedResponseError` naming both hosts when they differ. The check only detects a redirect an
+sent and raises `UnexpectedResponseError` naming both hosts when they differ (the `UnexpectedResponseError.injectedRedirect`
+template, whose `{sentHost}` and `{finalHost}` are those hosts; no other SDK uses it, and no scenario asserts it: the
+mock server fails a session that gets a request on the redirect's other host, and an injected default client that
+follows a redirect to a name that doesn't resolve ends in `ApiConnectionError`). The check only detects a redirect an
 injected client followed: by then `X-Api-Key` has already gone to the other host, which is why the README tells
 callers to set `AllowAutoRedirect = false`.
 
@@ -1035,6 +1038,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `SearchDeletedError` | `Search {searchId} was deleted while waiting for it. Perform a new search to get results.` |
 | `SearchDeletedError.replayed` | `Search {searchId} was deleted. Perform a new search with a new {input.idempotencyKey}.` |
 | `UnexpectedResponseError.afterAmbiguous` | `POST /search returned {statusCode} with a body that doesn't decode, after an attempt whose outcome was unknown. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again within 24 hours of the first attempt, with the same terms in the same order and the same options.` |
+| `UnexpectedResponseError.injectedRedirect` | `An injected HttpClient followed a redirect from {sentHost} to {finalHost}; its API key was sent to the other host. Set AllowAutoRedirect = false on its handler.` Used only by .NET, when the response's request URI names another host than the one the SDK sent to; the SDK's own client never follows redirects. |
 | `UnknownEndpointError` | `{body.message} Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1.` |
 | `RateLimitError` | `{body.message} Retry after {retryAfterSeconds} seconds.` |
 | `RateLimitError.noRetryAfter` | `{body.message} The response had no Retry-After; wait before retrying.` |
@@ -1062,6 +1066,8 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `{method}` | the request's HTTP method |
 | `{path}` | the request's path after the base URL, without the query |
 | `{contentType}` | the response's Content-Type |
+| `{sentHost}` | the host of the URI the request was sent to (.NET's injectedRedirect message) |
+| `{finalHost}` | the host of the URI the injected client's response came from, after it followed a redirect (.NET's injectedRedirect message) |
 
 #### Call forms
 
