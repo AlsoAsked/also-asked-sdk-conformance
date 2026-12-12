@@ -515,7 +515,11 @@ def language_tables(
             conformance, "describe", "--tags", "--exact-match", "--match", "contract-v*", "HEAD"
         )
     except ValueError:
-        contract = here
+        return (
+            {},
+            {},
+            [f"{conformance} isn't at a contract-v* tag; pin the SDK to a contract release first"],
+        )
     sys.path.insert(0, str(HERE))
     from tools import docs_tables  # noqa: PLC0415 - also when this file runs as a script
 
