@@ -21,6 +21,20 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- Cases that assume the HTTP stack doesn't resend a request after a connection reset `require` exactly that, instead of
+  "the HTTP client doesn't resend a GET itself after a connection reset": `edge/reset-on-get-search`,
+  `faults/reset-before-write`, `idempotency/first-request-never-arrived` (new), `lifecycle/poll-faults-after-success`,
+  `requests/secrets-redaction` (the scenario, and its `sdk` and `readme-form` cases), `wire/reset-after-write` and
+  `wire/reset-before-write`. .NET Framework's `HttpWebRequest` resends any request after a reset, and a keyed POST
+  stays safe because the resend carries the same `Idempotency-Key` (CONTRACT.md "Retries, timeouts and deadlines").
+  The `asctime`, `rfc850` and `imf-fixdate-without-gmt` cases of `rate-limits/malformed-retry-after` require that the
+  HTTP stack gives the raw `Retry-After` header text. The `injected` case of `requests/secrets-redaction` requires that
+  the stack's default HTTP client doesn't follow a redirect: .NET's follows the scripted 302 to an unresolvable host and
+  raises `ApiConnectionError`, and `wire/redirect-other-host#injected` still covers the injected-client redirect there.
+  CONTRACT.md "Runners" lists the conditions. A runner that doesn't know a condition runs the case, as before. The PHP
+  runner matches the old wording (`resend a GET`) and must match `resend a request` when it pins this version. The
+  .NET runner reads a scenario's `requires` too, not only a case's, and reports `not-applicable` with the condition as
+  the reason.
 - The `zstd` cases of `wire/compressed-body` and `wire/compressed-body-short` require that httpx2 asks for zstd
   (Python 3.14 or later, or backports.zstd), not `compression.zstd`: a runner gates each encoding case on what the
   runtime asks for, as the API answers. CONTRACT.md "Responses" says the Python SDK decodes every encoding httpx2

@@ -1130,6 +1130,11 @@ The retry rule is by response class, not a closed status list.
   in its message (`idempotency/undecodable-2xx-after-ambiguous`).
 - Go's own net/http resend of a keyed POST (HTTP/1.1 on a dead reused connection, or HTTP/2 when the server signalled
   the request wasn't processed) isn't an SDK attempt and doesn't count against `maxRetries`.
+- Other stacks resend a request after a connection reset too: Symfony's curl client for a GET, and .NET Framework's
+  `HttpWebRequest` (under `HttpClientHandler`) for any request. Such a resend isn't an SDK attempt either, and the
+  server sees more requests than the SDK made attempts. A keyed POST stays safe, because the resend carries the same
+  `Idempotency-Key`. A scenario that counts the requests after a reset `requires` that the stack doesn't resend a
+  request after a connection reset, and a runner whose stack does reports it `not-applicable` ("Runners").
 - DELETE: a typed `not_found` on a retry that followed no response or a 5xx (never a 429 alone: any earlier attempt that
   had no response or a 5xx is enough, in either order with a 429) counts as success, after one
   GET confirms `deleted: true`. A 404 on the first attempt is always `NotFoundError`. The confirming GET isn't one
@@ -1698,6 +1703,17 @@ a reason, and no skip is allowed from 1.0.0; `not-applicable`, with a reason, is
 a runtime condition that doesn't hold. Outside CI, scenario tests skip with a message saying to run
 `git submodule update --init`; in CI a test of each SDK's own fails when the conformance directory is empty or holds
 fewer scenarios than the manifest.
+
+A `requires` is free text, and a runner decides it for its own stack. The manifest carries a scenario's `requires` on
+its entry and a case's on the case, and a case's doesn't replace the scenario's for the scenario's other cases, so a
+runner checks both. A runner that doesn't know a condition runs the scenario. The conditions in use:
+
+| `requires` | Where it doesn't hold |
+|---|---|
+| `the HTTP stack doesn't resend a request after a connection reset` | A stack that resends a request itself after a connection reset ("Retries, timeouts and deadlines"): the server sees more requests than the SDK made attempts. |
+| `the HTTP stack gives the raw Retry-After header text` | A stack that hands the SDK a parsed or normalised `Retry-After` instead of the header's own text, so an obsolete date form reads as a valid one. |
+| `the stack's default HTTP client doesn't follow a redirect` | A default client that follows the 3xx before the SDK sees it (.NET's `HttpClient`). |
+| `brotli is importable`, `httpx2 asks for zstd: Python 3.14 or later, or backports.zstd` | Python without that decoder. |
 
 ### Fixtures
 

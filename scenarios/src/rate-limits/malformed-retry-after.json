@@ -74,6 +74,7 @@
     },
     "imf-fixdate-without-gmt": {
       "description": "Retry-After 'Tue, 01 Dec 2026 12:00:30'.",
+      "requires": "the HTTP stack gives the raw Retry-After header text",
       "exchanges": [
         {
           "id": "x1",
@@ -230,6 +231,7 @@
     },
     "rfc850": {
       "description": "Retry-After 'Tuesday, 01-Dec-26 12:00:30 GMT', the obsolete RFC 850 date form.",
+      "requires": "the HTTP stack gives the raw Retry-After header text",
       "exchanges": [
         {
           "id": "x1",
@@ -269,6 +271,7 @@
     },
     "asctime": {
       "description": "Retry-After 'Tue Dec  1 12:00:30 2026', the obsolete asctime date form.",
+      "requires": "the HTTP stack gives the raw Retry-After header text",
       "exchanges": [
         {
           "id": "x1",

@@ -7,6 +7,7 @@
   "description": "The connection resets before the server reads the request, which the SDK can't tell from a lost response, so the attempt is ambiguous and the resend sends async: true with the same key. Nothing existed under the key, so the resend creates the search (not a replay) and returns it pending; performSearch then polls on the schedule, first 5 s after that POST (contract: \"If the first request never arrived, the resend creates the search; that's fine\"). Backoff with random 0: 0.5 s.",
   "contract": ["2.6", "2.8"],
   "tags": ["synthetic"],
+  "requires": "the HTTP stack doesn't resend a request after a connection reset",
   "provenance": {
     "kind": "synthetic",
     "source": "contract"

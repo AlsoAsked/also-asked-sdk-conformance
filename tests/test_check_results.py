@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 from typing import Any
 
-from tools.check_results import check, is_release
+from tools.check_results import check, expected_results, is_release
+from tools.common import ROOT
 
 MANIFEST: dict[str, Any] = {
     "scenarios": [
@@ -162,6 +164,72 @@ class CheckResultsTest(unittest.TestCase):
         self.assertFalse(is_release("1.0.0b1"))
         self.assertFalse(is_release("1.0.0-beta.1"))
         self.assertFalse(is_release("0.9.0"))
+
+
+RESEND = "the HTTP stack doesn't resend a request after a connection reset"
+RAW_RETRY_AFTER = "the HTTP stack gives the raw Retry-After header text"
+NO_REDIRECT = "the stack's default HTTP client doesn't follow a redirect"
+DEFAULT_REQUIRES = {
+    "edge/reset-on-get-search": RESEND,
+    "faults/reset-before-write": RESEND,
+    "idempotency/first-request-never-arrived": RESEND,
+    "lifecycle/poll-faults-after-success": RESEND,
+    "requests/secrets-redaction": RESEND,
+    "wire/reset-after-write": RESEND,
+    "wire/reset-before-write": RESEND,
+}
+CASE_REQUIRES = {
+    "requests/secrets-redaction#sdk": RESEND,
+    "requests/secrets-redaction#readme-form": RESEND,
+    "requests/secrets-redaction#injected": NO_REDIRECT,
+    "rate-limits/malformed-retry-after#asctime": RAW_RETRY_AFTER,
+    "rate-limits/malformed-retry-after#rfc850": RAW_RETRY_AFTER,
+    "rate-limits/malformed-retry-after#imf-fixdate-without-gmt": RAW_RETRY_AFTER,
+}
+
+
+class DotnetRequirementsTest(unittest.TestCase):
+    """The conditions the .NET runner reports not-applicable on are in the real manifest."""
+
+    manifest: dict[str, Any] = json.loads((ROOT / "scenarios" / "manifest.json").read_text("utf-8"))
+
+    def test_the_scenarios_and_cases_carry_their_conditions(self) -> None:
+        entries = {entry["id"]: entry for entry in self.manifest["scenarios"]}
+        for scenario_id, requirement in DEFAULT_REQUIRES.items():
+            self.assertEqual(entries[scenario_id].get("requires"), requirement, scenario_id)
+        for key, requirement in CASE_REQUIRES.items():
+            scenario_id, name = key.split("#")
+            case = next(c for c in entries[scenario_id]["cases"] if c["name"] == name)
+            self.assertEqual(case.get("requires"), requirement, key)
+        rfc3339 = next(
+            c
+            for c in entries["rate-limits/malformed-retry-after"]["cases"]
+            if c["name"] == "rfc3339"
+        )
+        self.assertNotIn("requires", rfc3339)
+
+    def test_dotnet_may_report_each_case_not_applicable_and_no_other(self) -> None:
+        keys = expected_results(self.manifest, "dotnet")
+        for key in CASE_REQUIRES:
+            self.assertIn(key, keys)
+        document = {
+            "sdk": "dotnet",
+            "sdkVersion": "1.0.0",
+            "contract": "contract-v1.0.0",
+            "results": {
+                key: {"status": "not-applicable", "reason": "the stack does", "pass": []}
+                for key in keys
+            },
+        }
+        problems = check(self.manifest, document, [], "dotnet", "1.0.0", contract="contract-v1.0.0")
+        refused = {
+            problem.split(":")[0] for problem in problems if "only for a scenario" in problem
+        }
+        self.assertTrue(refused)
+        for key in keys:
+            entry, case = keys[key]["entry"], keys[key]["case"]
+            allowed = "requires" in entry or (case is not None and "requires" in case)
+            self.assertEqual(key in refused, not allowed, key)
 
 
 if __name__ == "__main__":

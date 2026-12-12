@@ -311,7 +311,7 @@
       "tags": ["synthetic"],
       "calls": ["op.getSearch"],
       "cases": [],
-      "requires": "the HTTP client doesn't resend a GET itself after a connection reset"
+      "requires": "the HTTP stack doesn't resend a request after a connection reset"
     },
     {
       "id": "edge/rust-br-on-200",
@@ -474,7 +474,7 @@
       "tags": ["synthetic"],
       "calls": ["op.getAccount"],
       "cases": [],
-      "requires": "the HTTP client doesn't resend a GET itself after a connection reset"
+      "requires": "the HTTP stack doesn't resend a request after a connection reset"
     },
     {
       "id": "faults/timeout",
@@ -621,7 +621,8 @@
       "file": "scenarios/expanded/idempotency/first-request-never-arrived.json",
       "tags": ["synthetic"],
       "calls": ["op.performSearch"],
-      "cases": []
+      "cases": [],
+      "requires": "the HTTP stack doesn't resend a request after a connection reset"
     },
     {
       "id": "idempotency/keyed-sync-repeat-wait-fails-untyped-500",
@@ -927,7 +928,7 @@
       "tags": ["synthetic"],
       "calls": ["op.performSearch"],
       "cases": [],
-      "requires": "the HTTP client doesn't resend a GET itself after a connection reset"
+      "requires": "the HTTP stack doesn't resend a request after a connection reset"
     },
     {
       "id": "lifecycle/poll-gap-from-slow-response",
@@ -1135,7 +1136,8 @@
       "calls": ["op.getAccount"],
       "cases": [
         {
-          "name": "asctime"
+          "name": "asctime",
+          "requires": "the HTTP stack gives the raw Retry-After header text"
         },
         {
           "name": "decimal-seconds"
@@ -1144,7 +1146,8 @@
           "name": "duration-text"
         },
         {
-          "name": "imf-fixdate-without-gmt"
+          "name": "imf-fixdate-without-gmt",
+          "requires": "the HTTP stack gives the raw Retry-After header text"
         },
         {
           "name": "negative-seconds"
@@ -1153,7 +1156,8 @@
           "name": "rfc3339"
         },
         {
-          "name": "rfc850"
+          "name": "rfc850",
+          "requires": "the HTTP stack gives the raw Retry-After header text"
         }
       ]
     },
@@ -1559,16 +1563,19 @@
       "calls": ["op.getAccount", "op.getSearch", "op.performSearch"],
       "cases": [
         {
-          "name": "injected"
+          "name": "injected",
+          "requires": "the stack's default HTTP client doesn't follow a redirect"
         },
         {
-          "name": "readme-form"
+          "name": "readme-form",
+          "requires": "the HTTP stack doesn't resend a request after a connection reset"
         },
         {
-          "name": "sdk"
+          "name": "sdk",
+          "requires": "the HTTP stack doesn't resend a request after a connection reset"
         }
       ],
-      "requires": "the HTTP client doesn't resend a GET itself after a connection reset"
+      "requires": "the HTTP stack doesn't resend a request after a connection reset"
     },
     {
       "id": "requests/unknown-key-prefix",
@@ -1862,7 +1869,7 @@
       "tags": ["synthetic", "wire-only"],
       "calls": ["op.getAccount"],
       "cases": [],
-      "requires": "the HTTP client doesn't resend a GET itself after a connection reset"
+      "requires": "the HTTP stack doesn't resend a request after a connection reset"
     },
     {
       "id": "wire/reset-before-write",
@@ -1870,7 +1877,7 @@
       "tags": ["synthetic", "wire-only"],
       "calls": ["op.getAccount"],
       "cases": [],
-      "requires": "the HTTP client doesn't resend a GET itself after a connection reset"
+      "requires": "the HTTP stack doesn't resend a request after a connection reset"
     },
     {
       "id": "wire/slow-body",
