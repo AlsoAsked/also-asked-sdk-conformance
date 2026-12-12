@@ -8,7 +8,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
-- `tools/docs_tables.py` and `tools/snippets.py docs-shared`: the developer docs' tables of released SDKs (install,
+- `tools/docs_tables.py` and `tools/snippets.py docs-shared`: the developer docs' tables of released SDKs (install, import,
   requirements, registry, source), of the methods that send each endpoint's request, and of the package names
   AlsoAsked doesn't publish, rendered from `contract/packages.json`, `contract/names.json` and `spec/openapi.json`
   between `<!-- contract: all/<name> -->` and `<!-- contract:end -->` markers, from a checkout at a `contract-v*`
