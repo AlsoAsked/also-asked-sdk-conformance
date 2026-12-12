@@ -474,6 +474,14 @@ class LanguageTablesTest(SyncFixture):
         self.assertEqual(len(problems), 1)
         self.assertIn("run the docs sync from the pinned commit", problems[0])
 
+    def test_refuses_an_untagged_contract(self) -> None:
+        self.start_pinned()
+        for tag in snippets.git(self.conformance, "tag", "--points-at", "HEAD").split():
+            git(self.conformance, "tag", "-d", tag)
+        problems = self.sync_pinned()
+        self.assertEqual(len(problems), 1)
+        self.assertIn("isn't at a contract-v* tag", problems[0])
+
     def test_docs_check_lists_a_table_the_next_sync_changes(self) -> None:
         self.start_pinned()
         self.assertEqual(self.sync_pinned(), [])

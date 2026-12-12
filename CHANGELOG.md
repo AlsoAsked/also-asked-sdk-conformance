@@ -10,7 +10,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 - `tools/docs_tables.py` renders each SDK page's tables (`<language>/install`, `methods`, `options`, `errors` and
   `blocking`) and the `all/errors` table that maps each API error type to each SDK's class. `tools/snippets.py docs`
-  fills a page's `<language>/` tables with its examples, only from the conformance commit the SDK pins, and records
+  fills a page's `<language>/` tables with its examples, only from the contract tag the SDK pins, and records
   them; `docs-check` lists the tables the next sync changes (CONTRACT.md "Docs pages").
 
 ## [contract-v1.1.20] - 2026-12-12
