@@ -289,6 +289,10 @@ def number(value: float) -> str:
     return f"{int(value):,}" if float(value).is_integer() else f"{value:,}"
 
 
+# The HTTP client a language uses when none is passed, where the SDK doesn't create one itself.
+HTTP_CLIENT_DEFAULTS = {"typescript": "The runtime's `fetch`"}
+
+
 def render_options(data: dict[str, Any], lang: str) -> str:
     """The client options, then the call options, with defaults in the language's units."""
     rows_by_id = {row["id"]: row for row in data["names"]["rows"]}
@@ -300,7 +304,7 @@ def render_options(data: dict[str, Any], lang: str) -> str:
     special = {
         "option.environment": from_key,
         "option.baseUrl": from_key,
-        "option.httpClient": "Created by the SDK",
+        "option.httpClient": HTTP_CLIENT_DEFAULTS.get(lang, "Created by the SDK"),
         "option.userAgentSuffix": "None",
         "call.deadline": "None",
         "call.cancellation": "None",
