@@ -198,6 +198,7 @@ def sdks_json(data: dict[str, Any]) -> dict[str, Any]:
                     package=package["package"]
                 ),
                 "install": package["install"],
+                "import": import_line(data, lang),
                 "requires": package["runtimes"],
                 "repository": f"https://github.com/{package['repo']}",
             }
