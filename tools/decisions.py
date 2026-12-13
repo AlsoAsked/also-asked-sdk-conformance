@@ -27,6 +27,7 @@ is skipped, never guessed. Standard library only.
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 from typing import TYPE_CHECKING, Any
 
@@ -75,6 +76,10 @@ def _succeeded_reply(reply: dict[str, Any]) -> bool:
 WAIT_CALLS = {"op.performSearch", "helper.waitForSearch"}
 SEARCH_CALLS = {"op.getSearch", "op.performSearch", "op.startSearch", "helper.waitForSearch"}
 WEBHOOK_CALLS = {"helper.verifyWebhook", "helper.verifyWebhook.request"}
+# The bytes helper.sampleWebhookBody returns (CONTRACT.md, "Webhooks").
+SAMPLE_WEBHOOK_BODY = (
+    ROOT / "webhooks" / "bodies" / "server-test" / "full-success-depth-3-v1.1.json"
+)
 MODEL_OF_CALL = {
     "op.getAccount": "Account",
     "op.listSearches": "SearchPage",
@@ -599,6 +604,8 @@ class Decisions:
         if concept in WEBHOOK_CALLS and "vector" in call.get("args", {}):
             vector = load_json(ROOT / "webhooks" / "vectors" / f"{call['args']['vector']}.json")
             decoded = webhook_event(base64.b64decode(vector["body"]["base64"]), self.normaliser)
+        elif concept == "helper.sampleWebhookBody":
+            decoded = {"sha256": hashlib.sha256(SAMPLE_WEBHOOK_BODY.read_bytes()).hexdigest()}
         elif concept == "helper.iterateSearches":
             items = self.history_items(step, exchanges)
             if items is None:

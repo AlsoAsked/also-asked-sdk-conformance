@@ -593,7 +593,7 @@ unlisted public member.
 | `ctor.SearchOptions` | How callers build the search options where the language has a named type. |
 | `ctor.ClientOptions` | Object initialisers need a public parameterless constructor. |
 | `ctor.Coordinates` | Callers build Coordinates for the coordinates input, so its constructor is public where the language has one. |
-| `helper.sampleWebhookBody` | The one sample v1.1 body the test helper ships with (contract), in the test-only home. |
+| `helper.sampleWebhookBody` | The one sample v1.1 body the test helper ships with (contract), in the test-only home: exactly the bytes of webhooks/bodies/server-test/full-success-depth-3-v1.1.json (helpers/sample-webhook-body). |
 | `type.WebhookSigner` | C# has no free functions, so the test signer is a static class in AlsoAsked.Testing. |
 | `type.SearchInputs` | The type of SearchOutcomeUnknownError's searchInputs in every SDK: the terms and options as sent, for the safe resend (contract). PHP, TypeScript, .NET and Go hold terms and a SearchOptions; Python and Rust hold terms and each input. |
 | `searchInputs.terms` | The terms as sent, in order. |
@@ -1363,7 +1363,8 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   put it on a static `Webhooks` class. Besides the raw-bytes form: a TypeScript overload for a web request through a
   minimal structural type; .NET `Webhooks.VerifyAsync(Stream body, headers, signingKey, maxBodyBytes,
   cancellationToken)`; Go `VerifyWebhookRequest(r, signingKey, opts ...WebhookOption)`. PHP, Python and Rust have
-  the raw-bytes form only. Every stream or request form reads under the body cap.
+  the raw-bytes form only. Every stream or request form reads the body under the body cap before the check order
+  below starts ("Large bodies").
 - Signature: lowercase hex of HMAC-SHA384 over the raw body, `.` and the `X-AlsoAsked-Timestamp` value, with the
   signing key's characters as the key bytes (never hex-decoded). The MAC is fed incrementally where the platform
   allows; TypeScript buffers once, because Web Crypto has no incremental HMAC.
@@ -1371,33 +1372,48 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   fix (for example `express.raw()`).
 - Headers are looked up case-insensitively by scanning keys; a list-valued header uses its first value, and so does a
   single value that joins several with a comma, as Fetch's `Headers` does for a repeated header (`sig, other` is
-  `sig`; `webhooks/signature-comma-joined`). Leading and
-  trailing ASCII space and tab are trimmed from values, nothing else, and the trimmed timestamp is fed to the MAC.
-- Check order, fixed: headers present and well-formed, signature, tolerance, JSON parse, format. Timestamp
+  `sig`), for both headers (`signature-comma-joined`, `duplicated-signature-header`, `timestamp-comma-joined`,
+  `timestamp-duplicated`). Leading and trailing ASCII space and tab are trimmed from values, nothing else (a
+  signature with a trailing tab verifies, `signature-trailing-tab`), and the trimmed timestamp is fed to the MAC. A
+  header whose value is empty after trimming counts as missing (`timestamp-empty-value`, `signature-blank-value`).
+- Check order, fixed: both headers present (`missing_header`), the timestamp's format (`invalid_timestamp`), the
+  signature's format (`invalid_signature_format`), signature, tolerance, JSON parse, format. So with both headers
+  malformed the reason is `invalid_timestamp` (`both-headers-malformed`). Timestamp
   `^[0-9]{1,12}$`, ASCII only. Signature `^[0-9a-fA-F]{96}$`, compared case-insensitively as 48 bytes in constant time
   (.NET netstandard2.0: a private loop with no early exit, `NoInlining | NoOptimization`; never `SequenceEqual`).
   Tolerance `webhookTolerance`, inclusive and symmetric, checked after the signature, through an internal clock seam.
-  The clock keeps its fractional seconds: an event 300.5 s old is outside the tolerance, and an SDK doesn't round
-  the clock before comparing.
-- Signing key: empty, whitespace-only, or with leading or trailing whitespace is a `ConfigurationError` at once. A key
-  that isn't 96 hex characters gets the API-key hint in the mismatch message. One key, not a list.
+  The clock keeps its fractional seconds: an event 300.5 s old, or 300.4 s ahead, is outside the tolerance, and an SDK
+  doesn't round the clock before comparing (`tolerance-300-4-past`, `tolerance-300-4-future`).
+- Signing key: a `ConfigurationError` at once when it is empty, or when its first or last character is a space or
+  outside printable ASCII (U+0021 to U+007E). That covers a whitespace-only key and every control character (Unicode
+  Cc), tab, CR, LF and U+001C included, and a BOM (`signing-key-trailing-space`, `signing-key-leading-bom`,
+  `signing-key-trailing-control`). The key is never trimmed. A key that isn't 96 hex characters gets the API-key hint
+  in the mismatch message. One key, not a list.
 - Result: `WebhookEvent {eventId, format, type, environment, search}`, `search` the same `Search` type `getSearch`
   returns. `type` and `environment` come only from the signed body (null for a v1 body); unsigned header values
   aren't exposed.
 - v1 bodies (no `event_id`) are parsed best-effort: `format: v1`, `eventId`, `type` and `environment` null, each
-  query's status derived from its results (`success` when it has any; v1 can't tell `error` from `no_results`), and
-  positions rebuilt from the tree. v1 lists every child result again at the top level with its own subtree, so a
-  top-level result is a copy, and is removed, when its whole subtree equals a result nested anywhere under another
-  top-level result; a root is nobody's child, so every root stays whatever order v1 lists them in. `queries` is empty
-  unless the search's status is `success` and every query has results; a search whose `queries` is null stays null,
-  so `isComplete` reads the same. All four recorded v1 and v1.1 pairs follow this, the partial failure included
-  (`webhooks/v1-partial-failure`); contract "whole search succeeded" means exactly that. A v1 body that
+  query's status derived from its results (`success` when it has any, else null, which decodes to `""` as a missing
+  status does: v1 can't tell `error` from `no_results`), and positions rebuilt from the tree. A live v1 body lists
+  every child result again at the top level with its own subtree; a sandbox v1 body is a plain tree with none
+  (`v1-sandbox-plain-tree`), so copies are removed when present, never assumed. Removal is a multiset subtraction:
+  take the top-level results from the largest subtree down, and among equal sizes from the last listed back; one
+  whose whole subtree equals a strict descendant still owed by a kept root is a copy, removed, and pays that one
+  occurrence; any other is a root, kept, and owes each of its strict descendants once. The kept roots stay in v1's
+  order. So a root whose content equals a result nested under another root stays (`v1-root-equals-nested-result`),
+  and of identical top-level results the copies are the last ones listed. `queries` keeps every query whenever the
+  search's status is `success`, the one status the server lists v1 queries for, a partial failure included
+  (`webhooks/v1-partial-failure`); for any other status it is null when the wire's is null and empty otherwise, so
+  `isComplete` reads the same. The four recorded v1 and v1.1 pairs and the sandbox pair follow this. A v1 body that
   can't be normalised is a `WebhookMalformedBodyError`. So is an authentic body whose `event_id` or `id` isn't a JSON
-  string. A repeated property name in one object is implementation-defined (the body is signature-checked first, and
+  string, and one that starts with a UTF-8 BOM, which is never stripped (`signed-bom-body`; the server never sends
+  one). A repeated property name in one object is implementation-defined (the body is signature-checked first, and
   the API's encoder never emits one): an SDK keeps its decoder's choice, and no vector covers it. Other wrong-typed
   properties follow each language's model decoding.
 - `signWebhookForTesting(rawBody, signingKey, timestamp)` returns the headers and ships one sample v1.1 body, from its
-  test-only home.
+  test-only home. `sampleWebhookBody` is exactly the bytes of
+  `webhooks/bodies/server-test/full-success-depth-3-v1.1.json`, the recorded body `v1-1-full-success-depth-3` signs,
+  so it verifies and decodes (`helpers/sample-webhook-body` compares SHA-256).
 - README handlers answer `WebhookVerificationError` with 401, `WebhookMalformedBodyError` with 2xx and a log line,
   `WebhookBodyTooLargeError` with 413, compare `event.environment` with the app's environment (2xx and ignore when
   they differ; a v1 body only when `search.id` is the app's), read the key from `ALSOASKED_WEBHOOK_SIGNING_KEY`, and
@@ -1414,7 +1430,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 - API responses have no default body cap. The webhook stream and request forms buffer the whole unsigned body before
   the signature check, so they have `webhookMaxBodyBytes`, changed per call with a trailing optional `maxBodyBytes`
   (Go: a `WebhookOption`). Past the cap the form stops reading and raises `WebhookBodyTooLargeError`. The TypeScript
-  request overload rejects a `Content-Length` over the cap, then counts while reading.
+  request overload rejects a `Content-Length` over the cap, then counts while reading. The form reads the body under
+  the cap before the fixed check order of "Webhooks", so an over-cap body is `WebhookBodyTooLargeError` even when the
+  signature headers are missing (`over-cap-unsigned`).
 - Memory budget: each SDK states the peak memory and the runtime setting needed to decode a 1,000-term depth-3 body
   (about 250 MB) on its docs page, from a measurement taken once; nothing re-runs it. PHP's `memory_limit` is the
   example. Large bodies are generated at test time, never committed.
@@ -1671,6 +1689,8 @@ Runners compare outcomes against a normalised dump of what the call returned:
   fractional part unless it is non-zero; durations are seconds; enums are their raw strings.
 - `deleteSearch` returns its ResponseMeta as the value; `iterateSearches` returns the list of yielded items;
   `newIdempotencyKey` a string; `verifyWebhook` the event; `signWebhookForTesting` an object of lowercase header names;
+  `sampleWebhookBody` the object `{"sha256": ...}`, the lowercase hex SHA-256 of the bytes it returns (Rust: of the
+  constant's UTF-8 bytes);
   construction (`expect.construct`) the object `{"environment": ..., "baseUrl": ..., "defaults": {...}}`, where
   `baseUrl` is the base URL the client sends to, `environment` is null when the client can't know it (Go's `""` dumps
   as null), and `defaults` the dump of its defaults through an internal seam:
@@ -1828,8 +1848,10 @@ runner checks both. A runner that doesn't know a condition runs the scenario. Th
 `webhooks/vectors/*.json` hold the raw body as base64, the signing key, the headers as ordered pairs, `now`, the
 tolerance, the forms that run it (`raw`, `stream`, `request`), the body cap, and the expected event or error with its
 `reason`. `now` is the scenario clock's start, 1796126400, or a fractional time near it for the vectors that test the
-tolerance's fraction (`tolerance-300-5-past`, `tolerance-299-5-past`); a runner sets its clock to the number as given. Bodies are fixtures (the spec's webhook example and
-patches of it) encoded by PHP `json_encode` (`webhooks/bodies.php`), so the bytes match production, or the v1 and
+tolerance's fraction (`tolerance-300-5-past`, `tolerance-300-4-past`, `tolerance-299-5-past`,
+`tolerance-300-4-future`); a runner sets its clock to the number as given. Bodies are fixtures (the spec's webhook example and
+patches of it, one also in the form the sandbox sends to API v1) and a few literals of `tools/vectors.py`, encoded by
+PHP `json_encode` (`webhooks/bodies.php`), so the bytes match production, or the v1 and
 v1.1 bodies the web repo's server test recorded under `webhooks/bodies/server-test/`, taken byte for byte once their
 SHA-256 matches `webhooks/bodies/provenance.json` (those vectors have `server-test` provenance). Signatures come from
 `openssl mac` over the exact bytes; `signedWith` records the synthetic key ID, whether the key was hex-decoded, the
@@ -1839,9 +1861,10 @@ v1.1 bodies of vectors that verify are validated against the strict spec overlay
 vector whose recipe sets `overlayExempt` with the reason, which must break it (`unknown-fields-every-level`: unknown
 fields at every level, which decoding ignores; `helpers/verify-webhook` runs it). A recorded
 body's expected event is the whole model `tools/normalise.py` decodes, with the v1 normalisation of "Webhooks" for a
-v1 body, and the check requires each v1 vector's event to equal the v1.1 vector's of the same search with the v1
-differences applied: format `v1`; `eventId`, `type` and `environment` null; no queries unless the search's status is
-`success` and every query has results.
+v1 body, and the check requires each v1 vector's event to equal the v1.1 vector's of the same search
+(`v1-sandbox-plain-tree` is paired with `valid-sandbox-environment`) with the v1 differences applied: format `v1`;
+`eventId`, `type` and `environment` null; queries only when the search's status is `success`, and then every query,
+one without results with a null status (`""`) and no results.
 A vector expecting `WebhookMalformedBodyError` must have a body that decoding rejects. `python tools/vectors.py build`
 rewrites them.
 

@@ -5,7 +5,8 @@ Usage:
     python tools/vectors.py check   # rebuilds in memory and compares; re-checks signatures
 
 Bodies are fixtures of scenarios/fixtures.json (the spec's webhook example and patches of it),
-encoded by `php webhooks/bodies.php` (json_encode, so the bytes match production), or the v1 and
+encoded by `php webhooks/bodies.php` (json_encode, so the bytes match production; a fixture may be
+turned into the API v1 body the sandbox sends first), or the v1 and
 v1.1 bodies the web repo's server test recorded under webhooks/bodies/server-test/, taken byte for
 byte after their SHA-256 is checked against webhooks/bodies/provenance.json. Signatures come from
 `openssl mac` over those exact bytes, an independent tool, never from an SDK. Each vector records
@@ -61,7 +62,81 @@ OTHER_KEY = synthetic_key(2)
 API_KEY_LOOKALIKE = "aa-sandbox-ConformanceKeyThatIsNotASigningKey0000"
 SYNTHETIC_KEYS = {"synthetic-1": KEY, "synthetic-2": OTHER_KEY}
 RECORDED_SEARCHES = ("full-success-depth-3", "partial-failure", "failed", "no-results")
-# Each body: a fixture encoded with json_encode's flags and a suffix, raw bytes, or a recorded file.
+
+
+def _v1_result(question: str, slug: str, *children: dict[str, Any]) -> dict[str, Any]:
+    """Return a v1 result (no position) with synthetic text and example.com links."""
+    return {
+        "question": question,
+        "answer_excerpt": f"An answer to the question {question}",
+        "answer_href": f"https://example.com/broad-beans/{slug}",
+        "answer_page_title": f"{question} - Example Gardening",
+        "ai_overview": False,
+        "ai_overview_hrefs": None,
+        "ai_overview_page_titles": None,
+        "results": list(children),
+    }
+
+
+# A live v1 body whose first root has the same content as the child of the second root, then the
+# child's top-level copy: multiset removal keeps both roots (CONTRACT.md, "Webhooks"; review).
+SHARED_QUESTION = "Do broad beans need full sun?"
+SECOND_ROOT = "How long do broad beans take to grow?"
+V1_ROOT_EQUALS_NESTED_RESULT = {
+    "id": "Hq3vN8xKp2LmR7tYc5WzB1dJs9FgE4aU",
+    "language": "en",
+    "region": "gb",
+    "latitude": None,
+    "longitude": None,
+    "status": "success",
+    "deleted": False,
+    "depth": 2,
+    "cached": False,
+    "created_at": "2026-12-01T12:00:00+00:00",
+    "updated_at": "2026-12-01T12:00:21+00:00",
+    "cached_at": None,
+    "queries": [
+        {
+            "term": "How to grow broad beans?",
+            "language_fallback": False,
+            "region_fallback": False,
+            "results": [
+                _v1_result(SHARED_QUESTION, "sun"),
+                _v1_result(SECOND_ROOT, "g1", _v1_result(SHARED_QUESTION, "sun")),
+                _v1_result(SHARED_QUESTION, "sun"),
+            ],
+        }
+    ],
+}
+
+
+def _as_sandbox_v1(body: dict[str, Any]) -> dict[str, Any]:
+    """Return a v1.1 body as the sandbox sends it to API v1: no envelope, query status or position.
+
+    The sandbox presenter builds a plain tree for every version and only drops `position` for v1
+    (the web repo's SandboxPublicApiGetSearchRequestResource), so the body has no top-level copies.
+    """
+
+    def result(item: dict[str, Any]) -> dict[str, Any]:
+        out = {k: v for k, v in item.items() if k != "position"}
+        out["results"] = [result(child) for child in item.get("results") or []]
+        return out
+
+    out = {k: v for k, v in body.items() if k not in normalise.ENVELOPE}
+    out["queries"] = [
+        {
+            **{k: v for k, v in query.items() if k not in {"status", "results"}},
+            "results": None
+            if query.get("results") is None
+            else [result(item) for item in query["results"]],
+        }
+        for query in body["queries"]
+    ]
+    return out
+
+
+# Each body: a fixture (with `as: v1`, the sandbox's API v1 body of it) encoded with json_encode's
+# flags with a prefix and a suffix, raw bytes, or a recorded file.
 BODIES: dict[str, dict[str, Any]] = {
     **{
         f"recorded-{search}-{version}": {"recorded": f"{search}-{version}.json"}
@@ -73,8 +148,10 @@ BODIES: dict[str, dict[str, Any]] = {
     "v1.1-sandbox": {"fixture": "webhook-event-sandbox"},
     "v1.1-deleted": {"fixture": "webhook-event-deleted"},
     "v1.1-queries-null": {"fixture": "webhook-event-started"},
+    "v1.1-created": {"fixture": "webhook-event-created"},
     "v1.1-unescaped-utf8": {"fixture": "webhook-event-accented", "flags": "unescaped"},
     "v1.1-trailing-newline": {"fixture": "webhook-event-accented", "suffix": "\n"},
+    "v1.1-bom": {"fixture": "webhook-event-accented", "prefix": "\ufeff"},
     "non-object": {"json": [1, 2, 3]},
     "empty": {"raw": ""},
     "search-id-number": {
@@ -86,12 +163,15 @@ BODIES: dict[str, dict[str, Any]] = {
         '"id":"9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba","status":"success"}'
     },
     "v1-unnormalisable": {"fixture": "webhook-v1-unnormalisable"},
+    "v1-sandbox": {"fixture": "webhook-event-sandbox", "as": "v1"},
+    "v1-root-equals-nested-result": {"json": V1_ROOT_EQUALS_NESTED_RESULT},
     "v1.1-unknown-fields": {"fixture": "webhook-event-unknown-fields"},
 }
 
+
 SEARCH_ID = "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
 RESULTS_DEPTH_FIRST = [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
-EVENT = {
+EVENT: dict[str, Any] = {
     "eventId": "4Jk2mQ9xVb7NzR1cT8yHp3LdWs6FgE0a",
     "format": "v1.1",
     "type": "search_succeeded",
@@ -153,9 +233,12 @@ def body_inputs() -> dict[str, dict[str, Any]]:
             inputs[name] = {"raw": body["raw"]}
             continue
         value = fixtures.get(body["fixture"]) if "fixture" in body else body["json"]
+        if body.get("as") == "v1":
+            value = _as_sandbox_v1(value)
         inputs[name] = {
             "json": value,
             "flags": body.get("flags", "default"),
+            "prefix": body.get("prefix", ""),
             "suffix": body.get("suffix", ""),
         }
     return inputs
@@ -247,7 +330,9 @@ class Recipe:
     forms: list[str] = field(default_factory=lambda: ["raw", "stream", "request"])
     max_body_bytes: int | None = None
     environment: str = "live"
-    event_type: str = "search_succeeded"
+    # The X-AlsoAsked-Webhook-Event header; None: the body's event_type, as the server sends it
+    # (search_succeeded for a body without one).
+    event_type: str | None = None
     # The clock the runner sets. It keeps its fraction, so a recipe can put an event just inside
     # or outside the tolerance.
     now: float = NOW
@@ -305,6 +390,34 @@ def _duplicate_signature(headers: list[list[str]]) -> list[list[str]]:
     return out
 
 
+def _with_timestamp(value: str) -> Callable[[list[list[str]]], list[list[str]]]:
+    def edit(headers: list[list[str]]) -> list[list[str]]:
+        return [[n, value if n == "X-Alsoasked-Timestamp" else v] for n, v in headers]
+
+    return edit
+
+
+def _duplicate_timestamp(headers: list[list[str]]) -> list[list[str]]:
+    out: list[list[str]] = []
+    for name, value in headers:
+        out.append([name, value])
+        if name == "X-Alsoasked-Timestamp":
+            out.append([name, str(NOW - 1000)])
+    return out
+
+
+def _comma_join_timestamp(headers: list[list[str]]) -> list[list[str]]:
+    stale = str(NOW - 1000)
+    return [[n, f"{v}, {stale}" if n == "X-Alsoasked-Timestamp" else v] for n, v in headers]
+
+
+def _signature_suffix(suffix: str) -> Callable[[list[list[str]]], list[list[str]]]:
+    def edit(headers: list[list[str]]) -> list[list[str]]:
+        return [[n, v + suffix if n == "X-Alsoasked-Signature" else v] for n, v in headers]
+
+    return edit
+
+
 def _comma_join_signature(headers: list[list[str]]) -> list[list[str]]:
     return [[n, f"{v}, {'0' * 96}" if n == "X-Alsoasked-Signature" else v] for n, v in headers]
 
@@ -328,6 +441,23 @@ def _tamper(body: bytes) -> bytes:
 
 
 EVENT_SANDBOX = {**EVENT, "environment": "sandbox"}
+# The sandbox's v1 body of EVENT_SANDBOX: the same tree, and the queries without results get a
+# null status, which decodes to "".
+EVENT_SANDBOX_V1 = {
+    **EVENT,
+    "eventId": None,
+    "format": "v1",
+    "type": None,
+    "environment": None,
+    "search": {
+        **EVENT["search"],
+        "queries": [
+            {**EVENT["search"]["queries"][0], "status": "success"},
+            *({**query, "status": "", "results": []} for query in EVENT["search"]["queries"][1:]),
+        ],
+        "resultsDepthFirst": RESULTS_DEPTH_FIRST,
+    },
+}
 ARABIC = "".join(chr(0x0660 + int(d)) for d in str(NOW))
 SIGNATURE_FORMAT = "invalid_signature_format"
 OUTSIDE = "timestamp_outside_tolerance"
@@ -397,6 +527,14 @@ RECIPES = [
         "v1.1-success",
         {"event": EVENT},
         timestamp=str(NOW + 300),
+    ),
+    Recipe(
+        "tolerance-300-4-future",
+        "A timestamp 300.4 s ahead fails: a clock that rounds to the nearest second reads 300",
+        "v1.1-success",
+        _error("WebhookVerificationError", OUTSIDE),
+        timestamp=str(NOW + 300),
+        now=NOW - 0.4,
     ),
     Recipe(
         "tolerance-301-future",
@@ -506,6 +644,50 @@ RECIPES = [
         signed_timestamp=str(NOW),
     ),
     Recipe(
+        "timestamp-comma-joined",
+        "A timestamp header joined with another by `, ` uses its first element",
+        "v1.1-success",
+        {"event": EVENT},
+        edit_headers=_comma_join_timestamp,
+    ),
+    Recipe(
+        "timestamp-duplicated",
+        "A list-valued timestamp header uses its first value",
+        "v1.1-success",
+        {"event": EVENT},
+        edit_headers=_duplicate_timestamp,
+    ),
+    Recipe(
+        "timestamp-empty-value",
+        "A timestamp header present with an empty value counts as missing: missing_header",
+        "v1.1-success",
+        _error("WebhookVerificationError", "missing_header"),
+        edit_headers=_with_timestamp(""),
+    ),
+    Recipe(
+        "signature-blank-value",
+        "A signature header of only spaces and tabs is empty after trimming, so it counts as "
+        "missing: missing_header",
+        "v1.1-success",
+        _error("WebhookVerificationError", "missing_header"),
+        edit_headers=_with_signature(" \t "),
+    ),
+    Recipe(
+        "both-headers-malformed",
+        "With both headers malformed, the timestamp's format is checked first: invalid_timestamp",
+        "v1.1-success",
+        _error("WebhookVerificationError", "invalid_timestamp"),
+        timestamp="1e9",
+        edit_headers=_with_signature("g" * 96),
+    ),
+    Recipe(
+        "signature-trailing-tab",
+        "A signature with a trailing tab is trimmed and verifies",
+        "v1.1-success",
+        {"event": EVENT},
+        edit_headers=_signature_suffix("\t"),
+    ),
+    Recipe(
         "header-names-go-canonical",
         "Go-canonical header names (X-Alsoasked-Signature) verify",
         "v1.1-success",
@@ -571,6 +753,19 @@ RECIPES = [
                 "search": {"status": "running", "isComplete": False, "queries": []},
             }
         },
+        event_type="search_started",
+    ),
+    Recipe(
+        "search-created",
+        "A search_created body decodes to a queued, incomplete search with no queries",
+        "v1.1-created",
+        {
+            "event": {
+                **EVENT,
+                "type": "search_created",
+                "search": {"status": "queueing", "isComplete": False, "queries": []},
+            }
+        },
     ),
     Recipe(
         "empty-signing-key",
@@ -594,6 +789,20 @@ RECIPES = [
         verify_key=KEY + " ",
     ),
     Recipe(
+        "signing-key-leading-bom",
+        "A signing key that starts with a BOM (a key file saved with one) is a ConfigurationError",
+        "v1.1-success",
+        _error("ConfigurationError"),
+        verify_key="\ufeff" + KEY,
+    ),
+    Recipe(
+        "signing-key-trailing-control",
+        "A signing key that ends in a control character (U+001C) is a ConfigurationError",
+        "v1.1-success",
+        _error("ConfigurationError"),
+        verify_key=KEY + "\x1c",
+    ),
+    Recipe(
         "api-key-as-signing-key",
         "An API key passed as the signing key fails with the hint",
         "v1.1-success",
@@ -604,6 +813,12 @@ RECIPES = [
         "signed-empty-body",
         "An authentic empty body is a WebhookMalformedBodyError",
         "empty",
+        _error("WebhookMalformedBodyError"),
+    ),
+    Recipe(
+        "signed-bom-body",
+        "An authentic body that starts with a UTF-8 BOM is a WebhookMalformedBodyError",
+        "v1.1-bom",
         _error("WebhookMalformedBodyError"),
     ),
     Recipe(
@@ -687,6 +902,19 @@ RECIPES = [
         only_for=["typescript", "dotnet", "go"],
     ),
     Recipe(
+        "over-cap-unsigned",
+        "A body over the cap with no signature headers is WebhookBodyTooLargeError: the stream and "
+        "request forms read under the cap before the fixed check order",
+        "v1.1-success",
+        _error("WebhookBodyTooLargeError"),
+        edit_headers=lambda h: _without("X-Alsoasked-Timestamp")(
+            _without("X-Alsoasked-Signature")(h)
+        ),
+        forms=["stream", "request"],
+        max_body_bytes=1024,
+        only_for=["typescript", "dotnet", "go"],
+    ),
+    Recipe(
         "request-over-cap-content-length",
         "TypeScript request overload: a Content-Length over the cap is refused before any read",
         "v1.1-success",
@@ -726,7 +954,8 @@ RECIPES = [
     ),
     Recipe(
         "v1-partial-failure",
-        "A recorded API v1 body of a search with a failed term: no queries",
+        "A recorded API v1 body of a search with a failed term: both queries, the failed one with "
+        "a null status and no results",
         "recorded-partial-failure-v1",
         None,
     ),
@@ -742,6 +971,47 @@ RECIPES = [
         "A recorded API v1 body of a no-results search (queries null): no queries",
         "recorded-no-results-v1",
         None,
+    ),
+    Recipe(
+        "v1-root-equals-nested-result",
+        "An API v1 body whose root has the same content as another root's child: copies are "
+        "removed as a multiset, so both roots stay",
+        "v1-root-equals-nested-result",
+        {
+            "event": {
+                "format": "v1",
+                "search": {
+                    "status": "success",
+                    "queries": [
+                        {
+                            "status": "success",
+                            "results": [
+                                {"question": SHARED_QUESTION, "position": [1], "results": []},
+                                {
+                                    "question": SECOND_ROOT,
+                                    "position": [2],
+                                    "results": [
+                                        {
+                                            "question": SHARED_QUESTION,
+                                            "position": [2, 1],
+                                            "results": [],
+                                        }
+                                    ],
+                                },
+                            ],
+                        }
+                    ],
+                    "resultsDepthFirst": [[1], [2], [2, 1]],
+                },
+            }
+        },
+    ),
+    Recipe(
+        "v1-sandbox-plain-tree",
+        "A sandbox API v1 body is a plain tree with no top-level copies: every result stays",
+        "v1-sandbox",
+        {"event": EVENT_SANDBOX_V1},
+        environment="sandbox",
     ),
     Recipe(
         "v1-1-full-success-depth-3",
@@ -775,12 +1045,41 @@ RECIPES = [
         None,
     ),
 ]
-# Each v1 vector and the v1.1 vector of the same recorded search.
-V1_PAIRS = {f"v1-{search}": f"v1-1-{search}" for search in RECORDED_SEARCHES}
+# Each v1 vector and the v1.1 vector of the same search: the recorded ones and the sandbox one.
+V1_PAIRS = {
+    **{f"v1-{search}": f"v1-1-{search}" for search in RECORDED_SEARCHES},
+    "v1-sandbox-plain-tree": "valid-sandbox-environment",
+}
 
 
 def _signature_header(headers: list[list[str]]) -> str | None:
     return next((v for n, v in headers if n.lower() == "x-alsoasked-signature"), None)
+
+
+def _body_event_type(body: bytes) -> str | None:
+    """Return the body's event_type when it is a JSON object with a string one, else None."""
+    try:
+        value = json.loads(body)
+    except ValueError:
+        return None
+    event_type = value.get("event_type") if isinstance(value, dict) else None
+    return event_type if isinstance(event_type, str) else None
+
+
+def check_event_header(name: str, vector: dict[str, Any]) -> list[str]:
+    """Require the X-AlsoAsked-Webhook-Event header to name the body's event_type.
+
+    The server sets both from the same event (the web repo's PublicApiWebhookClient), so a vector
+    whose header contradicts its body shows a delivery the API can't send (review).
+    """
+    signed = vector["signedWith"].get("signedBodyBase64", vector["body"]["base64"])
+    wanted = _body_event_type(base64.b64decode(signed))
+    header = next(
+        (v for n, v in vector["headers"] if n.lower() == "x-alsoasked-webhook-event"), None
+    )
+    if wanted is None or header in {None, wanted}:
+        return []
+    return [f"webhooks/vectors/{name}.json: X-AlsoAsked-Webhook-Event {header} isn't {wanted}"]
 
 
 def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
@@ -796,7 +1095,7 @@ def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
         signature,
         recipe.timestamp,
         environment=recipe.environment,
-        event_type=recipe.event_type,
+        event_type=recipe.event_type or _body_event_type(body) or "search_succeeded",
     )
     if recipe.edit_headers is not None:
         headers = recipe.edit_headers(headers)
@@ -917,22 +1216,26 @@ def check_bodies(name: str, vector: dict[str, Any], checker: Any) -> list[str]: 
     return problems
 
 
+def _decoded_event(vector: dict[str, Any]) -> dict[str, Any]:
+    return normalise.webhook_event(base64.b64decode(vector["body"]["base64"]))
+
+
 def check_v1_pairs(vectors: dict[str, dict[str, Any]]) -> list[str]:
     """Compare each v1 vector's event with the v1.1 vector's of the same search (contract).
 
-    The v1.1 body's event, with the documented v1 differences applied (normalise.v1_view_of), must
-    equal the event the v1 body normalises to.
+    The event the v1.1 body decodes to, with the documented v1 differences applied
+    (normalise.v1_view_of), must equal the event the v1 body normalises to, and the v1 vector's
+    expected event must match it.
     """
     problems = []
     for v1, v11 in V1_PAIRS.items():
-        expected = normalise.v1_view_of(vectors[v11]["expect"]["event"])
-        actual = vectors[v1]["expect"]["event"]
-        if actual != expected:
-            differences = normalise.mismatches(actual, expected, "event")
-            detail = "; ".join(differences[:3]) or "extra fields in the v1 event"
+        expected = normalise.v1_view_of(_decoded_event(vectors[v11]))
+        differences = normalise.mismatches(_decoded_event(vectors[v1]), expected, "event")
+        differences += normalise.mismatches(expected, vectors[v1]["expect"]["event"], "expect")
+        if differences:
             problems.append(
                 f"webhooks/vectors/{v1}.json: the normalised v1 event differs from {v11}'s "
-                f"beyond the documented v1 differences: {detail}"
+                f"beyond the documented v1 differences: {'; '.join(differences[:3])}"
             )
     return problems
 
@@ -990,6 +1293,7 @@ def check() -> list[str]:
         problems.extend(check_signatures(name, vector))
         problems.extend(check_bodies(name, vector, checker))
         problems.extend(check_reads(name, vector))
+        problems.extend(check_event_header(name, vector))
     problems.extend(check_v1_pairs(built))
     return problems
 

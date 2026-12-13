@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "webhooks/v1-no-results",
   "title": "verifyWebhook decodes a signed API v1 body of a no-results search",
-  "description": "Runs webhooks/vectors/v1-no-results.json through the raw-bytes form, with the vector's now on the internal clock seam. The body is the API v1 body the web repo's ConformanceWebhookBodiesTest recorded byte for byte (no-results-v1.json): status no_results, and queries null, because v1 lists the queries of a successful search only. Plan section 2.11: queries is empty unless the whole search succeeded, so the event has status no_results, is complete, and has no queries; the v1.1 body of the same search lists the one query as no_results (webhooks/v1-1-same-search).",
+  "description": "Runs webhooks/vectors/v1-no-results.json through the raw-bytes form, with the vector's now on the internal clock seam. The body is the API v1 body the web repo's ConformanceWebhookBodiesTest recorded byte for byte (no-results-v1.json): status no_results, and queries null, because v1 lists the queries of a successful search only. The event keeps v1's queries only when the search's status is success (CONTRACT.md, \"Webhooks\"), so it has status no_results, is complete, and has no queries; the v1.1 body of the same search lists the one query as no_results (webhooks/v1-1-same-search).",
   "contract": ["2.11", "2.15"],
   "tags": ["local", "synthetic"],
   "provenance": {

@@ -8,6 +8,25 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `helpers/sample-webhook-body` pins `helper.sampleWebhookBody` to exactly the bytes of
+  `webhooks/bodies/server-test/full-success-depth-3-v1.1.json`: the step's value is `{"sha256": ...}`, the lowercase
+  hex SHA-256 of the bytes it returns (CONTRACT.md, "Webhooks" and "Normalised values"), and the reference checks
+  compare it with the file. A runner adds the `helper.sampleWebhookBody` step.
+
+- Vector `search-created`, the first to use `search_created`: a queued v1.1 body with `queries: null` decodes to an
+  incomplete search with no queries (fixture `webhook-event-created`).
+
+- Webhook vectors for the verification edges above: `signed-bom-body`, `signing-key-leading-bom`,
+  `signing-key-trailing-control`, `timestamp-comma-joined` and `timestamp-duplicated` (first value, verifies),
+  `timestamp-empty-value` and `signature-blank-value` (`missing_header`), `both-headers-malformed`
+  (`invalid_timestamp`), `signature-trailing-tab` (trimmed, verifies), `tolerance-300-4-future` (a fractional clock
+  300.4 s behind the timestamp is outside), and `over-cap-unsigned` (stream and request forms, `onlyFor` TypeScript,
+  .NET and Go). `webhooks/bodies.php` takes a `prefix` for the BOM body.
+
+- Vector `v1-sandbox-plain-tree`: the sandbox's API v1 body is a plain tree with no top-level copies (the sandbox
+  presenter only drops `position` for v1), and every result stays. CONTRACT.md, "Webhooks", says copies are removed
+  when present, never assumed, and the v1 pair check pairs it with `valid-sandbox-environment`.
+
 - `clock/429-sleep-returns-late-past-wait-timeout` pins that a 429 sleep which isn't cut by the bound but returns late,
   past it, still raises that 429's `RateLimitError` (CONTRACT.md, "Retries, timeouts and deadlines": whenever the bound
   has passed by the time the next attempt would start and the last response was a 429; other cases keep their classes).
@@ -336,6 +355,29 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   task needs no change, and may delete them.
 - The weekly health workflow no longer has a `dotnet-net481` job. The .NET repo runs `net481.yml` on a push to `main`
   that touches code, tests, tools or build files, and in its release verify job.
+- **Correction:** a v1 webhook body keeps every query whenever the search's status is `success`, the one status the
+  server lists v1 queries for (web `LivePublicApiGetSearchRequestResource.php:113-120`), so a successful search with a
+  failed or no-results term no longer arrives as `success` with `queries: []`. A query with results gets `success`; one
+  without gets a null status, which decodes to `""`, and no results, because v1 can't tell `error` from `no_results`.
+  For any other status `queries` is null when the wire's is null and empty otherwise. This re-decides review:
+  CONTRACT.md, "Webhooks", drops "contract 'whole search succeeded' means exactly that",
+  `tools/normalise.py` (`normalise_v1`, `v1_view_of`) follows the new rule, the `v1-partial-failure` vector and
+  `webhooks/v1-partial-failure` expect both queries, and the v1 pair check now decodes both bodies of each pair.
+- **Correction:** v1 top-level copies are removed by multiset subtraction: the top-level results are taken from the
+  largest subtree down (among equal sizes, the last listed first), and one is a copy only while a kept root still owes
+  an equal strict descendant, which it then pays. A root whose content equals a result nested under another root used
+  to be removed as a copy; it now stays (vector `v1-root-equals-nested-result`). Bodies with no two equal results
+  normalise as before.
+- **Correction:** webhook verification edges the contract left open (review). The signing key is a
+  `ConfigurationError` when it is empty or its first or last character is a space or outside printable ASCII, so a
+  leading BOM or a trailing U+001C is refused in every SDK (it used to depend on the language's trim). A header whose
+  value is empty after trimming counts as missing (`missing_header`, not `invalid_timestamp` or
+  `invalid_signature_format`). The check order names its steps: both headers present, the timestamp's format, the
+  signature's format, then signature, tolerance, JSON parse and format, so both headers malformed is
+  `invalid_timestamp`. The stream and request forms read the body under the cap before that order, so an over-cap body
+  is `WebhookBodyTooLargeError` even with the headers missing. An authentic body that starts with a UTF-8 BOM is a
+  `WebhookMalformedBodyError`, never stripped. CONTRACT.md, "Webhooks" and "Large bodies", and the per-SDK checklist
+  say so.
 
 ### Removed
 
@@ -347,6 +389,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Fixed
 
+- `queries-null` sent `X-AlsoAsked-Webhook-Event: search_succeeded` with a `search_started` body, a delivery the API
+  can't send. `tools/vectors.py` now takes the header from the body's `event_type` unless a recipe sets it, and the
+  vector check fails a vector whose header names another event than its body. The expected event doesn't change: `type`
+  comes from the signed body only.
 - The reference tools' derivation (and so the values written into expanded scenarios) had five gaps, none of which any
   committed scenario hit. A Ray ID comes from a Cloudflare JSON body's `ray_id` when the reply has no `CF-Ray`, and
   `rayIds` counts it. A reply delayed in time but answered is no longer treated as timed out because the step ends in

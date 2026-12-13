@@ -44,6 +44,14 @@ class WebhookScenarioChecksTest(unittest.TestCase):
             _mutated("webhooks/typescript-request-overload-cap", change),
         )
 
+    def test_a_sample_body_hash_off_the_recorded_file_fails(self) -> None:
+        self.assertEqual(_mutated("helpers/sample-webhook-body", lambda _: None), "")
+
+        def change(scenario: dict[str, Any]) -> None:
+            scenario["expect"]["steps"]["s1"]["value"]["sha256"] = "0" * 64
+
+        self.assertIn("value.sha256 is", _mutated("helpers/sample-webhook-body", change))
+
 
 if __name__ == "__main__":
     unittest.main()
