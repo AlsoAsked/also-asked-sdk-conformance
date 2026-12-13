@@ -11,6 +11,7 @@ doesn't count.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import urllib.parse
 from pathlib import Path
@@ -19,6 +20,8 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import API, ReleaseError, request
+
+HERE = Path(__file__).resolve().parent
 
 
 def push_run_conclusion(repo: str, sha: str, workflow: str = "ci.yml") -> str | None:
@@ -34,6 +37,36 @@ def push_run_conclusion(repo: str, sha: str, workflow: str = "ci.yml") -> str | 
 
 
 SMOKE_SKIPPED = "sandbox-smoke-skipped"
+
+
+def conformance_job_of(repo: str) -> str | None:
+    """Return the CI job that runs the SDK's conformance results check, or None when unnamed.
+
+    `ci/release/languages.json` names it per language (`conformanceJob`). A language without a
+    runner, such as Go and Rust today, names a job that its CI doesn't have yet, so its release
+    stays blocked until the runner and the results check exist.
+    """
+    language = repo.rsplit("/", 1)[-1].removeprefix("also-asked-")
+    languages = json.loads((HERE / "languages.json").read_text(encoding="utf-8"))["languages"]
+    job = languages.get(language, {}).get("conformanceJob")
+    return str(job) if job else None
+
+
+def require_job_succeeded(repo: str, sha: str, job_name: str, workflow: str = "ci.yml") -> None:
+    """Raise unless the named job of the CI push run on `sha` concluded success."""
+    query = urllib.parse.urlencode({"head_sha": sha, "event": "push", "per_page": 20})
+    runs = request(f"{API}/repos/{repo}/actions/workflows/{workflow}/runs?{query}")["workflow_runs"]
+    runs = [run for run in runs if run["head_sha"] == sha]
+    if not runs:
+        msg = f"no CI push run on {sha[:12]} in {repo}"
+        raise ReleaseError(msg)
+    newest = max(runs, key=lambda run: (run["run_number"], run["run_attempt"]))
+    jobs = request(f"{API}/repos/{repo}/actions/runs/{newest['id']}/jobs?per_page=100")["jobs"]
+    job = next((item for item in jobs if item["name"] == job_name), None)
+    if job is None or job["conclusion"] != "success":
+        state = "missing" if job is None else str(job["conclusion"])
+        msg = f"the {job_name!r} job of the CI push run on {sha[:12]} is {state}, not success"
+        raise ReleaseError(msg)
 
 
 def require_smoke_ran(repo: str, sha: str, job_name: str, workflow: str = "ci.yml") -> None:
@@ -65,13 +98,20 @@ def require_smoke_ran(repo: str, sha: str, job_name: str, workflow: str = "ci.ym
 
 
 def require_green(repo: str, sha: str, smoke_job: str | None = None) -> None:
-    """Raise unless the CI push run on `sha` concluded success, and its smoke job ran if named."""
+    """Raise unless the CI push run on `sha` concluded success, and its named jobs ran.
+
+    The jobs are the smoke job, if named, and the language's conformance results job
+    (`conformanceJob` in languages.json), so an SDK can't release without conformance results.
+    """
     conclusion = push_run_conclusion(repo, sha)
     if conclusion != "success":
         msg = f"the CI push run on {sha[:12]} in {repo} is {conclusion or 'missing'}, not success"
         raise ReleaseError(msg)
     if smoke_job is not None:
         require_smoke_ran(repo, sha, smoke_job)
+    conformance_job = conformance_job_of(repo)
+    if conformance_job is not None:
+        require_job_succeeded(repo, sha, conformance_job)
 
 
 def main(argv: list[str] | None = None) -> int:

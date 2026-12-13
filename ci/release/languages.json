@@ -1,11 +1,27 @@
 {
-  "$comment": "Where each SDK keeps its version constant, read by release.py. Proposed: the stub step (contract) confirms each path and changes it here with a conformance patch tag.",
+  "$comment": "Where each SDK keeps its version constant, read by release.py, and the CI job that runs its conformance results check (conformanceJob), which ci_green.py requires to have succeeded before a release. Go and Rust name a job their CI doesn't have yet, so neither can release until a runner and the results check exist; PHP and .NET get a name once their CI names the job.",
   "languages": {
     "php": { "file": "src/Internal/Defaults.php", "pattern": "public const VERSION = '([^']+)';" },
-    "typescript": { "file": "src/version.ts", "pattern": "export const VERSION = '([^']+)';" },
+    "typescript": {
+      "file": "src/version.ts",
+      "pattern": "export const VERSION = '([^']+)';",
+      "conformanceJob": "conformance and coverage"
+    },
     "dotnet": { "file": "Directory.Build.props", "pattern": "<Version>([^<]+)</Version>" },
-    "python": { "file": "src/alsoasked/_version.py", "pattern": "^__version__ = \"([^\"]+)\"$" },
-    "rust": { "file": "Cargo.toml", "pattern": "^version = \"([^\"]+)\"$" },
-    "go": { "file": "version.go", "pattern": "const Version = \"([^\"]+)\"" }
+    "python": {
+      "file": "src/alsoasked/_version.py",
+      "pattern": "^__version__ = \"([^\"]+)\"$",
+      "conformanceJob": "coverage and conformance results"
+    },
+    "rust": {
+      "file": "Cargo.toml",
+      "pattern": "^version = \"([^\"]+)\"$",
+      "conformanceJob": "conformance results"
+    },
+    "go": {
+      "file": "version.go",
+      "pattern": "const Version = \"([^\"]+)\"",
+      "conformanceJob": "conformance results"
+    }
   }
 }

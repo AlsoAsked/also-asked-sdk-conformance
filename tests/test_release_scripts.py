@@ -6,11 +6,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ci" / "release"))
 
 import check_template  # noqa: E402 - imported after the sys.path insert
+import ci_green  # noqa: E402 - imported after the sys.path insert
 import common  # noqa: E402 - imported after the sys.path insert
 import notes  # noqa: E402 - imported after the sys.path insert
 import release  # noqa: E402 - imported after the sys.path insert
@@ -33,6 +35,30 @@ CHANGELOG = """# Changelog
 
 
 class ReleaseScriptsTest(unittest.TestCase):
+    def test_a_release_needs_the_conformance_job_to_have_succeeded(self) -> None:
+        self.assertEqual(
+            ci_green.conformance_job_of("AlsoAsked/also-asked-go"), "conformance results"
+        )
+        self.assertEqual(
+            ci_green.conformance_job_of("AlsoAsked/also-asked-python"),
+            "coverage and conformance results",
+        )
+        self.assertIsNone(ci_green.conformance_job_of("AlsoAsked/also-asked-php"))
+
+        def fake(url: str) -> dict[str, object]:
+            if "/jobs" in url:
+                return {"jobs": [{"name": "lint", "conclusion": "success"}]}
+            run = {"head_sha": "a" * 40, "run_number": 1, "run_attempt": 1, "id": 7}
+            return {"workflow_runs": [run]}
+
+        with mock.patch.object(ci_green, "request", fake):
+            with self.assertRaises(common.ReleaseError) as raised:
+                ci_green.require_job_succeeded(
+                    "AlsoAsked/also-asked-go", "a" * 40, "conformance results"
+                )
+            self.assertIn("is missing, not success", str(raised.exception))
+            ci_green.require_job_succeeded("AlsoAsked/also-asked-go", "a" * 40, "lint")
+
     def test_tags(self) -> None:
         self.assertEqual(common.parse_tag("v1.2.3"), ("1.2.3", "1.2.3", None))
         self.assertEqual(common.parse_tag("v1.0.0-beta.2"), ("1.0.0-beta.2", "1.0.0", 2))

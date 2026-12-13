@@ -131,6 +131,12 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- **A release needs the SDK's conformance results job to have succeeded.** `ci/release/ci_green.py`, which the release
+  task and each release's verify job already run, now also requires the language's `conformanceJob`
+  (`ci/release/languages.json`) in the CI push run on the commit to have concluded success. TypeScript and Python name
+  their existing jobs. Go and Rust name `conformance results`, a job their CI doesn't have, so neither can release until
+  it has a runner and the results check (both are signature-only stubs). PHP and .NET have no name yet: give each its
+  job's name once its CI names one.
 - **Breaking:** the `UnknownEndpointError` message is the body's message alone. The template appended "Check that
   the base URL includes the API version, for example `https://alsoaskedapi.com/v1.1`.", but the API's own message
   already says "Check that the URL includes the API version, for example `https://alsoaskedapi.com/v1.1/search`.", so
