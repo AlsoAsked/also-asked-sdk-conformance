@@ -1127,6 +1127,9 @@ The retry rule is by response class, not a closed status list.
   raises `SearchOutcomeUnknownError`, whose message adds that the key becomes usable again within 6 minutes. Any
   other 409 (a proxy's HTML, a body without that `status`) isn't the API's conflict: it is never retried and is the
   last response of the outcome rule below (`idempotency/untyped-409-is-not-a-conflict`).
+- `startSearch` has no wait bound of its own: its retries, 409 handling included, are bounded by
+  `startSearchConflictBudget` (for 409s) and `maxRetryWait` (for 429s), plus `maxRetries`, and never by `waitTimeout`.
+  An SDK must not apply the 20-minute wait limit to it.
 - A bounded sleep (backoff, 409, 429 or poll) that would end past `waitTimeout` or the deadline sleeps until the bound,
   then raises.
 - Outcome of a failed POST /search: when it ends without a 2xx and any attempt was ambiguous, the error is

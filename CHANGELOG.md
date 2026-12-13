@@ -8,6 +8,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- CONTRACT.md, "Retries, timeouts and deadlines", states that `startSearch` has no wait bound of its own: its retries
+  (409 handling included) are bounded by `startSearchConflictBudget`, `maxRetryWait` and `maxRetries`, never by
+  `waitTimeout`, and an SDK must not apply the 20-minute wait limit to it.
+
+- Three gaps from the .NET SDK review are known and deliberately not specified: invalid UTF-8 in a v1 webhook body
+  (D2), bad bytes or repeated names inside an unknown webhook field (D3), and integer fields given `3.0` (D9).
+
 - `decoding/unfinished-status-with-queries` pins that a known unfinished status (`queueing`, `pending`, `running`,
   `fetching`) is never complete, even with `"queries": []` on the wire, one case per status; CONTRACT.md, "Decoding",
   says so in one sentence and that the wait helper stops on the same rule.
