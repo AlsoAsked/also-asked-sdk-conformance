@@ -8,7 +8,9 @@
 # Jobs: build (unprivileged, builds once, writes SHA256SUMS) -> verify (CI green on the tag, artefact checks, smoke)
 # -> attest (no checkout; attestation and the draft release) -> publish (registry environment, registry
 # client only, no checkout except Rust) -> finish (same bytes, then publish the draft) -> post-publish (non-blocking).
-# Tag-is-publish SDKs (Go, PHP) use only `top`, `tag-form`, `install-mise`, `ci-green` and `finish-notes`.
+# Tag-is-publish SDKs (Go, PHP) use only `top`, `tag-form`, `install-mise`, `ci-green` and `finish-notes`; for them
+# `ci-green` also requires the CI push run's sandbox smoke job (`smokeJob` in ci/release/languages.json), since no
+# verify job runs the smoke test against an artefact.
 
 # BEGIN template: top
 permissions:

@@ -990,7 +990,9 @@
         },
         "go": {
           "symbol": "Depth",
-          "kind": "field"
+          "kind": "field",
+          "signature": "Depth *int",
+          "note": "a pointer, like NotifyWebhooks: nil leaves the input out, and a pointer to 0 sends 0"
         }
       }
     },
@@ -1026,7 +1028,9 @@
         },
         "go": {
           "symbol": "Fresh",
-          "kind": "field"
+          "kind": "field",
+          "signature": "Fresh *bool",
+          "note": "a pointer, like NotifyWebhooks: nil leaves the input out, and new(false) sends false"
         }
       }
     },
@@ -1062,7 +1066,8 @@
         },
         "go": {
           "symbol": "NotifyWebhooks",
-          "kind": "field"
+          "kind": "field",
+          "signature": "NotifyWebhooks *bool"
         }
       }
     },
@@ -6249,7 +6254,8 @@
         },
         "go": {
           "symbol": "Unwrap",
-          "kind": "method"
+          "kind": "method",
+          "note": "*SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field"
         }
       }
     },
@@ -6308,7 +6314,8 @@
           "symbol": "page"
         },
         "go": {
-          "symbol": "page"
+          "symbol": "page",
+          "note": "a plain int: 0 leaves the input out, since the server rejects 0"
         }
       },
       "note": "The page to read (listSearches) or start from (iterateSearches); server default 1 (contract)."
@@ -6339,7 +6346,8 @@
           "symbol": "count"
         },
         "go": {
-          "symbol": "count"
+          "symbol": "count",
+          "note": "a plain int: 0 leaves the input out, since the server rejects 0"
         }
       },
       "note": "Items per page; server default 10 for listSearches, 100 for iterateSearches unless set (contract)."
@@ -6782,6 +6790,19 @@
         }
       },
       "note": "Lets errors.Is(err, alsoasked.ErrRateLimit) match an *APIError by its class."
+    },
+    {
+      "id": "member.SearchOutcomeUnknownError.cause",
+      "kind": "field",
+      "section": "2.5",
+      "owner": "error.SearchOutcomeUnknownError",
+      "cells": {
+        "go": {
+          "symbol": "Cause",
+          "signature": "Cause error"
+        }
+      },
+      "note": "Go only: the last attempt's error, the cause the other SDKs chain. Unwrap doesn't return it, so errors.Is(err, alsoasked.ErrServer) and errors.As to *APIError never match an outcome-unknown error, and an idiomatic retry loop doesn't resend without the key."
     },
     {
       "id": "member.Account.format",

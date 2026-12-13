@@ -34,9 +34,20 @@ def find_release(repo: str, tag: str) -> dict[str, Any] | None:
     return None
 
 
+def release_fields(tag: str, notes: str) -> dict[str, object]:
+    """Return the fields that publish a tag's draft: a beta is a pre-release, never the latest."""
+    _, _, beta = parse_tag(tag)
+    return {
+        "body": notes,
+        "draft": False,
+        "prerelease": beta is not None,
+        "make_latest": "false" if beta is not None else "true",
+    }
+
+
 def publish(repo: str, tag: str, notes: str) -> str:
     """Publish the draft, or confirm it was already published with these notes."""
-    _, _, beta = parse_tag(tag)
+    body = release_fields(tag, notes)
     release = find_release(repo, tag)
     if release is None:
         msg = f"{repo} has no release for {tag}; the attest job creates the draft"
@@ -48,12 +59,6 @@ def publish(repo: str, tag: str, notes: str) -> str:
             f"{tag} is already published with a different body; immutable releases can't be edited"
         )
         raise ReleaseError(msg)
-    body = {
-        "body": notes,
-        "draft": False,
-        "prerelease": beta is not None,
-        "make_latest": "false" if beta else "true",
-    }
     request(f"{API}/repos/{repo}/releases/{release['id']}", method="PATCH", body=body)
     return f"published {tag}"
 

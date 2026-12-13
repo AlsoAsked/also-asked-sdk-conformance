@@ -4,8 +4,10 @@ Usage:
     python3 conformance/ci/release/ci_green.py --repo AlsoAsked/also-asked-python --sha <commit>
 
 The release task calls it before tagging, and each release's verify job calls it again on the tag's
-commit, in case the task was skipped or a tag was pushed by hand. CodeQL is a separate workflow and
-doesn't count.
+commit, in case the task was skipped or a tag was pushed by hand. Both require the language's
+conformance jobs and, where `ci/release/languages.json` names one (the SDKs whose tag is the
+publish), its smoke job, so the verify job's check is as strict as the task's. CodeQL is a
+separate workflow and doesn't count.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ import json
 import sys
 import urllib.parse
 from pathlib import Path
+from typing import Any
 
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -39,20 +42,35 @@ def push_run_conclusion(repo: str, sha: str, workflow: str = "ci.yml") -> str | 
 SMOKE_SKIPPED = "sandbox-smoke-skipped"
 
 
+def settings_of(repo: str) -> dict[str, Any]:
+    """Return the `ci/release/languages.json` entry of an SDK repo, or {} for an unknown one."""
+    language = repo.rsplit("/", 1)[-1].removeprefix("also-asked-")
+    languages = json.loads((HERE / "languages.json").read_text(encoding="utf-8"))["languages"]
+    return dict(languages.get(language, {}))
+
+
 def conformance_jobs_of(repo: str) -> list[str]:
     """Return the CI jobs that run the SDK's conformance scenarios; none is an error.
 
-    `ci/release/languages.json` names them per language (`conformanceJobs`). A language without a
-    runner, such as Go and Rust today, names a job that its CI doesn't have yet, so its release
-    stays blocked until the runner exists. A language that names none can't release at all.
+    `ci/release/languages.json` names them per language (`conformanceJobs`). A language that names
+    none can't release at all.
     """
     language = repo.rsplit("/", 1)[-1].removeprefix("also-asked-")
-    languages = json.loads((HERE / "languages.json").read_text(encoding="utf-8"))["languages"]
-    jobs = languages.get(language, {}).get("conformanceJobs")
+    jobs = settings_of(repo).get("conformanceJobs")
     if not jobs:
         msg = f"languages.json names no conformanceJobs for {language}, so it can't release"
         raise ReleaseError(msg)
     return [str(job) for job in jobs]
+
+
+def smoke_job_of(repo: str) -> str | None:
+    """Return the CI smoke job a release needs (`smokeJob` in languages.json), or None.
+
+    Only the SDKs whose tag is the publish (Go, PHP) name one; the others run the sandbox smoke
+    test against the built artefact in their verify job.
+    """
+    job = settings_of(repo).get("smokeJob")
+    return str(job) if job else None
 
 
 def require_job_succeeded(repo: str, sha: str, job_name: str, workflow: str = "ci.yml") -> None:
@@ -103,13 +121,15 @@ def require_smoke_ran(repo: str, sha: str, job_name: str, workflow: str = "ci.ym
 def require_green(repo: str, sha: str, smoke_job: str | None = None) -> None:
     """Raise unless the CI push run on `sha` concluded success, and its named jobs ran.
 
-    The jobs are the smoke job, if named, and the language's conformance jobs
-    (`conformanceJobs` in languages.json), so an SDK can't release without conformance results.
+    The jobs are the smoke job (`smoke_job`, else the language's `smokeJob` in languages.json, if
+    any) and the language's conformance jobs (`conformanceJobs`), so an SDK can't release without
+    conformance results, and a tag-is-publish SDK not without a smoke test that ran.
     """
     conclusion = push_run_conclusion(repo, sha)
     if conclusion != "success":
         msg = f"the CI push run on {sha[:12]} in {repo} is {conclusion or 'missing'}, not success"
         raise ReleaseError(msg)
+    smoke_job = smoke_job or smoke_job_of(repo)
     if smoke_job is not None:
         require_smoke_ran(repo, sha, smoke_job)
     for job in conformance_jobs_of(repo):
@@ -122,7 +142,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo", required=True)
     parser.add_argument("--sha", required=True)
     parser.add_argument(
-        "--smoke-job", help="the name of the smoke job, which must not have skipped"
+        "--smoke-job",
+        help="the name of the smoke job, which must not have skipped (default: languages.json)",
     )
     args = parser.parse_args(argv)
     try:

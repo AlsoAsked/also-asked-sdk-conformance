@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/poll-after-retried-poll",
   "title": "A retried poll sets the next gap from its own response, and a poll's 429 doesn't spend maxRetries",
-  "description": "performSearch: the POST returns a pending search, and the polls fail and recover in the ways that decide the next window (review) and the retry count (CONTRACT.md, \"Retries\": a poll's 429s don't count against maxRetries).",
+  "description": "performSearch: the POST returns a pending search, and the polls fail and recover in the ways that decide the next window (review) and the retry count (CONTRACT.md, \"Retries, timeouts and deadlines\": a poll's 429s don't count against maxRetries).",
   "contract": ["2.4", "2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {

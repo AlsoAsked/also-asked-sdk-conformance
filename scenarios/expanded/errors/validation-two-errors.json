@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "errors/validation-two-errors",
   "title": "A 422 with two errors gives two fieldErrors in order",
-  "description": "page and count are left to the server (contract validates only what would build a malformed request), so page 0 and count 0 are sent. The spec says the server stops at the first problem but clients must accept more than one: two errors decode to two fieldErrors, in order, with the query parameters' names.",
+  "description": "page and count are left to the server (contract validates only what would build a malformed request), so page -1 and count 101 are sent; every language can send them, where Go's plain int page and count leave a 0 out. The spec says the server stops at the first problem but clients must accept more than one: two errors decode to two fieldErrors, in order, with the query parameters' names.",
   "contract": ["2.3", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
@@ -27,8 +27,8 @@
       "id": "s1",
       "call": "op.listSearches",
       "args": {
-        "page": 0,
-        "count": 0
+        "page": -1,
+        "count": 101
       }
     }
   ],
@@ -40,8 +40,8 @@
         "method": "GET",
         "path": "/search",
         "query": {
-          "page": "0",
-          "count": "0"
+          "page": "-1",
+          "count": "101"
         },
         "window": [0, 0.01],
         "body": null,
@@ -61,15 +61,15 @@
         "body": {
           "json": {
             "status": "validation",
-            "message": "Value \"0\" for argument \"page\" is invalid for Request [get /search].",
+            "message": "Value \"-1\" for argument \"page\" is invalid for Request [get /search].",
             "errors": [
               {
                 "field": "page",
-                "message": "value 0 must be greater or equal to 1."
+                "message": "value -1 must be greater or equal to 1."
               },
               {
                 "field": "count",
-                "message": "value 0 must be greater or equal to 1."
+                "message": "value 101 must be less or equal to 100."
               }
             ]
           }
@@ -107,11 +107,11 @@
           "fieldErrors": [
             {
               "field": "page",
-              "message": "value 0 must be greater or equal to 1."
+              "message": "value -1 must be greater or equal to 1."
             },
             {
               "field": "count",
-              "message": "value 0 must be greater or equal to 1."
+              "message": "value 101 must be less or equal to 100."
             }
           ],
           "messageContains": ["req_00000000000000000000000000000001"],

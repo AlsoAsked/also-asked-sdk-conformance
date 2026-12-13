@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "edge/unknown-content-encoding-on-200",
   "title": "A 200 with a Content-Encoding the SDK can't decode is an UnexpectedResponseError naming it",
-  "description": "The body is the plain search JSON, labelled `Content-Encoding: x-conformance-unknown`, which no stack decodes. Some stacks pass the bytes and the header through, others fail the read; either way the SDK raises UnexpectedResponseError (never retried), whose message names the encoding, with the 200's metadata. CONTRACT.md, \"Compression\".",
+  "description": "The body is the plain search JSON, labelled `Content-Encoding: x-conformance-unknown`, which no stack decodes. Some stacks pass the bytes and the header through, others fail the read; either way the SDK raises UnexpectedResponseError (never retried), whose message names the encoding, with the 200's metadata. CONTRACT.md, \"Responses\".",
   "contract": ["2.4", "2.5"],
   "tags": ["synthetic"],
   "provenance": {

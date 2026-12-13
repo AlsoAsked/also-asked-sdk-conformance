@@ -95,6 +95,8 @@ env:
   COVERAGE_CRITICAL_FLOOR: "100"
 # END template: coverage-floor
 
+# The repo's ci-passed job adds `needs:` after the block, listing every other job of ci.yml; check_template.py fails
+# when one is missing, because branch protection requires only ci-passed.
 # BEGIN template: ci-passed
 ci-passed:
   name: ci-passed
