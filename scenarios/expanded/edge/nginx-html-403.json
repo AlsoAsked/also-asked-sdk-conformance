@@ -84,7 +84,8 @@
             "blocked before it reached the AlsoAsked API",
             "403",
             "text/html",
-            "req_00000000000000000000000000000001"
+            "req_00000000000000000000000000000001",
+            "Request IDs: req_00000000000000000000000000000001."
           ],
           "present": ["requestId", "rayId"],
           "absent": ["credits", "rateLimit", "retryAfter"],

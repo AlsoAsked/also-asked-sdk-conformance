@@ -259,6 +259,10 @@
           "rayIds": ["8f00000000000002-LHR"],
           "attempts": 3,
           "retryable": true,
+          "hasCause": true,
+          "serialisedKeeps": ["requestIds", "attempts"],
+          "serialisedDrops": ["cause"],
+          "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }
@@ -498,6 +502,10 @@
               "rayIds": ["8f00000000000002-LHR"],
               "attempts": 3,
               "retryable": true,
+              "hasCause": true,
+              "serialisedKeeps": ["requestIds", "attempts"],
+              "serialisedDrops": ["cause"],
+              "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }
@@ -738,6 +746,10 @@
               "rayIds": ["8f00000000000002-LHR"],
               "attempts": 3,
               "retryable": true,
+              "hasCause": true,
+              "serialisedKeeps": ["requestIds", "attempts"],
+              "serialisedDrops": ["cause"],
+              "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
               "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
               "absent": ["credits"]
             }
@@ -955,6 +967,12 @@
               "rayIds": [],
               "attempts": 3,
               "retryable": true,
+              "hasCause": true,
+              "serialisedKeeps": ["requestIds", "attempts"],
+              "serialisedDrops": ["cause"],
+              "messageContains": [
+                "No response; last attempt sent at 2026-12-01T12:00:01Z, GET /search."
+              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
@@ -1231,6 +1249,9 @@
               "statusCode": 500,
               "type": "internal_server",
               "retryable": true,
+              "messageContains": [
+                "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
+              ],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }
@@ -1481,6 +1502,9 @@
               "attempts": 3,
               "statusCode": 502,
               "retryable": true,
+              "messageContains": [
+                "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
+              ],
               "present": ["requestId", "rayId"],
               "absent": ["credits", "rateLimit", "retryAfter"]
             }

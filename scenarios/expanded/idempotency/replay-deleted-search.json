@@ -177,7 +177,8 @@
           "idempotencyKey": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
           "requestId": "req_00000000000000000000000000000001",
           "messageContains": [
-            "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was deleted. Perform a new search with a new {input.idempotencyKey}."
+            "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was deleted. Perform a new search with a new {input.idempotencyKey}.",
+            "Request IDs: req_00000000000000000000000000000001."
           ],
           "messageNotContains": ["The search may have been created"],
           "present": ["requestId", "rayId", "credits", "rateLimit"],

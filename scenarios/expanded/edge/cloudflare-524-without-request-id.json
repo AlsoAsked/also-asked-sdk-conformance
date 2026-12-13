@@ -84,7 +84,8 @@
             "524",
             "8f00000000000001-LHR",
             "2026-12-01T12:00:00",
-            "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+            "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "No request ID; Ray ID 8f00000000000001-LHR, last response at 2026-12-01T12:00:00Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
           ],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"]

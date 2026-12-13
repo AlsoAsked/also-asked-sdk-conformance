@@ -137,7 +137,8 @@
             "{input.idempotencyKey}",
             "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
             "2 attempts",
-            "2026-12-02T12:00:00"
+            "2026-12-02T12:00:00",
+            "No request ID; Ray ID 8f00000000000002-LHR, last response at 2026-12-01T12:00:00Z, POST /search."
           ],
           "secretsAbsent": true,
           "present": ["rayId"],
@@ -155,7 +156,17 @@
               "notifyWebhooks": "$absent",
               "coordinates": "$absent"
             }
-          }
+          },
+          "hasCause": true,
+          "serialisedKeeps": [
+            "idempotencyKey",
+            "searchInputs",
+            "requestIds",
+            "attempts",
+            "retryBefore"
+          ],
+          "serialisedDrops": ["cause"],
+          "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
         }
       }
     },

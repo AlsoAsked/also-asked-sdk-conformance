@@ -86,6 +86,7 @@
           "statusCode": 404,
           "type": "not_found",
           "retryable": false,
+          "messageContains": ["Request IDs: req_00000000000000000000000000000001."],
           "present": ["requestId", "rayId"],
           "absent": ["credits", "rateLimit", "retryAfter"]
         }

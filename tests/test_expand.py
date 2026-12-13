@@ -176,6 +176,71 @@ class DeriveTest(unittest.TestCase):
         derive.fill(scenario)
         self.assertNotIn("rayId", error)
 
+    def test_an_error_gets_the_request_id_sentence(self) -> None:
+        scenario = self._scenario()
+        error = scenario["expect"]["steps"]["s1"]["error"]
+        error["messageContains"] = ["Your API access has been disabled"]
+        derive.fill(scenario)
+        self.assertEqual(
+            error["messageContains"],
+            [
+                "Your API access has been disabled",
+                "Request IDs: req_00000000000000000000000000000001.",
+            ],
+        )
+        self.assertEqual(references.check(scenario, "test"), [])
+
+    def test_a_sentence_whose_time_the_script_doesnt_fix_is_left_out(self) -> None:
+        scenario: dict[str, Any] = load_json(
+            ROOT / "scenarios" / "expanded" / "edge" / "reset-on-get-search.json"
+        )
+        error = scenario["expect"]["steps"]["s1"]["error"]
+        del error["messageContains"]
+        fixed = copy.deepcopy(scenario)
+        derive.fill(fixed)
+        sentence = (
+            "No response; last attempt sent at 2026-12-01T12:00:00Z, "
+            "GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
+        )
+        self.assertEqual(fixed["expect"]["steps"]["s1"]["error"]["messageContains"], [sentence])
+        for window in (None, [0.5, 1.5]):
+            loose = copy.deepcopy(scenario)
+            request = loose["exchanges"][0]["request"]
+            if window is None:
+                del request["window"]
+            else:
+                request["window"] = window
+            derive.fill(loose)
+            self.assertNotIn("messageContains", loose["expect"]["steps"]["s1"]["error"])
+
+    def test_cause_and_serialisation_keys_on_outcome_unknown_and_reset_errors(self) -> None:
+        scenario: dict[str, Any] = load_json(
+            ROOT / "scenarios" / "expanded" / "safety" / "safe-resend-from-error.json"
+        )
+        error = scenario["expect"]["steps"]["s1"]["error"]
+        for key in derive.CAUSE_KEYS:
+            del error[key]
+        derive.fill(scenario)
+        self.assertIs(error["hasCause"], True)
+        self.assertEqual(error["serialisedDrops"], ["cause"])
+        self.assertIn("searchInputs", error["serialisedKeeps"])
+        self.assertEqual(error["searchInputsOmit"], [error["idempotencyKey"]])
+        reset: dict[str, Any] = load_json(
+            ROOT / "scenarios" / "expanded" / "edge" / "reset-on-get-search.json"
+        )
+        connection = reset["expect"]["steps"]["s1"]["error"]
+        self.assertEqual(connection["serialisedKeeps"], ["requestIds", "attempts"])
+        self.assertNotIn("searchInputsOmit", connection)
+
+    def test_a_cause_key_on_a_class_without_a_cause_fails_the_check(self) -> None:
+        scenario = self._scenario()
+        error = scenario["expect"]["steps"]["s1"]["error"]
+        error["hasCause"] = True
+        error["serialisedKeeps"] = ["searchInputs"]
+        problems = "\n".join(references.check(scenario, "test"))
+        self.assertIn("hasCause is stated", problems)
+        self.assertIn("serialisedKeeps names searchInputs", problems)
+
 
 if __name__ == "__main__":
     unittest.main()

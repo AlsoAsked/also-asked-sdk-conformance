@@ -76,6 +76,9 @@
           "statusCode": 410,
           "type": "not_found",
           "retryable": false,
+          "messageContains": [
+            "No request ID; Ray ID 8f00000000000001-LHR, last response at 2026-12-01T12:00:00Z, GET /account."
+          ],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
         }
@@ -131,6 +134,9 @@
               "statusCode": 410,
               "type": "not_found",
               "retryable": false,
+              "messageContains": [
+                "No request ID; Ray ID 8f00000000000001-LHR, last response at 2026-12-01T12:00:00Z, GET /account."
+              ],
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
@@ -187,6 +193,9 @@
               "statusCode": 407,
               "type": "invalid_api_key",
               "retryable": false,
+              "messageContains": [
+                "No request ID; Ray ID 8f00000000000001-LHR, last response at 2026-12-01T12:00:00Z, GET /account."
+              ],
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
@@ -242,6 +251,9 @@
               "statusCode": 400,
               "type": "missing_api_key",
               "retryable": false,
+              "messageContains": [
+                "No request ID; Ray ID 8f00000000000001-LHR, last response at 2026-12-01T12:00:00Z, GET /account."
+              ],
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
@@ -297,6 +309,9 @@
               "statusCode": 503,
               "type": "internal_server",
               "retryable": true,
+              "messageContains": [
+                "No request ID; Ray ID 8f00000000000001-LHR, last response at 2026-12-01T12:00:00Z, GET /account."
+              ],
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }

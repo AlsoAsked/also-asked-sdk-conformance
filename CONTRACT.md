@@ -907,7 +907,8 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
   and `suffix.*` templates below): `Request IDs: a, b.` with every request ID of the failing request's attempts in
   order; with none, the Ray ID, the time the last response arrived and the endpoint, `No request ID; Ray ID x, last
   response at 2026-12-01T12:00:01Z, GET /account.`; with no response at all, the time the last attempt was sent. The
-  string form is the message. Scenarios assert the three forms (`edge/html-502`, `edge/alb-503`,
+  string form is the message. Expansion derives the sentence into the message parts of every error a call that sent
+  a request raises ("Scenario sources"), so the scenarios assert it throughout (`edge/html-502`, `edge/alb-503`,
   `errors/200-not-json`, `lifecycle/poll-faults-after-success`).
 - Times in messages are RFC 3339 in UTC, to the second (`2026-12-02T12:00:00Z`).
 - A typed response's message is the body's `message`, with its class's template where it has one; an unknown type
@@ -1526,6 +1527,15 @@ A source is an expanded scenario with the parts the spec or the contract already
   control) carries `outsideSpec`.
 - A scenario without `client` uses the sandbox key on the mock base URL; one without `clock` starts at
   `2026-12-01T12:00:00Z` (epoch 1796126400) with no server offset.
+- Derived expectations (`tools/derive.py`): every value the reference checks work out from the script is written
+  into the expectations that leave it out, so the expanded file states it and a runner compares it. On an error
+  these are the metadata, IDs, `attempts`, the class's decisions (`statusCode`, `type`, `retryable`) and a
+  SearchOutcomeUnknownError's `firstSentAt`, `retryBefore` and `fields.searchInputs`; the request-ID sentence that
+  ends the message of every error from a call that sent a request, as one more `messageContains` part (left out
+  when the script doesn't fix its time to the second: the `No request ID` and `No response` forms need the attempt
+  they name to have a window inside one second); and the cause and serialisation keys below, on every
+  SearchOutcomeUnknownError whose last attempt got a response or a reset (with `searchInputsOmit` holding its
+  idempotency key) and every ApiConnectionError a reset ended. A negative control is left as written.
 
 A scenario has: the client config; steps, each a call by concept ID with arguments that may be bound to an earlier
 step's result, error or meta (`{"$ref": "s1.error.idempotencyKey"}`, `s1.meta.idempotencyKey`; a binding to a value
@@ -1596,13 +1606,22 @@ don't run them: their native deadline ends a call like a cancellation, which the
   `rateLimit`, `retryAfter` are `present` and `absent` (every error expectation lists each of the five in one of
   them), `retryBefore` for SearchOutcomeUnknownError, message substrings with `{concept}` placeholders filled from the
   SDK's names and `{call.<name>}` placeholders filled with its call form and the error's `searchId` or
-  `idempotencyKey`, and `secretsAbsent`), or `cancelled`; plus `elapsed` (total virtual seconds) and
-  `distinctIdempotencyKeys`. `meta.present` and `meta.absent` may name any of six fields: the five above and
+  `idempotencyKey`, `secretsAbsent`, and the cause and serialisation keys), or `cancelled`; plus `elapsed` (total
+  virtual seconds) and `distinctIdempotencyKeys`. `meta.present` and `meta.absent` may name any of six fields: the five above and
   `idempotencyKey` (absent on a call that sent
   no POST, `rate-limits/429-during-wait`). `replayed` is a boolean on every `ResponseMeta`, so a scenario states it as a
   value, `false` on a call that sent no POST, and never in `present` or `absent`. An error's
   `present` may also name `idempotencyKey`. A runner always fails on a request the script doesn't expect, so no
   outcome says so.
+- Cause and serialisation keys on an error ("Errors": a serialised error keeps the fields and drops the transport
+  cause; "Configuration and secrets": `SearchInputs` never holds the idempotency key). `hasCause: true` means the
+  error's `cause` (the `errorField.cause` row of the names table) isn't null. `serialisedKeeps` and `serialisedDrops`
+  name concept fields that the error's serialised form holds with a value that isn't null, and that it doesn't hold
+  or holds as null. The serialised form is the language's round trip, read by concept name: PHP
+  `unserialize(serialize($error))`, Python `pickle.loads(pickle.dumps(error))` and TypeScript
+  `JSON.parse(JSON.stringify(error))`; .NET, Rust and Go errors have no serialisation, so their runners check neither
+  key. `searchInputsOmit` lists strings that appear nowhere in the JSON of the error's normalised `searchInputs`.
+  The checker vectors of these keys prove each runner's matcher.
 - Patterns (`pattern` in header expectations and `argument`) use the syntax RE2 and ECMAScript share, with search
   semantics: they match anywhere unless anchored with `^` and `$`. The User-Agent pattern requires the
   `(<runtime>/<version>)` form: one runtime name, a slash and a version, with no space.

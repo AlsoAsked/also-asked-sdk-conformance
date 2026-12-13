@@ -103,8 +103,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   404 is one attempt, `NotFoundError`; the history has no 404 in the spec, so not `listSearches` or the pages).
 
 - `fields.searchInputs.terms` is derived into every `SearchOutcomeUnknownError` expectation (the terms of the call's
-  first POST), so a resend that drops or reorders the terms fails. The checker vectors cover what the scenario schema
-  can't say: an error that dropped its `cause` (`hasCause`), a serialised error that lost a field or kept the
+  first POST), so a resend that drops or reorders the terms fails. Checker vectors prove each runner's matcher for
+  four more error keys, which scenarios now state too (see Changed): an error that dropped its `cause` (`hasCause`), a serialised error that lost a field or kept the
   transport cause (`serialisedKeeps`, `serialisedDrops`; CONTRACT.md's "serialised error keeps the fields and drops
   the transport cause"), and `searchInputs` that holds the idempotency key (`searchInputsOmit`; PHP 2684bfe). Each
   runner feeds them to its own matcher, as with the other vectors.
@@ -326,6 +326,24 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   fails when it is sent more than once, even when its first value is right (CONTRACT.md, "Scenario sources" and
   "Runners"). A runner must adopt both in process: compare the request's query with `query` on every method, and fail
   a required header that occurs more than once. An SDK that sends neither needs no change.
+- Every error expectation of a call that sent a request now ends its `messageContains` with the request-ID sentence the
+  script gives (`Request IDs: …`, `No request ID; …` or `No response; …`), derived on expansion by
+  `tools/derive.py` from `MessageCheck.suffix`. It was asserted in about 12 of about 360 expectations; now it is in
+  every one but the few whose script doesn't fix the sentence's time to the second (an attempt without a window, or
+  one whose window spans a second boundary). The reference renders `No request ID; … last response at` from the last
+  attempt that got a response, not the last attempt. A runner needs no change (it already checks every
+  `messageContains` part); an SDK that leaves the sentence off a typed error, joins only the last ID, counts an
+  earlier successful poll's ID or prints the wrong time now fails.
+- An error expectation may state `hasCause`, `serialisedKeeps`, `serialisedDrops` and `searchInputsOmit`
+  (CONTRACT.md, "Scenario sources"; the scenario schema), and expansion derives them: on every
+  SearchOutcomeUnknownError whose last attempt got a response or a reset, `hasCause: true`, `serialisedKeeps`
+  `[idempotencyKey, searchInputs, requestIds, attempts, retryBefore]`, `serialisedDrops: [cause]` and
+  `searchInputsOmit` with its idempotency key (37 expectations); on every ApiConnectionError a reset ended,
+  `hasCause: true`, `serialisedKeeps: [requestIds, attempts]` and `serialisedDrops: [cause]` (26). The serialised
+  form is the language's round trip (PHP `serialize`, Python `pickle`, TypeScript `JSON.stringify`), read by concept
+  name with null fields left out; .NET, Rust and Go have none and skip those two keys. A runner must adopt the four
+  keys, which its checker-vector matcher already implements, against the SDK's error: PHP's runner, which skips their
+  vectors as unreachable, must implement them. The checker vectors stay.
 - The Q3 rule for a deadline outside `performSearch` is scoped to calls that send no POST /search and wait on no
   search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`). `startSearch`
   follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive

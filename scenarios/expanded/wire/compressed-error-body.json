@@ -121,7 +121,10 @@
       "s1": {
         "error": {
           "class": "NotFoundError",
-          "messageContains": ["The requested resource could not be found."],
+          "messageContains": [
+            "The requested resource could not be found.",
+            "Request IDs: req_00000000000000000000000000000001."
+          ],
           "retryable": false,
           "requestId": "req_00000000000000000000000000000001",
           "rayId": "8f00000000000001-LHR",
@@ -143,7 +146,10 @@
       "s2": {
         "error": {
           "class": "NotFoundError",
-          "messageContains": ["The requested resource could not be found."],
+          "messageContains": [
+            "The requested resource could not be found.",
+            "Request IDs: req_00000000000000000000000000000002."
+          ],
           "retryable": false,
           "requestId": "req_00000000000000000000000000000002",
           "rayId": "8f00000000000002-LHR",

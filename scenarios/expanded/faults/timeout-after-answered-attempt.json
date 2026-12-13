@@ -254,7 +254,8 @@
             "limit": 200,
             "remaining": 0,
             "resetAt": "2026-12-01T12:05:00Z"
-          }
+          },
+          "messageContains": ["Request IDs: req_00000000000000000000000000000001."]
         }
       },
       "s2": {
@@ -269,7 +270,10 @@
           ],
           "rayIds": ["8f00000000000004-LHR"],
           "present": ["requestId"],
-          "absent": ["rayId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["rayId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": [
+            "Request IDs: req_00000000000000000000000000000004, req_00000000000000000000000000000005."
+          ]
         }
       }
     },

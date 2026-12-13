@@ -88,7 +88,8 @@
           "messageContains": [
             "didn't send this 404 response",
             "base URL",
-            "req_00000000000000000000000000000001"
+            "req_00000000000000000000000000000001",
+            "Request IDs: req_00000000000000000000000000000001."
           ],
           "present": ["requestId", "rayId"],
           "absent": ["credits", "rateLimit", "retryAfter"],

@@ -136,7 +136,10 @@
           "absent": ["retryAfter"],
           "secretsAbsent": true,
           "rayId": "8f00000000000002-LHR",
-          "credits": 995
+          "credits": 995,
+          "messageContains": [
+            "Request IDs: req_00000000000000000000000000000001, req_00000000000000000000000000000002."
+          ]
         }
       }
     },

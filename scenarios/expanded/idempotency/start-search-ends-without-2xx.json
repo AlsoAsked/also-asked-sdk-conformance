@@ -135,7 +135,8 @@
             "{input.idempotencyKey}",
             "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
             "2 attempts",
-            "2026-12-02T12:00:00"
+            "2026-12-02T12:00:00",
+            "Request IDs: req_00000000000000000000000000000002."
           ],
           "secretsAbsent": true,
           "present": ["requestId", "rayId", "rateLimit"],
@@ -159,7 +160,17 @@
               "notifyWebhooks": "$absent",
               "coordinates": "$absent"
             }
-          }
+          },
+          "hasCause": true,
+          "serialisedKeeps": [
+            "idempotencyKey",
+            "searchInputs",
+            "requestIds",
+            "attempts",
+            "retryBefore"
+          ],
+          "serialisedDrops": ["cause"],
+          "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
         }
       }
     },
@@ -273,7 +284,8 @@
                 "{input.idempotencyKey}",
                 "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
                 "2 attempts",
-                "2026-12-02T12:00:00"
+                "2026-12-02T12:00:00",
+                "Request IDs: req_00000000000000000000000000000002."
               ],
               "secretsAbsent": true,
               "present": ["requestId", "rayId", "rateLimit"],
@@ -297,7 +309,17 @@
                   "notifyWebhooks": "$absent",
                   "coordinates": "$absent"
                 }
-              }
+              },
+              "hasCause": true,
+              "serialisedKeeps": [
+                "idempotencyKey",
+                "searchInputs",
+                "requestIds",
+                "attempts",
+                "retryBefore"
+              ],
+              "serialisedDrops": ["cause"],
+              "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
             }
           }
         },
@@ -414,7 +436,8 @@
                 "{input.idempotencyKey}",
                 "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
                 "2 attempts",
-                "2026-12-02T12:00:00"
+                "2026-12-02T12:00:00",
+                "Request IDs: req_00000000000000000000000000000002."
               ],
               "secretsAbsent": true,
               "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
@@ -438,7 +461,17 @@
                   "notifyWebhooks": "$absent",
                   "coordinates": "$absent"
                 }
-              }
+              },
+              "hasCause": true,
+              "serialisedKeeps": [
+                "idempotencyKey",
+                "searchInputs",
+                "requestIds",
+                "attempts",
+                "retryBefore"
+              ],
+              "serialisedDrops": ["cause"],
+              "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
             }
           }
         },
@@ -554,7 +587,8 @@
                 "{input.idempotencyKey}",
                 "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
                 "2 attempts",
-                "2026-12-02T12:00:00"
+                "2026-12-02T12:00:00",
+                "No request ID; Ray ID 8f00000000000002-LHR, last response at 2026-12-01T12:00:00Z, POST /search."
               ],
               "secretsAbsent": true,
               "present": ["rayId"],
@@ -572,7 +606,17 @@
                   "notifyWebhooks": "$absent",
                   "coordinates": "$absent"
                 }
-              }
+              },
+              "hasCause": true,
+              "serialisedKeeps": [
+                "idempotencyKey",
+                "searchInputs",
+                "requestIds",
+                "attempts",
+                "retryBefore"
+              ],
+              "serialisedDrops": ["cause"],
+              "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
             }
           }
         },
@@ -685,7 +729,8 @@
                 "{input.idempotencyKey}",
                 "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
                 "2 attempts",
-                "2026-12-02T12:00:00"
+                "2026-12-02T12:00:00",
+                "No request ID; Ray ID 8f00000000000002-LHR, last response at 2026-12-01T12:00:00Z, POST /search."
               ],
               "secretsAbsent": true,
               "present": ["rayId"],
@@ -703,7 +748,17 @@
                   "notifyWebhooks": "$absent",
                   "coordinates": "$absent"
                 }
-              }
+              },
+              "hasCause": true,
+              "serialisedKeeps": [
+                "idempotencyKey",
+                "searchInputs",
+                "requestIds",
+                "attempts",
+                "retryBefore"
+              ],
+              "serialisedDrops": ["cause"],
+              "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
             }
           }
         },
@@ -825,7 +880,8 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
-              }
+              },
+              "messageContains": ["Request IDs: req_00000000000000000000000000000002."]
             }
           }
         },
@@ -940,7 +996,8 @@
                 "{input.idempotencyKey}",
                 "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
                 "2 attempts",
-                "2026-12-02T12:00:00"
+                "2026-12-02T12:00:00",
+                "Request IDs: req_00000000000000000000000000000002."
               ],
               "secretsAbsent": true,
               "present": ["requestId", "rayId", "rateLimit"],
@@ -964,7 +1021,17 @@
                   "notifyWebhooks": "$absent",
                   "coordinates": "$absent"
                 }
-              }
+              },
+              "hasCause": true,
+              "serialisedKeeps": [
+                "idempotencyKey",
+                "searchInputs",
+                "requestIds",
+                "attempts",
+                "retryBefore"
+              ],
+              "serialisedDrops": ["cause"],
+              "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
             }
           }
         },
@@ -1086,7 +1153,8 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
-              }
+              },
+              "messageContains": ["Request IDs: req_00000000000000000000000000000002."]
             }
           }
         },
@@ -1209,7 +1277,8 @@
                 "{input.idempotencyKey}",
                 "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
                 "2 attempts",
-                "2026-12-02T12:00:00"
+                "2026-12-02T12:00:00",
+                "Request IDs: req_00000000000000000000000000000002."
               ],
               "secretsAbsent": true,
               "present": ["requestId", "rayId", "credits", "rateLimit"],
@@ -1234,7 +1303,17 @@
                   "notifyWebhooks": "$absent",
                   "coordinates": "$absent"
                 }
-              }
+              },
+              "hasCause": true,
+              "serialisedKeeps": [
+                "idempotencyKey",
+                "searchInputs",
+                "requestIds",
+                "attempts",
+                "retryBefore"
+              ],
+              "serialisedDrops": ["cause"],
+              "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
             }
           }
         },
@@ -1398,7 +1477,8 @@
               "messageContains": [
                 "{call.performSearchWithKey}",
                 "3 attempts",
-                "2026-12-02T12:00:00"
+                "2026-12-02T12:00:00",
+                "No request ID; Ray ID 8f00000000000003-LHR, last response at 2026-12-01T12:00:01Z, POST /search."
               ],
               "secretsAbsent": true,
               "present": ["rayId"],
@@ -1416,7 +1496,17 @@
                   "notifyWebhooks": "$absent",
                   "coordinates": "$absent"
                 }
-              }
+              },
+              "hasCause": true,
+              "serialisedKeeps": [
+                "idempotencyKey",
+                "searchInputs",
+                "requestIds",
+                "attempts",
+                "retryBefore"
+              ],
+              "serialisedDrops": ["cause"],
+              "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
             }
           }
         },
@@ -1569,7 +1659,8 @@
                 "{input.idempotencyKey}",
                 "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
                 "3 attempts",
-                "2026-12-02T12:00:00"
+                "2026-12-02T12:00:00",
+                "Request IDs: req_00000000000000000000000000000001."
               ],
               "secretsAbsent": true,
               "present": ["requestId", "rayId", "credits", "rateLimit"],
@@ -1592,7 +1683,17 @@
                   "notifyWebhooks": "$absent",
                   "coordinates": "$absent"
                 }
-              }
+              },
+              "hasCause": true,
+              "serialisedKeeps": [
+                "idempotencyKey",
+                "searchInputs",
+                "requestIds",
+                "attempts",
+                "retryBefore"
+              ],
+              "serialisedDrops": ["cause"],
+              "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
             }
           }
         },
@@ -1725,7 +1826,8 @@
                 "{input.idempotencyKey}",
                 "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
                 "3 attempts",
-                "2026-12-02T12:00:00"
+                "2026-12-02T12:00:00",
+                "No response; last attempt sent at 2026-12-01T12:00:01Z, POST /search."
               ],
               "secretsAbsent": true,
               "present": [],
@@ -1745,7 +1847,17 @@
                   "notifyWebhooks": "$absent",
                   "coordinates": "$absent"
                 }
-              }
+              },
+              "hasCause": true,
+              "serialisedKeeps": [
+                "idempotencyKey",
+                "searchInputs",
+                "requestIds",
+                "attempts",
+                "retryBefore"
+              ],
+              "serialisedDrops": ["cause"],
+              "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
             }
           }
         },

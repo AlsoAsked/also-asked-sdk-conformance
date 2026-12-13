@@ -191,6 +191,7 @@
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:05Z"
           },
+          "messageContains": ["Request IDs: req_00000000000000000000000000000003."],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }
@@ -359,6 +360,7 @@
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:05Z"
               },
+              "messageContains": ["Request IDs: req_00000000000000000000000000000003."],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }
@@ -505,6 +507,9 @@
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "messageNotContains": ["may have been created"],
               "secretsAbsent": true,
+              "messageContains": [
+                "No response; last attempt sent at 2026-12-01T12:00:05Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
+              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }

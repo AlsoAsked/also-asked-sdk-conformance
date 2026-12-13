@@ -6,6 +6,11 @@ that returns an earlier response's value fails:
 
 - on an error expectation: `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` (the last
   response's, each when sent and the class has it), and `requestIds`, `rayIds` and `attempts`;
+- on the error of a call that sent a request, the request-ID sentence that ends its message
+  (`MessageCheck.suffix`), as a `messageContains` part, unless its time isn't fixed by the script;
+- on a SearchOutcomeUnknownError, and on an ApiConnectionError a reset ended, the cause and
+  serialisation rules: `hasCause`, `serialisedKeeps`, `serialisedDrops`, and for the outcome-unknown
+  error `searchInputsOmit` with the idempotency key it carries;
 - on the `meta` of a step that succeeds with a ResponseMeta: `requestId`, `rayId`, `credits` and
   `rateLimit` of the last response (and `absent` for each it doesn't send), the POST's
   `idempotencyKey` when the scenario states it, and `replayed`.
@@ -18,9 +23,11 @@ differently fails. Standard library only.
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
-from tools.references import Contract, ScenarioReferences, merge_case
+from tools.messages import MessageCheck
+from tools.references import Contract, ScenarioReferences, headers_received, merge_case
 
 ERROR_KEYS = (
     "requestId",
@@ -42,6 +49,29 @@ ERROR_META = ("requestId", "rayId", "credits", "rateLimit", "retryAfter")
 DELETE_KEYS = ("requestId", "rayId", "credits", "rateLimit")
 META_OPTIONAL = ("requestId", "rayId", "credits", "rateLimit")
 MISSING = object()
+# Errors a call raises before it sends anything, or that no request belongs to: their messages
+# have no request-ID sentence (CONTRACT.md, "Errors").
+LOCAL_ERRORS = {
+    "ConfigurationError",
+    "InvalidArgumentError",
+    "WebhookVerificationError",
+    "WebhookMalformedBodyError",
+    "WebhookBodyTooLargeError",
+}
+RESETS = {"reset-before-write", "reset-after-write"}
+# What a serialised error must keep and drop (CONTRACT.md, "Errors": it keeps the fields and drops
+# the transport cause), per class the rule is asserted on.
+SERIALISED_KEEPS = {
+    "SearchOutcomeUnknownError": [
+        "idempotencyKey",
+        "searchInputs",
+        "requestIds",
+        "attempts",
+        "retryBefore",
+    ],
+    "ApiConnectionError": ["requestIds", "attempts"],
+}
+CAUSE_KEYS = ("hasCause", "serialisedKeeps", "serialisedDrops", "searchInputsOmit")
 
 
 def _plain(value: Any) -> Any:  # noqa: ANN401 - JSON values have no fixed type
@@ -81,13 +111,18 @@ def fill(scenario: dict[str, Any], contract: Contract | None = None) -> None:
         merged = scenario if case is None else merge_case(scenario, case)
         where = _expectation(case)
         references = ScenarioReferences(contract, merged, scenario["id"])
+        errors = references.error_references()
+        for step, values in errors.items():
+            error = merged["expect"]["steps"][step]["error"]
+            values.update(_message_suffix(references, step, error))
+            values.update(_cause_rules(references, step, error))
         for kind, derived in (
-            ("error", references.error_references()),
+            ("error", errors),
             ("meta", references.meta_references()),
             ("delete", references.delete_value_references()),
         ):
             names = {
-                "error": (*ERROR_KEYS, "searchInputs"),
+                "error": (*ERROR_KEYS, "searchInputs", "messageSuffix", *CAUSE_KEYS),
                 "meta": META_VALUES,
                 "delete": DELETE_KEYS,
             }[kind]
@@ -96,6 +131,73 @@ def fill(scenario: dict[str, Any], contract: Contract | None = None) -> None:
                 for key in names:
                     slot.setdefault(key, []).append(values.get(key, MISSING))
     _write(scenario, variants, found)
+
+
+def _message_suffix(
+    references: ScenarioReferences, step: str, error: dict[str, Any]
+) -> dict[str, Any]:
+    """Return the request-ID sentence a step's error message ends with, when the script fixes it.
+
+    The `No request ID` and `No response` forms name a time to the second: the step's last attempt
+    needs a window whose start and end fall in the same second, so the sentence holds for every
+    SDK that sends the attempt inside its window.
+    """
+    if error["class"] in LOCAL_ERRORS:
+        return {}
+    exchanges = references.outcome_exchanges(step)
+    attempts = references.failing_attempts(exchanges)
+    if not attempts:
+        return {}
+    check = MessageCheck(references, references.contract.messages)
+    suffix = check.suffix(check.values(error, exchanges, attempts), attempts)
+    if "{" in suffix:
+        return {}
+    if not suffix.startswith("Request IDs: "):
+        answered = [
+            e for e in attempts if headers_received(e["reply"], limit=references.attempt_limit(e))
+        ]
+        # The `No request ID` form names when the last answered attempt's headers arrived, the
+        # `No response` form when the last attempt was sent.
+        last = answered[-1] if answered else attempts[-1]
+        window = last["request"].get("window")
+        delay = float(last["reply"].get("delayHeaders", 0)) if answered else 0.0
+        if window is None or math.floor(window[0] + delay) != math.floor(window[1] + delay):
+            return {}
+    return {"messageSuffix": suffix}
+
+
+def _cause_rules(
+    references: ScenarioReferences, step: str, error: dict[str, Any]
+) -> dict[str, Any]:
+    """Return the cause and serialisation keys a step's error is held to.
+
+    A SearchOutcomeUnknownError's cause is the error of its last response, or of the reset that
+    ended its last attempt, and its `searchInputs` never hold the idempotency key; an
+    ApiConnectionError a reset ended has the stack's error as its cause. A serialised error keeps
+    its fields and drops the cause (CONTRACT.md, "Errors" and "Configuration and secrets").
+    """
+    cls = error["class"]
+    if cls not in SERIALISED_KEEPS:
+        return {}
+    attempts = references.failing_attempts(references.outcome_exchanges(step))
+    if not attempts:
+        return {}
+    last = attempts[-1]
+    reset = last["reply"].get("fault") in RESETS
+    answered = headers_received(last["reply"], limit=references.attempt_limit(last))
+    if not reset and not (cls == "SearchOutcomeUnknownError" and answered):
+        return {}
+    out: dict[str, Any] = {
+        "hasCause": True,
+        "serialisedKeeps": SERIALISED_KEEPS[cls],
+        "serialisedDrops": ["cause"],
+    }
+    if cls == "SearchOutcomeUnknownError":
+        check = MessageCheck(references, references.contract.messages)
+        key = check.key(error, references.outcome_exchanges(step))
+        if key is not None and not key.startswith("$"):
+            out["searchInputsOmit"] = [key]
+    return out
 
 
 def _write(
@@ -126,6 +228,7 @@ def _fill_error(error: dict[str, Any], keys: dict[str, list[Any]], count: int) -
     inputs = _agreed(keys["searchInputs"], count)
     if inputs is not MISSING and "searchInputs" not in error.get("fields", {}):
         error.setdefault("fields", {})["searchInputs"] = inputs
+    _fill_message_and_cause(error, keys, count)
     present = list(error.get("present", []))
     absent = list(error.get("absent", []))
     for key in ERROR_META:
@@ -138,6 +241,18 @@ def _fill_error(error: dict[str, Any], keys: dict[str, list[Any]], count: int) -
             present.append(key)
     if present or absent:
         error["present"], error["absent"] = present, absent
+
+
+def _fill_message_and_cause(error: dict[str, Any], keys: dict[str, list[Any]], count: int) -> None:
+    """Add the request-ID sentence to the message parts, and the cause and serialisation keys."""
+    for key in CAUSE_KEYS:
+        value = _agreed(keys[key], count)
+        if key not in error and value is not MISSING:
+            error[key] = value
+    suffix = _agreed(keys["messageSuffix"], count)
+    parts = error.get("messageContains", [])
+    if suffix is not MISSING and not any(suffix in part for part in parts):
+        error["messageContains"] = [*parts, suffix]
 
 
 def _fill_meta(outcome: dict[str, Any], keys: dict[str, list[Any]], count: int) -> None:

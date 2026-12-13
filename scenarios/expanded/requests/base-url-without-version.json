@@ -136,7 +136,8 @@
           "retryable": false,
           "attempts": 1,
           "messageContains": [
-            "The AlsoAsked API has no endpoint at this path. Check that the URL includes the API version, for example https://alsoaskedapi.com/v1.1/search."
+            "The AlsoAsked API has no endpoint at this path. Check that the URL includes the API version, for example https://alsoaskedapi.com/v1.1/search.",
+            "Request IDs: req_00000000000000000000000000000001."
           ],
           "messageNotContains": ["Check that the base URL includes"],
           "requestId": "req_00000000000000000000000000000001",
@@ -161,7 +162,8 @@
           "attempts": 1,
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
           "messageContains": [
-            "The AlsoAsked API has no endpoint at this path. Check that the URL includes the API version, for example https://alsoaskedapi.com/v1.1/search."
+            "The AlsoAsked API has no endpoint at this path. Check that the URL includes the API version, for example https://alsoaskedapi.com/v1.1/search.",
+            "Request IDs: req_00000000000000000000000000000002."
           ],
           "messageNotContains": ["Check that the base URL includes"],
           "requestId": "req_00000000000000000000000000000002",

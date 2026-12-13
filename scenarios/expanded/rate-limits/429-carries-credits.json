@@ -93,6 +93,7 @@
           "statusCode": 429,
           "type": "rate_limit_exceeded",
           "retryable": true,
+          "messageContains": ["Request IDs: req_00000000000000000000000000000001."],
           "present": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
           "absent": []
         }
