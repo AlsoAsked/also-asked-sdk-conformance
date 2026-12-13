@@ -347,13 +347,14 @@
               "type": "string"
             },
             "httpClient": {
-              "description": "Which client the runner injects: sdk, the SDK's own (the same as leaving it out); default, the stack's default client; readme-form, each injected form the README or examples show; default-timeout-2s, the stack's default client with its own 2 s timeout (.NET HttpClient.Timeout); default-with-headers, the stack's default client configured with its own default headers User-Agent injected-client/1.0 and Accept text/html (where the stack has client-level default headers).",
+              "description": "Which client the runner injects: sdk, the SDK's own (the same as leaving it out); default, the stack's default client; readme-form, each injected form the README or examples show; default-timeout-2s, the stack's default client with its own 2 s timeout (.NET HttpClient.Timeout); default-with-headers, the stack's default client configured with its own default headers User-Agent injected-client/1.0 and Accept text/html (where the stack has client-level default headers); marker-header, the stack's client wrapped so that every request it sends carries X-Injected-Client: 1.",
               "enum": [
                 "sdk",
                 "default",
                 "readme-form",
                 "default-timeout-2s",
-                "default-with-headers"
+                "default-with-headers",
+                "marker-header"
               ]
             }
           }

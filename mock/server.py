@@ -2001,6 +2001,7 @@ class ScriptedClient:
                 ("X-Api-Key", key),
             ]
             headers.append(("Accept-Encoding", "gzip, br, zstd"))
+            headers.extend(_injected_client_headers(scenario))
             body = b""
             if method == "POST":
                 headers.append(("Content-Type", "application/json"))
@@ -2112,6 +2113,12 @@ def _zstd() -> Any:  # noqa: ANN401 - the decompress function, when the runtime 
         with contextlib.suppress(ImportError):
             return importlib.import_module(name).decompress
     return None
+
+
+def _injected_client_headers(scenario: dict[str, Any]) -> list[tuple[str, str]]:
+    """Return the header the self-test's marker-header client adds to every request."""
+    injected = scenario.get("client", {}).get("options", {}).get("httpClient")
+    return [("X-Injected-Client", "1")] if injected == "marker-header" else []
 
 
 def _uuid4() -> str:

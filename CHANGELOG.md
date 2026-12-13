@@ -8,6 +8,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `requests/injected-client-is-used` and the `marker-header` value of `client.options.httpClient`: the stack's client
+  wrapped so each request carries `X-Injected-Client: 1`, a header the SDK never sets. A runner that drops the
+  `httpClient` option, as the TypeScript and Python runners did, no longer passes the injected-client scenarios by
+  using the SDK's own client.
+
 - Three webhook vectors for an authentic body that is malformed (`signed-duplicate-key`, `signed-search-id-number`,
   `signed-event-id-number`): a repeated property name in one object, or an `event_id` or `id` that isn't a JSON string,
   is a `WebhookMalformedBodyError` (CONTRACT.md, "Webhooks"). The usual JSON

@@ -1632,6 +1632,8 @@ URLs of the same shape. A request's `path` is the path after that base URL.
   `default-with-headers` is the stack's default client configured with its own default `User-Agent:
   injected-client/1.0` and `Accept: text/html`, where the stack has client-level default headers (Guzzle, Symfony,
   httpx2, .NET `DefaultRequestHeaders`); the SDK's User-Agent and Accept replace them, each sent exactly once.
+  `marker-header` is the stack's client wrapped so that every request it sends carries `X-Injected-Client: 1`, in
+  every stack, as a wrapper around the transport (`requests/injected-client-is-used`).
 - A generated `filler-html` body is the bytes `<html><body>` followed by `<p>Bad gateway.</p>` repeated, cut at
   `bytes`; a `filler-bytes` body is `bytes` bytes of `x`. In-process runners build the same bytes.
 

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/injected-client-is-used",
+  "title": "A call goes out through the injected HTTP client, not the SDK's own",
+  "description": "CONTRACT.md, \"Injected clients\": an injected client supplies the transport for every request. The marker-header client is the stack's client wrapped so that each request it sends carries X-Injected-Client: 1 (a fetch wrapper, a Guzzle or Symfony middleware, a DelegatingHandler, an httpx2 transport wrapper, a Rust Transport wrapper, a Go RoundTripper). The SDK never sets that header, so it reaches the server only when the call used the injected client. A runner that builds the client and then drops the option fails here, where the scenarios that inject the stack's plain default client pass either way.",
+  "contract": ["2.2"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "owner decision 2026-12-13 (injected httpClient scenario)"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "httpClient": "marker-header"
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "X-Injected-Client": "1"
+          },
+          "exactlyOnce": ["X-Injected-Client"]
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        }
+      }
+    }
+  }
+}
