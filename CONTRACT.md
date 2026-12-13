@@ -18,13 +18,28 @@ A contract change is one commit that updates this file, the JSON sources and the
 `CHANGELOG.md` entry. Contract versions are tags in full SemVer, `contract-vX.Y.Z`, from `contract-v1.0.0` at the
 freeze.
 
-- Patch: test-only, wording, shared-config or release-script changes. No SDK release is needed; each SDK's next
-  release pins it.
-- Minor: an addition, such as a new optional behaviour, option, field, error subtype or response enum value. Each SDK
-  ships it in at least a minor release.
-- Major: an existing call returns or throws something different for the same input, a default changes, or an option
-  or field is removed. It is a major release for every SDK.
-- Changes are additive where possible, and once any SDK is at 1.0 they must be.
+- Patch: test-only, wording, shared-config or release-script changes that neither an SDK nor a conformance runner
+  must act on. No SDK release is needed; each SDK's next release pins it.
+- Minor: an addition, such as a new optional behaviour, option, field, error subtype or response enum value. A
+  change a conformance runner must adopt before its SDK can move its pin (a new scenario field, a change to the
+  results format, a newly required result) is at least a minor, even when no SDK behaviour changes. Each SDK ships a
+  minor in at least a minor release.
+- Correction: a change that makes an SDK do what the contract already meant, or what the real API needs, where
+  following the old text would misbehave against the API (a header the old text let an SDK corrupt, a retry the API's
+  transient failures need, a message that repeats the API's own). An existing call may then return or throw
+  something different for the same input, yet a correction is a minor release, and its CHANGELOG entry, under
+  "Changed", starts with **Correction:**.
+- Major: an existing call returns or throws something different for the same input for any reason other than a
+  correction, a default changes, or an option or field is removed. It is a major release for every SDK.
+- Changes are additive where possible, and once any SDK is at 1.0 they must be, corrections aside.
+
+The release commit turns `[Unreleased]` into the `## [contract-vX.Y.Z] - YYYY-MM-DD` section and sets the `Contract
+version:` line above to the same tag; the tag goes on that commit and no other. `python tools/contract.py check`
+fails when the line isn't the newest release in the CHANGELOG, and the contract-tag workflow runs `python3
+tools/contract.py check-tag <tag>` on every pushed `contract-v*` tag, which fails when the tagged commit's newest
+section or version line names another release. An SDK's release task (`ci/release/release.py`) refuses a version
+bump smaller than the contract's bump between the pins of the SDK's previous release and this one: a contract minor
+needs at least an SDK minor, a contract major an SDK major (or, before 1.0.0, a minor).
 
 ## Names
 

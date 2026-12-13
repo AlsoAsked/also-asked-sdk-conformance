@@ -15,6 +15,7 @@ import check_template  # noqa: E402 - imported after the sys.path insert
 import ci_green  # noqa: E402 - imported after the sys.path insert
 import common  # noqa: E402 - imported after the sys.path insert
 import notes  # noqa: E402 - imported after the sys.path insert
+import publish_draft  # noqa: E402 - imported after the sys.path insert
 import release  # noqa: E402 - imported after the sys.path insert
 import same_bytes  # noqa: E402 - imported after the sys.path insert
 
@@ -37,8 +38,9 @@ CHANGELOG = """# Changelog
 class ReleaseScriptsTest(unittest.TestCase):
     def test_a_release_needs_the_conformance_job_to_have_succeeded(self) -> None:
         self.assertEqual(
-            ci_green.conformance_jobs_of("AlsoAsked/also-asked-go"), ["conformance results"]
+            ci_green.conformance_jobs_of("AlsoAsked/also-asked-go"), ["test (Go 1.27)"]
         )
+        self.assertEqual(ci_green.conformance_jobs_of("AlsoAsked/also-asked-rust"), ["test"])
         self.assertEqual(
             ci_green.conformance_jobs_of("AlsoAsked/also-asked-python"), ["test (3.15.2)"]
         )
@@ -60,6 +62,27 @@ class ReleaseScriptsTest(unittest.TestCase):
                 )
             self.assertIn("is missing, not success", str(raised.exception))
             ci_green.require_job_succeeded("AlsoAsked/also-asked-go", "a" * 40, "lint")
+
+    def test_a_tag_is_publish_release_needs_its_smoke_job_in_the_verify_job_too(self) -> None:
+        self.assertEqual(ci_green.smoke_job_of("AlsoAsked/also-asked-go"), "sandbox smoke")
+        self.assertEqual(ci_green.smoke_job_of("AlsoAsked/also-asked-php"), "sandbox smoke")
+        self.assertIsNone(ci_green.smoke_job_of("AlsoAsked/also-asked-python"))
+        asked: list[str] = []
+
+        def fake(url: str) -> object:
+            asked.append(url)
+            if "/annotations" in url:
+                return []
+            if "/jobs" in url:
+                names = ["sandbox smoke", "test (Go 1.27)"]
+                return {"jobs": [{"name": n, "conclusion": "success", "id": 9} for n in names]}
+            run = {"head_sha": "a" * 40, "run_number": 1, "run_attempt": 1, "id": 7}
+            return {"workflow_runs": [{**run, "status": "completed", "conclusion": "success"}]}
+
+        # The verify job's ci-green block passes no --smoke-job; languages.json supplies it.
+        with mock.patch.object(ci_green, "request", fake):
+            ci_green.require_green("AlsoAsked/also-asked-go", "a" * 40)
+        self.assertTrue(any("/check-runs/9/annotations" in url for url in asked), asked)
 
     def test_tags(self) -> None:
         self.assertEqual(common.parse_tag("v1.2.3"), ("1.2.3", "1.2.3", None))
@@ -126,6 +149,97 @@ class ReleaseScriptsTest(unittest.TestCase):
             problems = check_template.check_pins(workflows)
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("actions/setup-go@v7", problems[0])
+
+
+class VersionBumpTest(unittest.TestCase):
+    def test_an_sdk_bump_must_cover_the_contract_bump(self) -> None:
+        ok = release.bump_problem
+        self.assertIsNone(ok("1.0.1", "1.0.2", "contract-v1.1.23", "contract-v1.1.24"))
+        self.assertIsNone(ok("1.0.1", "1.1.0", "contract-v1.1.23", "contract-v1.2.0"))
+        self.assertIsNone(ok("1.0.1", "2.0.0", "contract-v1.2.0", "contract-v2.0.0"))
+        self.assertIsNone(ok("1.0.1", "1.0.2", "contract-v1.2.0", "contract-v1.2.0"))
+        problem = ok("1.0.1", "1.0.2", "contract-v1.1.23", "contract-v1.2.0")
+        self.assertIsNotNone(problem)
+        self.assertIn("a minor change, but 1.0.1 to 1.0.2 is a patch release", str(problem))
+        self.assertIsNotNone(ok("1.0.1", "1.1.0", "contract-v1.2.0", "contract-v2.0.0"))
+        # Before 1.0.0 a minor is the breaking bump, so it covers a contract major.
+        self.assertIsNone(ok("0.3.0", "0.4.0", "contract-v1.2.0", "contract-v2.0.0"))
+        self.assertIsNotNone(ok("0.3.0", "0.3.1", "contract-v1.2.0", "contract-v1.3.0"))
+
+    def test_the_previous_release_skips_betas_and_later_lines(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            env = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+            with mock.patch.dict("os.environ", env):
+                common.git("init", "--quiet", cwd=repo)
+                common.git(
+                    "-c",
+                    "user.name=t",
+                    "-c",
+                    "user.email=t@example.com",
+                    "commit",
+                    "--quiet",
+                    "--allow-empty",
+                    "-m",
+                    "c",
+                    cwd=repo,
+                )
+                for tag in ("v1.0.0", "v1.0.1", "v1.1.0-beta.1", "v2.0.0", "contract-v1.0.0"):
+                    common.git("tag", tag, cwd=repo)
+                self.assertEqual(release.previous_release(repo, "1.1.0"), "v1.0.1")
+                self.assertEqual(release.previous_release(repo, "2.1.0"), "v2.0.0")
+                self.assertIsNone(release.previous_release(repo, "1.0.0"))
+                # No submodule at the previous release: nothing to compare.
+                self.assertIsNone(release.pinned_contract_at(repo, "v1.0.1"))
+
+    def test_a_tag_that_isnt_a_contract_version_is_refused_not_crashed_on(self) -> None:
+        self.assertEqual(release.contract_key("contract-v1.10.2"), (1, 10, 2))
+        with self.assertRaises(common.ReleaseError):
+            release.contract_key("contract-v1.2.0-rc.1")
+
+
+class PublishDraftTest(unittest.TestCase):
+    def test_a_beta_is_never_the_latest_release(self) -> None:
+        for tag in ("v1.0.0-beta.0", "v1.0.0-beta.3"):
+            fields = publish_draft.release_fields(tag, "notes")
+            self.assertEqual((fields["prerelease"], fields["make_latest"]), (True, "false"))
+        fields = publish_draft.release_fields("v1.0.0", "notes")
+        self.assertEqual((fields["prerelease"], fields["make_latest"]), (False, "true"))
+
+
+class CiPassedNeedsTest(unittest.TestCase):
+    WORKFLOW = """name: CI
+jobs:
+  lint:
+    name: lint
+  smoke:
+    name: sandbox smoke
+# a comment at column 0
+  test:
+    name: test
+  ci-passed:
+    name: ci-passed
+    needs:
+      - lint
+      - test
+"""
+
+    def test_a_job_ci_passed_doesnt_wait_for_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ci.yml"
+            path.write_text(self.WORKFLOW, encoding="utf-8")
+            problems = check_template.check_ci_passed_needs(path)
+            self.assertEqual(len(problems), 1, problems)
+            self.assertIn("doesn't need smoke", problems[0])
+            path.write_text(self.WORKFLOW + "      - smoke\n", encoding="utf-8")
+            self.assertEqual(check_template.check_ci_passed_needs(path), [])
+            flow = self.WORKFLOW.replace(
+                "    needs:\n      - lint\n      - test\n", "    needs: [lint, test, smok]\n"
+            )
+            path.write_text(flow, encoding="utf-8")
+            problems = check_template.check_ci_passed_needs(path)
+            self.assertEqual(len(problems), 2, problems)
+            self.assertIn("needs smok, which isn't a job", problems[1])
 
 
 class DocsSyncStepTest(unittest.TestCase):

@@ -6,9 +6,11 @@ Usage, from an SDK repo with this repo at `conformance/`:
 It checks `.github/workflows/ci.yml` against `ci/ci-template.yml` and, when it exists,
 `.github/workflows/release.yml` against `ci/release/template.yml`: every marked block must equal the
 template's block of that name once the common indentation is removed, and the required blocks must
-be present. It also checks that the template's gh download is the linux-x64 entry of the repo's
-mise.lock, and that every `uses:` line of the repo's workflows is one of the template's `# PIN`
-lines exactly (one SHA per action across the repos). Standard library only.
+be present. The `ci-passed` job's `needs` must list every other job of ci.yml, so the one check
+branch protection requires can't go green while a job it doesn't wait for fails. It also checks that
+the template's gh download is the linux-x64 entry of the repo's mise.lock, and that every `uses:`
+line of the repo's workflows is one of the template's `# PIN` lines exactly (one SHA per action
+across the repos). Standard library only.
 """
 
 from __future__ import annotations
@@ -66,6 +68,64 @@ def check_file(path: Path, template: Path, required: set[str]) -> list[str]:
     return problems
 
 
+JOB = re.compile(r"^  (?P<id>[A-Za-z_][A-Za-z0-9_-]*):[ \t]*(?:#.*)?$", re.MULTILINE)
+NEEDS = re.compile(r"^    needs:[ \t]*(?P<inline>\S.*?)?[ \t]*$", re.MULTILINE)
+NEEDS_ITEM = re.compile(r"^      - (?P<id>[A-Za-z0-9_-]+)[ \t]*(?:#.*)?$")
+
+
+def jobs_of(text: str) -> dict[str, str]:
+    """Return each job ID of a workflow's `jobs:` map (two-space indent) with its text."""
+    start = re.search(r"^jobs:[ \t]*$", text, re.MULTILINE)
+    if start is None:
+        return {}
+    body = text[start.end() :]
+    end = re.search(r"^[^\s#]", body, re.MULTILINE)
+    body = body[: end.start()] if end else body
+    matches = list(JOB.finditer(body))
+    return {
+        match.group("id"): body[
+            match.end() : matches[index + 1].start() if index + 1 < len(matches) else len(body)
+        ]
+        for index, match in enumerate(matches)
+    }
+
+
+def needs_of(job: str) -> list[str] | None:
+    """Return a job's `needs` (a list, a flow list or one ID), or None when it has none."""
+    match = NEEDS.search(job)
+    if match is None:
+        return None
+    inline = match.group("inline")
+    if inline:
+        return [item.strip().strip("'\"") for item in inline.strip("[]").split(",") if item.strip()]
+    items = []
+    for line in job[match.end() :].lstrip("\n").splitlines():
+        item = NEEDS_ITEM.match(line)
+        if item is None:
+            break
+        items.append(item.group("id"))
+    return items
+
+
+def check_ci_passed_needs(path: Path) -> list[str]:
+    """The `ci-passed` job needs every other job of the workflow."""
+    jobs = jobs_of(path.read_text(encoding="utf-8"))
+    if "ci-passed" not in jobs:
+        return []
+    needs = needs_of(jobs["ci-passed"]) or []
+    missing = sorted(set(jobs) - {"ci-passed"} - set(needs))
+    unknown = sorted(set(needs) - set(jobs))
+    problems = []
+    if missing:
+        problems.append(
+            f"{path}: `ci-passed` doesn't need {', '.join(missing)}; "
+            "list every job under its `needs`, or branch protection can pass while one fails"
+        )
+    if unknown:
+        problems.append(f"{path}: `ci-passed` needs {', '.join(unknown)}, which isn't a job")
+    return problems
+
+
 def check_gh_pin(lock: Path) -> list[str]:
     """The release template's gh URL and SHA-256 equal the repo's mise.lock linux-x64 entry."""
     if not lock.exists():
@@ -119,6 +179,7 @@ def check_repo(repo: Path) -> list[str]:
     """Return every problem of a repo's workflows."""
     workflows = repo / ".github" / "workflows"
     problems = check_file(workflows / "ci.yml", CI_TEMPLATE, REQUIRED["ci.yml"])
+    problems += check_ci_passed_needs(workflows / "ci.yml")
     release = workflows / "release.yml"
     if release.exists():
         problems += check_file(release, RELEASE_TEMPLATE, REQUIRED["release.yml"])

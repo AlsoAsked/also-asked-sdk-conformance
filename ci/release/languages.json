@@ -1,10 +1,11 @@
 {
-  "$comment": "Where each SDK keeps its version constant, read by release.py, and the CI jobs that run its conformance scenarios (conformanceJobs), every one of which ci_green.py requires to have succeeded before a release. A language without conformanceJobs can't release. Python's results check runs in the newest runtime's test job, TypeScript's in its conformance job; PHP's results check runs in its `php (8.5)` job (`mise run results`); .NET's results check runs in its `conformance results` job. Go and Rust name a job their CI doesn't have yet, so ci_green.py blocks a release from either until a runner and the results check exist. That gate only runs in a release workflow, and neither has one: for Go a pushed v* tag is the release (the module proxy serves it), so add a tag ruleset requiring the conformance job to the Go repo before its first tag.",
+  "$comment": "Where each SDK keeps its version constant, read by release.py; the CI jobs that run its conformance scenarios (conformanceJobs), every one of which ci_green.py requires to have succeeded before a release; and, for the SDKs whose tag is the publish (smokeJob), the CI job whose sandbox smoke test must have succeeded without skipping, which ci_green.py requires in the release task and in the verify job alike. A language without conformanceJobs can't release. Python's results check runs in the newest runtime's test job, TypeScript's in its conformance job; PHP's results check runs in its `php (8.5)` job (`mise run results`); .NET's results check runs in its `conformance results` job. Rust and Go name the test jobs their CI has today (`test`, and Go's newest toolchain in `test (Go 1.27)`); their conformance runners and results checks must run in those jobs before the first release, as must Go's `sandbox smoke` job, which its CI doesn't have yet. Go's version constant is the unexported `version` in `version.go`, which the User-Agent uses; the Go repo adds it before its first tag. For Go a pushed v* tag is the release (the module proxy serves it), so the Go repo also needs a tag ruleset requiring these jobs.",
   "languages": {
     "php": {
       "file": "src/Internal/Defaults.php",
       "pattern": "public const VERSION = '([^']+)';",
-      "conformanceJobs": ["php (8.5)"]
+      "conformanceJobs": ["php (8.5)"],
+      "smokeJob": "sandbox smoke"
     },
     "typescript": {
       "file": "src/version.ts",
@@ -24,12 +25,13 @@
     "rust": {
       "file": "Cargo.toml",
       "pattern": "^version = \"([^\"]+)\"$",
-      "conformanceJobs": ["conformance results"]
+      "conformanceJobs": ["test"]
     },
     "go": {
       "file": "version.go",
-      "pattern": "const Version = \"([^\"]+)\"",
-      "conformanceJobs": ["conformance results"]
+      "pattern": "^const version = \"([^\"]+)\"$",
+      "conformanceJobs": ["test (Go 1.27)"],
+      "smokeJob": "sandbox smoke"
     }
   }
 }

@@ -45,5 +45,34 @@ class VersionLineTest(unittest.TestCase):
         self.assertEqual(contract.check(), [])
 
 
+class CheckTagTest(unittest.TestCase):
+    CHANGELOG = "## [Unreleased]\n\n## [contract-v1.3.0] - 2026-12-14\n\n## [contract-v1.2.0]\n"
+
+    def test_the_release_commit_passes(self) -> None:
+        line = "Contract version: `contract-v1.3.0`."
+        self.assertEqual(contract.tag_problems("contract-v1.3.0", line, self.CHANGELOG), [])
+
+    def test_a_tag_on_a_commit_without_its_section_fails(self) -> None:
+        # The contract-v1.2.0 slip: the tagged commit still had everything under [Unreleased].
+        line = "Contract version: `contract-v1.2.0`."
+        problems = contract.tag_problems("contract-v1.4.0", line, self.CHANGELOG)
+        self.assertEqual(len(problems), 2, problems)
+        self.assertIn("newest release section is contract-v1.3.0, not contract-v1.4.0", problems[0])
+        self.assertIn("line is contract-v1.2.0, not contract-v1.4.0", problems[1])
+
+    def test_a_stale_version_line_alone_fails(self) -> None:
+        line = "Contract version: `contract-v1.2.0`."
+        problems = contract.tag_problems("contract-v1.3.0", line, self.CHANGELOG)
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("`Contract version:` line", problems[0])
+
+    def test_only_a_contract_tag_is_checked(self) -> None:
+        for bad in ("v1.3.0", "contract-v1.3", "contract-v1.3.0-beta.1"):
+            self.assertEqual(
+                contract.tag_problems(bad, "", self.CHANGELOG), [f"{bad} isn't contract-vX.Y.Z"]
+            )
+        self.assertEqual(len(contract.tag_problems("contract-v1.3.0", "", "")), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

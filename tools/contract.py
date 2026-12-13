@@ -3,6 +3,11 @@
 Usage:
     python tools/contract.py write
     python tools/contract.py check
+    python tools/contract.py check-tag contract-vX.Y.Z
+
+`check-tag`, which the contract-tag workflow runs on every pushed `contract-v*` tag, fails unless
+the checked-out commit is that release: CHANGELOG.md's newest release section and CONTRACT.md's
+`Contract version:` line both name the tag (CONTRACT.md, "Versions").
 
 The JSON files under contract/ and spec/models.json are the source of truth. Each generated table
 sits between `<!-- BEGIN generated: <name> -->` and `<!-- END generated: <name> -->` in CONTRACT.md.
@@ -497,6 +502,28 @@ def version_problems(text: str, changelog: str) -> list[str]:
     return []
 
 
+CONTRACT_TAG = re.compile(r"contract-v\d+\.\d+\.\d+")
+
+
+def tag_problems(tag: str, text: str, changelog: str) -> list[str]:
+    """Return a problem unless the commit a `contract-v*` tag names is that release's commit."""
+    if CONTRACT_TAG.fullmatch(tag) is None:
+        return [f"{tag} isn't contract-vX.Y.Z"]
+    released = re.search(r"^## \[(contract-v[^\]]+)\]", changelog, re.MULTILINE)
+    stated = re.search(r"^Contract version: `([^`]+)`", text, re.MULTILINE)
+    problems = []
+    if released is None or released.group(1) != tag:
+        newest = released.group(1) if released else "none"
+        problems.append(
+            f"CHANGELOG.md's newest release section is {newest}, not {tag}: tag the release "
+            "commit, which turns `[Unreleased]` into the tag's section"
+        )
+    if stated is None or stated.group(1) != tag:
+        line = stated.group(1) if stated else "missing"
+        problems.append(f"CONTRACT.md's `Contract version:` line is {line}, not {tag}")
+    return problems
+
+
 def check() -> list[str]:
     """Return a problem when CONTRACT.md's generated blocks or version line are stale."""
     text = CONTRACT.read_text(encoding="utf-8")
@@ -512,8 +539,20 @@ def check() -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     """Run the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("command", choices=["write", "check"])
+    parser.add_argument("command", choices=["write", "check", "check-tag"])
+    parser.add_argument("tag", nargs="?", help="the pushed tag, for check-tag")
     args = parser.parse_args(argv)
+    if args.command == "check-tag":
+        if not args.tag:
+            parser.error("check-tag needs the tag")
+        problems = tag_problems(
+            args.tag,
+            CONTRACT.read_text(encoding="utf-8"),
+            (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"),
+        )
+        for problem in problems:
+            print(problem, file=sys.stderr)  # noqa: T201
+        return 1 if problems else 0
     if args.command == "write":
         text = CONTRACT.read_text(encoding="utf-8")
         CONTRACT.write_text(apply(text, render_all()), encoding="utf-8", newline="\n")

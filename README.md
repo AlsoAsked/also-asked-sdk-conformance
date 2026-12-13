@@ -111,6 +111,7 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 |---|---|---|
 | `ci.yml` | push to `main`, dispatch | `lint` (`mise run lint`), `test` (`mise run test`), `ci-passed` |
 | `codeql.yml` | push to `main`, weekly, dispatch | CodeQL for `actions` and `python` (advisory) |
+| `contract-tag.yml` | push of a `contract-v*` tag | `check-tag`: the tagged commit's newest CHANGELOG section and `Contract version:` line name the tag |
 | `sandbox.yml` | push touching `sandbox/`, weekly (Monday 06:47 UTC), dispatch | The replay and mismatch tests in the `sandbox` environment |
 | `sdk-health.yml` | weekly (Monday 06:17 UTC), dispatch | The central weekly schedule of contract: the repo checks, each public SDK's `health:*` tasks |
 
@@ -137,7 +138,7 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 |---|---|---|
 | `mock/server.py` | every SDK's tests, this repo's self-test | The mock server |
 | `tools/spec.py` | here | Pin the spec; derive the manifest, locales and Vale SDK variant |
-| `tools/contract.py` | here | Generate CONTRACT.md's tables |
+| `tools/contract.py` | here, `contract-tag.yml` | Generate CONTRACT.md's tables; `check-tag` checks a pushed contract tag |
 | `tools/scenarios.py`, `tools/examples.py`, `tools/vectors.py` | here | Validate scenarios, examples and webhook vectors |
 | `tools/fixtures.py` | here and SDK repos | Fail on live keys, real emails and real signing keys |
 | `tools/check_results.py` | SDK repos | Compare a runner's results with the manifest |

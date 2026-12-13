@@ -1,12 +1,17 @@
 # Changelog
 
 Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Each
-release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and breaking entries start with
-**Breaking:**.
+release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
+and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
 ### Added
+
+- `python tools/contract.py check-tag <tag>` and the `contract-tag.yml` workflow, which runs it on every pushed
+  `contract-v*` tag: the run fails unless the tagged commit's newest CHANGELOG section and CONTRACT.md's `Contract
+  version:` line both name the tag, the slip of contract-v1.1.22 and contract-v1.2.0. CONTRACT.md, "Versions", gives
+  the release-commit steps.
 
 - `clock/429-sleep-returns-late-past-wait-timeout` pins that a 429 sleep which isn't cut by the bound but returns late,
   past it, still raises that 429's `RateLimitError` (CONTRACT.md, "Retries, timeouts and deadlines": whenever the bound
@@ -47,8 +52,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   skip entry in the other SDKs. `body-exactly-at-cap` and `body-over-cap` use the stream or request form, which PHP,
   Python and Rust don't have, so they are `onlyFor` TypeScript, .NET and Go.
 
-- A search ID counts as known to a bound-cut error only after a complete, decodable 2xx from `POST /search` inside
-  `performSearch` (or in `waitForSearch`): a page-1 200 of `iterateSearches` no longer demands
+- **Correction:** a search ID counts as known to a bound-cut error only after a complete, decodable 2xx from
+  `POST /search` inside `performSearch` (or in `waitForSearch`): a page-1 200 of `iterateSearches` no longer demands
   `SearchWaitTimeoutError` when a deadline cuts page 2, and a stalled 2xx POST stays `SearchOutcomeUnknownError`. A
   negative control's reason is no longer a catch when it starts with an exception class (`TypeError: …`) or has the key
   followed by `(`. The `$absent` checker vectors now run a nested `"$absent"` through the runner's own matcher (the
@@ -67,13 +72,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   required the key, so the new checker vectors `absent-matches-a-missing-key`, `absent-matches-null` and
   `absent-fails-a-value` catch that in each runner's unit test.
 
-- A bound that cuts a retry sleep gives the class CONTRACT.md's deadline rule calls for on every path, derived by the
-  reference checks and no longer only when the scenario states `ApiTimeoutError` or `SearchWaitTimeoutError`:
-  `SearchWaitTimeoutError` for `waitForSearch` or a known search ID, `SearchOutcomeUnknownError` after an ambiguous
-  POST, `RateLimitError` for a cut 429 sleep, `ApiTimeoutError` otherwise. A stalled 2xx as the last POST attempt is
-  ambiguous, so it is `SearchOutcomeUnknownError`, not `ApiTimeoutError`. A stated `retryable` is checked against the
-  class for errors no response decides, construct errors included. A negative control's reason must open with the key
-  after a step ID (`s1:`, `c1:`, `p1:`), so `TypeError: replayed() missing…` no longer counts as catching it.
+- **Correction:** a bound that cuts a retry sleep gives the class CONTRACT.md's deadline rule calls for on every path,
+  derived by the reference checks and no longer only when the scenario states `ApiTimeoutError` or
+  `SearchWaitTimeoutError`: `SearchWaitTimeoutError` for `waitForSearch` or a known search ID,
+  `SearchOutcomeUnknownError` after an ambiguous POST, `RateLimitError` for a cut 429 sleep, `ApiTimeoutError`
+  otherwise. A stalled 2xx as the last POST attempt is ambiguous, so it is `SearchOutcomeUnknownError`, not
+  `ApiTimeoutError`. A stated `retryable` is checked against the class for errors no response decides, construct errors
+  included. A negative control's reason must open with the key after a step ID (`s1:`, `c1:`, `p1:`), so
+  `TypeError: replayed() missing…` no longer counts as catching it.
 
 - The whole of an error's `searchInputs` is derived into every `SearchOutcomeUnknownError` expectation: `terms`, and
   `language`, `region`, `depth`, `fresh`, `notifyWebhooks` and `coordinates` as the call's first POST sent them, or
@@ -86,15 +92,15 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   `httpClient` option, as the TypeScript and Python runners did, no longer passes the injected-client scenarios by
   using the SDK's own client.
 
-- Two webhook vectors for an authentic body that is malformed (`signed-search-id-number`, `signed-event-id-number`):
-  an `event_id` or `id` that isn't a JSON string is a `WebhookMalformedBodyError` (CONTRACT.md, "Webhooks"). A
-  repeated property name stays implementation-defined: the body is signature-checked before it is decoded, so no
-  delivery can carry one, and refusing it would need a custom JSON decoder on the webhook path.
+- **Correction:** two webhook vectors for an authentic body that is malformed (`signed-search-id-number`,
+  `signed-event-id-number`): an `event_id` or `id` that isn't a JSON string is a `WebhookMalformedBodyError`
+  (CONTRACT.md, "Webhooks"). A repeated property name stays implementation-defined: the body is signature-checked before
+  it is decoded, so no delivery can carry one, and refusing it would need a custom JSON decoder on the webhook path.
 
-- `lifecycle/delete-confirming-get-retried`: the GET that confirms a DELETE's `not_found` follows the GET retry policy
-  (CONTRACT.md, "Retries, timeouts and deadlines"), with its own `maxRetries` budget. A 5xx or a reset on it is retried
-  and a later `deleted: true` confirms the deletion; three 5xx answers leave the DELETE's `NotFoundError`. The Python
-  SDK, which sends the GET once, fails all three cases.
+- **Correction:** `lifecycle/delete-confirming-get-retried`: the GET that confirms a DELETE's `not_found` follows the
+  GET retry policy (CONTRACT.md, "Retries, timeouts and deadlines"), with its own `maxRetries` budget. A 5xx or a reset
+  on it is retried and a later `deleted: true` confirms the deletion; three 5xx answers leave the DELETE's
+  `NotFoundError`. The Python SDK, which sends the GET once, fails all three cases.
 
 - The reference checks model a stalled body: a reply whose `bodyGap` reaches the body inactivity limit (30 s, or the
   scenario's seam) fails the read with a timeout, so a stalled 2xx POST is ambiguous and its retry sends `async: true`.
@@ -188,7 +194,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   signing key, Python ignores `stringFormsOmit`, and all four runners search a construct error only for the untrimmed
   API key.
 
-- Rules and scenarios for three decisions of 2026-12-13, each of which at least one released SDK breaks:
+- **Correction:** rules and scenarios for three decisions of 2026-12-13, each of which at least one released SDK breaks:
   - **Unusable rate-limit and credits headers are missing** (CONTRACT.md, "Rate limits"). A header that isn't
     `^[0-9]+$`, or is beyond 9007199254740991 (limit, remaining, credits) or 253402300799 (reset, the last date every
     language formats), leaves the whole `rateLimit` absent, or `credits` absent: no partial value, no zero, no Invalid
@@ -213,7 +219,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   reason must open with the expectation key it failed on; the Python runner's reasons already do for all ten. A runner
   that can't yet doesn't move its contract pin.
 
-- Two scenarios for a bound that ends a call after an answered attempt, and the contract rule they rest on:
+- **Correction:** two scenarios for a bound that ends a call after an answered attempt, and the contract rule they rest
+  on:
   - `lifecycle/wait-timeout-cuts-poll-retry-sleep` (every language): `performSearch` with a `waitTimeout` that cuts
     the retry sleep of a first poll that got a typed 500 or a 429 raises `SearchWaitTimeoutError` with the ID, the key
     and the failed poll's metadata. .NET's `Deadline()` path dropped it.
@@ -304,6 +311,25 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- CONTRACT.md, "Versions", has a correction category: a change that makes an SDK do what the contract already meant,
+  or what the real API needs, where following the old text would misbehave against the API, is a minor release even
+  when an existing call then returns or throws something different for the same input, and its entry starts with
+  **Correction:**. Any other same-input change stays major. A change a conformance runner must adopt (a new scenario
+  field, a results-format change, a newly required result) is at least a minor. The same-input entries of
+  contract-v1.2.0 below now carry the label; the **Breaking:** on the `UnknownEndpointError` message was one.
+- `ci/release/release.py` refuses an SDK release whose version bump is smaller than the contract's bump between the
+  pins of the SDK's previous release and this one: a contract minor needs at least an SDK minor, a contract major an
+  SDK major (or, before 1.0.0, a minor). It skips a `contract-v*` tag that isn't X.Y.Z instead of crashing, and a
+  failed git command or GitHub request is a refusal with its message, not a traceback.
+- The release gate names jobs Rust's and Go's CI have: Rust's `test` and Go's `test (Go 1.27)`, in which their
+  conformance runners and results checks must run before the first release. Go's version constant is the unexported
+  `const version` in `version.go`, which the Go repo adds before its first tag (`version.go` didn't exist). A
+  language's `smokeJob` in `ci/release/languages.json` (`sandbox smoke` for PHP and Go, whose tag is the publish) is
+  what `ci_green.py` requires when no `--smoke-job` is given, so the verify job's `ci-green` block now needs the smoke
+  job as the release task does; Go's CI has no `sandbox smoke` job yet and needs one before its first tag.
+- `ci/release/check_template.py` fails a ci.yml whose `ci-passed` job doesn't need every other job, because branch
+  protection requires only `ci-passed`. The .NET ci.yml leaves out `conformance` and the Python one `smoke`: each
+  adds it when it moves its pin.
 - **Correction:** Go's `SearchOptions.Depth` and `Fresh` are `*int` and `*bool`, like `NotifyWebhooks`, so Go can send
   `depth: 0` and `fresh: false` as "Requests" requires (`requests/golden-body-every-field` sends `fresh: false`).
   `ListSearches` and `IterateSearches` keep `page, count int` with 0 leaving the input out, since the server rejects 0
@@ -323,7 +349,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive
   the class of a deadline or `waitTimeout` that cuts a sleep after a retryable 5xx: `SearchWaitTimeoutError` once the
   search ID is known, `ApiTimeoutError` otherwise; they used to accept `ApiTimeoutError` anywhere.
-- The `webhooks/signature-comma-joined` vector now expects the first element to verify (see Added).
+- **Correction:** the `webhooks/signature-comma-joined` vector now expects the first element to verify (see Added).
 - **A release needs the SDK's conformance jobs to have succeeded.** `ci/release/ci_green.py`, which the release
   task and each release's verify job already run, now also requires each of the language's `conformanceJobs`
   (`ci/release/languages.json`) in the CI push run on the commit to have concluded success, and fails when a language
@@ -332,18 +358,18 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   and Rust `conformance results`, a job their CI doesn't have, so neither can release until it has a runner (both are
   signature-only stubs). Neither has a release workflow: a release.yml built on `ci/release/template.yml` carries the
   gate, because `check_template.py` requires its `ci-green` block.
-- **Breaking:** the `UnknownEndpointError` message is the body's message alone. The template appended "Check that
-  the base URL includes the API version, for example `https://alsoaskedapi.com/v1.1`.", but the API's own message
-  already says "Check that the URL includes the API version, for example `https://alsoaskedapi.com/v1.1/search`.", so
-  the advice appeared twice (the owner's decision of 2026-12-13). `requests/base-url-without-version` now uses the real
-  message and the headers the real 404 carries: it reaches `/index.php`, where the rate limiter runs, so
-  `X-RateLimit-*` are present (the scenario listed `rateLimit` as absent), and a `messageNotContains` fails an SDK that
-  still appends its own advice. Every SDK drops the template.
-- `ResponseMeta.replayed` is a value in a scenario, never a `present` or `absent` name: the spec has it as a non-optional
-  boolean that decodes a missing `Idempotent-Replayed` to `false`, so a call that sent no POST has `replayed: false`
-  (CONTRACT.md, "Searching and waiting" and the scenario rules; `metaNames` in the scenario schema lost `replayed`).
-  `rate-limits/429-during-wait` states `"replayed": false` and keeps `idempotencyKey` in `absent`. An SDK that
-  already decodes it as the spec says needs no change.
+- **Correction:** the `UnknownEndpointError` message is the body's message alone. The template appended "Check that the
+  base URL includes the API version, for example `https://alsoaskedapi.com/v1.1`.", but the API's own message already
+  says "Check that the URL includes the API version, for example `https://alsoaskedapi.com/v1.1/search`.", so the advice
+  appeared twice (the owner's decision of 2026-12-13). `requests/base-url-without-version` now uses the real message and
+  the headers the real 404 carries: it reaches `/index.php`, where the rate limiter runs, so `X-RateLimit-*` are present
+  (the scenario listed `rateLimit` as absent), and a `messageNotContains` fails an SDK that still appends its own
+  advice. Every SDK drops the template.
+- **Correction:** `ResponseMeta.replayed` is a value in a scenario, never a `present` or `absent` name: the spec has it
+  as a non-optional boolean that decodes a missing `Idempotent-Replayed` to `false`, so a call that sent no POST has
+  `replayed: false` (CONTRACT.md, "Searching and waiting" and the scenario rules; `metaNames` in the scenario schema
+  lost `replayed`). `rate-limits/429-during-wait` states `"replayed": false` and keeps `idempotencyKey` in `absent`. An
+  SDK that already decodes it as the spec says needs no change.
 - The memory budget is gone: no SDK decodes a generated 1,000-term depth-3 body in a weekly run or a release verify
   job, and the weekly health workflow has no `memory-budget` job or `health:memory` task. The figure each docs page
   states stays, as a measurement taken once. Release tooling and wording only: an SDK that still has the job and the
@@ -361,6 +387,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Fixed
 
+- `ci/release/publish_draft.py` marked a `-beta.0` release as the latest, because it read the beta number's
+  truthiness: every beta is now a pre-release and never the latest.
 - The reference tools' derivation (and so the values written into expanded scenarios) had five gaps, none of which any
   committed scenario hit. A Ray ID comes from a Cloudflare JSON body's `ray_id` when the reply has no `CF-Ray`, and
   `rayIds` counts it. A reply delayed in time but answered is no longer treated as timed out because the step ends in
