@@ -8,6 +8,21 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- **Breaking for runners:** every webhook vector is now a result, `webhook-vector/<name>` (the manifest's new
+  `vectors`, with the `in-process` pass), so a runner that only ran the vectors a scenario names fails
+  `check_results.py`: PHP and Python skipped 34 of 61. `$absent` matches a missing key as well as null at any depth
+  (CONTRACT.md, "Placeholders"), which the derived `fields.searchInputs` relies on: .NET's and TypeScript's matchers
+  required the key, so the new checker vectors `absent-matches-a-missing-key`, `absent-matches-null` and
+  `absent-fails-a-value` catch that in each runner's unit test.
+
+- A bound that cuts a retry sleep gives the class CONTRACT.md's deadline rule calls for on every path, derived by the
+  reference checks and no longer only when the scenario states `ApiTimeoutError` or `SearchWaitTimeoutError`:
+  `SearchWaitTimeoutError` for `waitForSearch` or a known search ID, `SearchOutcomeUnknownError` after an ambiguous
+  POST, `RateLimitError` for a cut 429 sleep, `ApiTimeoutError` otherwise. A stalled 2xx as the last POST attempt is
+  ambiguous, so it is `SearchOutcomeUnknownError`, not `ApiTimeoutError`. A stated `retryable` is checked against the
+  class for errors no response decides, construct errors included. A negative control's reason must open with the key
+  after a step ID (`s1:`, `c1:`, `p1:`), so `TypeError: replayed() missing…` no longer counts as catching it.
+
 - The whole of an error's `searchInputs` is derived into every `SearchOutcomeUnknownError` expectation: `terms`, and
   `language`, `region`, `depth`, `fresh`, `notifyWebhooks` and `coordinates` as the call's first POST sent them, or
   `$absent` when it didn't. CONTRACT.md ("Normalised values") fixes that flat dump for every language, so the SDKs'
@@ -19,10 +34,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   `httpClient` option, as the TypeScript and Python runners did, no longer passes the injected-client scenarios by
   using the SDK's own client.
 
-- Three webhook vectors for an authentic body that is malformed (`signed-duplicate-key`, `signed-search-id-number`,
-  `signed-event-id-number`): a repeated property name in one object, or an `event_id` or `id` that isn't a JSON string,
-  is a `WebhookMalformedBodyError` (CONTRACT.md, "Webhooks"). The usual JSON
-  decoders keep the last of two repeated names, so each SDK needs a decoder that refuses them.
+- Two webhook vectors for an authentic body that is malformed (`signed-search-id-number`, `signed-event-id-number`):
+  an `event_id` or `id` that isn't a JSON string is a `WebhookMalformedBodyError` (CONTRACT.md, "Webhooks"). A
+  repeated property name stays implementation-defined: the body is signature-checked before it is decoded, so no
+  delivery can carry one, and refusing it would need a custom JSON decoder on the webhook path.
 
 - `lifecycle/delete-confirming-get-retried`: the GET that confirms a DELETE's `not_found` follows the GET retry policy
   (CONTRACT.md, "Retries, timeouts and deadlines"), with its own `maxRetries` budget. A 5xx or a reset on it is retried

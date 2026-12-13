@@ -48,6 +48,8 @@ def _results(language: str, **overrides: dict[str, Any]) -> dict[str, Any]:
             }
         else:
             results[key] = {"status": "passed", "pass": passes}
+    for key in check_results.expected_vectors(MANIFEST):
+        results[key] = {"status": "passed", "pass": ["in-process"]}
     results.update({key.replace("__", "/"): value for key, value in overrides.items()})
     return {
         "sdk": language,

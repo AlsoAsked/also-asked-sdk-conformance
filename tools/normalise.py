@@ -205,16 +205,6 @@ def normalise_v1(body: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    """Build an object from its JSON pairs, refusing a repeated key."""
-    names = [name for name, _ in pairs]
-    repeated = sorted({name for name in names if names.count(name) > 1})
-    if repeated:
-        msg = f"body repeats the property {repeated[0]!r}"
-        raise MalformedWebhookBodyError(msg)
-    return dict(pairs)
-
-
 def _check_required(body: dict[str, Any]) -> None:
     """Refuse a wrong-typed `event_id` or `id`: the event can't be built without them."""
     for name in ("event_id", "id"):
@@ -227,11 +217,11 @@ def webhook_event(raw: bytes, normaliser: Normaliser | None = None) -> dict[str,
     """Decode an authentic webhook body as the event verifyWebhook returns.
 
     Raises MalformedWebhookBodyError where the SDK raises WebhookMalformedBodyError: a body that
-    isn't UTF-8 JSON, isn't an object, repeats a property in an object, has a wrong-typed
+    isn't UTF-8 JSON, isn't an object, has a wrong-typed
     `event_id` or `id`, or is a v1 body that can't be normalised.
     """
     try:
-        body = json.loads(raw.decode("utf-8"), object_pairs_hook=_no_duplicates)
+        body = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         msg = f"body isn't JSON: {exc}"
         raise MalformedWebhookBodyError(msg) from exc

@@ -110,6 +110,7 @@ def build_manifest() -> dict[str, Any]:
         "schemaVersion": "0.1",
         "count": len(entries),
         "negativeControls": [e["id"] for e in entries if "negative-control" in e["tags"]],
+        "vectors": sorted(p.stem for p in (ROOT / "webhooks" / "vectors").glob("*.json")),
         "scenarios": entries,
     }
 

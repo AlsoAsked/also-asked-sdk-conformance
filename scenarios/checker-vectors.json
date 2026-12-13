@@ -192,6 +192,30 @@
       "expect": { "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"] },
       "actual": { "searchInputs": { "terms": ["a"], "options": { "depth": 3 } } },
       "mustFail": false
+    },
+    {
+      "id": "absent-matches-a-missing-key",
+      "key": "absentFields",
+      "description": "An expected `\"language\": \"$absent\"` nested in fields.searchInputs matches a dump that leaves the unset option out (.NET and TypeScript omit it), so the matcher must not require the key to exist.",
+      "expect": { "absentFields": ["language", "coordinates"] },
+      "actual": { "object": { "terms": ["a"] } },
+      "mustFail": false
+    },
+    {
+      "id": "absent-matches-null",
+      "key": "absentFields",
+      "description": "The same expectation matches a dump that lists the unset option as null (Python).",
+      "expect": { "absentFields": ["language", "coordinates"] },
+      "actual": { "object": { "terms": ["a"], "language": null, "coordinates": null } },
+      "mustFail": false
+    },
+    {
+      "id": "absent-fails-a-value",
+      "key": "absentFields",
+      "description": "`$absent` fails when the option holds a value.",
+      "expect": { "absentFields": ["language"] },
+      "actual": { "object": { "terms": ["a"], "language": "en" } },
+      "mustFail": true
     }
   ]
 }

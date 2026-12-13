@@ -218,6 +218,8 @@ class ScenarioReferences:
             for call in [step, *step.get("parallel", [])]
         }
         self.lane_calls = self._lanes()
+        # Steps whose script ends where a bound cuts the SDK's next retry sleep.
+        self.cut_steps: set[str] = set()
 
     def _lanes(self) -> dict[str, list[dict[str, Any]]]:
         """Return each parallel call's lane of exchanges.
@@ -670,6 +672,7 @@ class ScenarioReferences:
         if isinstance(error, dict) and "class" in error:
             fields = self.contract.fields.get(error["class"], set())
             self._check_foreign_fields("expect.construct.error", error, fields)
+            self._decisions().check_stated_retryable("expect.construct.error", error)
 
     def _check_foreign_fields(self, label: str, error: dict[str, Any], fields: set[str]) -> None:
         for name in sorted(self.contract.field_names - fields):
@@ -909,15 +912,16 @@ class _StepModel:
             return
         if counts and counted >= self.max_retries:
             return
-        cancelled = any(s.get("cancel") == self.step for s in self.refs.scenario["steps"])
-        if cancelled or self.outcome["error"]["class"] == "SearchWaitTimeoutError":
-            return
         if (
             arrived is not None
             and self.start is not None
             and self.bound is not None
             and arrived + wait > self.start + self.bound + EPSILON
         ):
+            self.refs.cut_steps.add(self.step)
+            return
+        cancelled = any(s.get("cancel") == self.step for s in self.refs.scenario["steps"])
+        if cancelled or self.outcome["error"]["class"] == "SearchWaitTimeoutError":
             return
         self.refs.problem(
             f"exchange {exchange['id']}: the script ends here, but the SDK retries "

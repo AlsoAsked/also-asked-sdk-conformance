@@ -227,45 +227,52 @@ class Decisions:
             return str(typed)
         return str(self.errors["classification"]["statusFallbacks"].get(str(status), "ApiError"))
 
-    def _bound_cut(
-        self, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]
-    ) -> str | None:
-        """Return the class a bound that ended a sleep after a retryable 5xx calls for, or None.
+    def _bound_cut(self, step: str, exchanges: list[dict[str, Any]]) -> str | None:
+        """Return the class a bound that cut the call's next retry sleep calls for, or None.
 
-        A `deadline` or `waitTimeout` that cuts a backoff sleep after a retryable 5xx raises
-        SearchWaitTimeoutError once the search ID is known (a 2xx POST or poll before, or
-        waitForSearch's own ID), and ApiTimeoutError with that response's metadata otherwise
-        (CONTRACT.md, "Retries, timeouts and deadlines"). After an ambiguous POST attempt it is
-        SearchOutcomeUnknownError, which the outcome rule above derives. None when the step has no
-        bound, or the error isn't one of those two classes.
+        CONTRACT.md, "Retries, timeouts and deadlines": `waitForSearch` raises
+        SearchWaitTimeoutError; otherwise an ambiguous POST attempt gives
+        SearchOutcomeUnknownError, a known search ID SearchWaitTimeoutError, a cut 429 sleep the
+        429's RateLimitError and anything else ApiTimeoutError. None when the script doesn't end
+        in a cut sleep (`ScenarioReferences.cut_steps`).
         """
-        call = self.steps.get(step, {})
-        args = call.get("args", {})
-        last = exchanges[-1]["reply"]
-        if (
-            error["class"] not in {"ApiTimeoutError", "SearchWaitTimeoutError"}
-            or not ({"deadline", "waitTimeout"} & set(args))
-            or not server_error_retryable(last.get("status"))
-        ):
+        if step not in self.refs.cut_steps:
             return None
-        known = call.get("call") == "helper.waitForSearch" or any(
-            _succeeded_reply(e["reply"]) for e in exchanges[:-1]
-        )
-        return "SearchWaitTimeoutError" if known else "ApiTimeoutError"
+        if self.steps.get(step, {}).get("call") == "helper.waitForSearch":
+            return "SearchWaitTimeoutError"
+        if any(_succeeded_reply(e["reply"]) for e in exchanges[:-1]):
+            return "SearchWaitTimeoutError"
+        posts = [e for e in exchanges if e["request"]["method"] == "POST"]
+        if any(self.ambiguous(e["reply"], limit=self.refs.attempt_limit(e)) for e in posts):
+            return "SearchOutcomeUnknownError"
+        if exchanges[-1]["reply"].get("status") == HTTP_TOO_MANY:
+            return "RateLimitError"
+        return "ApiTimeoutError"
 
     def _bound_cut_checked(
         self, label: str, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]
     ) -> bool:
         """Check the class of a bound-cut error; True when the step is one."""
-        bound = self._bound_cut(step, error, exchanges)
+        bound = self._bound_cut(step, exchanges)
         if bound is None:
             return False
         if error["class"] != bound:
             self.refs.problem(
-                f"{label}.class is {error['class']}; a bound that cuts a sleep after a 5xx "
-                f"calls for {bound}"
+                f"{label}.class is {error['class']}; a bound that cuts a retry sleep calls for "
+                f"{bound}"
             )
         return True
+
+    def check_stated_retryable(self, label: str, error: dict[str, Any]) -> None:
+        """A stated `retryable` is the class's own, for an error no response decides."""
+        entry = self.classes.get(error.get("class", ""))
+        if entry is None or "retryable" not in error or not isinstance(entry["retryable"], bool):
+            return
+        if error["retryable"] != entry["retryable"]:
+            self.refs.problem(
+                f"{label}.retryable is {error['retryable']}; {error['class']} gives "
+                f"{entry['retryable']}"
+            )
 
     def check_error(
         self, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]
@@ -283,6 +290,7 @@ class Decisions:
                     )
             return
         if not exchanges:
+            self.check_stated_retryable(f"expect.steps.{step}.error", error)
             return
         label = f"expect.steps.{step}.error"
         timed_out = error["class"] == "ApiTimeoutError"
@@ -298,6 +306,7 @@ class Decisions:
             HTTP_OK <= (last.get("status") or 0) < HTTP_REDIRECT
             and "fault" not in last
             and not headers_delayed_out(last, timed_out=timed_out, limit=last_limit)
+            and not self.refs.body_stalled(last)
         )
         if posts and exchanges[-1]["request"]["method"] == "POST" and not complete_2xx:
             proved = (last.get("status"), _status_type(last)) in PROVES_NO_SEARCH or (

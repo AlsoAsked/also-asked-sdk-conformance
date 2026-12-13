@@ -111,6 +111,13 @@ class ReferencesTest(unittest.TestCase):
         scenario["exchanges"].append(extra)
         self.assertIn("past the call's bound at 15", _problems(scenario))
 
+    def test_a_bound_that_cuts_a_retry_sleep_gives_its_class(self) -> None:
+        scenario = _scenario("lifecycle/typed-500-deadline-cut")
+        scenario["expect"]["steps"]["s1"]["error"]["class"] = "ServerError"
+        self.assertIn(
+            "a bound that cuts a retry sleep calls for ApiTimeoutError", _problems(scenario)
+        )
+
     def test_poll_gaps_count_from_the_response_arrival(self) -> None:
         scenario = _scenario("lifecycle/poll-gap-from-slow-response")
         self.assertEqual(_problems(scenario), "")

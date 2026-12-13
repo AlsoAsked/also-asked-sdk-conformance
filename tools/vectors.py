@@ -77,11 +77,6 @@ BODIES: dict[str, dict[str, Any]] = {
     "v1.1-trailing-newline": {"fixture": "webhook-event-accented", "suffix": "\n"},
     "non-object": {"json": [1, 2, 3]},
     "empty": {"raw": ""},
-    "duplicate-key": {
-        "raw": '{"event_id":"4Jk2mQ9xVb7NzR1cT8yHp3LdWs6FgE0a","event_type":"search_succeeded",'
-        '"environment":"live","id":"9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",'
-        '"id":"0000000000000000000000000000000a","status":"success"}'
-    },
     "search-id-number": {
         "raw": '{"event_id":"4Jk2mQ9xVb7NzR1cT8yHp3LdWs6FgE0a","event_type":"search_succeeded",'
         '"environment":"live","id":12345,"status":"success"}'
@@ -609,12 +604,6 @@ RECIPES = [
         "signed-empty-body",
         "An authentic empty body is a WebhookMalformedBodyError",
         "empty",
-        _error("WebhookMalformedBodyError"),
-    ),
-    Recipe(
-        "signed-duplicate-key",
-        "An authentic body that repeats a property in one object is a WebhookMalformedBodyError",
-        "duplicate-key",
         _error("WebhookMalformedBodyError"),
     ),
     Recipe(

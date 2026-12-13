@@ -1379,9 +1379,10 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   unless the search's status is `success` and every query has results; a search whose `queries` is null stays null,
   so `isComplete` reads the same. All four recorded v1 and v1.1 pairs follow this, the partial failure included
   (`webhooks/v1-partial-failure`); contract "whole search succeeded" means exactly that. A v1 body that
-  can't be normalised is a `WebhookMalformedBodyError`. So is an authentic body that repeats a property name within one
-  object (whichever value a lenient decoder would keep), or whose `event_id` or `id` isn't a JSON string; other
-  wrong-typed properties follow each language's model decoding.
+  can't be normalised is a `WebhookMalformedBodyError`. So is an authentic body whose `event_id` or `id` isn't a JSON
+  string. A repeated property name in one object is implementation-defined (the body is signature-checked first, and
+  the API's encoder never emits one): an SDK keeps its decoder's choice, and no vector covers it. Other wrong-typed
+  properties follow each language's model decoding.
 - `signWebhookForTesting(rawBody, signingKey, timestamp)` returns the headers and ships one sample v1.1 body, from its
   test-only home.
 - README handlers answer `WebhookVerificationError` with 401, `WebhookMalformedBodyError` with 2xx and a log line,
@@ -1710,7 +1711,8 @@ file:
 `python tools/check_results.py <results.json> --language <lang> --skips <skips.json> --sdk-version <v> --contract <tag>
 [--socket-pass]`
 compares it with the manifest. A scenario with cases is reported once per case, as `id#case`; a case's `onlyFor` narrows
-its languages.
+its languages. Every file of `webhooks/vectors/` is reported too, as `webhook-vector/<name>` (the manifest's
+`vectors`), whether or not a scenario names it, with the `in-process` pass; a vector can be skipped like a scenario.
 
 A `passed` result may carry a `trace` from the in-process run, the normalised record the cross-SDK review compares
 (`tools/review_artefacts.py traces`), so that two SDKs that pass within a scenario's windows are also shown to behave

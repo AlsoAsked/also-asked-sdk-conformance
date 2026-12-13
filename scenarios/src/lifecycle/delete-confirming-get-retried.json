@@ -97,6 +97,7 @@
     },
     "get-reset-then-deleted": {
       "description": "The confirming GET is reset before the write, then shows deleted: true.",
+      "requires": "the HTTP stack doesn't resend a request after a connection reset",
       "exchanges": [
         {
           "id": "x1",

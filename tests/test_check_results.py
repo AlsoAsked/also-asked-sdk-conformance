@@ -152,6 +152,19 @@ class CheckResultsTest(unittest.TestCase):
             run(bad),
         )
 
+    def test_every_webhook_vector_needs_a_result(self) -> None:
+        manifest = {**MANIFEST, "vectors": ["tolerance-300-past"]}
+        document = {**results(), "sdk": "python", "sdkVersion": "1.0.0"}
+        problems = check(manifest, document, [], "python", "1.0.0", contract="contract-v1.0.0")
+        self.assertIn("webhook-vector/tolerance-300-past: not reported (a silent skip)", problems)
+        document["results"]["webhook-vector/tolerance-300-past"] = {
+            "status": "passed",
+            "pass": ["in-process"],
+        }
+        self.assertEqual(
+            check(manifest, document, [], "python", "1.0.0", contract="contract-v1.0.0"), []
+        )
+
     def test_a_negative_control_reason_must_name_its_key(self) -> None:
         crashed = results(
             **{
@@ -167,6 +180,25 @@ class CheckResultsTest(unittest.TestCase):
             "`error`, the expectation it gets wrong, not just fail: \"KeyError: 'error'\"",
             run(crashed),
         )
+
+    def test_a_crash_naming_the_key_is_not_a_catch(self) -> None:
+        for reason in (
+            "TypeError: error() missing 1 required argument",
+            "KeyError: error",
+            "s1: TypeError: error is None",
+        ):
+            crashed = results(
+                **{
+                    "controls/wrong-outcome-expectation": {
+                        "status": "failed",
+                        "pass": ["in-process"],
+                        "reason": reason,
+                    }
+                }
+            )
+            self.assertTrue(
+                any("must name `error`" in problem for problem in run(crashed)), msg=reason
+            )
 
     def test_skips_need_a_reason_and_are_forbidden_at_1_0(self) -> None:
         skipped = results(**{"operations/get-account": {"status": "skipped"}})

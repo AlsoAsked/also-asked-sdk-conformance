@@ -5,7 +5,9 @@ Usage, from an SDK repo with this repo at `conformance/`:
         --skips conformance-skips.json --sdk-version 1.0.0b1 \
         --contract contract-v1.0.0 [--socket-pass]
 
-Results are keyed by scenario id, or `id#case` for each case of a scenario with cases. It fails when
+Results are keyed by scenario id, or `id#case` for each case of a scenario with cases, and by
+`webhook-vector/<name>` for every file of `webhooks/vectors/` (the manifest's `vectors`), named by
+a scenario or not. It fails when
 a scenario or case for that language isn't reported (a silent skip); when a negative control is
 reported as passed; when any other one failed; when a result lacks a pass it needs (`in-process`
 unless the scenario is wire-only, `socket` for wire-only ones, and with `--socket-pass` for every
@@ -57,6 +59,17 @@ def expected_results(manifest: dict[str, Any], language: str) -> dict[str, dict[
     return expected
 
 
+def expected_vectors(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Return the result key of every webhook vector, with an `in-process` entry for it."""
+    return {
+        f"webhook-vector/{name}": {
+            "entry": {"id": f"webhook-vector/{name}", "tags": ["in-process"]},
+            "case": None,
+        }
+        for name in manifest.get("vectors", [])
+    }
+
+
 def required_passes(tags: list[str], *, socket_pass: bool) -> list[str]:
     """Return the passes a scenario's result must list (CONTRACT.md, "Runners")."""
     if "wire-only" in tags:
@@ -73,7 +86,7 @@ def _names_key(key: str, reason: str) -> bool:
     `method GET != DELETE` name their key; a crash such as `KeyError: 'credits'` or
     `s1: TypeError ...` doesn't, though it mentions the word.
     """
-    prefix = r"^(?:[A-Za-z0-9_-]+: )?(?:expected )?(?:(?:meta|error)\.)?"
+    prefix = r"^(?:[scp][0-9]+: )?(?:expected )?(?:(?:meta|error)\.)?"
     return re.search(prefix + re.escape(key) + r"(?![A-Za-z0-9])", reason) is not None
 
 
@@ -147,8 +160,8 @@ def check(
     ):
         problems.append(f"the results' contractCommit {commit!r} isn't a 40-hex commit")
     reported: dict[str, Any] = results.get("results", {})
-    expected = expected_results(manifest, language)
-    known = set(expected_results_all(manifest))
+    expected = {**expected_results(manifest, language), **expected_vectors(manifest)}
+    known = set(expected_results_all(manifest)) | set(expected_vectors(manifest))
     skip_reasons = {item["id"]: item.get("reason", "") for item in skips}
     for key in sorted(set(reported) - known):
         problems.append(f"{key}: not in the manifest of the pinned contract")
