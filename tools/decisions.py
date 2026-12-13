@@ -16,8 +16,8 @@ from the retry table in CONTRACT.md, "Retries, timeouts and deadlines", and `con
   `requestTimeout`, the remaining `waitTimeout` and the remaining `deadline` all at or above
   serverSynchronousWait + asyncFirstMargin;
 - `timeToHeaders` is the smallest of the configured `requestTimeout` (else the default for the
-  attempt), the remaining `waitTimeout` of performSearch and waitForSearch, and the remaining
-  `deadline`;
+  attempt), the remaining `waitTimeout` of performSearch and waitForSearch (never for
+  waitForSearch's first GET), and the remaining `deadline`;
 - an expected `value` is what the scripted reply decodes to (`tools/normalise.py`).
 
 A decision the script can't settle (a local error, a wait-call error, a call without exchanges)
@@ -37,11 +37,13 @@ from tools.common import (
     headers_delayed_out,
     is_idempotency_conflict,
     load_json,
+    new_page,
 )
 from tools.normalise import Normaliser, mismatches, webhook_event
 
 if TYPE_CHECKING:
     from tools.references import ScenarioReferences
+
 
 NO_RESPONSE = {"reset-before-write", "reset-after-write", "timeout"}
 CUT_OFF = {"truncated-body", "bad-encoding", "short-encoded-body"}
@@ -466,23 +468,30 @@ class Decisions:
         return not all(bound is None or bound >= threshold for bound in bounds)
 
     def remaining_bounds(
-        self, exchange: dict[str, Any], exchanges: list[dict[str, Any]]
+        self, exchange: dict[str, Any], exchanges: list[dict[str, Any]], *, wait: bool = True
     ) -> list[float] | None:
         """Return the call's bounds left when an attempt is sent: `waitTimeout` and `deadline`.
 
-        `waitTimeout` (given, else its default) bounds performSearch and waitForSearch; the
-        `deadline` argument bounds any call. Both count from the call's start, its first
-        exchange's window start. None when the attempt isn't the call's first and the windows
-        that would place it are missing.
+        `waitTimeout` (given, else its default) bounds performSearch and waitForSearch, unless
+        `wait` is False; the `deadline` argument bounds any call. Both count from the call's
+        start, its first exchange's window start. None when the attempt isn't the call's first
+        and the windows that would place it are missing.
         """
         step = exchange.get("step") or ""
         call = self.steps.get(step, {})
         args = call.get("args", {})
         first = next((e for e in exchanges if e.get("step") == step), exchange)
+        if call.get("call") == "helper.iterateSearches":
+            # Each page is a call, so its deadline counts from the page's first attempt.
+            own = [e for e in exchanges if e.get("step") == step]
+            index = next((i for i, e in enumerate(own) if e is exchange), 0)
+            while index and not new_page(own[index - 1], own[index]):
+                index -= 1
+            first = own[index] if own else exchange
         bounds = [_seconds(args.get("deadline"))]
-        if call.get("call") in WAIT_CALLS:
-            wait = _seconds(args.get("waitTimeout"))
-            bounds.append(self.refs.contract.options["waitTimeout"] if wait is None else wait)
+        if wait and call.get("call") in WAIT_CALLS:
+            given = _seconds(args.get("waitTimeout"))
+            bounds.append(self.refs.contract.options["waitTimeout"] if given is None else given)
         if first is exchange:
             elapsed = 0.0
         else:
@@ -494,8 +503,18 @@ class Decisions:
         return [bound - elapsed for bound in bounds if bound is not None]
 
     def time_to_headers(self, exchange: dict[str, Any], exchanges: list[dict[str, Any]]) -> float:
-        """Return the time-to-headers limit the contract gives an attempt."""
+        """Return the time-to-headers limit the contract gives an attempt.
+
+        The first GET of waitForSearch isn't capped by `waitTimeout`, only by `requestTimeout`
+        and the deadline, so a `waitTimeout` of 0 still reads one search (CONTRACT.md,
+        "Searching and waiting").
+        """
         request = exchange["request"]
+        step = exchange.get("step") or ""
+        first_wait_get = (
+            self.steps.get(step, {}).get("call") == "helper.waitForSearch"
+            and next((e for e in exchanges if e.get("step") == step), None) is exchange
+        )
         defaults = self.refs.contract.options["requestTimeout"]
         synchronous = (
             request["method"] == "POST"
@@ -504,13 +523,15 @@ class Decisions:
         limit = self.request_timeout or (
             defaults["synchronousPerformSearchPost"] if synchronous else defaults["other"]
         )
-        return float(min([limit, *(self.remaining_bounds(exchange, exchanges) or [])]))
+        remaining = self.remaining_bounds(exchange, exchanges, wait=not first_wait_get)
+        return float(min([limit, *(remaining or [])]))
 
     def check_time_to_headers(self, exchanges: list[dict[str, Any]]) -> None:
         """Check each attempt's time-to-headers limit against the options, defaults and bounds.
 
         The limit is the configured `requestTimeout` or the attempt's default, capped by the
-        remaining `waitTimeout` and deadline (CONTRACT.md, "Retries, timeouts and deadlines").
+        remaining `waitTimeout` (except on waitForSearch's first GET) and deadline (CONTRACT.md,
+        "Retries, timeouts and deadlines").
         """
         for exchange in exchanges:
             request = exchange["request"]

@@ -38,6 +38,7 @@ from tools.common import (
     headers_delayed_out,
     is_idempotency_conflict,
     load_json,
+    new_page,
     reply_headers,
 )
 from tools.messages import MessageCheck, Messages, reply_ray_id
@@ -884,6 +885,9 @@ class _StepModel:
                         f"exchange {exchange['id']}: window starts at {window[0]}; "
                         f"the timing model gives {expected:g}"
                     )
+            if index and new_page(self.exchanges[index - 1], exchange):
+                # Each page of iterateSearches is a call: its deadline counts from the page's start.
+                self.start = None if window is None else float(window[0])
             self._check_bounds(exchange, conflicts)
             sent = float(window[0]) if window is not None else previous
             previous = None if sent is None else sent + self.arrival(exchange)

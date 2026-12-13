@@ -4,10 +4,10 @@
   "schemaVersion": "0.1",
   "id": "faults/deadline-after-answered-attempt",
   "title": "A deadline that ends a sleep after an answered attempt raises the class the contract gives, with that response's metadata",
-  "description": "Outside performSearch a deadline that ends a backoff sleep raises ApiTimeoutError, and one that ends a 429 sleep raises RateLimitError; either carries the metadata of the last response, never an earlier call's. getAccount, listSearches and getSearch each get a 0.3 s deadline from their own start. PHP, Python's sync client, Rust and Go run it: .NET, TypeScript and async Python end a call on their native deadline like a cancellation.",
+  "description": "Outside performSearch a deadline that ends a backoff sleep raises ApiTimeoutError, and one that ends a 429 sleep raises RateLimitError; either carries the metadata of the last response, never an earlier call's. getAccount, listSearches and getSearch each get a 0.3 s deadline from their own start. PHP, Python's sync client and Go run it: Rust's deadline option is only on its search request builders, and .NET, TypeScript and async Python end a call on their native deadline like a cancellation.",
   "contract": ["2.4", "2.8"],
   "tags": ["synthetic", "in-process"],
-  "onlyFor": ["php", "python", "rust", "go"],
+  "onlyFor": ["php", "python", "go"],
   "provenance": {
     "kind": "synthetic",
     "source": "contract; review"

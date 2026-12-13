@@ -70,6 +70,17 @@ def reply_headers(reply: dict[str, Any]) -> dict[str, str]:
     }
 
 
+def new_page(before: dict[str, Any], exchange: dict[str, Any]) -> bool:
+    """Whether an exchange of iterateSearches asks for another page than the one before it."""
+    return bool(
+        before.get("step") == exchange.get("step")
+        and exchange["request"]["method"] == "GET"
+        and exchange["request"]["path"] == "/search"
+        and before["request"].get("query", {}).get("page")
+        != exchange["request"].get("query", {}).get("page")
+    )
+
+
 def encoded_json(reply: dict[str, Any]) -> Any:  # noqa: ANN401 - JSON documents have no fixed type
     """Return the JSON a complete encoded reply body decodes to, or None.
 

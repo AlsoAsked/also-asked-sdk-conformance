@@ -8,6 +8,15 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Deadline scenarios for the calls that had none: `lifecycle/start-search-deadline` (an ambiguous attempt, a cut
+  429 sleep, a typed 500 and an ambiguous attempt then a 429), `lifecycle/wait-for-search-deadline` (a poll gap and a
+  poll's retry sleep), `faults/deadline-on-delete-search` and `faults/deadline-on-iterate-searches-page`, which
+  fails an SDK whose `deadline` option bounds the whole walk instead of each page. They are `onlyFor` the languages
+  with a `deadline` option for the call, plus Go through its context deadline (not for `iterateSearches`, whose
+  context spans the walk), and Rust only for its request builders' calls.
+  `clock/429-sleep-returns-late-after-ambiguous-post` and `clock/429-sleep-returns-late-with-known-search-id` pin
+  that a 429 sleep returning late past the bound keeps both exceptions below.
+
 - Cancellation scenarios beyond the 429 sleep: `cancel/cancel-during-in-flight-request` (a GET waiting for its
   headers), `cancel/cancel-during-body-read`, `cancel/cancel-during-conflict-sleep` and
   `cancel/cancel-during-perform-search-poll-gap`. Each expects `cancelled` and no further request, and CONTRACT.md
@@ -319,6 +328,19 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- **Correction:** the first GET of `waitForSearch` isn't capped by `waitTimeout`: its time-to-headers limit is the
+  smaller of `requestTimeout` (or its default) and the remaining deadline, and `waitTimeout` doesn't cut its body
+  read, so `lifecycle/wait-for-search-zero-timeout` (whose GET now states `timeToHeaders` 30) is reachable on every
+  stack. Every later attempt is capped as before. A zero limit gave up at once in Go, .NET and httpx and meant no
+  limit in Guzzle.
+- **Correction:** a 429 sleep that returns late past the bound raises that 429's `RateLimitError` only when no
+  earlier POST /search attempt was ambiguous and the call isn't waiting on a known search ID; otherwise
+  `SearchOutcomeUnknownError` or `SearchWaitTimeoutError`, as for a cut sleep. The sentence read as overriding both
+  exceptions, which invites a resend that pays twice.
+- **Correction:** a deadline that ends `startSearch` gives `SearchOutcomeUnknownError` after an ambiguous attempt,
+  the 429's `RateLimitError` when it ends a 429 sleep, and `ApiTimeoutError` otherwise; the prose said any other case
+  was `ApiTimeoutError`. CONTRACT.md also says that Rust's calls other than its request builders' have no `deadline`
+  option. The reference checks measure an `iterateSearches` deadline from each page's start.
 - **Correction:** a jittered sleep that starts and is then cut, at a bound or by cancellation, takes its draw
   (CONTRACT.md, "Retries, timeouts and deadlines", jitter): the SDK needs the jittered length to know whether the
   sleep passes the bound. Only an attempt that ends the call draws nothing, now including one whose bound has
@@ -380,6 +402,9 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Fixed
 
+- `faults/deadline-after-answered-attempt` is no longer `onlyFor` Rust, whose `getAccount`, `listSearches` and
+  `getSearch` have no `deadline` option, and the negative cases of `options/request-timeout-not-positive` aren't for
+  Rust, whose `std::time::Duration` can't be negative. A Rust runner had no legal result for either.
 - The reference checks now fail a script that ends on a typed 409 before the call would end: the next 409 sleep must
   pass `waitTimeout`, the deadline or startSearch's `startSearchConflictBudget`, which marks the step cut. A script
   that dropped its last two 409s used to pass when its IDs agreed.
