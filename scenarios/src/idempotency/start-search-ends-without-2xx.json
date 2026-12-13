@@ -1,0 +1,1165 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/start-search-ends-without-2xx",
+  "title": "startSearch applies the outcome rule: lost responses, 5xx and the last response that proves nothing",
+  "description": "performSearch's outcome-rule scenarios, run through startSearch: every POST sends async: true with the 30 s limit from the first attempt and the same key, and a call that ends without a 2xx raises SearchOutcomeUnknownError unless the last response proves no search was created (a typed 422 or 400, a 402). A separate startSearch path that gave up with ApiConnectionError, retried under a new key or skipped the rule would invite a resend that charges twice.",
+  "contract": ["2.6", "2.7", "2.8"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; the outcome-rule scenarios"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.startSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [0.5, 0.51],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 401,
+        "body": {
+          "fixture": "api-access-disabled"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchOutcomeUnknownError",
+          "retryable": false,
+          "attempts": 2,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestIds": ["req_00000000000000000000000000000002"],
+          "rayIds": ["8f00000000000002-LHR"],
+          "messageContains": [
+            "{op.performSearch}",
+            "{input.idempotencyKey}",
+            "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+            "2 attempts",
+            "2026-12-02T12:00:00"
+          ],
+          "secretsAbsent": true,
+          "present": ["requestId", "rayId", "rateLimit"],
+          "absent": ["credits", "retryAfter"],
+          "retryBefore": "2026-12-02T12:00:00Z"
+        }
+      }
+    },
+    "elapsed": {
+      "min": 0.5,
+      "max": 0.55
+    }
+  },
+  "cases": {
+    "401": {
+      "description": "Outcome rule: after a lost response, a 401 from the app's middleware raises SearchOutcomeUnknownError",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 401,
+            "body": {
+              "fixture": "api-access-disabled"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchOutcomeUnknownError",
+              "retryable": false,
+              "attempts": 2,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "requestIds": ["req_00000000000000000000000000000002"],
+              "rayIds": ["8f00000000000002-LHR"],
+              "messageContains": [
+                "{op.performSearch}",
+                "{input.idempotencyKey}",
+                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+                "2 attempts",
+                "2026-12-02T12:00:00"
+              ],
+              "secretsAbsent": true,
+              "present": ["requestId", "rayId", "rateLimit"],
+              "absent": ["credits", "retryAfter"],
+              "retryBefore": "2026-12-02T12:00:00Z"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0.5,
+          "max": 0.55
+        }
+      }
+    },
+    "429": {
+      "description": "Outcome rule: after a lost response, a 429 beyond maxRetryWait raises SearchOutcomeUnknownError at once",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [
+              ["Date", "Tue, 01 Dec 2026 12:00:00 GMT"],
+              ["Retry-After", "Tue, 01 Dec 2026 12:02:00 GMT"]
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchOutcomeUnknownError",
+              "retryable": false,
+              "attempts": 2,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "requestIds": ["req_00000000000000000000000000000002"],
+              "rayIds": ["8f00000000000002-LHR"],
+              "retryAfter": 120,
+              "messageContains": [
+                "{op.performSearch}",
+                "{input.idempotencyKey}",
+                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+                "2 attempts",
+                "2026-12-02T12:00:00"
+              ],
+              "secretsAbsent": true,
+              "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+              "absent": ["credits"],
+              "retryBefore": "2026-12-02T12:00:00Z"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0.5,
+          "max": 0.55
+        }
+      }
+    },
+    "525": {
+      "description": "Outcome rule: after an ambiguous 524, a Cloudflare 525 isn't retried and raises SearchOutcomeUnknownError",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 524,
+            "body": {
+              "text": "<!DOCTYPE html><html><head><title>alsoaskedapi.example | 524: A timeout occurred</title></head><body><h1>A timeout occurred</h1><p>Error code 524</p></body></html>"
+            },
+            "headers": [["Content-Type", "text/html; charset=UTF-8"]],
+            "outsideSpec": "Cloudflare's 524, which the API spec doesn't declare: Cloudflare sends it, not the API."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 525,
+            "body": {
+              "text": "<!DOCTYPE html><html><head><title>alsoaskedapi.example | 525: SSL handshake failed</title></head><body><h1>SSL handshake failed</h1><p>Error code 525</p></body></html>"
+            },
+            "headers": [["Content-Type", "text/html; charset=UTF-8"]],
+            "outsideSpec": "Cloudflare's 525, which the API spec doesn't declare: Cloudflare sends it, not the API."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchOutcomeUnknownError",
+              "retryable": false,
+              "attempts": 2,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "requestIds": [],
+              "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR"],
+              "messageContains": [
+                "{op.performSearch}",
+                "{input.idempotencyKey}",
+                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+                "2 attempts",
+                "2026-12-02T12:00:00"
+              ],
+              "secretsAbsent": true,
+              "present": ["rayId"],
+              "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+              "retryBefore": "2026-12-02T12:00:00Z"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0.5,
+          "max": 0.55
+        }
+      }
+    },
+    "edge-403": {
+      "description": "Outcome rule: after a lost response, an edge 403 raises SearchOutcomeUnknownError",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 403,
+            "body": {
+              "text": "<!DOCTYPE html><html><head><title>Attention Required! | Cloudflare</title></head><body><h1>Sorry, you have been blocked</h1></body></html>"
+            },
+            "headers": [["Content-Type", "text/html; charset=UTF-8"]],
+            "omitHeaders": [
+              "X-Request-Id",
+              "X-RateLimit-Limit",
+              "X-RateLimit-Remaining",
+              "X-RateLimit-Reset"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchOutcomeUnknownError",
+              "retryable": false,
+              "attempts": 2,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "requestIds": [],
+              "rayIds": ["8f00000000000002-LHR"],
+              "messageContains": [
+                "{op.performSearch}",
+                "{input.idempotencyKey}",
+                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+                "2 attempts",
+                "2026-12-02T12:00:00"
+              ],
+              "secretsAbsent": true,
+              "present": ["rayId"],
+              "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+              "retryBefore": "2026-12-02T12:00:00Z"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0.5,
+          "max": 0.55
+        }
+      }
+    },
+    "insufficient-credits": {
+      "description": "Outcome rule: after a lost response, a 402 insufficient_credits proves no search exists and raises InsufficientCreditsError",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 402,
+            "body": {
+              "fixture": "insufficient-credits"
+            },
+            "headers": [["X-AlsoAsked-Credits", "0"]]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "InsufficientCreditsError",
+              "type": "insufficient_credits",
+              "statusCode": 402,
+              "retryable": false,
+              "attempts": 2,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "requestIds": ["req_00000000000000000000000000000002"],
+              "rayIds": ["8f00000000000002-LHR"],
+              "credits": 0,
+              "messageNotContains": ["The search may have been created"],
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0.5,
+          "max": 0.55
+        }
+      }
+    },
+    "insufficient-plan": {
+      "description": "Outcome rule: after a lost response, a 402 insufficient_plan raises SearchOutcomeUnknownError",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 402,
+            "body": {
+              "fixture": "insufficient-plan"
+            },
+            "omitHeaders": ["X-AlsoAsked-Credits"]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchOutcomeUnknownError",
+              "retryable": false,
+              "attempts": 2,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "requestIds": ["req_00000000000000000000000000000002"],
+              "rayIds": ["8f00000000000002-LHR"],
+              "messageContains": [
+                "{op.performSearch}",
+                "{input.idempotencyKey}",
+                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+                "2 attempts",
+                "2026-12-02T12:00:00"
+              ],
+              "secretsAbsent": true,
+              "present": ["requestId", "rayId", "rateLimit"],
+              "absent": ["credits", "retryAfter"],
+              "retryBefore": "2026-12-02T12:00:00Z"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0.5,
+          "max": 0.55
+        }
+      }
+    },
+    "invalid-body": {
+      "description": "Outcome rule: after a lost response, a 400 invalid_body proves no search exists and raises BadRequestError",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 400,
+            "body": {
+              "fixture": "invalid-body"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "BadRequestError",
+              "type": "invalid_body",
+              "statusCode": 400,
+              "retryable": false,
+              "attempts": 2,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "requestIds": ["req_00000000000000000000000000000002"],
+              "rayIds": ["8f00000000000002-LHR"],
+              "messageNotContains": ["The search may have been created"],
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0.5,
+          "max": 0.55
+        }
+      }
+    },
+    "typed-500": {
+      "description": "Outcome rule: after an ambiguous 502, a typed 500 still leaves the outcome unknown",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 502,
+            "body": {
+              "text": "<!DOCTYPE html><html><head><title>alsoaskedapi.example | 502: Bad gateway</title></head><body><h1>Bad gateway</h1><p>Error code 502</p></body></html>"
+            },
+            "headers": [["Content-Type", "text/html; charset=UTF-8"]],
+            "outsideSpec": "Cloudflare's 502, which the API spec doesn't declare: Cloudflare sends it, not the API."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchOutcomeUnknownError",
+              "retryable": false,
+              "attempts": 2,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "requestIds": ["req_00000000000000000000000000000002"],
+              "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR"],
+              "messageContains": [
+                "{op.performSearch}",
+                "{input.idempotencyKey}",
+                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+                "2 attempts",
+                "2026-12-02T12:00:00"
+              ],
+              "secretsAbsent": true,
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"],
+              "retryBefore": "2026-12-02T12:00:00Z"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0.5,
+          "max": 0.55
+        }
+      },
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "maxRetries": 1
+        }
+      }
+    },
+    "lost-then-two-untyped-500s": {
+      "description": "POST /search that ends without a 2xx after an ambiguous attempt raises SearchOutcomeUnknownError",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            },
+            "timeToHeaders": 30
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [0.5, 0.51],
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            },
+            "timeToHeaders": 30
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "text": "<html><body><h1>500 Internal Server Error</h1></body></html>"
+            },
+            "headers": [["Content-Type", "text/html"]],
+            "omitHeaders": [
+              "X-Request-Id",
+              "X-AlsoAsked-Credits",
+              "X-RateLimit-Limit",
+              "X-RateLimit-Remaining",
+              "X-RateLimit-Reset"
+            ]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [1.5, 1.51],
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            },
+            "timeToHeaders": 30
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "text": "<html><body><h1>500 Internal Server Error</h1></body></html>"
+            },
+            "headers": [["Content-Type", "text/html"]],
+            "omitHeaders": [
+              "X-Request-Id",
+              "X-AlsoAsked-Credits",
+              "X-RateLimit-Limit",
+              "X-RateLimit-Remaining",
+              "X-RateLimit-Reset"
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchOutcomeUnknownError",
+              "retryable": false,
+              "attempts": 3,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "requestIds": [],
+              "rayIds": ["8f00000000000002-LHR", "8f00000000000003-LHR"],
+              "messageContains": [
+                "{call.performSearchWithKey}",
+                "3 attempts",
+                "2026-12-02T12:00:00"
+              ],
+              "secretsAbsent": true,
+              "present": ["rayId"],
+              "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+              "retryBefore": "2026-12-02T12:00:00Z"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 1.5,
+          "max": 1.55
+        }
+      }
+    },
+    "typed-500-then-two-lost": {
+      "description": "A typed 500, then lost responses until the retries run out, gives SearchOutcomeUnknownError with the 500's metadata",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "sameIdempotencyKeyAs": "x1",
+            "window": [1.5, 1.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchOutcomeUnknownError",
+              "retryable": false,
+              "attempts": 3,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "requestId": "req_00000000000000000000000000000001",
+              "requestIds": ["req_00000000000000000000000000000001"],
+              "rayId": "8f00000000000001-LHR",
+              "rayIds": ["8f00000000000001-LHR"],
+              "messageContains": [
+                "{op.performSearch}",
+                "{input.idempotencyKey}",
+                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+                "3 attempts",
+                "2026-12-02T12:00:00"
+              ],
+              "secretsAbsent": true,
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"],
+              "retryBefore": "2026-12-02T12:00:00Z"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 1.5,
+          "max": 1.55
+        }
+      }
+    },
+    "three-lost-responses": {
+      "description": "Every response is lost after the write: three attempts, the retries with the same key, then SearchOutcomeUnknownError (never ApiConnectionError, which would invite a resend under a new key).",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            },
+            "sameIdempotencyKeyAs": "x1"
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [1.5, 1.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            },
+            "sameIdempotencyKeyAs": "x1"
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchOutcomeUnknownError",
+              "retryable": false,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "messageContains": [
+                "{op.performSearch}",
+                "{input.idempotencyKey}",
+                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+                "3 attempts",
+                "2026-12-02T12:00:00"
+              ],
+              "secretsAbsent": true,
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+              "retryBefore": "2026-12-02T12:00:00Z"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 1.5,
+          "max": 1.55
+        }
+      }
+    }
+  }
+}

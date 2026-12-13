@@ -330,6 +330,9 @@ class ScenarioReferences:
         out: dict[str, dict[str, Any]] = {}
         for step, outcome in self.scenario["expect"]["steps"].items():
             exchanges = self.outcome_exchanges(step)
+            # Which reply a parallel call gets depends on how the runner interleaves the lanes.
+            if step in self.lane_calls:
+                continue
             if "value" in outcome and self.calls.get(step) in META_CALLS and exchanges:
                 out[step] = self.meta_reference(exchanges)
         return out
@@ -357,7 +360,7 @@ class ScenarioReferences:
         out: dict[str, dict[str, Any]] = {}
         for step, outcome in self.scenario["expect"]["steps"].items():
             exchanges = self.outcome_exchanges(step)
-            if "error" in outcome and exchanges:
+            if "error" in outcome and exchanges and step not in self.lane_calls:
                 error_class = outcome["error"]["class"]
                 derived, reference = self.error_reference(error_class, exchanges)
                 classification = decisions.classification(error_class, exchanges[-1]["reply"])

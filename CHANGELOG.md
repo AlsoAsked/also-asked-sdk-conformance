@@ -8,6 +8,20 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Scenarios for `startSearch` and for a POST /search that times out or is cut off, none of which had any:
+  - `idempotency/start-search-ends-without-2xx`, `idempotency/start-search-last-validation` and
+    `idempotency/start-search-timeouts` (in process): the outcome-rule scenarios of `performSearch` run through
+    `startSearch` (every POST sends `async: true` with the 30 s limit from the first attempt and the same key), plus
+    three lost responses and three timeouts. A call that ends without a 2xx raises `SearchOutcomeUnknownError`
+    unless the last response proves no search exists. A `startSearch` path of its own that gave up with
+    `ApiConnectionError` or `ApiTimeoutError`, or retried under a new key, would invite a resend that charges twice.
+  - `faults/post-timeout-then-replay` (in process): a synchronous POST cut by its 130 s limit is retried after 0.5 s
+    with the same key, `async: true` and the 30 s limit, and the replay is returned. With a timeout treated as not
+    ambiguous, only `lifecycle/deadline-option-error-carries-key` failed before; now these do too.
+  - `faults/post-truncated-body-then-replay`: a 2xx POST body that is cut off is ambiguous the same way.
+
+  The Python SDK passes all of them.
+
 - `lifecycle/poll-fails-after-retried-post`: a lost POST (or an untyped 502) whose retry returns the search, then a
   poll that fails. The call raises the poll's own error with the search ID (a typed 404, a `ServerError` after three
   typed 500s, an `ApiConnectionError` after three resets, `SearchDeletedError`) and its message never says a search
