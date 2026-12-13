@@ -230,13 +230,6 @@ def render_methods(data: dict[str, Any]) -> str:
     return table(["Endpoint", *(TITLES[lang] for lang in languages)], rows)
 
 
-def render_lookalikes(data: dict[str, Any]) -> str:
-    """The package names that look like AlsoAsked's but that AlsoAsked doesn't publish."""
-    names = data["packages"]["lookalikesNotPublished"]
-    listed = ", ".join(f"`{name}`" for name in names[:-1]) + f", or `{names[-1]}`"
-    return f"AlsoAsked doesn't publish {listed}. Install only the packages in the table."
-
-
 def render_shared(data: dict[str, Any]) -> dict[str, str]:
     """Return every shared table, by name."""
     return check_wording(
@@ -244,7 +237,6 @@ def render_shared(data: dict[str, Any]) -> dict[str, str]:
         {
             "packages": render_packages(data),
             "methods": render_methods(data),
-            "lookalikes": render_lookalikes(data),
             "errors": render_error_map(data),
         },
     )
@@ -469,5 +461,4 @@ def sdks_json(data: dict[str, Any]) -> dict[str, Any]:
             }
             for lang, package in released(data)
         ],
-        "lookalikesNotPublished": data["packages"]["lookalikesNotPublished"],
     }

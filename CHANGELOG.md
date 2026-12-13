@@ -186,6 +186,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 - The weekly health workflow no longer has a `dotnet-net481` job. The .NET repo runs `net481.yml` on a push to `main`
   that touches code, tests, tools or build files, and in its release verify job.
 
+### Removed
+
+- The docs no longer name the lookalike package names AlsoAsked doesn't publish (`also-asked`, `alsoasked-sdk`,
+  `@alsoasked/sdk`): the list told anyone which names to register. `contract/packages.json` drops
+  `lookalikesNotPublished`, `docs_tables.py` drops the `all/lookalikes` block, and the developer docs' `sdks.json`
+  drops the field. The SDKs page says only to install the packages in its table. The weekly lookalike watch
+  (`ci/health/registries.json`) still looks these names up.
+
 ### Fixed
 
 - The reference checks judged three things wrongly. A POST /search whose headers outlast its time-to-headers limit is a

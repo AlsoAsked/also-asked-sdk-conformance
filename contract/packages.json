@@ -1,6 +1,5 @@
 {
   "$comment": "Package names, imports, install lines and runtime floors (contract), and the README template (CONTRACT.md, \"README\"). The README check reads this file, and the docs pages' SDK list comes from it: `runtimes` is the full list a docs page gives, `released` says whether the docs list the SDK yet, and `packagePaths` are the repo paths the package ships, which a docs sync from a commit after a release must not have changed (dir/ for a directory, a root-level glob, or a file).",
-  "lookalikesNotPublished": ["also-asked", "alsoasked-sdk", "@alsoasked/sdk"],
   "packages": {
     "php": {
       "repo": "AlsoAsked/also-asked-php",
