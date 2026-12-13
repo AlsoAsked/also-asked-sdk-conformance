@@ -212,7 +212,9 @@
             "limit": 200,
             "remaining": 0,
             "resetAt": "2026-12-01T12:05:20Z"
-          }
+          },
+          "statusCode": 429,
+          "type": "rate_limit_exceeded"
         }
       }
     },

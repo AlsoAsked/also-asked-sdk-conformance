@@ -19,8 +19,9 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   none of `rayId`, `credits` or `rateLimit` beyond one. A value shared by a scenario and its cases is written only
   when every variant gives it. In the Python SDK's in-process pass, a `performSearch` that returns the first
   response's `credits`, Ray ID and rate limit instead of the final poll's passed all 512 results before and fails 15
-  now, and an error that carries the first attempt's Ray ID fails 40, up from 14. `class`, `statusCode`, `type` and
-  `retryable` follow in a later entry. An SDK that follows CONTRACT.md passes; one that returns an earlier
+  now, and an error that carries the first attempt's Ray ID fails 40, up from 14. An error expectation also gets its
+  `retryable`, and its `statusCode` and `type` where the class has them and the last reply gives one. The two
+  negative controls are left as written. An SDK that follows CONTRACT.md passes; one that returns an earlier
   response's value fails.
 
 - Four scenarios for the metadata of an error without a response of its own. CONTRACT.md already gives such an error

@@ -249,6 +249,25 @@ class Decisions:
             return
         self._check_classification(label, error, last)
 
+    def classification(self, error_class: str, last: dict[str, Any]) -> dict[str, Any]:
+        """Return the `retryable`, `statusCode` and `type` an error of this class gets.
+
+        `statusCode` and `type` only when the class has the field and the last reply gives one;
+        `type` is the body's `status` string, an unknown type included.
+        """
+        fields = self.refs.contract.fields.get(error_class, set())
+        status = last.get("status")
+        retryable = self.classes[error_class]["retryable"]
+        if not isinstance(retryable, bool):
+            retryable = server_error_retryable(status)
+        out: dict[str, Any] = {"retryable": retryable}
+        if "statusCode" in fields and status is not None:
+            out["statusCode"] = status
+        wire_type = _status_type(last)
+        if "type" in fields and wire_type is not None:
+            out["type"] = wire_type
+        return out
+
     def _check_classification(
         self, label: str, error: dict[str, Any], last: dict[str, Any]
     ) -> None:

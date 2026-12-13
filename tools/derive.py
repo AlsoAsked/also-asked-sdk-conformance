@@ -31,6 +31,9 @@ ERROR_KEYS = (
     "requestIds",
     "rayIds",
     "attempts",
+    "statusCode",
+    "type",
+    "retryable",
 )
 META_VALUES = ("requestId", "rayId", "credits", "rateLimit", "idempotencyKey", "replayed")
 META_OPTIONAL = ("requestId", "rayId", "credits", "rateLimit")
@@ -59,7 +62,12 @@ def _agreed(seen: list[Any], variants: int) -> Any:  # noqa: ANN401
 
 
 def fill(scenario: dict[str, Any], contract: Contract | None = None) -> None:
-    """Add every derivable value the scenario's expectations leave out, in place."""
+    """Add every derivable value the scenario's expectations leave out, in place.
+
+    A negative control is left as written: its expectation is wrong on purpose.
+    """
+    if "negative-control" in scenario.get("tags", []):
+        return
     contract = contract or Contract()
     cases = {name: {**case, "name": name} for name, case in scenario.get("cases", {}).items()}
     variants = [None, *cases.values()]

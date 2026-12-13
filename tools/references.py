@@ -353,13 +353,15 @@ class ScenarioReferences:
 
     def error_references(self) -> dict[str, dict[str, Any]]:
         """Return, per step that expects an error, the values the script gives it."""
-        self._decisions()
+        decisions = self._decisions()
         out: dict[str, dict[str, Any]] = {}
         for step, outcome in self.scenario["expect"]["steps"].items():
             exchanges = self.outcome_exchanges(step)
             if "error" in outcome and exchanges:
-                derived, reference = self.error_reference(outcome["error"]["class"], exchanges)
-                out[step] = {**derived, **reference}
+                error_class = outcome["error"]["class"]
+                derived, reference = self.error_reference(error_class, exchanges)
+                classification = decisions.classification(error_class, exchanges[-1]["reply"])
+                out[step] = {**derived, **reference, **classification}
         return out
 
     def check_defaults(self) -> None:
