@@ -314,6 +314,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   error is the new `Cause` field (`member.SearchOutcomeUnknownError.cause`). With the old chain,
   `errors.Is(err, alsoasked.ErrServer)` was true for an outcome-unknown error, and a retry loop built on the sentinels
   resent the search without its key, which can charge twice. CONTRACT.md, "Names", says so.
+- CONTRACT.md, "Retries, timeouts and deadlines", now states two rules that were only in these notes: a 2xx POST whose
+  body stalls past the body inactivity limit is ambiguous (the retry table and the outcome rule), and a search ID
+  counts as known only once a complete 2xx from POST /search in that call has decoded. No SDK change beyond what
+  these notes already asked.
 - The Q3 rule for a deadline outside `performSearch` is scoped to calls that send no POST /search and wait on no
   search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`). `startSearch`
   follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive

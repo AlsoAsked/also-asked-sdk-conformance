@@ -1109,7 +1109,7 @@ The retry rule is by response class, not a closed status list.
 
 | Response | GET and DELETE | POST /search (always keyed) |
 |---|---|---|
-| No response (connect failure, reset, timeout), or a 2xx body cut off or failing to decompress mid-transfer | Retry | Retry; ambiguous |
+| No response (connect failure, reset, timeout), or a 2xx body cut off, failing to decompress or stalling past the body inactivity limit mid-transfer | Retry | Retry; ambiguous |
 | Any 5xx except 525 and 526 | Retry | Retry; ambiguous unless the body is a JSON object whose `status` is exactly `internal_server` |
 | 525 and 526 | Never | Never; not ambiguous |
 | 429 | Retry if the wait is within `maxRetryWait` | Same |
@@ -1156,7 +1156,11 @@ The retry rule is by response class, not a closed status list.
   that the SDK's own deadline cuts after it was sent is ambiguous too (`lifecycle/deadline-option-error-carries-key`).
   The rule is for a call that ended without a 2xx: a complete 2xx whose body doesn't decode is an
   `UnexpectedResponseError`, never retried, which after an ambiguous attempt carries the key and gives the safe resend
-  in its message (`idempotency/undecodable-2xx-after-ambiguous`).
+  in its message (`idempotency/undecodable-2xx-after-ambiguous`). A 2xx whose body stalls past the body inactivity
+  limit is no complete 2xx: the attempt is ambiguous like a cut-off body, and when it is the last one the call raises
+  `SearchOutcomeUnknownError`, never `ApiTimeoutError` (`faults/post-undecodable-2xx-then-replay`). A search ID counts
+  as known, for these rules and the deadline rules below, only once a complete 2xx from POST /search in that call
+  has decoded (`waitForSearch` knows it from its argument); a page-1 200 of `iterateSearches` makes no ID known.
 - Go's own net/http resend of a keyed POST (HTTP/1.1 on a dead reused connection, or HTTP/2 when the server signalled
   the request wasn't processed) isn't an SDK attempt and doesn't count against `maxRetries`.
 - Other stacks resend a request after a connection reset too: Symfony's curl client for a GET, and .NET Framework's
