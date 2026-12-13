@@ -711,7 +711,8 @@ unlisted public member.
   - its path has an empty segment (`//`);
   - it has userinfo, a query or a fragment;
   - its host is empty or isn't ASCII (a punycode `xn--` name is ASCII);
-  - it gives a port outside 1 to 65535;
+  - it gives a port outside 1 to 65535. On .NET, whose option is a `System.Uri`, an empty host and a port outside that
+    range can't be built, so those two cases aren't run there;
   - it has leading or trailing whitespace: the SDK never trims a base URL, from the option or from
     `ALSOASKED_BASE_URL`.
 - Redirects are never followed. A 3xx is an `UnexpectedResponseError` that names the `Location`; a 3xx whose body is

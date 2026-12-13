@@ -2709,7 +2709,8 @@
           "name": "empty-fragment"
         },
         {
-          "name": "empty-host"
+          "name": "empty-host",
+          "onlyFor": ["php", "typescript", "python", "rust", "go"]
         },
         {
           "name": "empty-query"
@@ -2733,7 +2734,8 @@
           "name": "non-ascii-host"
         },
         {
-          "name": "port-too-large"
+          "name": "port-too-large",
+          "onlyFor": ["php", "typescript", "python", "rust", "go"]
         },
         {
           "name": "port-zero"

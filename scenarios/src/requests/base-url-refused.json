@@ -221,14 +221,15 @@
       }
     },
     "empty-host": {
-      "description": "https://:8443/v1.1: no host.",
+      "description": "https://:8443/v1.1: no host. Not for .NET: its baseUrl option is a System.Uri, and new Uri(...) refuses an empty host with a UriFormatException, so a caller can't pass it.",
       "client": {
         "apiKey": "$sandboxKey",
         "options": {
           "environment": "sandbox",
           "baseUrl": "https://:8443/v1.1"
         }
-      }
+      },
+      "onlyFor": ["php", "typescript", "python", "rust", "go"]
     },
     "non-ascii-host": {
       "description": "https://exämple.test/v1.1: a host that isn't ASCII (its punycode form is accepted, below).",
@@ -251,14 +252,15 @@
       }
     },
     "port-too-large": {
-      "description": "https://api.example.test:65536/v1.1: port 65536 is outside 1 to 65535.",
+      "description": "https://api.example.test:65536/v1.1: port 65536 is outside 1 to 65535. Not for .NET: its baseUrl option is a System.Uri, and new Uri(...) refuses port 65536 with a UriFormatException, so a caller can't pass it.",
       "client": {
         "apiKey": "$sandboxKey",
         "options": {
           "environment": "sandbox",
           "baseUrl": "https://api.example.test:65536/v1.1"
         }
-      }
+      },
+      "onlyFor": ["php", "typescript", "python", "rust", "go"]
     },
     "leading-space": {
       "description": "\" https://api.example.test/v1.1\": never trimmed.",

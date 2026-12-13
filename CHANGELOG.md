@@ -8,6 +8,10 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Fixed
 
+- `requests/base-url-refused#empty-host` and `#port-too-large` no longer run for .NET: its `baseUrl` option is a
+  `System.Uri`, and `new Uri(...)` refuses both URLs with a `UriFormatException`, so a caller can never pass them and
+  the runner failed before the SDK was reached.
+
 - CONTRACT.md said "the first GET" of `waitForSearch` isn't capped by `waitTimeout`, which could be read as covering its
   retries too. It now says the first attempt of that GET, and that a retry of it is capped like any later attempt, as
   the reference checks already had it. The `wait_timeout` example session's description now says that
