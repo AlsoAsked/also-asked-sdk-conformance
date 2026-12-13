@@ -6,6 +6,11 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+## [contract-v1.3.2] - 2026-12-13
+
+The two socket passes .NET Framework 4.8.1 couldn't run, and the README's SDK table. A patch (CONTRACT.md,
+"Versions"): a runner that doesn't know the new condition runs the case as before.
+
 ### Fixed
 
 - `clock/429-sleep-returns-late-after-ambiguous-post` now `requires` "the HTTP stack doesn't resend a request after a
