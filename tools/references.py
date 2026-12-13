@@ -629,6 +629,10 @@ class ScenarioReferences:
         }
         if exchanges:
             reference["attempts"] = len(attempts)
+            window = exchanges[0]["request"].get("window")
+            first = self.start + (window[0] if window else 0)
+            reference["firstSentAt"] = iso(first)
+            reference["retryBefore"] = iso(first + self.contract.limits["idempotencyKeyRetention"])
         reference = {name: value for name, value in reference.items() if name in fields}
         return derived, reference
 

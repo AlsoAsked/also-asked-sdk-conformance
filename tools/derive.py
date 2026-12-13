@@ -31,6 +31,8 @@ ERROR_KEYS = (
     "requestIds",
     "rayIds",
     "attempts",
+    "firstSentAt",
+    "retryBefore",
     "statusCode",
     "type",
     "retryable",

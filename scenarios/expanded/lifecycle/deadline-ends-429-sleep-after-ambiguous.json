@@ -148,7 +148,8 @@
           ],
           "secretsAbsent": true,
           "rayId": "8f00000000000002-LHR",
-          "retryAfter": 30
+          "retryAfter": 30,
+          "firstSentAt": "2026-12-01T12:00:00Z"
         }
       }
     },

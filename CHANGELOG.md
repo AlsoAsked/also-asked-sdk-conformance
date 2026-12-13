@@ -8,6 +8,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `firstSentAt` (when the first attempt was sent) and `retryBefore` are derived into every `SearchOutcomeUnknownError`
+  expectation, and the scenario schema takes `firstSentAt`. Nothing asserted `firstSentAt` before. The error's
+  `searchInputs` and `cause` stay unasserted: their shape differs per language (`searchInputs.options` against flat
+  `language`, `region` and `depth`), so they need a normalised form first.
+
 - Three negative controls for gaps the review proved in the runners: `controls/wrong-construct-retryable` and
   `controls/wrong-construct-present` (a construct error expecting `retryable: true`, or a `requestId`), and
   `controls/wrong-string-forms-omit` (string forms expected to omit the account's `id`, which they show). The Python

@@ -159,7 +159,8 @@
           "retryBefore": "2026-12-02T12:00:00Z",
           "requestIds": [],
           "rayIds": [],
-          "attempts": 3
+          "attempts": 3,
+          "firstSentAt": "2026-12-01T12:00:00Z"
         }
       }
     },
@@ -297,7 +298,8 @@
               "retryBefore": "2026-12-02T12:00:00Z",
               "requestIds": [],
               "rayIds": [],
-              "attempts": 3
+              "attempts": 3,
+              "firstSentAt": "2026-12-01T12:00:00Z"
             }
           }
         },

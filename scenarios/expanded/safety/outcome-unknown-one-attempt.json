@@ -88,7 +88,8 @@
           "secretsAbsent": true,
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
-          "retryBefore": "2026-12-02T12:00:00Z"
+          "retryBefore": "2026-12-02T12:00:00Z",
+          "firstSentAt": "2026-12-01T12:00:00Z"
         }
       }
     },

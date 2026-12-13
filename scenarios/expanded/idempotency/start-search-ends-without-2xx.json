@@ -145,7 +145,8 @@
             "limit": 200,
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:00Z"
-          }
+          },
+          "firstSentAt": "2026-12-01T12:00:00Z"
         }
       }
     },
@@ -269,7 +270,8 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
-              }
+              },
+              "firstSentAt": "2026-12-01T12:00:00Z"
             }
           }
         },
@@ -396,7 +398,8 @@
                 "limit": 200,
                 "remaining": 0,
                 "resetAt": "2026-12-01T12:05:00Z"
-              }
+              },
+              "firstSentAt": "2026-12-01T12:00:00Z"
             }
           }
         },
@@ -516,7 +519,8 @@
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
               "retryBefore": "2026-12-02T12:00:00Z",
-              "rayId": "8f00000000000002-LHR"
+              "rayId": "8f00000000000002-LHR",
+              "firstSentAt": "2026-12-01T12:00:00Z"
             }
           }
         },
@@ -633,7 +637,8 @@
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
               "retryBefore": "2026-12-02T12:00:00Z",
-              "rayId": "8f00000000000002-LHR"
+              "rayId": "8f00000000000002-LHR",
+              "firstSentAt": "2026-12-01T12:00:00Z"
             }
           }
         },
@@ -878,7 +883,8 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
-              }
+              },
+              "firstSentAt": "2026-12-01T12:00:00Z"
             }
           }
         },
@@ -1132,7 +1138,8 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
-              }
+              },
+              "firstSentAt": "2026-12-01T12:00:00Z"
             }
           }
         },
@@ -1299,7 +1306,8 @@
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
               "retryBefore": "2026-12-02T12:00:00Z",
-              "rayId": "8f00000000000003-LHR"
+              "rayId": "8f00000000000003-LHR",
+              "firstSentAt": "2026-12-01T12:00:00Z"
             }
           }
         },
@@ -1460,7 +1468,8 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
-              }
+              },
+              "firstSentAt": "2026-12-01T12:00:00Z"
             }
           }
         },
@@ -1598,7 +1607,8 @@
               "retryBefore": "2026-12-02T12:00:00Z",
               "requestIds": [],
               "rayIds": [],
-              "attempts": 3
+              "attempts": 3,
+              "firstSentAt": "2026-12-01T12:00:00Z"
             }
           }
         },

@@ -868,6 +868,11 @@
           "format": "date-time",
           "description": "SearchOutcomeUnknownError: the first attempt plus idempotencyKeyRetention, RFC 3339 UTC."
         },
+        "firstSentAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "SearchOutcomeUnknownError: when the first attempt was sent, RFC 3339 UTC."
+        },
         "retryAfter": {
           "$ref": "#/$defs/seconds"
         },

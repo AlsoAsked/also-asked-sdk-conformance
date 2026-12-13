@@ -133,7 +133,8 @@
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
           "retryBefore": "2026-12-02T12:00:00Z",
-          "rayId": "8f00000000000002-LHR"
+          "rayId": "8f00000000000002-LHR",
+          "firstSentAt": "2026-12-01T12:00:00Z"
         }
       }
     },
