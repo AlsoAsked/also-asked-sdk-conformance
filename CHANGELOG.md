@@ -6,6 +6,11 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+### Changed
+
+- The README's SDK table is regenerated: PHP, TypeScript, .NET and Python pin contract-v1.3.1, and it shows their
+  latest releases.
+
 ## [contract-v1.3.1] - 2026-12-13
 
 Fixes for the problems the SDKs found while moving to contract-v1.3.0. A patch (CONTRACT.md, "Versions"): no SDK or runner must act on it.

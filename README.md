@@ -62,10 +62,10 @@ table in its summary, so a lagging SDK is visible. Private repos are skipped. Th
 <!-- BEGIN generated: sdk-table -->
 | SDK | Repo | Pinned contract | Latest release |
 |---|---|---|---|
-| php | `AlsoAsked/also-asked-php` | no submodule yet | v1.1.0 |
-| typescript | `AlsoAsked/also-asked-typescript` | private, skipped | not published |
-| dotnet | `AlsoAsked/also-asked-dotnet` | private, skipped | not published |
-| python | `AlsoAsked/also-asked-python` | private, skipped | not published |
+| php | `AlsoAsked/also-asked-php` | contract-v1.3.1 | v2.0.1 |
+| typescript | `AlsoAsked/also-asked-typescript` | contract-v1.3.1 | v1.0.1 |
+| dotnet | `AlsoAsked/also-asked-dotnet` | contract-v1.3.1 | none |
+| python | `AlsoAsked/also-asked-python` | contract-v1.3.1 | v1.0.1 |
 | rust | `AlsoAsked/also-asked-rust` | private, skipped | not published |
 | go | `AlsoAsked/also-asked-go` | private, skipped | not published |
 <!-- END generated: sdk-table -->
