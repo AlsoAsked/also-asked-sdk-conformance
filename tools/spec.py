@@ -575,12 +575,37 @@ def canonical_sha256(value: object) -> str:
     return sha256_bytes(text.encode("utf-8"))
 
 
+def _environment_problems(spec: dict[str, Any], defaults: dict[str, Any]) -> list[str]:
+    """Each inferred base URL is the spec's server URL, and each key prefix is in its key scheme."""
+    problems = []
+    schemes = spec.get("components", {}).get("securitySchemes", {})
+    described = " ".join(str(scheme.get("description", "")) for scheme in schemes.values())
+    for entry in defaults.get("environments", []):
+        label = f"contract/defaults.json environments {entry['name']}"
+        try:
+            url = pointer_get(spec, entry["spec"])
+        except ExpandError:
+            problems.append(f"{label}: {entry['spec']} doesn't resolve")
+        else:
+            if url != entry["baseUrl"]:
+                problems.append(f"{label}: baseUrl is {entry['baseUrl']!r}; the spec says {url!r}")
+        if f"`{entry['keyPrefix']}`" not in described:
+            problems.append(
+                f"{label}: the spec's security schemes don't name the key prefix "
+                f"`{entry['keyPrefix']}`"
+            )
+    return problems
+
+
 def check_contract(
     spec: dict[str, Any],
     defaults: dict[str, Any] | None = None,
     errors: dict[str, Any] | None = None,
 ) -> list[str]:
-    """Return where contract/defaults.json and contract/errors.json disagree with the spec."""
+    """Return where contract/defaults.json and contract/errors.json disagree with the spec.
+
+    That covers the server defaults, the inferred base URLs and key prefixes, and the error types.
+    """
     problems = []
     defaults = defaults or load_json(ROOT / "contract" / "defaults.json")
     errors = errors or load_json(ROOT / "contract" / "errors.json")
@@ -598,6 +623,7 @@ def check_contract(
                 f"contract/defaults.json serverDefaults {entry['input']} is {entry['value']!r}; "
                 f"the spec says {value!r}"
             )
+    problems.extend(_environment_problems(spec, defaults))
     statuses = set(spec["components"]["schemas"]["Error"]["properties"]["status"]["enum"])
     mapped, unmapped = set(errors["types"]), set(errors["unmapped"])
     for name in sorted(mapped & unmapped):

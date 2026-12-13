@@ -23,7 +23,7 @@ from __future__ import annotations
 import copy
 import json
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 from tools.common import ROOT, CheckError, load_json
@@ -37,12 +37,48 @@ class MalformedWebhookBodyError(CheckError):
     """An authentic webhook body the SDK can't use: the SDK raises WebhookMalformedBodyError."""
 
 
+RFC3339 = re.compile(
+    r"([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]+))?"
+    r"(?:[Zz]|([+-])([0-9]{2}):([0-9]{2}))"
+)
+
+
+def parse_rfc3339(value: object) -> datetime | None:
+    """Return a wire timestamp as a UTC datetime with its fraction truncated to milliseconds.
+
+    None when it isn't an RFC 3339 date-time with `Z` or a numeric offset that names a real date
+    and time: a zone-less or date-only value, another format, or a value that isn't a string
+    decodes as if the field were missing (CONTRACT.md, "Responses").
+    """
+    match = RFC3339.fullmatch(value) if isinstance(value, str) else None
+    if match is None:
+        return None
+    year, month, day, hour, minute, second = (int(part) for part in match.group(1, 2, 3, 4, 5, 6))
+    millis = int((match.group(7) or "0")[:3].ljust(3, "0"))
+    offset = timedelta(0)
+    if match.group(8):
+        offset = timedelta(hours=int(match.group(9)), minutes=int(match.group(10)))
+        offset = -offset if match.group(8) == "-" else offset
+    try:
+        moment = datetime(year, month, day, hour, minute, second, millis * 1000, timezone(offset))
+    except ValueError:
+        return None
+    return moment.astimezone(UTC)
+
+
 def rfc3339(value: str) -> str:
-    """Normalise a wire timestamp to UTC with `Z`, keeping a fraction only when it isn't zero."""
-    moment = datetime.fromisoformat(value).astimezone(UTC)
+    """Normalise a wire timestamp to UTC with `Z`, truncated to milliseconds.
+
+    The fraction appears only when it isn't zero, without trailing zeros (CONTRACT.md, "Normalised
+    values"). The value must parse (`parse_rfc3339`).
+    """
+    moment = parse_rfc3339(value)
+    if moment is None:
+        msg = f"{value!r} isn't an RFC 3339 date-time with an offset"
+        raise CheckError(msg)
     text = moment.strftime("%Y-%m-%dT%H:%M:%S")
     if moment.microsecond:
-        text += f".{moment.microsecond:06d}".rstrip("0")
+        text += f".{moment.microsecond // 1000:03d}".rstrip("0")
     return text + "Z"
 
 
@@ -92,11 +128,19 @@ class Normaliser:
                 out[field["concept"]] = self.model(field["type"]["name"], rest)
             elif not source:
                 out[field["concept"]] = "v1.1" if "event_id" in wire else "v1"
+            elif field.get("missing") == "error" and not isinstance(wire.get(source), str):
+                found = wire.get(source)
+                state = "missing or null" if found is None else f"a JSON {type(found).__name__}"
+                msg = f"{name}.{field['concept']}: the wire field {source} is {state}, not a string"
+                raise CheckError(msg)
+            elif field["type"]["kind"] == "datetime" and wire.get(source) is not None:
+                # Only an RFC 3339 date-time with an offset decodes; any other value is missing.
+                usable = parse_rfc3339(wire[source]) is not None
+                out[field["concept"]] = self.value(
+                    field["type"], wire[source] if usable else field.get("missing")
+                )
             elif wire.get(source) is not None or (source in wire and field.get("modelNullable")):
                 out[field["concept"]] = self.value(field["type"], wire[source])
-            elif field.get("missing") == "error":
-                msg = f"{name}.{field['concept']}: the wire field {source} is missing or null"
-                raise CheckError(msg)
             else:
                 # Absent, or null where the spec doesn't allow it: the manifest's missing value.
                 out[field["concept"]] = self.value(field["type"], field.get("missing"))

@@ -37,6 +37,11 @@ def duration_seconds(value: dict[str, Any]) -> float:
     return float(seconds)
 
 
+def replayed(value: str | None) -> bool:
+    """Decode `Idempotent-Replayed`: true only for `true`, trimmed and ASCII case-insensitive."""
+    return value is not None and value.strip(" \t").lower() == "true"
+
+
 def sha256_bytes(data: bytes) -> str:
     """Return the lowercase hex SHA-256 of some bytes."""
     return hashlib.sha256(data).hexdigest()

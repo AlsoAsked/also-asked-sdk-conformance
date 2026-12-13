@@ -24,22 +24,22 @@
     {
       "scenario": "decoding/2xx-without-id",
       "exchange": "x1",
-      "reason": "A Search without id, or with id null in the null case: UnexpectedResponseError (contract)."
+      "reason": "A Search without id, or with id null or a number in the null and number cases: UnexpectedResponseError (contract)."
     },
     {
       "scenario": "decoding/2xx-without-id",
       "exchange": "x2",
-      "reason": "An Account without id, or with id null in the null case: UnexpectedResponseError (contract)."
+      "reason": "An Account without id, or with id null or a number in the null and number cases: UnexpectedResponseError (contract)."
     },
     {
       "scenario": "decoding/2xx-without-id",
       "exchange": "x3",
-      "reason": "A history item without id, or with id null in the null case: UnexpectedResponseError (contract)."
+      "reason": "A history item without id, or with id null or a number in the null and number cases: UnexpectedResponseError (contract)."
     },
     {
       "scenario": "decoding/2xx-without-id",
       "exchange": "x4",
-      "reason": "A history item without id on an iterateSearches page, or with id null in the null case: UnexpectedResponseError for the whole call (review)."
+      "reason": "A history item without id on an iterateSearches page, or with id null or a number in the null and number cases: UnexpectedResponseError for the whole call (review)."
     },
     {
       "scenario": "decoding/extra-field-every-level",
@@ -180,6 +180,11 @@
       "scenario": "errors/any-429-is-rate-limit",
       "exchange": "x2",
       "reason": "A 429 whose type, too_many_requests, the spec doesn't list: the status decides the class, so it is still a RateLimitError with that raw type (CONTRACT.md, \"Errors\")."
+    },
+    {
+      "scenario": "decoding/unusable-timestamps",
+      "exchange": "n1",
+      "reason": "Timestamps given as Unix seconds, a number where the spec has a date-time string: they decode as if missing (CONTRACT.md, \"Responses\")."
     }
   ]
 }

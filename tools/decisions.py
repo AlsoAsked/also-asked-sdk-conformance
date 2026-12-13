@@ -8,7 +8,7 @@ from the retry table in CONTRACT.md, "Retries, timeouts and deadlines", and `con
   (a complete 2xx that doesn't decode stays UnexpectedResponseError), an untyped ApiError (or a
   RateLimitError for a 429) for a non-2xx body cut off or failing to decompress, and
   UnexpectedResponseError for a complete 2xx text body that isn't JSON or a complete 2xx JSON
-  body that isn't an object or has no `id` where the model needs one; `type` is the body's
+  body that isn't an object or has no string `id` where the model needs one; `type` is the body's
   `status` string, an unknown type included;
 - every POST /search attempt after the first of a call reuses its key, every attempt after an
   ambiguous one sends `async: true`, and the async-first rule is re-checked before every POST

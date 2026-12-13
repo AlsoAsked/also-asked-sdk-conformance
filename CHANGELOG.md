@@ -8,6 +8,15 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `decoding/timestamp-forms`, `decoding/unusable-timestamps`, `decoding/2xx-with-bom`,
+  `idempotency/replayed-header-values` and the `number` case of `decoding/2xx-without-id` (see Changed).
+
+- `contract/defaults.json` records the spec's `results_format` default, `tree`, among the server defaults
+  (`getSearch.resultsFormat`), since no SDK sends the parameter and every search decodes the tree form, and a new
+  `environments` block with the two key prefixes and inferred base URLs. `python tools/spec.py check` fails when a base
+  URL isn't the spec's server URL or a key prefix isn't named in its security scheme; CONTRACT.md's options and
+  defaults tables list them.
+
 - `requests/exact-duplicate-terms` pins that `performSearch(["a", "a"])` sends both terms unchanged and surfaces the
   server's 422 as a `ValidationError` with one field error on `terms` ("terms: all array items must be unique.").
 
@@ -319,6 +328,18 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- **Correction:** a timestamp decodes only from an RFC 3339 date-time with `Z` or a numeric offset, converted to UTC,
+  with a fraction of any length truncated (never rounded) to the language's precision. A zone-less value, a date
+  alone, another format, a date that doesn't exist or a non-string decodes as if the field were missing: the epoch,
+  or null where nullable (CONTRACT.md, "Responses"). TypeScript read a zone-less time as local time. **For runners:**
+  the normalised dump truncates times to milliseconds, with no trailing zeros (CONTRACT.md, "Normalised values"); no
+  earlier scenario has a fraction, so only the new ones see it.
+- **Correction:** a 2xx body that starts with a UTF-8 BOM is an `UnexpectedResponseError` (TypeScript's
+  `TextDecoder` stripped it), and an `id` that isn't a JSON string fails like a missing one.
+- **Correction:** `meta.replayed` is `true` only when `Idempotent-Replayed`, trimmed of spaces and tabs, is `true`
+  compared ASCII case-insensitively; anything else, an absent header included, is `false`. The four built SDKs
+  compared case-sensitively, so `True` and `TRUE` change. CONTRACT.md no longer credits the OpenAPI spec with
+  `ResponseMeta`, which is `spec/models.json`'s.
 - **Correction:** base URL edges are specified (CONTRACT.md, "Requests"; `requests/base-url-refused`). After the one
   trailing slash is removed, a base URL is a `ConfigurationError` at construction, whose message never contains the
   key or the URL's userinfo, when its path's last segment is exactly `v1` (new template

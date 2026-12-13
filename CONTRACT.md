@@ -623,9 +623,10 @@ unlisted public member.
 ## Configuration and secrets
 
 - Live or sandbox is inferred from the key prefix: `aa-live-` gives `https://alsoaskedapi.com/v1.1` and
-  `aa-sandbox-` gives `https://sandbox.alsoaskedapi.com/v1.1`. `environment` is an assertion: given and different
-  from the key's, it is a `ConfigurationError`. A read-only `client.environment` is exposed. Tests pass
-  `environment: sandbox`, so a live key in the environment fails locally.
+  `aa-sandbox-` gives `https://sandbox.alsoaskedapi.com/v1.1` ("Environments inferred from the key prefix", checked
+  against the spec's `servers` and key scheme). `environment` is an assertion: given and different from the key's, it
+  is a `ConfigurationError`. A read-only `client.environment` is exposed. Tests pass `environment: sandbox`, so a live
+  key in the environment fails locally.
 - An empty key, a key with whitespace or control characters (Unicode category Cc, DEL included) or any character
   outside printable ASCII, or an unknown
   prefix without `baseUrl` is a `ConfigurationError` at construction, whose message never contains the key. A custom
@@ -792,7 +793,17 @@ callers to set `AllowAutoRedirect = false`.
   treats a compressed 2xx body that stops inside its JSON document as a cut-off transfer (`gzip-half`).
 - Unknown fields are ignored at every level; strict decoding happens only in tests of these fixtures. Any JSON number
   is accepted (`52`, not only `52.0`). Null lists become empty lists. A 2xx never fails on a missing or null field
-  other than `id`; "Decoding" states what each missing field decodes to.
+  other than `id`; "Decoding" states what each missing field decodes to. An `id` (of a search, the account or a
+  history item) that is missing, null or not a JSON string fails the call with `UnexpectedResponseError`
+  (`decoding/2xx-without-id`).
+- A 2xx body that starts with a UTF-8 byte order mark isn't JSON text: an `UnexpectedResponseError`, as for a webhook
+  body, even when the stack's decoder would strip it (`decoding/2xx-with-bom`).
+- A timestamp decodes only from an RFC 3339 date-time with `Z` or a numeric offset (`2026-12-01T12:00:00Z`,
+  `2026-12-01T17:30:00+05:30`; `T` and `Z` may be lower case, as RFC 3339 allows), converted to UTC. A fraction of
+  any length is truncated to the language's precision, never rounded (`decoding/timestamp-forms`). A zone-less value
+  (never read as local time), a date alone, another format (`Tue, 01 Dec 2026 12:00:00 GMT`, a space for the `T`), a
+  date or time that doesn't exist, or a value that isn't a string decodes as if the field were missing: the Unix
+  epoch, or null where the field is nullable ("Decoding"; `decoding/unusable-timestamps`).
 - Status and results are independent on the wire and are decoded as sent, never cross-checked: an `error` query can
   carry results, and an older `success` query can have `results: null`.
 - `Search` and `SearchSummary` expose one nullable `coordinates`, set only when the wire `latitude` and `longitude`
@@ -819,11 +830,15 @@ callers to set `AllowAutoRedirect = false`.
 - `meta: ResponseMeta` sits on every top-level object a call returns (Account, SearchPage, Search) and is excluded
   from equality and serialisation, and absent on objects parsed from webhooks. For `performSearch` and
   `waitForSearch` it is the last response's, with `idempotencyKey` and `replayed` carried over from the POST. On a call
-  that sent no POST, `idempotencyKey` is absent and `replayed` is `false` (the spec's `ResponseMeta.replayed` is a
-  non-optional boolean that decodes a missing header to `false`).
-  Iterator items carry no `meta`. `deleteSearch` returns the DELETE's `ResponseMeta`.
+  that sent no POST, `idempotencyKey` is absent and `replayed` is `false` (`spec/models.json`'s
+  `ResponseMeta.replayed`, the contract's model, is a non-optional boolean; the OpenAPI spec sends the header only on
+  a replay, with the value `true`). `replayed` is `true` only when the `Idempotent-Replayed` header, trimmed of spaces
+  and tabs, is `true` compared ASCII case-insensitively (`True` counts); any other value (`1`, `yes`, `false`, an
+  empty value) or no header is `false` (`idempotency/replayed-header-values`). Iterator items carry no `meta`. `deleteSearch` returns the DELETE's `ResponseMeta`.
 - `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` are each optional on `meta` and every error, never
   zero-filled. Every error scenario states which are present.
+- No SDK sends `results_format`: `getSearch`, `waitForSearch` and every poll rely on its server default, `tree`
+  ("Server defaults"), and decode each result's children from its `results`.
 - `Search.queries` is a list on every `Search`. Match queries by `query.term`, not by index. `query.status` and
   `Query.isSuccess` are the only signals for why `Query.results` is empty, and a `success` query can still have an
   empty list.
@@ -833,9 +848,10 @@ callers to set `AllowAutoRedirect = false`.
 `Missing decodes to` is what a field decodes to when the key is absent (owner decision, 2026-12-06): a field the spec
 makes nullable decodes to null and is nullable in the model; a non-nullable one decodes to its type's default (`""` for
 strings and enums, `false`, `0`, an empty list, and the Unix epoch `1970-01-01T00:00:00Z` for timestamps) and is
-non-nullable in the model. A null where the spec doesn't allow one decodes the same way. `id` is the one exception: without it decoding fails with `UnexpectedResponseError`. The
-webhook envelope's `eventId`, `type` and `environment` are null for a v1 body. Lists decode null and absent to an
-empty list.
+non-nullable in the model. A null where the spec doesn't allow one decodes the same way, and so does a timestamp
+that isn't an RFC 3339 date-time with an offset ("Responses"). `id` is the one exception: without it, or when it
+isn't a JSON string, decoding fails with `UnexpectedResponseError`. The webhook envelope's `eventId`, `type` and
+`environment` are null for a v1 body. Lists decode null and absent to an empty list.
 
 <!-- BEGIN generated: decoding -->
 | Model | Field | Wire | Type | Null on the wire | Always present | Missing decodes to | Note |
@@ -1286,10 +1302,18 @@ The retry rule is by response class, not a closed status list.
 | `depth` | `2` | `#/components/schemas/SearchRequestOptions/properties/depth/default` |
 | `fresh` | `false` | `#/components/schemas/SearchRequestOptions/properties/fresh/default` |
 | `notifyWebhooks` | `true` | `#/components/schemas/SearchRequestOptions/properties/notify_webhooks/default` |
+| `getSearch.resultsFormat` | `tree` | `#/components/parameters/resultsFormat/schema/default` |
 | `listSearches.page` | `1` | `#/components/parameters/page/schema/default` |
 | `listSearches.count` | `10` | `#/components/parameters/count/schema/default` |
 | `listSearches.count.minimum` | `1` | `#/components/parameters/count/schema/minimum` |
 | `listSearches.count.maximum` | `100` | `#/components/parameters/count/schema/maximum` |
+
+#### Environments inferred from the key prefix
+
+| Environment | Key prefix | Base URL | Spec pointer |
+|---|---|---|---|
+| `live` | `aa-live-` | `https://alsoaskedapi.com/v1.1` | `#/servers/0/url` |
+| `sandbox` | `aa-sandbox-` | `https://sandbox.alsoaskedapi.com/v1.1` | `#/servers/1/url` |
 
 `iterateSearches` requests `count=100` unless overridden.
 <!-- END generated: defaults -->
@@ -1701,8 +1725,10 @@ Runners compare outcomes against a normalised dump of what the call returned:
   `fresh`, `notifyWebhooks` and `coordinates` (`{latitude, longitude}`), each as the call set it and absent or null
   when it didn't. PHP, TypeScript, .NET and Go flatten their `options` object into it; Python and Rust already hold
   the inputs flat. The SDKs' own types stay as they are. The idempotency key is never in it.
-- `meta` is compared through the outcome's `meta`, not the value. Times are RFC 3339 in UTC with `Z` and no
-  fractional part unless it is non-zero; durations are seconds; enums are their raw strings.
+- `meta` is compared through the outcome's `meta`, not the value. Times are RFC 3339 in UTC with `Z`, truncated to
+  milliseconds, with no fractional part when the milliseconds are zero and no trailing zeros otherwise
+  (`12:00:00.125Z`, `12:00:00.5Z`), so one expectation holds at every language's precision; durations are seconds;
+  enums are their raw strings.
 - `deleteSearch` returns its ResponseMeta as the value; `iterateSearches` returns the list of yielded items;
   `newIdempotencyKey` a string; `verifyWebhook` the event; `signWebhookForTesting` an object of lowercase header names;
   construction (`expect.construct`) the object `{"environment": ..., "baseUrl": ..., "defaults": {...}}`, where
@@ -1844,8 +1870,9 @@ runner checks both. A runner that doesn't know a condition runs the scenario. Th
   budget). The timing model sends each attempt when the previous response arrived (delayed headers and body gaps
   included) plus its wait. `elapsed` isn't derived.
 - `python tools/spec.py check` also fails when `spec/openapi.json` differs from the canonical-JSON SHA-256 in
-  `spec/SOURCE.json`, when a `serverDefaults` pointer in `defaults.json` doesn't resolve to its value, and when the
-  error types in `errors.json` (`types` plus `unmapped`, each with its reason) differ from the spec's `Error` enum.
+  `spec/SOURCE.json`, when a `serverDefaults` pointer in `defaults.json` doesn't resolve to its value, when an
+  `environments` base URL isn't the spec's server URL or its key prefix isn't named in the spec's security scheme, and
+  when the error types in `errors.json` (`types` plus `unmapped`, each with its reason) differ from the spec's `Error` enum.
 - `python tools/fixtures.py` fails on `aa-live-`, an email address outside `example.com`, `example.org`,
   `example.net`, their subdomains, and the `.test`, `.example` and `.invalid` names, and a 96-hex string that isn't a synthetic signing key, one repeated character or an
   HMAC under a synthetic key of a body and timestamp in the same document. It scans decoded base64 bodies and

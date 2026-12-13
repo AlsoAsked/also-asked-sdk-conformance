@@ -40,6 +40,7 @@ from tools.common import (
     headers_delayed_out,
     is_idempotency_conflict,
     load_json,
+    replayed,
 )
 from tools.messages import MessageCheck, Messages, reply_ray_id
 
@@ -376,7 +377,7 @@ class ScenarioReferences:
         if not posts:
             return {**derived, "replayed": False}
         post = posts[-1]
-        derived["replayed"] = _headers(post["reply"]).get("idempotent-replayed") == "true"
+        derived["replayed"] = replayed(_headers(post["reply"]).get("idempotent-replayed"))
         key = post["request"].get("headers", {}).get("required", {}).get("Idempotency-Key")
         if _is_literal(key):
             derived["idempotencyKey"] = key
@@ -543,10 +544,10 @@ class ScenarioReferences:
                 f"{label}.absent lists idempotencyKey, but the call sent a POST that set it"
             )
         if "replayed" in meta:
-            replayed = _headers(post["reply"]).get("idempotent-replayed") == "true"
-            if meta["replayed"] != replayed:
+            sent = replayed(_headers(post["reply"]).get("idempotent-replayed"))
+            if meta["replayed"] != sent:
                 self.problem(
-                    f"{label}.replayed is {meta['replayed']}; the POST's reply says {replayed}"
+                    f"{label}.replayed is {meta['replayed']}; the POST's reply says {sent}"
                 )
         key = post["request"].get("headers", {}).get("required", {}).get("Idempotency-Key")
         expected = meta.get("idempotencyKey")

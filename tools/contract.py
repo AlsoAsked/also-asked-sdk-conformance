@@ -314,6 +314,15 @@ def render_defaults(defaults: dict[str, Any]) -> str:
         [f"`{e['input']}`", _code_value(e["value"]), f"`{e['spec']}`"]
         for e in defaults["serverDefaults"]
     ]
+    environments = [
+        [
+            f"`{e['name']}`",
+            f"`{e['keyPrefix']}`",
+            f"`{e['baseUrl']}`",
+            f"`{e['spec']}`",
+        ]
+        for e in defaults["environments"]
+    ]
     units = [
         [LANGUAGE_TITLES[lang], cell(unit)] for lang, unit in defaults["durationUnits"].items()
     ]
@@ -325,6 +334,8 @@ def render_defaults(defaults: dict[str, Any]) -> str:
             "#### Limits\n\n" + table(["Name", "Value", "Unit", "Meaning"], limits),
             "#### Server defaults the SDK relies on by leaving an input out\n\n"
             + table(["Input", "Value", "Spec pointer"], server),
+            "#### Environments inferred from the key prefix\n\n"
+            + table(["Environment", "Key prefix", "Base URL", "Spec pointer"], environments),
             (
                 f"`iterateSearches` requests `count={defaults['iterateSearchesCount']}` "
                 "unless overridden."
