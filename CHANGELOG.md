@@ -6,32 +6,31 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+## [contract-v1.3.1] - 2026-12-13
+
+Fixes for the problems the SDKs found while moving to contract-v1.3.0. A patch (CONTRACT.md, "Versions"): no SDK or runner must act on it.
+
 ### Fixed
 
-- CONTRACT.md's mock route table now documents `POST /_mock/deliver`'s optional `base64` field (the body to sign for
-  kind `valid`, `tampered` or `stale`) and says that any other kind is refused.
-
-- CONTRACT.md now says that `/_mock/connects` lists every proxy `CONNECT` the server saw, not one session's, and that no
-  result depends on it because `wire/proxy-connect` only records `proxySawConnect`.
-
-- `requests/base-url-refused#empty-host` and `#port-too-large` no longer run for .NET: its `baseUrl` option is a
-  `System.Uri`, and `new Uri(...)` refuses both URLs with a `UriFormatException`, so a caller can never pass them and
-  the runner failed before the SDK was reached.
-
+- `tools/snippets.py check` checked the comment that must explain an example's `maxRetries: 0` or `maxRetryWait: 0`
+  (contract-v1.1.19) only with concept coverage on, and every SDK runs it with `--no-coverage`, so the rule was never
+  enforced. It now runs either way. Every SDK's examples pass it at this commit.
+- `options/wait-timeout-refused` and `options/wait-timeout-non-finite` matched the argument with `(?i)wait_?timeout`,
+  an inline flag ECMAScript's `RegExp` refuses, although CONTRACT.md ("Construction, arguments and forms") limits
+  patterns to the syntax RE2 and ECMAScript share. They now use `[Ww]ait_?[Tt]imeout`, and `tools/scenarios.py check`
+  fails a pattern with a group extension (`(?`), `\A`, `\z`, `\Z`, `\Q`, `\E`, `\p`, `\P` or a POSIX bracket.
 - CONTRACT.md said "the first GET" of `waitForSearch` isn't capped by `waitTimeout`, which could be read as covering its
   retries too. It now says the first attempt of that GET, and that a retry of it is capped like any later attempt, as
   the reference checks already had it. The `wait_timeout` example session's description now says that
   `performSearch` raises before the first poll and that `waitForSearch(id)` then reads the search even with a
   `waitTimeout` of 0.
-
-- `options/wait-timeout-refused` and `options/wait-timeout-non-finite` matched the argument with `(?i)wait_?timeout`,
-  an inline flag ECMAScript's `RegExp` refuses, although CONTRACT.md ("Construction, arguments and forms") limits
-  patterns to the syntax RE2 and ECMAScript share. They now use `[Ww]ait_?[Tt]imeout`, and `tools/scenarios.py check`
-  fails a pattern with a group extension (`(?`), `\A`, `\z`, `\Z`, `\Q`, `\E`, `\p`, `\P` or a POSIX bracket.
-
-- `tools/snippets.py check` checked the comment that must explain an example's `maxRetries: 0` or `maxRetryWait: 0`
-  (contract-v1.1.19) only with concept coverage on, and every SDK runs it with `--no-coverage`, so the rule was never
-  enforced. It now runs either way. Every SDK's examples pass it at this commit.
+- `requests/base-url-refused#empty-host` and `#port-too-large` no longer run for .NET: its `baseUrl` option is a
+  `System.Uri`, and `new Uri(...)` refuses both URLs with a `UriFormatException`, so a caller can never pass them and
+  the runner failed before the SDK was reached.
+- CONTRACT.md now says that `/_mock/connects` lists every proxy `CONNECT` the server saw, not one session's, and that no
+  result depends on it because `wire/proxy-connect` only records `proxySawConnect`.
+- CONTRACT.md's mock route table now documents `POST /_mock/deliver`'s optional `base64` field (the body to sign for
+  kind `valid`, `tampered` or `stale`) and says that any other kind is refused.
 
 ## [contract-v1.3.0] - 2026-12-13
 
