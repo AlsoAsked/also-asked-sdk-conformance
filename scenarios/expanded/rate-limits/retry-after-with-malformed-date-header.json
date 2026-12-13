@@ -143,7 +143,8 @@
   },
   "cases": {
     "rfc850-date": {
-      "description": "Date 'Tuesday, 01-Dec-26 12:00:05 GMT'."
+      "description": "Date 'Tuesday, 01-Dec-26 12:00:05 GMT'.",
+      "requires": "the HTTP stack gives the raw Date header text"
     },
     "iso-date": {
       "description": "Date '2026-12-01T12:00:05Z'.",

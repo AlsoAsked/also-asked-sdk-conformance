@@ -6,6 +6,17 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+### Fixed
+
+- `clock/429-sleep-returns-late-after-ambiguous-post` now `requires` "the HTTP stack doesn't resend a request after a
+  connection reset", as every other scenario that counts the requests after a `reset-before-write` does. .NET
+  Framework's `HttpWebRequest` resends the reset POST itself, so the SDK saw no ambiguous attempt and sent a third POST
+  the script doesn't have.
+- A new runtime condition, "the HTTP stack gives the raw Date header text" (socket pass, .NET only), which
+  `rate-limits/retry-after-with-malformed-date-header#rfc850-date` now `requires`. .NET Framework's `System.Net.Http`
+  has no `NonValidated` view and hands over the RFC 850 `Date` as a valid IMF-fixdate, so the SDK measured the
+  `Retry-After` date against it. A runner that doesn't know the condition runs the case, as before.
+
 ### Changed
 
 - The README's SDK table is regenerated: PHP, TypeScript, .NET and Python pin contract-v1.3.1, and it shows their

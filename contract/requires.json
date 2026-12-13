@@ -12,6 +12,12 @@
       "where": "A stack that hands the SDK a parsed or normalised `Retry-After` instead of the header's own text, so an obsolete date form reads as a valid one. The in-process transport hands over the scripted text."
     },
     {
+      "requires": "the HTTP stack gives the raw Date header text",
+      "passes": ["socket"],
+      "languages": ["dotnet"],
+      "where": "A stack that parses each response header and hands the SDK its canonical form, so an obsolete RFC 850 `Date` reads as a valid IMF-fixdate (.NET Framework's `System.Net.Http`, which has no `NonValidated` view). The in-process transport hands over the scripted text."
+    },
+    {
       "requires": "the stack's default HTTP client doesn't follow a redirect",
       "passes": ["socket"],
       "where": "A default client that follows the 3xx before the SDK sees it (.NET's `HttpClient`). The in-process transport never follows one."

@@ -7,6 +7,7 @@
   "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": a 429 sleep that returns late past the bound raises that 429's RateLimitError only when no earlier POST /search attempt was ambiguous and the call isn't waiting on a known search ID. waitTimeout 11.008 s, so the one-term POST is async. The first POST's connection is reset after the request was sent (ambiguous); its 0.5 s backoff (random 0) returns 5 ms late (sleepOverrun 0.005), at 0.505 s. The retry gets a 429 with Retry-After 10 s, and the draw 0.5 gives a 10.5 s sleep that ends at 11.005 s, before the bound and so not cut, but returns at 11.01 s, past it. No third POST is sent. The error is SearchOutcomeUnknownError with the key and attempts 2. An SDK that raises the 429's RateLimitError (retryable, so callers resend with a new key and may pay twice), or ApiTimeoutError, fails.",
   "contract": ["2.6", "2.10"],
   "tags": ["synthetic"],
+  "requires": "the HTTP stack doesn't resend a request after a connection reset",
   "provenance": {
     "kind": "synthetic",
     "source": "review 2026-12-13 (INT-2, SDK2-9); CONTRACT.md \"Retries, timeouts and deadlines\""

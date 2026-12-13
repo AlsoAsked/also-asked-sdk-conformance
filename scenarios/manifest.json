@@ -27,6 +27,11 @@
       "passes": ["socket"]
     },
     {
+      "requires": "the HTTP stack gives the raw Date header text",
+      "passes": ["socket"],
+      "languages": ["dotnet"]
+    },
+    {
       "requires": "the stack's default HTTP client doesn't follow a redirect",
       "passes": ["socket"]
     },
@@ -320,7 +325,8 @@
       "file": "scenarios/expanded/clock/429-sleep-returns-late-after-ambiguous-post.json",
       "tags": ["synthetic"],
       "calls": ["op.performSearch"],
-      "cases": []
+      "cases": [],
+      "requires": "the HTTP stack doesn't resend a request after a connection reset"
     },
     {
       "id": "clock/429-sleep-returns-late-past-wait-timeout",
@@ -2583,7 +2589,8 @@
           "name": "iso-date"
         },
         {
-          "name": "rfc850-date"
+          "name": "rfc850-date",
+          "requires": "the HTTP stack gives the raw Date header text"
         },
         {
           "name": "wrong-weekday-date"
