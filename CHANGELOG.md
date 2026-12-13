@@ -8,6 +8,9 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `lifecycle/wait-timeout-in-first-poll-gap`: a `waitTimeout` that ends in the first poll gap (3 s of a 5 s gap, no poll
+  sent) raises `SearchWaitTimeoutError` with the POST's metadata, the last response of the call. The Python SDK passes.
+
 - `firstSentAt` (when the first attempt was sent) and `retryBefore` are derived into every `SearchOutcomeUnknownError`
   expectation, and the scenario schema takes `firstSentAt`. Nothing asserted `firstSentAt` before. The error's
   `searchInputs` and `cause` stay unasserted: their shape differs per language (`searchInputs.options` against flat

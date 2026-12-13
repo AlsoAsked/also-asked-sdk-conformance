@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/wait-timeout-in-first-poll-gap",
+  "title": "A waitTimeout that ends in the first poll gap raises SearchWaitTimeoutError with the POST's metadata",
+  "description": "performSearch with waitTimeout 3 s: the POST returns a pending search at once, the first poll is due after the 5 s gap, and the bound ends the sleep at 3 s with no poll sent. The error is SearchWaitTimeoutError with the ID and the key, and it carries the POST's requestId, rayId, credits and rateLimit, the last response of the call. An SDK that sleeps the whole gap, or drops the POST's metadata when the bound cuts the gap, fails.",
+  "contract": ["2.4", "2.8"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "waitTimeout": {
+          "seconds": 3
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchWaitTimeoutError",
+          "retryable": false,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "secretsAbsent": true
+        }
+      }
+    },
+    "elapsed": {
+      "min": 3,
+      "max": 3.05
+    }
+  }
+}
