@@ -8,14 +8,15 @@ contract defines is produced: concept field names, RFC 3339 UTC times with `Z`, 
 order), Query (its results and their descendants) and Result (its descendants, without itself),
 each in pre-order. Standard library only.
 
-A webhook body without `event_id` is an API v1 body, normalised first (contract): each
-query's status is derived from its results, the top-level copies of child results are removed by
-comparing subtrees, positions are rebuilt from the tree, and `queries` is empty unless the search's
-status is `success` and every query has results (what contract "whole search
-succeeded" means; every recorded pair follows it). v1 lists every result with a parent ID at the
-top level, and root results store an empty parent ID, so each child result appears once nested
-under its parent and again at the top level with its own subtree (the web repo's
-LivePublicApiSearchResultsPresenter).
+A webhook body without `event_id` is an API v1 body, normalised first (contract): the
+top-level copies of child results are removed by multiset subtraction of subtrees, positions are
+rebuilt from the tree, and each query's status is derived from its results (`success` when it
+has any, else null: v1 can't tell `error` from `no_results`). `queries` keeps every query whenever
+the search's status is `success`, the one status the server lists v1 queries for; otherwise it
+is null when the wire's is null and empty when it isn't. A live v1 body lists every result with
+a parent ID at the top level, and root results store an empty parent ID, so each child result
+appears once nested under its parent and again at the top level with its own subtree (the web
+repo's LivePublicApiSearchResultsPresenter); a sandbox v1 body is a plain tree with no copies.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from __future__ import annotations
 import copy
 import json
 import re
+from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
@@ -167,12 +169,25 @@ def _with_positions(results: list[dict[str, Any]], parent: list[int]) -> list[di
 def v1_roots(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return a v1 query's root results with positions: top-level copies of children removed.
 
-    A top-level result is a copy when its whole subtree equals a strict descendant of any
-    top-level result. A root can't be one (it is nobody's child), and no subtree equals its own
-    strict descendant, so every root stays, whatever order v1 listed the copies in.
+    Removal is a multiset subtraction. The top-level results are taken from the largest subtree
+    down, and among equal sizes from the last listed back, so a root comes before every copy of
+    its descendants. One whose whole subtree is still owed by a kept root is a copy: it is removed
+    and pays one occurrence. Any other is a root: it is kept and owes each of its strict
+    descendants once. So a root whose content equals a result nested under another root stays,
+    and of identical top-level results the copies are the last ones listed. A body without copies
+    (a sandbox v1 body) keeps every result. The kept roots stay in v1's order.
     """
-    nested = {_canonical(d) for result in results for d in _descendants(result)}
-    roots = [result for result in results if _canonical(result) not in nested]
+    canonical = [_canonical(result) for result in results]
+    sizes = [len(_descendants(result)) for result in results]
+    owed: Counter[str] = Counter()
+    kept = set()
+    for index in sorted(range(len(results)), key=lambda i: (-sizes[i], -i)):
+        if owed[canonical[index]] > 0:
+            owed[canonical[index]] -= 1
+            continue
+        kept.add(index)
+        owed.update(_canonical(d) for d in _descendants(results[index]))
+    roots = [result for index, result in enumerate(results) if index in kept]
     return _with_positions(roots, [])
 
 
@@ -192,16 +207,14 @@ def normalise_v1(body: dict[str, Any]) -> dict[str, Any]:
             raise _malformed(msg)
         roots = v1_roots(_results_list(query.get("results"), f"queries[{index}].results"))
         # v1 has no query status: a query with results succeeded. One without can be error or
-        # no_results, which v1 can't tell apart, so such a search keeps no queries (below).
+        # no_results, which v1 can't tell apart, so its status is null.
         normalised.append({**query, "status": "success" if roots else None, "results": roots})
-    whole_success = (
-        body.get("status") == "success"
-        and bool(normalised)
-        and all(query["status"] == "success" for query in normalised)
-    )
     out = copy.deepcopy(body)
-    # null stays null (an incomplete search), so isComplete reads the same as for the raw body
-    out["queries"] = normalised if whole_success else (None if queries is None else [])
+    if queries is not None and body.get("status") != "success":
+        # The server lists v1 queries for a successful search only. null stays null (an
+        # incomplete search), so isComplete reads the same as for the raw body.
+        normalised = []
+    out["queries"] = None if queries is None else normalised
     return out
 
 
@@ -243,18 +256,20 @@ def v1_view_of(event: dict[str, Any]) -> dict[str, Any]:
     """Return the event a v1 body should normalise to, from the v1.1 event of the same search.
 
     The documented v1 differences (contract): format v1; eventId, type and environment
-    null; and no queries unless the search's status is success and every query succeeded (has
-    results, so its derived status is `success`).
+    null; queries only when the search's status is success, and then every query, but only a
+    query whose status is success and that has results keeps them and its status (v1 can't tell
+    error from no_results, so any other query has a null status, which decodes to "", and no
+    results).
     """
     search = copy.deepcopy(event["search"])
-    queries = search.get("queries") or []
-    if not (
-        search.get("status") == "success"
-        and queries
-        and all(query.get("status") == "success" for query in queries)
-    ):
+    if search.get("status") != "success":
         search["queries"] = []
-        search["resultsDepthFirst"] = []
+    for query in search["queries"]:
+        if not (query.get("status") == "success" and query.get("results")):
+            query.update(status="", isSuccess=False, results=[], resultsDepthFirst=[])
+    search["resultsDepthFirst"] = [
+        position for query in search["queries"] for position in query["resultsDepthFirst"]
+    ]
     return {
         **event,
         "eventId": None,

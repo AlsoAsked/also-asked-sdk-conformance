@@ -8,6 +8,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Vector `v1-sandbox-plain-tree`: the sandbox's API v1 body is a plain tree with no top-level copies (the sandbox
+  presenter only drops `position` for v1), and every result stays. CONTRACT.md, "Webhooks", says copies are removed
+  when present, never assumed, and the v1 pair check pairs it with `valid-sandbox-environment`.
+
 - `clock/429-sleep-returns-late-past-wait-timeout` pins that a 429 sleep which isn't cut by the bound but returns late,
   past it, still raises that 429's `RateLimitError` (CONTRACT.md, "Retries, timeouts and deadlines": whenever the bound
   has passed by the time the next attempt would start and the last response was a 429; other cases keep their classes).
@@ -336,6 +340,19 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   task needs no change, and may delete them.
 - The weekly health workflow no longer has a `dotnet-net481` job. The .NET repo runs `net481.yml` on a push to `main`
   that touches code, tests, tools or build files, and in its release verify job.
+- **Correction:** a v1 webhook body keeps every query whenever the search's status is `success`, the one status the
+  server lists v1 queries for (web `LivePublicApiGetSearchRequestResource.php:113-120`), so a successful search with a
+  failed or no-results term no longer arrives as `success` with `queries: []`. A query with results gets `success`; one
+  without gets a null status, which decodes to `""`, and no results, because v1 can't tell `error` from `no_results`.
+  For any other status `queries` is null when the wire's is null and empty otherwise. This re-decides review:
+  CONTRACT.md, "Webhooks", drops "contract 'whole search succeeded' means exactly that",
+  `tools/normalise.py` (`normalise_v1`, `v1_view_of`) follows the new rule, the `v1-partial-failure` vector and
+  `webhooks/v1-partial-failure` expect both queries, and the v1 pair check now decodes both bodies of each pair.
+- **Correction:** v1 top-level copies are removed by multiset subtraction: the top-level results are taken from the
+  largest subtree down (among equal sizes, the last listed first), and one is a copy only while a kept root still owes
+  an equal strict descendant, which it then pays. A root whose content equals a result nested under another root used
+  to be removed as a copy; it now stays (vector `v1-root-equals-nested-result`). Bodies with no two equal results
+  normalise as before.
 
 ### Removed
 

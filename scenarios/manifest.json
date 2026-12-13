@@ -188,6 +188,12 @@
       "name": "v1-partial-failure"
     },
     {
+      "name": "v1-root-equals-nested-result"
+    },
+    {
+      "name": "v1-sandbox-plain-tree"
+    },
+    {
       "name": "valid-sandbox-environment"
     },
     {

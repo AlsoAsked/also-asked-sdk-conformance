@@ -1385,13 +1385,18 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   returns. `type` and `environment` come only from the signed body (null for a v1 body); unsigned header values
   aren't exposed.
 - v1 bodies (no `event_id`) are parsed best-effort: `format: v1`, `eventId`, `type` and `environment` null, each
-  query's status derived from its results (`success` when it has any; v1 can't tell `error` from `no_results`), and
-  positions rebuilt from the tree. v1 lists every child result again at the top level with its own subtree, so a
-  top-level result is a copy, and is removed, when its whole subtree equals a result nested anywhere under another
-  top-level result; a root is nobody's child, so every root stays whatever order v1 lists them in. `queries` is empty
-  unless the search's status is `success` and every query has results; a search whose `queries` is null stays null,
-  so `isComplete` reads the same. All four recorded v1 and v1.1 pairs follow this, the partial failure included
-  (`webhooks/v1-partial-failure`); contract "whole search succeeded" means exactly that. A v1 body that
+  query's status derived from its results (`success` when it has any, else null, which decodes to `""` as a missing
+  status does: v1 can't tell `error` from `no_results`), and positions rebuilt from the tree. A live v1 body lists
+  every child result again at the top level with its own subtree; a sandbox v1 body is a plain tree with none
+  (`v1-sandbox-plain-tree`), so copies are removed when present, never assumed. Removal is a multiset subtraction:
+  take the top-level results from the largest subtree down, and among equal sizes from the last listed back; one
+  whose whole subtree equals a strict descendant still owed by a kept root is a copy, removed, and pays that one
+  occurrence; any other is a root, kept, and owes each of its strict descendants once. The kept roots stay in v1's
+  order. So a root whose content equals a result nested under another root stays (`v1-root-equals-nested-result`),
+  and of identical top-level results the copies are the last ones listed. `queries` keeps every query whenever the
+  search's status is `success`, the one status the server lists v1 queries for, a partial failure included
+  (`webhooks/v1-partial-failure`); for any other status it is null when the wire's is null and empty otherwise, so
+  `isComplete` reads the same. The four recorded v1 and v1.1 pairs and the sandbox pair follow this. A v1 body that
   can't be normalised is a `WebhookMalformedBodyError`. So is an authentic body whose `event_id` or `id` isn't a JSON
   string. A repeated property name in one object is implementation-defined (the body is signature-checked first, and
   the API's encoder never emits one): an SDK keeps its decoder's choice, and no vector covers it. Other wrong-typed
@@ -1829,7 +1834,8 @@ runner checks both. A runner that doesn't know a condition runs the scenario. Th
 tolerance, the forms that run it (`raw`, `stream`, `request`), the body cap, and the expected event or error with its
 `reason`. `now` is the scenario clock's start, 1796126400, or a fractional time near it for the vectors that test the
 tolerance's fraction (`tolerance-300-5-past`, `tolerance-299-5-past`); a runner sets its clock to the number as given. Bodies are fixtures (the spec's webhook example and
-patches of it) encoded by PHP `json_encode` (`webhooks/bodies.php`), so the bytes match production, or the v1 and
+patches of it, one also in the form the sandbox sends to API v1) and a few literals of `tools/vectors.py`, encoded by
+PHP `json_encode` (`webhooks/bodies.php`), so the bytes match production, or the v1 and
 v1.1 bodies the web repo's server test recorded under `webhooks/bodies/server-test/`, taken byte for byte once their
 SHA-256 matches `webhooks/bodies/provenance.json` (those vectors have `server-test` provenance). Signatures come from
 `openssl mac` over the exact bytes; `signedWith` records the synthetic key ID, whether the key was hex-decoded, the
@@ -1839,9 +1845,10 @@ v1.1 bodies of vectors that verify are validated against the strict spec overlay
 vector whose recipe sets `overlayExempt` with the reason, which must break it (`unknown-fields-every-level`: unknown
 fields at every level, which decoding ignores; `helpers/verify-webhook` runs it). A recorded
 body's expected event is the whole model `tools/normalise.py` decodes, with the v1 normalisation of "Webhooks" for a
-v1 body, and the check requires each v1 vector's event to equal the v1.1 vector's of the same search with the v1
-differences applied: format `v1`; `eventId`, `type` and `environment` null; no queries unless the search's status is
-`success` and every query has results.
+v1 body, and the check requires each v1 vector's event to equal the v1.1 vector's of the same search
+(`v1-sandbox-plain-tree` is paired with `valid-sandbox-environment`) with the v1 differences applied: format `v1`;
+`eventId`, `type` and `environment` null; queries only when the search's status is `success`, and then every query,
+one without results with a null status (`""`) and no results.
 A vector expecting `WebhookMalformedBodyError` must have a body that decoding rejects. `python tools/vectors.py build`
 rewrites them.
 
