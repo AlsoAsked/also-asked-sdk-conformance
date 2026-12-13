@@ -8,6 +8,9 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Fixed
 
+- CONTRACT.md's mock route table now documents `POST /_mock/deliver`'s optional `base64` field (the body to sign for
+  kind `valid`, `tampered` or `stale`) and says that any other kind is refused.
+
 - CONTRACT.md now says that `/_mock/connects` lists every proxy `CONNECT` the server saw, not one session's, and that no
   result depends on it because `wire/proxy-connect` only records `proxySawConnect`.
 
