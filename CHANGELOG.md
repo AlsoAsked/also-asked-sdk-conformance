@@ -8,6 +8,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `helpers/sample-webhook-body` pins `helper.sampleWebhookBody` to exactly the bytes of
+  `webhooks/bodies/server-test/full-success-depth-3-v1.1.json`: the step's value is `{"sha256": ...}`, the lowercase
+  hex SHA-256 of the bytes it returns (CONTRACT.md, "Webhooks" and "Normalised values"), and the reference checks
+  compare it with the file. A runner adds the `helper.sampleWebhookBody` step.
+
+- Vector `search-created`, the first to use `search_created`: a queued v1.1 body with `queries: null` decodes to an
+  incomplete search with no queries (fixture `webhook-event-created`).
+
 - Webhook vectors for the verification edges above: `signed-bom-body`, `signing-key-leading-bom`,
   `signing-key-trailing-control`, `timestamp-comma-joined` and `timestamp-duplicated` (first value, verifies),
   `timestamp-empty-value` and `signature-blank-value` (`missing_header`), `both-headers-malformed`
@@ -381,6 +389,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Fixed
 
+- `queries-null` sent `X-AlsoAsked-Webhook-Event: search_succeeded` with a `search_started` body, a delivery the API
+  can't send. `tools/vectors.py` now takes the header from the body's `event_type` unless a recipe sets it, and the
+  vector check fails a vector whose header names another event than its body. The expected event doesn't change: `type`
+  comes from the signed body only.
 - The reference tools' derivation (and so the values written into expanded scenarios) had five gaps, none of which any
   committed scenario hit. A Ray ID comes from a Cloudflare JSON body's `ray_id` when the reply has no `CF-Ray`, and
   `rayIds` counts it. A reply delayed in time but answered is no longer treated as timed out because the step ends in

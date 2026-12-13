@@ -103,6 +103,20 @@ class DerivedChecksTest(unittest.TestCase):
         self.assertNotIn("position", results[0])
         self.assertEqual(vectors.V1_PAIRS["v1-sandbox-plain-tree"], "valid-sandbox-environment")
 
+    def test_the_event_header_names_the_bodys_event_type(self) -> None:
+        for name in ("queries-null", "search-created", "valid-v1-1", "v1-1-failed"):
+            with self.subTest(vector=name):
+                self.assertEqual(vectors.check_event_header(name, _vector(name)), [])
+        vector = _vector("queries-null")
+        vector["headers"] = [
+            [n, "search_succeeded" if n == "X-Alsoasked-Webhook-Event" else v]
+            for n, v in vector["headers"]
+        ]
+        self.assertIn(
+            "X-AlsoAsked-Webhook-Event search_succeeded isn't search_started",
+            "\n".join(vectors.check_event_header("x", vector)),
+        )
+
     def test_reads_follow_the_cap_and_content_length(self) -> None:
         for name in ("request-over-cap-content-length", "request-over-cap-chunked"):
             with self.subTest(vector=name):

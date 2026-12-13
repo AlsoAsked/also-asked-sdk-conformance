@@ -23,7 +23,7 @@
       "cbbe9737ed33b455bac13bfb24718f1b642a539aa861126f82655c0990378d97fc44cc543a68298e9bc0032dae240fb0"
     ],
     ["X-Alsoasked-Timestamp", "1796126400"],
-    ["X-Alsoasked-Webhook-Event", "search_succeeded"]
+    ["X-Alsoasked-Webhook-Event", "search_started"]
   ],
   "now": 1796126400,
   "tolerance": 300,

@@ -148,6 +148,7 @@ BODIES: dict[str, dict[str, Any]] = {
     "v1.1-sandbox": {"fixture": "webhook-event-sandbox"},
     "v1.1-deleted": {"fixture": "webhook-event-deleted"},
     "v1.1-queries-null": {"fixture": "webhook-event-started"},
+    "v1.1-created": {"fixture": "webhook-event-created"},
     "v1.1-unescaped-utf8": {"fixture": "webhook-event-accented", "flags": "unescaped"},
     "v1.1-trailing-newline": {"fixture": "webhook-event-accented", "suffix": "\n"},
     "v1.1-bom": {"fixture": "webhook-event-accented", "prefix": "\ufeff"},
@@ -329,7 +330,9 @@ class Recipe:
     forms: list[str] = field(default_factory=lambda: ["raw", "stream", "request"])
     max_body_bytes: int | None = None
     environment: str = "live"
-    event_type: str = "search_succeeded"
+    # The X-AlsoAsked-Webhook-Event header; None: the body's event_type, as the server sends it
+    # (search_succeeded for a body without one).
+    event_type: str | None = None
     # The clock the runner sets. It keeps its fraction, so a recipe can put an event just inside
     # or outside the tolerance.
     now: float = NOW
@@ -750,6 +753,19 @@ RECIPES = [
                 "search": {"status": "running", "isComplete": False, "queries": []},
             }
         },
+        event_type="search_started",
+    ),
+    Recipe(
+        "search-created",
+        "A search_created body decodes to a queued, incomplete search with no queries",
+        "v1.1-created",
+        {
+            "event": {
+                **EVENT,
+                "type": "search_created",
+                "search": {"status": "queueing", "isComplete": False, "queries": []},
+            }
+        },
     ),
     Recipe(
         "empty-signing-key",
@@ -1040,6 +1056,32 @@ def _signature_header(headers: list[list[str]]) -> str | None:
     return next((v for n, v in headers if n.lower() == "x-alsoasked-signature"), None)
 
 
+def _body_event_type(body: bytes) -> str | None:
+    """Return the body's event_type when it is a JSON object with a string one, else None."""
+    try:
+        value = json.loads(body)
+    except ValueError:
+        return None
+    event_type = value.get("event_type") if isinstance(value, dict) else None
+    return event_type if isinstance(event_type, str) else None
+
+
+def check_event_header(name: str, vector: dict[str, Any]) -> list[str]:
+    """Require the X-AlsoAsked-Webhook-Event header to name the body's event_type.
+
+    The server sets both from the same event (the web repo's PublicApiWebhookClient), so a vector
+    whose header contradicts its body shows a delivery the API can't send (review).
+    """
+    signed = vector["signedWith"].get("signedBodyBase64", vector["body"]["base64"])
+    wanted = _body_event_type(base64.b64decode(signed))
+    header = next(
+        (v for n, v in vector["headers"] if n.lower() == "x-alsoasked-webhook-event"), None
+    )
+    if wanted is None or header in {None, wanted}:
+        return []
+    return [f"webhooks/vectors/{name}.json: X-AlsoAsked-Webhook-Event {header} isn't {wanted}"]
+
+
 def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
     """Make one vector from its recipe."""
     body = bodies[recipe.body]
@@ -1053,7 +1095,7 @@ def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
         signature,
         recipe.timestamp,
         environment=recipe.environment,
-        event_type=recipe.event_type,
+        event_type=recipe.event_type or _body_event_type(body) or "search_succeeded",
     )
     if recipe.edit_headers is not None:
         headers = recipe.edit_headers(headers)
@@ -1251,6 +1293,7 @@ def check() -> list[str]:
         problems.extend(check_signatures(name, vector))
         problems.extend(check_bodies(name, vector, checker))
         problems.extend(check_reads(name, vector))
+        problems.extend(check_event_header(name, vector))
     problems.extend(check_v1_pairs(built))
     return problems
 

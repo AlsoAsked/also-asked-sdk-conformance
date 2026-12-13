@@ -593,7 +593,7 @@ unlisted public member.
 | `ctor.SearchOptions` | How callers build the search options where the language has a named type. |
 | `ctor.ClientOptions` | Object initialisers need a public parameterless constructor. |
 | `ctor.Coordinates` | Callers build Coordinates for the coordinates input, so its constructor is public where the language has one. |
-| `helper.sampleWebhookBody` | The one sample v1.1 body the test helper ships with (contract), in the test-only home. |
+| `helper.sampleWebhookBody` | The one sample v1.1 body the test helper ships with (contract), in the test-only home: exactly the bytes of webhooks/bodies/server-test/full-success-depth-3-v1.1.json (helpers/sample-webhook-body). |
 | `type.WebhookSigner` | C# has no free functions, so the test signer is a static class in AlsoAsked.Testing. |
 | `type.SearchInputs` | The type of SearchOutcomeUnknownError's searchInputs in every SDK: the terms and options as sent, for the safe resend (contract). PHP, TypeScript, .NET and Go hold terms and a SearchOptions; Python and Rust hold terms and each input. |
 | `searchInputs.terms` | The terms as sent, in order. |
@@ -1411,7 +1411,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   the API's encoder never emits one): an SDK keeps its decoder's choice, and no vector covers it. Other wrong-typed
   properties follow each language's model decoding.
 - `signWebhookForTesting(rawBody, signingKey, timestamp)` returns the headers and ships one sample v1.1 body, from its
-  test-only home.
+  test-only home. `sampleWebhookBody` is exactly the bytes of
+  `webhooks/bodies/server-test/full-success-depth-3-v1.1.json`, the recorded body `v1-1-full-success-depth-3` signs,
+  so it verifies and decodes (`helpers/sample-webhook-body` compares SHA-256).
 - README handlers answer `WebhookVerificationError` with 401, `WebhookMalformedBodyError` with 2xx and a log line,
   `WebhookBodyTooLargeError` with 413, compare `event.environment` with the app's environment (2xx and ignore when
   they differ; a v1 body only when `search.id` is the app's), read the key from `ALSOASKED_WEBHOOK_SIGNING_KEY`, and
@@ -1687,6 +1689,8 @@ Runners compare outcomes against a normalised dump of what the call returned:
   fractional part unless it is non-zero; durations are seconds; enums are their raw strings.
 - `deleteSearch` returns its ResponseMeta as the value; `iterateSearches` returns the list of yielded items;
   `newIdempotencyKey` a string; `verifyWebhook` the event; `signWebhookForTesting` an object of lowercase header names;
+  `sampleWebhookBody` the object `{"sha256": ...}`, the lowercase hex SHA-256 of the bytes it returns (Rust: of the
+  constant's UTF-8 bytes);
   construction (`expect.construct`) the object `{"environment": ..., "baseUrl": ..., "defaults": {...}}`, where
   `baseUrl` is the base URL the client sends to, `environment` is null when the client can't know it (Go's `""` dumps
   as null), and `defaults` the dump of its defaults through an internal seam:

@@ -6564,7 +6564,7 @@
           "signature": "func SampleWebhookBody() []byte"
         }
       },
-      "note": "The one sample v1.1 body the test helper ships with (contract), in the test-only home."
+      "note": "The one sample v1.1 body the test helper ships with (contract), in the test-only home: exactly the bytes of webhooks/bodies/server-test/full-success-depth-3-v1.1.json (helpers/sample-webhook-body)."
     },
     {
       "id": "type.WebhookSigner",
