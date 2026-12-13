@@ -153,7 +153,7 @@ class CheckResultsTest(unittest.TestCase):
         )
 
     def test_every_webhook_vector_needs_a_result(self) -> None:
-        manifest = {**MANIFEST, "vectors": ["tolerance-300-past"]}
+        manifest = {**MANIFEST, "vectors": [{"name": "tolerance-300-past"}]}
         document = {**results(), "sdk": "python", "sdkVersion": "1.0.0"}
         problems = check(manifest, document, [], "python", "1.0.0", contract="contract-v1.0.0")
         self.assertIn("webhook-vector/tolerance-300-past: not reported (a silent skip)", problems)

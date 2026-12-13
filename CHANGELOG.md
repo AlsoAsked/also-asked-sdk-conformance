@@ -8,6 +8,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- A webhook vector's `onlyFor` narrows the languages that owe its `webhook-vector/<name>` result, as a scenario's does
+  (the manifest's `vectors` are now `{name, onlyFor?}`), so the two TypeScript-only `request-over-cap-*` vectors need no
+  skip entry in the other SDKs.
+
 - A search ID counts as known to a bound-cut error only after a complete, decodable 2xx from `POST /search` inside
   `performSearch` (or in `waitForSearch`): a page-1 200 of `iterateSearches` no longer demands
   `SearchWaitTimeoutError` when a deadline cuts page 2, and a stalled 2xx POST stays `SearchOutcomeUnknownError`. A

@@ -1712,7 +1712,8 @@ file:
 [--socket-pass]`
 compares it with the manifest. A scenario with cases is reported once per case, as `id#case`; a case's `onlyFor` narrows
 its languages. Every file of `webhooks/vectors/` is reported too, as `webhook-vector/<name>` (the manifest's
-`vectors`), whether or not a scenario names it, with the `in-process` pass; a vector can be skipped like a scenario.
+`vectors`), whether or not a scenario names it, with the `in-process` pass; a vector's `onlyFor` narrows its languages, and
+a vector can be skipped like a scenario.
 
 A `passed` result may carry a `trace` from the in-process run, the normalised record the cross-SDK review compares
 (`tools/review_artefacts.py traces`), so that two SDKs that pass within a scenario's windows are also shown to behave

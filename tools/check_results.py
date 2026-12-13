@@ -59,14 +59,17 @@ def expected_results(manifest: dict[str, Any], language: str) -> dict[str, dict[
     return expected
 
 
-def expected_vectors(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Return the result key of every webhook vector, with an `in-process` entry for it."""
+def expected_vectors(
+    manifest: dict[str, Any], language: str | None = None
+) -> dict[str, dict[str, Any]]:
+    """Return the result key of each webhook vector (for a language: those it runs)."""
     return {
-        f"webhook-vector/{name}": {
-            "entry": {"id": f"webhook-vector/{name}", "tags": ["in-process"]},
+        f"webhook-vector/{vector['name']}": {
+            "entry": {"id": f"webhook-vector/{vector['name']}", "tags": ["in-process"]},
             "case": None,
         }
-        for name in manifest.get("vectors", [])
+        for vector in manifest.get("vectors", [])
+        if language is None or language in vector.get("onlyFor", LANGUAGES)
     }
 
 
@@ -86,7 +89,7 @@ def _names_key(key: str, reason: str) -> bool:
     `method GET != DELETE` name their key; a crash such as `KeyError: 'credits'` or
     `s1: TypeError ...` doesn't, though it mentions the word.
     """
-    prefix = r"^(?:[scp][0-9]+: )?(?:expected )?(?:(?:meta|error)\.)?"
+    prefix = r"^(?:[scp][0-9]+: |exchange x[0-9]+: )?(?:expected )?(?:(?:meta|error)\.)?"
     # A runner that reports str(exc) for a crash: `TypeError: ...`, `KeyError: ...`, `credits(...)`.
     crash = re.match(r"^(?:[scp][0-9]+: )?[A-Za-z_.]*(?:Error|Exception)\b", reason)
     if crash is not None:
@@ -164,7 +167,7 @@ def check(
     ):
         problems.append(f"the results' contractCommit {commit!r} isn't a 40-hex commit")
     reported: dict[str, Any] = results.get("results", {})
-    expected = {**expected_results(manifest, language), **expected_vectors(manifest)}
+    expected = {**expected_results(manifest, language), **expected_vectors(manifest, language)}
     known = set(expected_results_all(manifest)) | set(expected_vectors(manifest))
     skip_reasons = {item["id"]: item.get("reason", "") for item in skips}
     for key in sorted(set(reported) - known):
