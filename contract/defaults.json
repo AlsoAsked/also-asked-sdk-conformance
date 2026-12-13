@@ -17,7 +17,7 @@
         "other": 30
       },
       "unit": "s",
-      "meaning": "Per attempt, to the response headers. When set, it applies to every request. The remaining waitTimeout (except on waitForSearch's first GET) and deadline cap it."
+      "meaning": "Per attempt, to the response headers. When set, it applies to every request. The remaining waitTimeout (except on the first attempt of waitForSearch's first GET) and deadline cap it."
     },
     {
       "name": "maxRetries",
@@ -38,7 +38,7 @@
       "type": "duration",
       "default": 1200,
       "unit": "s",
-      "meaning": "Overall bound of performSearch and waitForSearch, including reading the final body; it doesn't cap waitForSearch's first GET."
+      "meaning": "Overall bound of performSearch and waitForSearch, including reading the final body; it doesn't cap the first attempt of waitForSearch's first GET."
     },
     {
       "name": "deadline",

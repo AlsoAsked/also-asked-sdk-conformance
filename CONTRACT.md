@@ -1256,10 +1256,11 @@ The retry rule is by response class, not a closed status list.
   Python client's per-read limit are the exceptions, and each SDK's docs page says so; the Python exception covers `deadline`
   and `waitTimeout` as well as `requestTimeout`, in the header phase and in a body read. Each attempt's time-to-headers limit is the
   smallest of `requestTimeout` (or its default for the attempt), the remaining `waitTimeout` (in `performSearch` and
-  `waitForSearch`) and the remaining deadline the SDK can read. The one exception is the first GET of
-  `waitForSearch`, which `waitTimeout` doesn't cap: its limit is the smaller of `requestTimeout` (or its default) and
-  the remaining deadline, and `waitTimeout` doesn't cut its body read, so a `waitTimeout` of 0 still reads one search
-  (`lifecycle/wait-for-search-zero-timeout`). Every later attempt is capped as above. The body inactivity limit
+  `waitForSearch`) and the remaining deadline the SDK can read. The one exception is the first attempt of
+  `waitForSearch`'s first GET, which `waitTimeout` doesn't cap: its limit is the smaller of `requestTimeout` (or its
+  default) and the remaining deadline, and `waitTimeout` doesn't cut its body read, so a `waitTimeout` of 0 still reads
+  one search (`lifecycle/wait-for-search-zero-timeout`). Every later attempt, a retry of that GET included, is capped as
+  above. The body inactivity limit
   bounds each gap without body bytes. `waitTimeout` bounds `performSearch` and `waitForSearch` including the final
   body. `deadline` bounds a
   whole call (attempts, body reads, retries and sleeps) where the language has no native deadline: PHP, sync Python
@@ -1307,10 +1308,10 @@ The retry rule is by response class, not a closed status list.
 
 | Option | Type | Default | Unit | Meaning |
 |---|---|---|---|---|
-| `requestTimeout` | duration | synchronousPerformSearchPost: 130 s; other: 30 s | s | Per attempt, to the response headers. When set, it applies to every request. The remaining waitTimeout (except on waitForSearch's first GET) and deadline cap it. |
+| `requestTimeout` | duration | synchronousPerformSearchPost: 130 s; other: 30 s | s | Per attempt, to the response headers. When set, it applies to every request. The remaining waitTimeout (except on the first attempt of waitForSearch's first GET) and deadline cap it. |
 | `maxRetries` | integer | 2 | count | Retries of one request after no response, a 5xx or a 429; 0 turns retries off. 409 retries and a poll's 429s don't count. |
 | `maxRetryWait` | duration | 60 | s | Longest 429 Retry-After slept before a retry; 0 is valid. Polls inside the wait calls are bounded by waitTimeout instead. |
-| `waitTimeout` | duration | 1200 | s | Overall bound of performSearch and waitForSearch, including reading the final body; it doesn't cap waitForSearch's first GET. |
+| `waitTimeout` | duration | 1200 | s | Overall bound of performSearch and waitForSearch, including reading the final body; it doesn't cap the first attempt of waitForSearch's first GET. |
 | `deadline` | point in time or duration | none | s | Overall bound per call where the language has no native deadline (PHP, sync Python, Rust). |
 | `environment` | enum | none |  | An assertion: inferred from a known key prefix when unset (with a custom base URL too), else null. |
 | `baseUrl` | URL | none |  | Inferred from the key prefix when unset; a custom base URL turns off base-URL inference and the prefix check, while environment is still inferred from a known prefix. |
@@ -1427,9 +1428,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   and points to webhooks and `waitForSearch`.
 - `waitForSearch(id)` sends its first GET at once, then polls on the same schedule. This is a decision of this
   contract, not of the plan: the schedule counts from the POST, and `waitForSearch` has none, so its clock starts with
-  its first GET (`helpers/wait-for-search`). That first GET isn't capped by `waitTimeout`: its time-to-headers
-  limit is the smaller of `requestTimeout` (or its default) and the remaining deadline ("Retries, timeouts and
-  deadlines"). A `waitTimeout` of 0 sends that one GET and no more: a complete search is returned, and otherwise the
+  its first GET (`helpers/wait-for-search`). That GET's first attempt isn't capped by `waitTimeout`: its
+  time-to-headers limit is the smaller of `requestTimeout` (or its default) and the remaining deadline, while a retry of
+  it is capped like any later attempt ("Retries, timeouts and deadlines"). A `waitTimeout` of 0 sends that one GET and no more: a complete search is returned, and otherwise the
   call raises `SearchWaitTimeoutError` with the last search at once, without sleeping a poll gap
   (`lifecycle/wait-for-search-zero-timeout`).
 - Poll schedule, fixed: wait 5, 10, 20 and 40 s between the first polls (after a POST answered at once, polls at 5,

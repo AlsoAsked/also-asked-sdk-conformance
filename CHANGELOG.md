@@ -8,6 +8,12 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Fixed
 
+- CONTRACT.md said "the first GET" of `waitForSearch` isn't capped by `waitTimeout`, which could be read as covering its
+  retries too. It now says the first attempt of that GET, and that a retry of it is capped like any later attempt, as
+  the reference checks already had it. The `wait_timeout` example session's description now says that
+  `performSearch` raises before the first poll and that `waitForSearch(id)` then reads the search even with a
+  `waitTimeout` of 0.
+
 - `options/wait-timeout-refused` and `options/wait-timeout-non-finite` matched the argument with `(?i)wait_?timeout`,
   an inline flag ECMAScript's `RegExp` refuses, although CONTRACT.md ("Construction, arguments and forms") limits
   patterns to the syntax RE2 and ECMAScript share. They now use `[Ww]ait_?[Tt]imeout`, and `tools/scenarios.py check`
