@@ -26,7 +26,6 @@ Standard library only.
 
 from __future__ import annotations
 
-import email.utils
 import importlib.util
 import math
 import re
@@ -34,16 +33,27 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from tools import expand
-from tools.common import ROOT, headers_delayed_out, is_idempotency_conflict, load_json
+from tools.common import (
+    ROOT,
+    headers_delayed_out,
+    is_idempotency_conflict,
+    load_json,
+    new_page,
+    reply_headers,
+)
 from tools.messages import MessageCheck, Messages, reply_ray_id
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 IMF_FIXDATE = re.compile(
-    r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [0-9]{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) "
-    r"[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT"
+    r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun), ([0-9]{2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) "
+    r"([0-9]{4}) ([0-9]{2}):([0-9]{2}):([0-9]{2}) GMT"
 )
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+# Every Retry-After delay is clamped to 365 days before use (CONTRACT.md, "Rate limits").
+MAX_RETRY_AFTER = 31536000
 META_NAMES = ("requestId", "rayId", "credits", "rateLimit", "retryAfter")
 MAX_SAFE_INTEGER = 2**53 - 1
 MAX_RESET_AT = 253402300799
@@ -84,7 +94,7 @@ def iso(epoch: float) -> str:
 
 
 def _headers(reply: dict[str, Any]) -> dict[str, str]:
-    return {name.lower(): value for name, value in reply.get("headers", [])}
+    return reply_headers(reply)
 
 
 def _is_success(status: int | None) -> bool:
@@ -172,19 +182,52 @@ class Contract:
         }
 
 
+def imf_fixdate(value: str) -> float | None:
+    """Return an IMF-fixdate's epoch seconds, or None when it isn't a valid one.
+
+    The form must match exactly, the date and time must exist (no 31 Feb) and the weekday must be
+    the date's own (CONTRACT.md, "Rate limits").
+    """
+    match = IMF_FIXDATE.fullmatch(value)
+    if match is None:
+        return None
+    weekday, day, month, year, hour, minute, second = match.groups()
+    try:
+        parsed = datetime(
+            int(year),
+            MONTHS.index(month) + 1,
+            int(day),
+            int(hour),
+            int(minute),
+            int(second),
+            tzinfo=UTC,
+        )
+    except ValueError:
+        return None
+    if WEEKDAYS[parsed.weekday()] != weekday:
+        return None
+    return parsed.timestamp()
+
+
 def retry_after_seconds(value: str | None, server_now: float) -> float | None:
     """Return a Retry-After value in seconds from receipt (CONTRACT.md, "Rate limits").
 
-    `^[0-9]+$` is seconds; an IMF-fixdate is measured against the response's `Date` (or the
-    server's time) and a past one is zero; anything else is unusable (None), and backoff applies.
+    `^[0-9]+$` is seconds, whatever its length; a valid IMF-fixdate is measured against the
+    response's `Date` (or the local clock) and a past one is zero; anything else is unusable
+    (None), and backoff applies. Either form is clamped to 0 to MAX_RETRY_AFTER (365 days).
     """
     if value is None:
         return None
     if re.fullmatch(r"[0-9]+", value):
-        return float(value)
-    if not IMF_FIXDATE.fullmatch(value):
+        # Compare as text, so a value of any length neither overflows nor turns into a float.
+        digits = value.lstrip("0") or "0"
+        if len(digits) > len(str(MAX_RETRY_AFTER)) or int(digits) > MAX_RETRY_AFTER:
+            return float(MAX_RETRY_AFTER)
+        return float(digits)
+    epoch = imf_fixdate(value)
+    if epoch is None:
         return None
-    return max(0.0, email.utils.parsedate_to_datetime(value).timestamp() - server_now)
+    return min(float(MAX_RETRY_AFTER), max(0.0, epoch - server_now))
 
 
 class ScenarioReferences:
@@ -217,7 +260,11 @@ class ScenarioReferences:
             for step in scenario["steps"]
             for call in [step, *step.get("parallel", [])]
         }
+        # Parallel calls whose lane the runner's interleaving decides, so their values are only
+        # derived where every lane they could take agrees (`lane_assignments`).
+        self.unfixed_lane_calls: list[list[str]] = []
         self.lane_calls = self._lanes()
+        self.all_lanes = False
         # Steps whose script ends where a bound cuts the SDK's next retry sleep.
         self.cut_steps: set[str] = set()
 
@@ -254,7 +301,32 @@ class ScenarioReferences:
                     free.remove(call)
             for lane, call in zip(unmatched, free, strict=False):
                 out[call["id"]] = lanes[lane]
+            taking = [call["id"] for call in free[: len(unmatched)]]
+            if len(taking) > 1:
+                self.unfixed_lane_calls.append(taking)
         return out
+
+    def lane_assignments(self) -> list[dict[str, list[dict[str, Any]]]]:
+        """Return every way the runner may hand the free lanes to the calls that take them.
+
+        A lane matched by its search ID belongs to its call; the other lanes go to the remaining
+        calls in whatever order they send their first request, so each such call may take any of
+        them. One assignment per rotation of each step's free lanes gives every call every lane.
+        """
+        rounds = max((len(group) for group in self.unfixed_lane_calls), default=1)
+        out = []
+        for shift in range(rounds):
+            assignment = dict(self.lane_calls)
+            for group in self.unfixed_lane_calls:
+                lanes = [self.lane_calls[call] for call in group]
+                for index, call in enumerate(group):
+                    assignment[call] = lanes[(index + shift) % len(group)]
+            out.append(assignment)
+        return out
+
+    def _lane_decided(self, step: str) -> bool:
+        """Whether a step's exchanges are fixed: not a parallel call whose lane can vary."""
+        return self.all_lanes or not any(step in group for group in self.unfixed_lane_calls)
 
     def body_stalled(self, reply: dict[str, Any]) -> bool:
         """Whether a reply's body stalls for the inactivity limit, so the read times out."""
@@ -280,13 +352,14 @@ class ScenarioReferences:
         """Return the time a Retry-After date is measured against at an exchange.
 
         That is its reply's Date, else the server's clock at the last window start in script
-        order, across steps (0 without one), as the mock server sends it; a reply that omits Date
-        gives the SDK only its local clock (CONTRACT.md, "Rate limits" and "Runners").
+        order, across steps (0 without one), as the mock server sends it; a reply that omits Date,
+        or sets one that isn't a valid IMF-fixdate, gives the SDK only its local clock
+        (CONTRACT.md, "Rate limits" and "Runners").
         """
         reply = exchanges[index]["reply"]
-        date = _headers(reply).get("date")
-        if date is not None and IMF_FIXDATE.fullmatch(date):
-            return email.utils.parsedate_to_datetime(date).timestamp()
+        date = imf_fixdate(_headers(reply).get("date") or "")
+        if date is not None:
+            return date
         offset = 0.0
         everything = self.scenario["exchanges"]
         target = exchanges[index]
@@ -297,7 +370,8 @@ class ScenarioReferences:
             if window is not None:
                 offset = float(window[0])
         omitted = {str(name).lower() for name in reply.get("omitHeaders", [])}
-        if "date" in omitted:
+        if "date" in omitted or any(name.lower() == "date" for name, _ in reply.get("headers", [])):
+            # No Date, or one that isn't a valid IMF-fixdate (or repeats): the local clock.
             return self.start + offset
         # The Date header the server sends carries whole seconds.
         return float(math.floor(self.server_start + offset))
@@ -352,8 +426,8 @@ class ScenarioReferences:
         out: dict[str, dict[str, Any]] = {}
         for step, outcome in self.scenario["expect"]["steps"].items():
             exchanges = self.outcome_exchanges(step)
-            # Which reply a parallel call gets depends on how the runner interleaves the lanes.
-            if step in self.lane_calls:
+            # Which reply a parallel call gets can depend on how the runner interleaves the lanes.
+            if not self._lane_decided(step):
                 continue
             if "value" in outcome and self.calls.get(step) in META_CALLS and exchanges:
                 out[step] = self.meta_reference(exchanges)
@@ -386,7 +460,7 @@ class ScenarioReferences:
                 self.calls.get(step) == "op.deleteSearch"
                 and isinstance(outcome.get("value"), dict)
                 and exchanges
-                and step not in self.lane_calls
+                and self._lane_decided(step)
             ):
                 derived = self._derived(exchanges)
                 out[step] = {
@@ -402,7 +476,7 @@ class ScenarioReferences:
         out: dict[str, dict[str, Any]] = {}
         for step, outcome in self.scenario["expect"]["steps"].items():
             exchanges = self.outcome_exchanges(step)
-            if "error" in outcome and exchanges and step not in self.lane_calls:
+            if "error" in outcome and exchanges and self._lane_decided(step):
                 error_class = outcome["error"]["class"]
                 derived, reference = self.error_reference(error_class, exchanges)
                 classification = decisions.classification(error_class, exchanges[-1]["reply"])
@@ -718,10 +792,14 @@ class _Draws:
         self.values = [float(value) for value in values]
         self.count = 0
 
-    def take(self, *, consume: bool = True) -> float:
-        value = self.values[min(self.count, len(self.values) - 1)]
-        if consume:
-            self.count += 1
+    def peek(self) -> float:
+        """Return the next draw without taking it."""
+        return self.values[min(self.count, len(self.values) - 1)]
+
+    def take(self) -> float:
+        """Take the next draw."""
+        value = self.peek()
+        self.count += 1
         return value
 
 
@@ -822,7 +900,7 @@ class _StepModel:
             return "retry"
         return None
 
-    def run(self) -> None:  # noqa: C901, PLR0912 - one branch per timing rule
+    def run(self) -> None:  # noqa: C901, PLR0912, PLR0915 - one branch per timing rule
         """Walk the exchanges, checking windows, bounds and retry counts."""
         counted = conflicts = polls = 0
         previous, wait = self.start, 0.0
@@ -836,6 +914,9 @@ class _StepModel:
                         f"exchange {exchange['id']}: window starts at {window[0]}; "
                         f"the timing model gives {expected:g}"
                     )
+            if index and new_page(self.exchanges[index - 1], exchange):
+                # Each page of iterateSearches is a call: its deadline counts from the page's start.
+                self.start = None if window is None else float(window[0])
             self._check_bounds(exchange, conflicts)
             sent = float(window[0]) if window is not None else previous
             previous = None if sent is None else sent + self.arrival(exchange)
@@ -860,23 +941,35 @@ class _StepModel:
                 continue
             if kind == "conflict":
                 conflicts += 1
-                wait = self.contract.conflict(
-                    conflicts, seconds or 0.0, self.draws.take(consume=not last)
-                )
-                continue
+                # A typed 409 without a usable Retry-After counts it as 0 in the conflict formula.
+                wait = self.contract.conflict(conflicts, seconds or 0.0, self.draws.peek())
+                if not last:
+                    self.draws.take()
+                    continue
+                if self._sleeps(previous, kind, counted, counts=False, beyond=False):
+                    self.draws.take()
+                self._check_stopped(exchange, previous, wait, counted, kind=kind)
+                break
             # n counts the retries maxRetries covers, so a poll's 429 doesn't advance it.
             n = counted + 1
             if kind == "rate" and seconds is not None:
                 jitter = self.contract.limits["retryAfterJitter"][1]
-                wait = seconds + jitter * self.draws.take(consume=not last)
+                wait = seconds + jitter * self.draws.peek()
             else:
-                wait = self.contract.backoff(n, self.draws.take(consume=not last))
+                wait = self.contract.backoff(n, self.draws.peek())
             counts = not (kind == "rate" and poll)
             beyond = kind == "rate" and not poll and seconds is not None
             beyond = beyond and seconds > self.max_retry_wait  # type: ignore[operator]
             if last:
-                self._check_stopped(exchange, previous, wait, counted, counts=counts, beyond=beyond)
+                # A sleep cut at a bound or by a cancel still takes its draw; an attempt that
+                # ends the call takes none.
+                if self._sleeps(previous, kind, counted, counts=counts, beyond=beyond):
+                    self.draws.take()
+                self._check_stopped(
+                    exchange, previous, wait, counted, kind=kind, counts=counts, beyond=beyond
+                )
                 break
+            self.draws.take()
             if not self._same_request(index):
                 continue
             counted += counts
@@ -909,6 +1002,49 @@ class _StepModel:
                     f"bound at {self.start + bound:g}; the SDK sleeps until the bound, then raises"
                 )
 
+    def _end(self, kind: str | None) -> float | None:
+        """Return when the call's bound for this kind of retry passes, or None without one.
+
+        `waitTimeout` and the deadline bound every retry; startSearch's 409 retries also stop at
+        `startSearchConflictBudget`.
+        """
+        bounds = [] if self.bound is None else [self.bound]
+        if kind == "conflict" and self.call == "op.startSearch":
+            bounds.append(self.contract.limits["startSearchConflictBudget"])
+        if not bounds or self.start is None:
+            return None
+        return self.start + min(bounds)
+
+    def _cancel_at(self) -> float | None:
+        """Return when a cancel step cancels this call, or None."""
+        return next(
+            (
+                float(s["at"])
+                for s in self.refs.scenario["steps"]
+                if s.get("cancel") == self.step and "at" in s
+            ),
+            None,
+        )
+
+    def _sleeps(
+        self, arrived: float | None, kind: str, counted: int, *, counts: bool, beyond: bool
+    ) -> bool:
+        """Whether the SDK starts a sleep after the call's last scripted response.
+
+        Not when the attempt ends the call: no retry remains, a 429 beyond `maxRetryWait`, the
+        bound already passed when the response arrived, or a cancel before it arrived. A sleep
+        that the bound or a cancel cuts short is still a sleep, and takes its draw.
+        """
+        if "error" not in self.outcome and "cancelled" not in self.outcome:
+            return False
+        if beyond or (counts and counted >= self.max_retries) or arrived is None:
+            return False
+        end = self._end(kind)
+        if end is not None and arrived >= end - EPSILON:
+            return False
+        cancel = self._cancel_at()
+        return cancel is None or cancel >= arrived - EPSILON
+
     def _check_stopped(
         self,
         exchange: dict[str, Any],
@@ -916,32 +1052,36 @@ class _StepModel:
         wait: float,
         counted: int,
         *,
-        counts: bool,
-        beyond: bool,
+        kind: str,
+        counts: bool = False,
+        beyond: bool = False,
     ) -> None:
-        """Report a call whose script ends where the SDK would still retry."""
+        """Report a call whose script ends where the SDK would still retry.
+
+        A script that ends on a retryable reply must end where the call does: no retry left, a
+        429 beyond `maxRetryWait`, a cancel, or a next sleep that a bound cuts (`waitTimeout`,
+        the deadline, or startSearch's 409 budget), which marks the step cut.
+        """
         if "error" not in self.outcome or beyond:
             return
         if counts and counted >= self.max_retries:
             return
+        end = self._end(kind)
         if (
             arrived is not None
-            and self.start is not None
-            and self.bound is not None
-            and arrived + wait > self.start + self.bound + EPSILON
-        ):
-            self.refs.cut_steps.add(self.step)
-            return
-        if (
-            arrived is not None
-            and self.start is not None
-            and self.bound is not None
-            and arrived + wait + self._lateness(arrived, wait) > self.start + self.bound + EPSILON
+            and end is not None
+            and arrived + wait + self._lateness(arrived, wait) > end + EPSILON
         ):
             self.refs.cut_steps.add(self.step)
             return
         cancelled = any(s.get("cancel") == self.step for s in self.refs.scenario["steps"])
         if cancelled or self.outcome["error"]["class"] == "SearchWaitTimeoutError":
+            return
+        if kind == "conflict":
+            self.refs.problem(
+                f"exchange {exchange['id']}: the script ends on a 409, but the SDK's next sleep "
+                "ends before the call's bound, so it sends another POST"
+            )
             return
         self.refs.problem(
             f"exchange {exchange['id']}: the script ends here, but the SDK retries "

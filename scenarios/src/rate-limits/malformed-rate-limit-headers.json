@@ -358,6 +358,286 @@
           }
         }
       }
+    },
+    "limit-plus-sign": {
+      "description": "X-RateLimit-Limit is `+200`, a sign that a lenient integer parser accepts.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-RateLimit-Limit", "+200"]],
+            "outsideSpec": "An unusable X-RateLimit-Limit: a sign. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["rateLimit"]
+            }
+          }
+        }
+      }
+    },
+    "remaining-hex": {
+      "description": "X-RateLimit-Remaining is `0x5`, a hexadecimal number that a lenient integer parser accepts.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-RateLimit-Remaining", "0x5"]],
+            "outsideSpec": "An unusable X-RateLimit-Remaining: a hexadecimal number. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["rateLimit"]
+            }
+          }
+        }
+      }
+    },
+    "reset-exponent": {
+      "description": "X-RateLimit-Reset is `1e9`, an exponent that a lenient integer parser accepts.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-RateLimit-Reset", "1e9"]],
+            "outsideSpec": "An unusable X-RateLimit-Reset: an exponent. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["rateLimit"]
+            }
+          }
+        }
+      }
+    },
+    "limit-underscore": {
+      "description": "X-RateLimit-Limit is `2_00`, a digit separator that a lenient integer parser accepts.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-RateLimit-Limit", "2_00"]],
+            "outsideSpec": "An unusable X-RateLimit-Limit: a digit separator. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["rateLimit"]
+            }
+          }
+        }
+      }
+    },
+    "credits-plus-sign": {
+      "description": "X-AlsoAsked-Credits is `+995`, a sign that a lenient integer parser accepts.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-AlsoAsked-Credits", "+995"]],
+            "outsideSpec": "An unusable X-AlsoAsked-Credits: a sign. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["credits"]
+            }
+          }
+        }
+      }
+    },
+    "credits-hex": {
+      "description": "X-AlsoAsked-Credits is `0x5`, a hexadecimal number that a lenient integer parser accepts.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-AlsoAsked-Credits", "0x5"]],
+            "outsideSpec": "An unusable X-AlsoAsked-Credits: a hexadecimal number. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["credits"]
+            }
+          }
+        }
+      }
+    },
+    "credits-exponent": {
+      "description": "X-AlsoAsked-Credits is `1e3`, an exponent that a lenient integer parser accepts.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-AlsoAsked-Credits", "1e3"]],
+            "outsideSpec": "An unusable X-AlsoAsked-Credits: an exponent. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["credits"]
+            }
+          }
+        }
+      }
+    },
+    "credits-underscore": {
+      "description": "X-AlsoAsked-Credits is `9_95`, a digit separator that a lenient integer parser accepts.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-AlsoAsked-Credits", "9_95"]],
+            "outsideSpec": "An unusable X-AlsoAsked-Credits: a digit separator. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["credits"]
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -54,7 +54,8 @@
       }
     },
     "negative": {
-      "description": "Minus one second.",
+      "description": "Minus one second. Not for Rust, whose std::time::Duration can't be negative.",
+      "onlyFor": ["php", "typescript", "dotnet", "python", "go"],
       "client": {
         "apiKey": "aa-sandbox-conformance0000000000000000000000000000",
         "options": {
@@ -67,7 +68,8 @@
       }
     },
     "negative-fraction": {
-      "description": "Minus half a second.",
+      "description": "Minus half a second. Not for Rust, whose std::time::Duration can't be negative.",
+      "onlyFor": ["php", "typescript", "dotnet", "python", "go"],
       "client": {
         "apiKey": "aa-sandbox-conformance0000000000000000000000000000",
         "options": {

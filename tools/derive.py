@@ -8,7 +8,9 @@ that returns an earlier response's value fails:
   response's, each when sent and the class has it), and `requestIds`, `rayIds` and `attempts`;
 - on the `meta` of a step that succeeds with a ResponseMeta: `requestId`, `rayId`, `credits` and
   `rateLimit` of the last response (and `absent` for each it doesn't send), the POST's
-  `idempotencyKey` when the scenario states it, and `replayed`.
+  `idempotencyKey` when the scenario states it, and `replayed`;
+- for a parallel call, the same values from its lane; when the runner's interleaving decides which
+  free lane it takes, only the values every lane it could take gives.
 
 A value is written only where the expectation doesn't state it. An expectation shared by the
 scenario and its cases that reuse it is filled only with a value every one of them derives. The
@@ -42,6 +44,8 @@ ERROR_META = ("requestId", "rayId", "credits", "rateLimit", "retryAfter")
 DELETE_KEYS = ("requestId", "rayId", "credits", "rateLimit")
 META_OPTIONAL = ("requestId", "rayId", "credits", "rateLimit")
 MISSING = object()
+# A value that differs with the lane a parallel call takes: neither derived nor absent.
+VARIES = object()
 
 
 def _plain(value: Any) -> Any:  # noqa: ANN401 - JSON values have no fixed type
@@ -60,7 +64,7 @@ def _expectation(case: dict[str, Any] | None) -> tuple[str, ...]:
 
 def _agreed(seen: list[Any], variants: int) -> Any:  # noqa: ANN401
     """Return the one value every variant derives, or MISSING."""
-    if len(seen) != variants or any(value != seen[0] for value in seen):
+    if len(seen) != variants or any(value is VARIES or value != seen[0] for value in seen):
         return MISSING
     return seen[0]
 
@@ -80,12 +84,7 @@ def fill(scenario: dict[str, Any], contract: Contract | None = None) -> None:
     for case in variants:
         merged = scenario if case is None else merge_case(scenario, case)
         where = _expectation(case)
-        references = ScenarioReferences(contract, merged, scenario["id"])
-        for kind, derived in (
-            ("error", references.error_references()),
-            ("meta", references.meta_references()),
-            ("delete", references.delete_value_references()),
-        ):
+        for kind, derived in _lane_agreed(ScenarioReferences(contract, merged, scenario["id"])):
             names = {
                 "error": (*ERROR_KEYS, "searchInputs"),
                 "meta": META_VALUES,
@@ -96,6 +95,37 @@ def fill(scenario: dict[str, Any], contract: Contract | None = None) -> None:
                 for key in names:
                     slot.setdefault(key, []).append(values.get(key, MISSING))
     _write(scenario, variants, found)
+
+
+def _lane_agreed(references: ScenarioReferences) -> list[tuple[str, dict[str, dict[str, Any]]]]:
+    """Return the error, meta and delete references of one scenario or case.
+
+    For a parallel call they are the values it gets whichever free lane it takes
+    (`ScenarioReferences.lane_assignments`).
+    """
+    references.all_lanes = True
+    out: list[tuple[str, dict[str, dict[str, Any]]]] = []
+    for kind, method in (
+        ("error", ScenarioReferences.error_references),
+        ("meta", ScenarioReferences.meta_references),
+        ("delete", ScenarioReferences.delete_value_references),
+    ):
+        runs = []
+        for assignment in references.lane_assignments():
+            references.lane_calls = assignment
+            runs.append(method(references))
+        agreed: dict[str, dict[str, Any]] = {}
+        for step in runs[0]:
+            seen = [run.get(step, {}) for run in runs]
+            keys = {key for values in seen for key in values}
+            agreed[step] = {
+                key: seen[0][key]
+                if all(key in other and other[key] == seen[0].get(key) for other in seen)
+                else VARIES
+                for key in keys
+            }
+        out.append((kind, agreed))
+    return out
 
 
 def _write(

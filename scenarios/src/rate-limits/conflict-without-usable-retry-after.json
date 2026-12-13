@@ -1,0 +1,131 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rate-limits/conflict-without-usable-retry-after",
+  "title": "A typed 409 without a usable Retry-After waits by the conflict formula with a Retry-After of 0, not backoff",
+  "description": "CONTRACT.md, \"Rate limits\": for a typed 409 idempotency_key_in_progress, a missing or unparsable Retry-After counts as 0 in the conflict formula, min(conflictIntervalCap, max(Retry-After, conflictMinimumWait) x 2^(n-1)) plus the Retry-After jitter, so conflictMinimumWait sets the floor. random 0. The first 409 has no Retry-After: 1 s. The second has an unparsable one: 2 s. The replay at 3 s returns the search. An SDK that backs off instead (0.5 s, then 1 s) sends its retries early, and one that stops retrying fails.",
+  "contract": ["2.6", "2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "review 2026-12-13 (INT-8); CONTRACT.md \"Rate limits\""
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.startSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 409,
+        "body": {
+          "fixture": "idempotency-key-in-progress"
+        },
+        "omitHeaders": ["Retry-After"]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [1, 1.01],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 409,
+        "body": {
+          "fixture": "idempotency-key-in-progress"
+        },
+        "headers": [["Retry-After", "soon"]],
+        "outsideSpec": "An unparsable Retry-After on a typed 409, as a proxy might rewrite it."
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [3, 3.01],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        },
+        "headers": [["Idempotent-Replayed", "true"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "pending",
+          "isComplete": false
+        },
+        "meta": {
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "replayed": true
+        }
+      }
+    },
+    "elapsed": {
+      "min": 3,
+      "max": 3.05
+    }
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "0.1",
+  "id": "faults/deadline-on-delete-search",
+  "title": "A deadline that ends deleteSearch raises ApiTimeoutError, or the 429's RateLimitError, with the last response's metadata",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": for a call that sends no POST /search and waits on no search ID, a deadline that ends a backoff sleep raises ApiTimeoutError carrying the last response's metadata, and one that ends a 429 sleep the 429's RateLimitError. deleteSearch gets a 0.3 s deadline; random 0. typed-500-backoff: a typed 500 whose 0.5 s backoff is cut. 429-sleep: a 429 whose 10 s Retry-After is within maxRetryWait but past the deadline. PHP, Python's sync client and Go run it: Rust's deleteSearch has no deadline option, and .NET, TypeScript and async Python end a call on their native deadline like a cancellation.",
+  "contract": ["2.4", "2.6", "2.8"],
+  "tags": ["synthetic", "in-process"],
+  "onlyFor": ["php", "python", "go"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "review 2026-12-13 (INT-3); CONTRACT.md \"Retries, timeouts and deadlines\""
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "deadline": {
+          "seconds": 0.3
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiTimeoutError",
+          "retryable": true,
+          "secretsAbsent": true
+        }
+      }
+    },
+    "elapsed": {
+      "min": 0.3,
+      "max": 0.35
+    }
+  },
+  "cases": {
+    "typed-500-backoff": {
+      "description": "The deadline cuts a typed 500's backoff: ApiTimeoutError."
+    },
+    "429-sleep": {
+      "description": "The deadline cuts a 429's sleep: the 429's RateLimitError.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "DELETE",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:10 GMT"]]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "RateLimitError",
+              "retryable": true,
+              "retryAfter": 10,
+              "secretsAbsent": true
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0.3,
+          "max": 0.35
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "0.1",
+  "id": "cancel/cancel-during-perform-search-poll-gap",
+  "title": "Cancelling performSearch in a poll gap sends no poll",
+  "description": "Polls honour cancellation (CONTRACT.md, \"Retries, timeouts and deadlines\"): native cancellation, or for PHP and sync Python the runner's cancel seam. Two terms, so the POST is async and returns the search running; the cancel at 3 s falls inside the 5 s gap before the first poll. No GET is sent and the step is cancelled.",
+  "contract": ["2.6", "2.8"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "review 2026-12-13 (SDK2-14); CONTRACT.md \"Retries, timeouts and deadlines\""
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?", "Can you grow broad beans in pots?"]
+      }
+    },
+    {
+      "id": "c1",
+      "cancel": "s1",
+      "at": 3
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?", "Can you grow broad beans in pots?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "cancelled": true
+      }
+    },
+    "elapsed": {
+      "min": 3,
+      "max": 3.05
+    }
+  }
+}

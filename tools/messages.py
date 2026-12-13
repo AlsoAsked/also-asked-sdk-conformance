@@ -17,7 +17,7 @@ import re
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-from tools.common import ROOT, encoded_json, is_idempotency_conflict, load_json
+from tools.common import ROOT, encoded_json, is_idempotency_conflict, load_json, reply_headers
 
 if TYPE_CHECKING:
     from tools.references import ScenarioReferences
@@ -119,7 +119,7 @@ def _names_injected_redirect(error: dict[str, Any]) -> bool:
 
 
 def _headers(reply: dict[str, Any]) -> dict[str, str]:
-    return {name.lower(): value for name, value in reply.get("headers", [])}
+    return reply_headers(reply)
 
 
 def _json(reply: dict[str, Any]) -> object:

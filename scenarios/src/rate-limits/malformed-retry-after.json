@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "rate-limits/malformed-retry-after",
   "title": "A malformed Retry-After is unusable: the SDK backs off, never trusting a lenient parser",
-  "description": "Retry-After is either ^[0-9]+$ seconds or an IMF-fixdate (CONTRACT.md, \"Rate limits\"); the obsolete RFC 850 and asctime date forms count as malformed too; anything else gets the backoff, 0.5 s with random 0. Each case is a value some lenient parser accepts, so a parser other than the contract's sleeps a different time and misses the window.",
+  "description": "Retry-After is either ^[0-9]+$ seconds or a valid IMF-fixdate (CONTRACT.md, \"Rate limits\"); the obsolete RFC 850 and asctime date forms count as malformed too, and so does an IMF-fixdate whose weekday isn't its date's or whose date doesn't exist; anything else gets the backoff, 0.5 s with random 0. Each case is a value some lenient parser accepts (a sign, a hexadecimal or exponent number, a digit separator, a date a lenient parser rolls over), so a parser other than the contract's sleeps a different time and misses the window.",
   "contract": ["2.10", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
@@ -289,6 +289,240 @@
             },
             "headers": [["Retry-After", "Tue Dec  1 12:00:30 2026"]],
             "outsideSpec": "A malformed Retry-After: The obsolete asctime date form, which RFC 9110 recipients may accept and Go's http.ParseTime reads as 30 s. The contract accepts only the IMF-fixdate the server and limiter send (review), so the SDK backs off instead."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "plus-sign": {
+      "description": "Retry-After '+30'.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "+30"]],
+            "outsideSpec": "A malformed Retry-After: A sign, which Go's strconv.Atoi, Python's int and JavaScript's Number read as 30 s. It matches neither ^[0-9]+$ nor an IMF-fixdate, so the SDK backs off instead."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "hex": {
+      "description": "Retry-After '0x1e'.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "0x1e"]],
+            "outsideSpec": "A malformed Retry-After: A hexadecimal number, which JavaScript's Number reads as 30 s. It matches neither ^[0-9]+$ nor an IMF-fixdate, so the SDK backs off instead."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "exponent": {
+      "description": "Retry-After '1e1'.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "1e1"]],
+            "outsideSpec": "A malformed Retry-After: An exponent, which JavaScript's Number and float parsers read as 10 s. It matches neither ^[0-9]+$ nor an IMF-fixdate, so the SDK backs off instead."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "underscore": {
+      "description": "Retry-After '3_0'.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "3_0"]],
+            "outsideSpec": "A malformed Retry-After: A digit separator, which Python's int reads as 30 s. It matches neither ^[0-9]+$ nor an IMF-fixdate, so the SDK backs off instead."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "wrong-weekday": {
+      "description": "Retry-After 'Mon, 01 Dec 2026 12:00:30 GMT'.",
+      "requires": "the HTTP stack gives the raw Retry-After header text",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Mon, 01 Dec 2026 12:00:30 GMT"]]
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "impossible-date": {
+      "description": "Retry-After 'Tue, 31 Feb 2026 12:00:30 GMT'.",
+      "requires": "the HTTP stack gives the raw Retry-After header text",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 31 Feb 2026 12:00:30 GMT"]]
           }
         },
         {

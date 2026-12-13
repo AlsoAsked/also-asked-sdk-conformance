@@ -32,6 +32,30 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   version:` line both name the tag, the slip of contract-v1.1.22 and contract-v1.2.0. CONTRACT.md, "Versions", gives
   the release-commit steps.
 
+- Deadline scenarios for the calls that had none: `lifecycle/start-search-deadline` (an ambiguous attempt, a cut
+  429 sleep, a typed 500 and an ambiguous attempt then a 429), `lifecycle/wait-for-search-deadline` (a poll gap and a
+  poll's retry sleep), `faults/deadline-on-delete-search` and `faults/deadline-on-iterate-searches-page`, which
+  fails an SDK whose `deadline` option bounds the whole walk instead of each page. They are `onlyFor` the languages
+  with a `deadline` option for the call, plus Go through its context deadline (not for `iterateSearches`, whose
+  context spans the walk), and Rust only for its request builders' calls.
+  `clock/429-sleep-returns-late-after-ambiguous-post` and `clock/429-sleep-returns-late-with-known-search-id` pin
+  that a 429 sleep returning late past the bound keeps both exceptions below.
+
+- Cancellation scenarios beyond the 429 sleep: `cancel/cancel-during-in-flight-request` (a GET waiting for its
+  headers), `cancel/cancel-during-body-read`, `cancel/cancel-during-conflict-sleep` and
+  `cancel/cancel-during-perform-search-poll-gap`. Each expects `cancelled` and no further request, and CONTRACT.md
+  ("Runners") says a cancelled step excuses neither an unconsumed reply nor an unexpected request.
+  `clock/cut-sleep-takes-its-jitter-draw` and `rate-limits/conflict-without-usable-retry-after` pin the two rules
+  below.
+
+- `rate-limits/retry-after-clamped-to-a-year` (a 400-digit value, 31536001 and a year-9999 date, each reported as
+  `retryAfter` 31536000 with a `RateLimitError` at once), `rate-limits/retry-after-with-malformed-date-header` (an
+  RFC 850, RFC 3339 or wrong-weekday `Date` counts as absent, so the local clock measures the Retry-After) and
+  `rate-limits/repeated-response-headers`. `rate-limits/malformed-retry-after` gains `+30`, `0x1e`, `1e1`, `3_0`, a
+  wrong weekday and 31 Feb; `rate-limits/malformed-rate-limit-headers` gains the same lenient number forms for
+  `X-RateLimit-*` and `X-AlsoAsked-Credits`. A source that lists a reply header twice now expands to a repeated
+  header (it replaced the first), and a reply that sets `Date` itself gets no other ("Scenario sources").
+
 - `clock/429-sleep-returns-late-past-wait-timeout` pins that a 429 sleep which isn't cut by the bound but returns late,
   past it, still raises that 429's `RateLimitError` (CONTRACT.md, "Retries, timeouts and deadlines": whenever the bound
   has passed by the time the next attempt would start and the last response was a 429; other cases keep their classes).
@@ -363,6 +387,42 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   body stalls past the body inactivity limit is ambiguous (the retry table and the outcome rule), and a search ID
   counts as known only once a complete 2xx from POST /search in that call has decoded. No SDK change beyond what
   these notes already asked.
+- `tools/derive.py` covers parallel lanes: a call whose lane its search ID fixes gets every derived value, and one
+  whose lane the runner's interleaving decides gets the values every lane it could take gives (`credits`,
+  `rateLimit`, `replayed` in `parallel/concurrent-perform-search-distinct-keys`). `tests/` covers `clock.sleepOverrun`,
+  the draw rules, the late-429 classes, the 409 end check, the Retry-After parsing and the first-GET time-to-headers
+  rule directly.
+- **Correction:** the first GET of `waitForSearch` isn't capped by `waitTimeout`: its time-to-headers limit is the
+  smaller of `requestTimeout` (or its default) and the remaining deadline, and `waitTimeout` doesn't cut its body
+  read, so `lifecycle/wait-for-search-zero-timeout` (whose GET now states `timeToHeaders` 30) is reachable on every
+  stack. Every later attempt is capped as before. A zero limit gave up at once in Go, .NET and httpx and meant no
+  limit in Guzzle.
+- **Correction:** a 429 sleep that returns late past the bound raises that 429's `RateLimitError` only when no
+  earlier POST /search attempt was ambiguous and the call isn't waiting on a known search ID; otherwise
+  `SearchOutcomeUnknownError` or `SearchWaitTimeoutError`, as for a cut sleep. The sentence read as overriding both
+  exceptions, which invites a resend that pays twice.
+- **Correction:** a deadline that ends `startSearch` gives `SearchOutcomeUnknownError` after an ambiguous attempt,
+  the 429's `RateLimitError` when it ends a 429 sleep, and `ApiTimeoutError` otherwise; the prose said any other case
+  was `ApiTimeoutError`. CONTRACT.md also says that Rust's calls other than its request builders' have no `deadline`
+  option. The reference checks measure an `iterateSearches` deadline from each page's start.
+- **Correction:** a jittered sleep that starts and is then cut, at a bound or by cancellation, takes its draw
+  (CONTRACT.md, "Retries, timeouts and deadlines", jitter): the SDK needs the jittered length to know whether the
+  sleep passes the bound. Only an attempt that ends the call draws nothing, now including one whose bound has
+  already passed, or that a cancel ended, when its response arrives. The reference timing model draws the same way;
+  no committed scenario relied on the old model, so none changed.
+- **Correction:** a typed 409 `idempotency_key_in_progress` without a usable `Retry-After` counts it as 0 in the
+  conflict formula, so `conflictMinimumWait` sets the floor; "Rate limits" said backoff applies, which the reference
+  checks never did.
+- **Correction:** `Retry-After` (CONTRACT.md, "Rate limits"): a delta-seconds value of any length is parsed without
+  overflow or warning, and every delay, either form, is clamped to 0 … 31536000 s (365 days) before it is used and
+  before it is reported as `retryAfter`; an IMF-fixdate whose weekday isn't its date's, or whose date doesn't exist,
+  is unparsable; and a `Date` header that isn't a valid IMF-fixdate is treated as absent, so the local clock is used.
+  The `^[0-9]+$` and strict IMF-fixdate grammar stays. PHP raised an `ErrorException` on a 21-digit value under an
+  error handler, TypeScript reported `Infinity`, Python backed off, and the SDKs read a malformed `Date` three ways.
+- **Correction:** a response header that occurs more than once counts as missing (CONTRACT.md, "Responses"). A
+  stack that joins repeats with a comma and a space gives a value the numeric headers and `Retry-After` refuse, and an
+  `X-Request-Id` or `CF-Ray` value with a comma counts as missing. TypeScript saw the joined value; PHP and Python
+  took the first.
 - The Q3 rule for a deadline outside `performSearch` is scoped to calls that send no POST /search and wait on no
   search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`). `startSearch`
   follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive
@@ -444,6 +504,12 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   gate's jobs.
 - `ci/release/publish_draft.py` marked a `-beta.0` release as the latest, because it read the beta number's
   truthiness: every beta is now a pre-release and never the latest.
+- `faults/deadline-after-answered-attempt` is no longer `onlyFor` Rust, whose `getAccount`, `listSearches` and
+  `getSearch` have no `deadline` option, and the negative cases of `options/request-timeout-not-positive` aren't for
+  Rust, whose `std::time::Duration` can't be negative. A Rust runner had no legal result for either.
+- The reference checks now fail a script that ends on a typed 409 before the call would end: the next 409 sleep must
+  pass `waitTimeout`, the deadline or startSearch's `startSearchConflictBudget`, which marks the step cut. A script
+  that dropped its last two 409s used to pass when its IDs agreed.
 - The reference tools' derivation (and so the values written into expanded scenarios) had five gaps, none of which any
   committed scenario hit. A Ray ID comes from a Cloudflare JSON body's `ray_id` when the reply has no `CF-Ray`, and
   `rayIds` counts it. A reply delayed in time but answered is no longer treated as timed out because the step ends in

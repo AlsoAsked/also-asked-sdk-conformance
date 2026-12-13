@@ -9,7 +9,8 @@ A source differs from its expanded file in three ways (CONTRACT.md, "Scenario so
   JSON body, each header the spec declares for the operation and status that has a default value,
   and CF-Ray; `omitHeaders` leaves named defaults out (and may name Date, which the mock server and
   in-process runners otherwise add to every reply), and a reply header given in the source
-  replaces a default of the same name or is added after them. X-RateLimit-Reset is the server's
+  replaces a default of the same name or is added after them; a name given again is added as a
+  repeated header. X-RateLimit-Reset is the server's
   time at the exchange plus the window, as the spec defines it: the clock start, the server
   offset and the exchange's window start (an exchange without a window takes the previous
   exchange's time). A declared header without a default must be given or omitted, except
@@ -396,12 +397,15 @@ class Expander:
         for name in sorted(omit - defaultable):
             msg = f"{where}: omitHeaders names {name}, which this reply wouldn't get by default"
             raise ExpandError(msg)
+        replaced: set[str] = set()
         for name, value in given:
+            # A given header replaces its default; a name given again is a repeated header.
             existing = next((pair for pair in headers if pair[0].lower() == name.lower()), None)
-            if existing is not None:
+            if existing is not None and name.lower() not in replaced:
                 existing[0], existing[1] = name, value
             else:
                 headers.append([name, value])
+            replaced.add(name.lower())
         out["headers"] = headers
         return out
 

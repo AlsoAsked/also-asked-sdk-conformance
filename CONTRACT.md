@@ -824,6 +824,10 @@ callers to set `AllowAutoRedirect = false`.
   Iterator items carry no `meta`. `deleteSearch` returns the DELETE's `ResponseMeta`.
 - `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` are each optional on `meta` and every error, never
   zero-filled. Every error scenario states which are present.
+- A response header that occurs more than once counts as missing, whatever the stack does with repeats. A stack that
+  joins them with a comma and a space (Fetch) gives a joined value: `Retry-After`, `X-RateLimit-*` and `X-AlsoAsked-Credits` then
+  fail their grammar ("Rate limits"), and an `X-Request-Id` or `CF-Ray` value that contains a comma counts as missing
+  (`rate-limits/repeated-response-headers`).
 - `Search.queries` is a list on every `Search`. Match queries by `query.term`, not by index. `query.status` and
   `Query.isSuccess` are the only signals for why `Query.results` is empty, and a `success` query can still have an
   empty list.
@@ -1148,11 +1152,15 @@ The retry rule is by response class, not a closed status list.
   `Retry-After` sleep), in the order it sleeps, and never for a poll gap or for an attempt that ends the call. A
   scenario's `random` list gives the draws in turn; after it runs out, its last value repeats
   (`clock/jitter-draw-order`). An attempt that ends the call (no retry remains, a 429 beyond `maxRetryWait`, a
-  non-retryable status) draws nothing, so the next sleep of a later call gets the next unused draw, not the one after
-  it (`clock/no-jitter-draw-for-ending-attempt`).
+  non-retryable status, a bound already passed or a cancel when its response arrives) draws nothing, so the next
+  sleep of a later call gets the next unused draw, not the one after it (`clock/no-jitter-draw-for-ending-attempt`).
+  A sleep that starts and is then cut, at a bound or by cancellation, still takes its draw: the SDK needs the jittered
+  length to know whether the sleep passes the bound (`clock/cut-sleep-takes-its-jitter-draw`,
+  `cancel/cancel-during-conflict-sleep`).
 - A 409 whose body is a JSON object with `status` exactly `idempotency_key_in_progress` is counted separately from
   `maxRetries`: retry n waits `min(conflictIntervalCap, max(Retry-After,
-  conflictMinimumWait) × 2^(n−1))` plus the Retry-After jitter. `performSearch` keeps retrying a 409 until
+  conflictMinimumWait) × 2^(n−1))` plus the Retry-After jitter, where a missing or unusable `Retry-After` counts as
+  0, so `conflictMinimumWait` sets the floor; it is never backoff (`rate-limits/conflict-without-usable-retry-after`). `performSearch` keeps retrying a 409 until
   `waitTimeout` or the deadline; `startSearch` stops after `startSearchConflictBudget`, measured from the call's start
   like `waitTimeout`: its last sleep is cut at the budget, then it raises. When either runs out, the SDK
   raises `SearchOutcomeUnknownError`, whose message adds that the key becomes usable again within 6 minutes. Any
@@ -1197,10 +1205,15 @@ The retry rule is by response class, not a closed status list.
   Python client's per-read limit are the exceptions, and each SDK's docs page says so; the Python exception covers `deadline`
   and `waitTimeout` as well as `requestTimeout`, in the header phase and in a body read. Each attempt's time-to-headers limit is the
   smallest of `requestTimeout` (or its default for the attempt), the remaining `waitTimeout` (in `performSearch` and
-  `waitForSearch`) and the remaining deadline the SDK can read. The body inactivity limit bounds each gap without
-  body bytes. `waitTimeout` bounds `performSearch` and `waitForSearch` including the final body. `deadline` bounds a
+  `waitForSearch`) and the remaining deadline the SDK can read. The one exception is the first GET of
+  `waitForSearch`, which `waitTimeout` doesn't cap: its limit is the smaller of `requestTimeout` (or its default) and
+  the remaining deadline, and `waitTimeout` doesn't cut its body read, so a `waitTimeout` of 0 still reads one search
+  (`lifecycle/wait-for-search-zero-timeout`). Every later attempt is capped as above. The body inactivity limit
+  bounds each gap without body bytes. `waitTimeout` bounds `performSearch` and `waitForSearch` including the final
+  body. `deadline` bounds a
   whole call (attempts, body reads, retries and sleeps) where the language has no native deadline: PHP, sync Python
-  and Rust's builder. Go, .NET, TypeScript and async Python use their native deadline and cancellation. Go's context
+  and Rust's builder. Rust's other calls have no `deadline` option: a caller bounds them with a native timeout, which
+  drops the future and so cancels the call. Go, .NET, TypeScript and async Python use their native deadline and cancellation. Go's context
   deadline gives the same error classes as the `deadline` option (the rules below), each wrapping
   `context.DeadlineExceeded`; the SDK tells a deadline from a cancel by comparing its clock seam with `ctx.Deadline()`,
   never by `ctx.Err()`. A .NET token, an `AbortSignal` and an asyncio timeout end the call like a cancellation, because
@@ -1208,22 +1221,29 @@ The retry rule is by response class, not a closed status list.
   iteration of `iterateSearches`, not one request. The `deadline` option of `iterateSearches` bounds each page
   request, since each page is a call; a caller who wants one bound on the walk wraps it in the language's native
   deadline.
-- Every call accepts the language's native cancellation; sleeps and polls honour it. Cancelling neither stops nor
+- Every call accepts the language's native cancellation; requests in flight, body reads, sleeps and polls honour it,
+  and a cancelled call sends nothing more (`cancel/cancel-during-in-flight-request`,
+  `cancel/cancel-during-body-read`, `cancel/cancel-during-conflict-sleep`, `cancel/cancel-during-rate-limit-sleep`,
+  `cancel/cancel-during-perform-search-poll-gap`, `lifecycle/cancel-during-poll-sleep`). Cancelling neither stops nor
   refunds a search, and an auto-generated key is lost on cancellation unless the caller read or supplied it.
 - A deadline that ends a 429 sleep raises the last response's `RateLimitError`, unless an earlier POST /search attempt
   was ambiguous (`SearchOutcomeUnknownError`) or the call is waiting on a known search ID (`SearchWaitTimeoutError`).
-  The same holds when the sleep isn't cut but returns late: whenever the bound has passed by the time the next attempt
-  would start and the last response was a 429, the error is that 429's `RateLimitError`, whatever the top-of-loop
-  bound check would otherwise raise (`clock/429-sleep-returns-late-past-wait-timeout`); every other case keeps the
-  classes below.
+  The same holds, with the same exceptions, when the sleep isn't cut but returns late: whenever the bound has passed
+  by the time the next attempt would start and the last response was a 429, the error is that 429's `RateLimitError`
+  only when no earlier POST /search attempt was ambiguous and the call isn't waiting on a known search ID
+  (`clock/429-sleep-returns-late-past-wait-timeout`); otherwise it is `SearchOutcomeUnknownError`
+  (`clock/429-sleep-returns-late-after-ambiguous-post`) or `SearchWaitTimeoutError`
+  (`clock/429-sleep-returns-late-with-known-search-id`), as for a cut sleep. Every other case keeps the classes below.
   Inside `performSearch` a deadline gives `SearchWaitTimeoutError` once the search ID is known,
   `SearchOutcomeUnknownError` after an ambiguous POST attempt, `RateLimitError` if it ended a 429 sleep, and
   `ApiTimeoutError` otherwise. For a call that sends no POST /search and waits on no search ID (`getAccount`,
   `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`), a deadline that ends a backoff sleep or an
   attempt raises `ApiTimeoutError` carrying the last response's metadata, and one that ends a 429 sleep the 429's
-  `RateLimitError` (`faults/deadline-after-answered-attempt`). `startSearch` follows the outcome rule (an ambiguous
-  attempt gives `SearchOutcomeUnknownError`, any other `ApiTimeoutError`), and `waitForSearch` raises
-  `SearchWaitTimeoutError`. A `waitTimeout` that cuts a poll's retry sleep after a 5xx raises
+  `RateLimitError` (`faults/deadline-after-answered-attempt`, `faults/deadline-on-delete-search`,
+  `faults/deadline-on-iterate-searches-page`). `startSearch` follows the outcome rule: after an ambiguous attempt
+  the error is `SearchOutcomeUnknownError`; otherwise a deadline that ends a 429 sleep gives that 429's
+  `RateLimitError`, and anything else `ApiTimeoutError` (`lifecycle/start-search-deadline`). `waitForSearch` raises
+  `SearchWaitTimeoutError` (`lifecycle/wait-for-search-deadline`). A `waitTimeout` that cuts a poll's retry sleep after a 5xx raises
   `SearchWaitTimeoutError` with the failed poll's metadata (`lifecycle/wait-timeout-cuts-poll-retry-sleep`); the
   reference checks derive these classes.
 - TypeScript accepts any `requestTimeout`; on Node a value above 300 s needs an injected fetch with a custom undici
@@ -1236,10 +1256,10 @@ The retry rule is by response class, not a closed status list.
 
 | Option | Type | Default | Unit | Meaning |
 |---|---|---|---|---|
-| `requestTimeout` | duration | synchronousPerformSearchPost: 130 s; other: 30 s | s | Per attempt, to the response headers. When set, it applies to every request. The remaining waitTimeout and deadline cap it. |
+| `requestTimeout` | duration | synchronousPerformSearchPost: 130 s; other: 30 s | s | Per attempt, to the response headers. When set, it applies to every request. The remaining waitTimeout (except on waitForSearch's first GET) and deadline cap it. |
 | `maxRetries` | integer | 2 | count | Retries of one request after no response, a 5xx or a 429; 0 turns retries off. 409 retries and a poll's 429s don't count. |
 | `maxRetryWait` | duration | 60 | s | Longest 429 Retry-After slept before a retry; 0 is valid. Polls inside the wait calls are bounded by waitTimeout instead. |
-| `waitTimeout` | duration | 1200 | s | Overall bound of performSearch and waitForSearch, including reading the final body. |
+| `waitTimeout` | duration | 1200 | s | Overall bound of performSearch and waitForSearch, including reading the final body; it doesn't cap waitForSearch's first GET. |
 | `deadline` | point in time or duration | none | s | Overall bound per call where the language has no native deadline (PHP, sync Python, Rust). |
 | `environment` | enum | none |  | An assertion: inferred from a known key prefix when unset (with a custom base URL too), else null. |
 | `baseUrl` | URL | none |  | Inferred from the key prefix when unset; a custom base URL turns off base-URL inference and the prefix check, while environment is still inferred from a known prefix. |
@@ -1342,9 +1362,11 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   and points to webhooks and `waitForSearch`.
 - `waitForSearch(id)` sends its first GET at once, then polls on the same schedule. This is a decision of this
   contract, not of the plan: the schedule counts from the POST, and `waitForSearch` has none, so its clock starts with
-  its first GET (`helpers/wait-for-search`). A `waitTimeout` of 0 sends that one GET and no more: a complete search
-  is returned, and otherwise the call raises `SearchWaitTimeoutError` with the last search at once, without sleeping a
-  poll gap (`lifecycle/wait-for-search-zero-timeout`).
+  its first GET (`helpers/wait-for-search`). That first GET isn't capped by `waitTimeout`: its time-to-headers
+  limit is the smaller of `requestTimeout` (or its default) and the remaining deadline ("Retries, timeouts and
+  deadlines"). A `waitTimeout` of 0 sends that one GET and no more: a complete search is returned, and otherwise the
+  call raises `SearchWaitTimeoutError` with the last search at once, without sleeping a poll gap
+  (`lifecycle/wait-for-search-zero-timeout`).
 - Poll schedule, fixed: wait 5, 10, 20 and 40 s between the first polls (after a POST answered at once, polls at 5,
   15, 35 and 75 s), then every 60 s. Each gap starts when the previous response arrived: the POST's, or the previous
   poll's after its retries, so a slow synchronous POST moves every later poll (`lifecycle/poll-gap-from-slow-response`).
@@ -1380,11 +1402,18 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   `rateLimit` is then absent, as it has no partial form, and `credits` is absent
   (`rate-limits/malformed-rate-limit-headers`). Nothing else about the response changes: the call still succeeds or
   fails by its status.
-- `Retry-After` for 429 and 409: `^[0-9]+$` is seconds from receipt; anything else is an IMF-fixdate (the form the
-  server and the limiter send) minus the response's `Date` (the local clock only when `Date` is absent); otherwise it
-  is unparsable and backoff applies. The obsolete RFC 850 and asctime date forms count as unparsable
-  (`rate-limits/malformed-retry-after`). The
-  delay is clamped at zero, and the raw value never goes to a lenient date parser.
+- `Retry-After` for 429 and 409: `^[0-9]+$` is seconds from receipt, parsed without overflow or warning whatever its
+  length; anything else is an IMF-fixdate (the form the server and the limiter send) minus the response's `Date`;
+  otherwise it is unparsable. A `+`, `0x`, an exponent or a digit separator is unparsable, as are the obsolete RFC 850
+  and asctime date forms and an IMF-fixdate whose weekday isn't its date's or whose date doesn't exist (31 Feb)
+  (`rate-limits/malformed-retry-after`). A `Date` header that isn't itself a valid IMF-fixdate counts as absent, and
+  without one the SDK uses its local clock (`rate-limits/http-date-without-date-header`,
+  `rate-limits/retry-after-with-malformed-date-header`). Every delay, either form, is clamped to 0 … 31536000 s
+  (365 days) before it is used and before it is reported as `retryAfter`
+  (`rate-limits/retry-after-clamped-to-a-year`). The raw value never goes to a lenient date or number parser.
+- An unparsable or missing `Retry-After` on a 429 means backoff. On a typed 409 `idempotency_key_in_progress` it
+  counts as 0 in the conflict formula ("Retries, timeouts and deadlines"), so `conflictMinimumWait` sets the floor,
+  never backoff (`rate-limits/conflict-without-usable-retry-after`).
 - Sleep = delay + the Retry-After jitter. `maxRetryWait` is checked against the un-jittered delay; beyond it the SDK
   raises at once (429 only). Errors expose `retryAfter`. Classification never looks at `remaining`. The
   `RateLimitError` message states the wait in whole seconds and never mentions `resetAt`.
@@ -1564,7 +1593,8 @@ A source is an expanded scenario with the parts the spec or the contract already
   `X-RateLimit-Reset` the server's time at the exchange plus 300, as the spec defines it. `Retry-After` has no default:
   each reply sets it or lists it in `omitHeaders`, which records every deliberate omission and stays in the expanded
   file. `omitHeaders` may also name `Date`, which the mock server and in-process runners otherwise add to every
-  reply; such a reply has no `Date`, so the SDK has only its local clock. `Idempotent-Replayed` appears only where a
+  reply; such a reply has no `Date`, so the SDK has only its local clock. A reply that sets `Date` itself gets no
+  other. A header the source lists more than once is sent once per listing, in order. `Idempotent-Replayed` appears only where a
   reply sets it. A status the spec doesn't declare needs
   `outsideSpec` with the reason, and `defaultHeaders: false` sends exactly the listed headers.
 - Request expectations: each method's default headers are merged in: `Accept`, `User-Agent` (the form in
@@ -1586,7 +1616,8 @@ Durations in the client options and the arguments (`requestTimeout`, `maxRetryWa
 arithmetic, never through an SDK helper, so an SDK that reads a duration in another unit fails
 (`options/duration-wrong-unit`). A `deadline` argument counts from the step's start; where the option takes a point in
 time, the runner adds it to the virtual clock. Scenarios with a `deadline` argument are `onlyFor` PHP, Python (run on
-the sync client), Rust and Go. A Go runner gives the call a context whose `Deadline()` is the step's start plus the
+the sync client), Rust and Go, or fewer: Rust only for its request builders' calls, and Go not for a per-page bound
+of `iterateSearches`, since its context deadline spans the walk. A Go runner gives the call a context whose `Deadline()` is the step's start plus the
 deadline on the virtual clock, and cancels it when the virtual clock reaches that time (a derived context then reports
 `context.Canceled`, which is why the SDK compares its clock with `ctx.Deadline()`). .NET, TypeScript and async Python
 don't run them: their native deadline ends a call like a cancellation, which the cancel scenarios cover.
@@ -1750,7 +1781,7 @@ was due, not when the reply left: after a timeout fault or `delayHeaders` it is 
 which no scenario depends on.
 
 A runner fails on an unknown field or step kind (an unknown key in a step's expectation or at the top level of
-`expect` included), an unconsumed reply or an unexpected request. In process it
+`expect` included), an unconsumed reply or an unexpected request; a cancelled step excuses neither. In process it
 also checks what the socket pass checks on the wire, so a scenario that runs only in process isn't left
 unchecked: every listed header, the `Idempotency-Key` value of each request (the scenario's key, the same across
 `sameIdempotencyKeyAs`, different across `distinctIdempotencyKeys`), and `exactlyOnce` and `forbidden` headers. It
@@ -1848,19 +1879,23 @@ runner checks both. A runner that doesn't know a condition runs the scenario. Th
   an error's `requestIds`, `rayIds` and `attempts` from the failing request's attempts, its `requestId` as the last of
   those request IDs, and its `rayId`, `credits`, `rateLimit` and `retryAfter` from the last response among them; `present` and `absent` against the class's fields in `errors.json`; `retryBefore` as the first attempt
   plus `idempotencyKeyRetention`; and every `window` against the timing model of "Retries, timeouts and deadlines"
-  (backoff, the 429 and 409 waits with jitter from `random`, the poll gaps, and a timeout's time to headers).
+  (backoff, the 429 and 409 waits with jitter from `random`, the poll gaps, and a timeout's time to headers). A
+  parallel call's values come from its lane; where the runner's interleaving decides which lane a call takes, only
+  the values every lane it could take gives are written into the expectation (`tools/derive.py`).
   `tools/decisions.py` adds the decisions behind them: the error class, `type`, `statusCode` and `retryable` the last
   reply calls for (with SearchOutcomeUnknownError after an ambiguous POST /search attempt, an untyped class for a
   non-2xx body cut off or failing to decompress, UnexpectedResponseError for a complete 2xx text body that isn't
   JSON or a complete 2xx JSON body that isn't an object or lacks an `id` its model needs, and `type` as the body's
   `status` string even when the SDK doesn't know it), key reuse and `async:
   true` on retries after an ambiguous attempt, the async-first rule re-checked before every POST attempt, `timeToHeaders` as the
-  smallest of the options' limit, the remaining `waitTimeout` and the remaining deadline, each expected `value` against what the reply (or webhook vector) decodes to
+  smallest of the options' limit, the remaining `waitTimeout` (not for `waitForSearch`'s first GET) and the
+  remaining deadline, each expected `value` against what the reply (or webhook vector) decodes to
   through `spec/models.json` (`tools/normalise.py`), and a webhook step's error class and `reason` against its
   vector's. `tools/references.py` also replays each call's retries: no retry past `maxRetries` (a poll's 429s
   excepted) or past `maxRetryWait`, no reply retried that the table never retries, no script that ends where the SDK
-  would still retry, and no attempt sent past the call's bound (`waitTimeout`, the deadline, startSearch's 409
-  budget). The timing model sends each attempt when the previous response arrived (delayed headers and body gaps
+  would still retry (a typed 409 included: the script must end where the next sleep passes `waitTimeout`, the
+  deadline or startSearch's 409 budget), and no attempt sent past the call's bound (`waitTimeout`, the deadline,
+  startSearch's 409 budget; for `iterateSearches`, the deadline from each page's start). The timing model sends each attempt when the previous response arrived (delayed headers and body gaps
   included) plus its wait. `elapsed` isn't derived.
 - `python tools/spec.py check` also fails when `spec/openapi.json` differs from the canonical-JSON SHA-256 in
   `spec/SOURCE.json`, when a `serverDefaults` pointer in `defaults.json` doesn't resolve to its value, and when the

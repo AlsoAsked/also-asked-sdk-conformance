@@ -1,0 +1,150 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/wait-for-search-deadline",
+  "title": "A deadline that ends waitForSearch raises SearchWaitTimeoutError with the search ID",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": waitForSearch raises SearchWaitTimeoutError when the deadline ends it, in Go through the context's Deadline(). The deadline is 5.2 s and random 0. The first GET shows a running search and the first poll is at 5 s. poll-gap: that poll shows it running too, and the 10 s gap to the next would end past the deadline, so the call sleeps until 5.2 s and raises SearchWaitTimeoutError carrying the ID and the last search. poll-retry-sleep: that poll gets a typed 500 and its 0.5 s backoff would end past the deadline. An SDK that raises ApiTimeoutError, a bare context error or the 500's ServerError fails.",
+  "contract": ["2.6", "2.8"],
+  "tags": ["synthetic", "in-process"],
+  "onlyFor": ["php", "python", "rust", "go"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "review 2026-12-13 (INT-3); CONTRACT.md \"Retries, timeouts and deadlines\""
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "deadline": {
+          "seconds": 5.2
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchWaitTimeoutError",
+          "retryable": false,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "fields": {
+            "lastSearch": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "running",
+              "isComplete": false
+            }
+          },
+          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "elapsed": {
+      "min": 5.2,
+      "max": 5.25
+    }
+  },
+  "cases": {
+    "poll-gap": {
+      "description": "The deadline cuts the second poll gap."
+    },
+    "poll-retry-sleep": {
+      "description": "The deadline cuts the backoff after the first poll's typed 500.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-running"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5, 5.01]
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchWaitTimeoutError",
+              "retryable": false,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "fields": {
+                "lastSearch": {
+                  "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+                  "status": "running",
+                  "isComplete": false
+                }
+              },
+              "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"],
+              "secretsAbsent": true
+            }
+          }
+        },
+        "elapsed": {
+          "min": 5.2,
+          "max": 5.25
+        }
+      }
+    }
+  }
+}

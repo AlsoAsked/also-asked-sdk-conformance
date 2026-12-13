@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "0.1",
+  "id": "cancel/cancel-during-in-flight-request",
+  "title": "Cancelling while a request waits for its headers ends the call with no retry",
+  "description": "Every call accepts the language's native cancellation (CONTRACT.md, \"Retries, timeouts and deadlines\"); PHP and sync Python use the runner's cancel seam. getAccount's GET waits for headers that arrive only after 10 s, within the 30 s requestTimeout; the cancel at 2 s ends the call as cancelled. An SDK that reports the cancel as ApiTimeoutError (.NET's TaskCanceledException taken for a timeout, Go's context error taken for a deadline) or retries the GET fails. The delayed reply keeps it out of the socket pass.",
+  "contract": ["2.6"],
+  "tags": ["synthetic", "in-process"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "review 2026-12-13 (SDK2-14); CONTRACT.md \"Retries, timeouts and deadlines\""
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "c1",
+      "cancel": "s1",
+      "at": 2
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "timeToHeaders": 30
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        },
+        "delayHeaders": 10
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "cancelled": true
+      }
+    },
+    "elapsed": {
+      "min": 2,
+      "max": 2.05
+    }
+  }
+}

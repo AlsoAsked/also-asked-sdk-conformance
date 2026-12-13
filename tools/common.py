@@ -52,6 +52,35 @@ def is_idempotency_conflict(reply: dict[str, Any]) -> bool:
     return isinstance(payload, dict) and payload.get("status") == "idempotency_key_in_progress"
 
 
+def reply_headers(reply: dict[str, Any]) -> dict[str, str]:
+    """Return a reply's usable headers by lowercase name (CONTRACT.md, "Responses").
+
+    A header that occurs more than once counts as missing, and so does an `X-Request-Id` or
+    `CF-Ray` value with a comma (a stack that joins repeats with `, ` gives one).
+    """
+    pairs = reply.get("headers", [])
+    counts: dict[str, int] = {}
+    for name, _ in pairs:
+        counts[name.lower()] = counts.get(name.lower(), 0) + 1
+    return {
+        name.lower(): value
+        for name, value in pairs
+        if counts[name.lower()] == 1
+        and not (name.lower() in {"x-request-id", "cf-ray"} and "," in value)
+    }
+
+
+def new_page(before: dict[str, Any], exchange: dict[str, Any]) -> bool:
+    """Whether an exchange of iterateSearches asks for another page than the one before it."""
+    return bool(
+        before.get("step") == exchange.get("step")
+        and exchange["request"]["method"] == "GET"
+        and exchange["request"]["path"] == "/search"
+        and before["request"].get("query", {}).get("page")
+        != exchange["request"].get("query", {}).get("page")
+    )
+
+
 def encoded_json(reply: dict[str, Any]) -> Any:  # noqa: ANN401 - JSON documents have no fixed type
     """Return the JSON a complete encoded reply body decodes to, or None.
 

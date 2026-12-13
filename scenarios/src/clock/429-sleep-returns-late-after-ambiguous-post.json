@@ -1,0 +1,103 @@
+{
+  "schemaVersion": "0.1",
+  "id": "clock/429-sleep-returns-late-after-ambiguous-post",
+  "title": "A 429 sleep that returns late past waitTimeout after a lost POST raises SearchOutcomeUnknownError, not RateLimitError",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": a 429 sleep that returns late past the bound raises that 429's RateLimitError only when no earlier POST /search attempt was ambiguous and the call isn't waiting on a known search ID. waitTimeout 11.008 s, so the one-term POST is async. The first POST's connection is reset after the request was sent (ambiguous); its 0.5 s backoff (random 0) returns 5 ms late (sleepOverrun 0.005), at 0.505 s. The retry gets a 429 with Retry-After 10 s, and the draw 0.5 gives a 10.5 s sleep that ends at 11.005 s, before the bound and so not cut, but returns at 11.01 s, past it. No third POST is sent. The error is SearchOutcomeUnknownError with the key and attempts 2. An SDK that raises the 429's RateLimitError (retryable, so callers resend with a new key and may pay twice), or ApiTimeoutError, fails.",
+  "contract": ["2.6", "2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "review 2026-12-13 (INT-2, SDK2-9); CONTRACT.md \"Retries, timeouts and deadlines\""
+  },
+  "clock": {
+    "start": "2026-12-01T12:00:00Z",
+    "serverOffset": 0,
+    "sleepOverrun": 0.005
+  },
+  "random": [0, 0.5],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "waitTimeout": {
+          "seconds": 11.008
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "fault": "reset-before-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "sameIdempotencyKeyAs": "x1",
+        "window": [0.505, 0.515],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "10"]],
+        "outsideSpec": "A seconds-form Retry-After, which the server never sends but a proxy may: it keeps the arithmetic plain."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchOutcomeUnknownError",
+          "retryable": false,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "attempts": 2,
+          "messageContains": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "elapsed": {
+      "min": 11.01,
+      "max": 11.06
+    }
+  }
+}
