@@ -780,7 +780,9 @@ callers to set `AllowAutoRedirect = false`.
   and the check fails if a pinned spec lists them again.
 - `meta: ResponseMeta` sits on every top-level object a call returns (Account, SearchPage, Search) and is excluded
   from equality and serialisation, and absent on objects parsed from webhooks. For `performSearch` and
-  `waitForSearch` it is the last response's, with `idempotencyKey` and `replayed` carried over from the POST.
+  `waitForSearch` it is the last response's, with `idempotencyKey` and `replayed` carried over from the POST. On a call
+  that sent no POST, `idempotencyKey` is absent and `replayed` is `false` (the spec's `ResponseMeta.replayed` is a
+  non-optional boolean that decodes a missing header to `false`).
   Iterator items carry no `meta`. `deleteSearch` returns the DELETE's `ResponseMeta`.
 - `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` are each optional on `meta` and every error, never
   zero-filled. Every error scenario states which are present.
@@ -1544,8 +1546,10 @@ don't run them: their native deadline ends a call like a cancellation, which the
   them), `retryBefore` for SearchOutcomeUnknownError, message substrings with `{concept}` placeholders filled from the
   SDK's names and `{call.<name>}` placeholders filled with its call form and the error's `searchId` or
   `idempotencyKey`, and `secretsAbsent`), or `cancelled`; plus `elapsed` (total virtual seconds) and
-  `distinctIdempotencyKeys`. `meta.present` and `meta.absent` may name any of six fields: the five above,
-  `idempotencyKey` and `replayed` (both absent on a call that sent no POST, `rate-limits/429-during-wait`), and an error's
+  `distinctIdempotencyKeys`. `meta.present` and `meta.absent` may name any of six fields: the five above and
+  `idempotencyKey` (absent on a call that sent
+  no POST, `rate-limits/429-during-wait`). `replayed` is a boolean on every `ResponseMeta`, so a scenario states it as a
+  value, `false` on a call that sent no POST, and never in `present` or `absent`. An error's
   `present` may also name `idempotencyKey`. A runner always fails on a request the script doesn't expect, so no
   outcome says so.
 - Patterns (`pattern` in header expectations and `argument`) use the syntax RE2 and ECMAScript share, with search

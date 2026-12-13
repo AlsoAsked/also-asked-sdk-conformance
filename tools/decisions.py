@@ -30,7 +30,13 @@ import base64
 import json
 from typing import TYPE_CHECKING, Any
 
-from tools.common import ROOT, CheckError, is_idempotency_conflict, load_json
+from tools.common import (
+    ROOT,
+    CheckError,
+    headers_delayed_out,
+    is_idempotency_conflict,
+    load_json,
+)
 from tools.normalise import Normaliser, mismatches, webhook_event
 
 if TYPE_CHECKING:
@@ -118,14 +124,20 @@ class Decisions:
             for call in [step, *step.get("parallel", [])]
         }
 
-    def ambiguous(self, reply: dict[str, Any], *, timed_out: bool = False) -> bool:
-        """Whether a POST /search attempt's reply leaves the outcome unknown (the retry table)."""
+    def ambiguous(
+        self, reply: dict[str, Any], *, timed_out: bool = False, limit: float | None = None
+    ) -> bool:
+        """Whether a POST /search attempt's reply leaves the outcome unknown (the retry table).
+
+        `limit` is the attempt's time-to-headers limit: delayed headers that reach it are a
+        timeout whatever the step ends in.
+        """
         fault = reply.get("fault")
         status = reply.get("status", 0)
         if (
             fault in NO_RESPONSE
             or (fault in CUT_OFF and status < HTTP_REDIRECT)
-            or (timed_out and "delayHeaders" in reply)
+            or headers_delayed_out(reply, timed_out=timed_out, limit=limit)
         ):
             return True
         if is_idempotency_conflict(reply):
@@ -159,11 +171,17 @@ class Decisions:
             return f"the reply doesn't decode ({error})"
         return None
 
-    def response_class(self, reply: dict[str, Any], *, timed_out: bool) -> str | None:
+    def response_class(
+        self, reply: dict[str, Any], *, timed_out: bool, limit: float | None = None
+    ) -> str | None:
         """Return the error class a final reply calls for on its own (no POST rule)."""
         fault = reply.get("fault")
         status = reply.get("status")
-        if fault == "timeout" or (timed_out and ("delayHeaders" in reply or "bodyGap" in reply)):
+        if (
+            fault == "timeout"
+            or headers_delayed_out(reply, timed_out=timed_out, limit=limit)
+            or (timed_out and "bodyGap" in reply)
+        ):
             return "ApiTimeoutError"
         # A 2xx body cut off or failing to decompress is a broken transfer; a non-2xx one keeps its
         # status and loses its type (_status_type), so the status fallbacks below classify it.
@@ -198,18 +216,31 @@ class Decisions:
         label = f"expect.steps.{step}.error"
         timed_out = error["class"] == "ApiTimeoutError"
         last = exchanges[-1]["reply"]
-        expected = self.response_class(last, timed_out=timed_out)
+        last_limit = self.refs.attempt_limit(exchanges[-1])
+        expected = self.response_class(last, timed_out=timed_out, limit=last_limit)
         if expected is None and self.undecodable(step, last) is not None:
             expected = "UnexpectedResponseError"
         posts = [e for e in exchanges if e["request"]["method"] == "POST"]
         # The outcome rule covers a POST /search that ended without a 2xx; a complete 2xx that
         # doesn't decode stays an UnexpectedResponseError carrying the key (review).
-        complete_2xx = HTTP_OK <= (last.get("status") or 0) < HTTP_REDIRECT and "fault" not in last
+        complete_2xx = (
+            HTTP_OK <= (last.get("status") or 0) < HTTP_REDIRECT
+            and "fault" not in last
+            and not headers_delayed_out(last, timed_out=timed_out, limit=last_limit)
+        )
         if posts and exchanges[-1]["request"]["method"] == "POST" and not complete_2xx:
             proved = (last.get("status"), _status_type(last)) in PROVES_NO_SEARCH or (
                 last.get("status") == HTTP_UNPROCESSABLE and _status_type(last) is not None
             )
-            if any(self.ambiguous(e["reply"], timed_out=timed_out) for e in posts) and not proved:
+            if (
+                any(
+                    self.ambiguous(
+                        e["reply"], timed_out=timed_out, limit=self.refs.attempt_limit(e)
+                    )
+                    for e in posts
+                )
+                and not proved
+            ):
                 expected = "SearchOutcomeUnknownError"
         if expected is None or error["class"] in {"SearchWaitTimeoutError", "SearchDeletedError"}:
             return
@@ -285,7 +316,9 @@ class Decisions:
                         f"exchange {attempt['id']}: {which} sends async {sent}; "
                         f"the contract gives {expected}"
                     )
-            ambiguous = ambiguous or self.ambiguous(attempt["reply"], timed_out=timed_out)
+            ambiguous = ambiguous or self.ambiguous(
+                attempt["reply"], timed_out=timed_out, limit=self.refs.attempt_limit(attempt)
+            )
 
     def expected_async(
         self, call: dict[str, Any], attempt: dict[str, Any], exchanges: list[dict[str, Any]]

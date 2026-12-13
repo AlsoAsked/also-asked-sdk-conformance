@@ -33,7 +33,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from tools import expand
-from tools.common import ROOT, is_idempotency_conflict, load_json
+from tools.common import ROOT, headers_delayed_out, is_idempotency_conflict, load_json
 from tools.messages import MessageCheck, Messages
 
 if TYPE_CHECKING:
@@ -73,17 +73,19 @@ def _is_success(status: int | None) -> bool:
     return status is not None and HTTP_OK <= status < HTTP_REDIRECT
 
 
-def headers_received(reply: dict[str, Any], *, timed_out: bool = False) -> bool:
+def headers_received(
+    reply: dict[str, Any], *, timed_out: bool = False, limit: float | None = None
+) -> bool:
     """Whether the SDK reads a reply's headers.
 
-    Not for a connection fault (the reset and timeout faults), nor for delayed headers when the
-    step ends in ApiTimeoutError (the delay is what timed out). A truncated or badly encoded body
-    still came with its headers.
+    Not for a connection fault (the reset and timeout faults), nor for delayed headers that
+    outlast the attempt (`headers_delayed_out`). A truncated or badly encoded body still came
+    with its headers.
     """
     return (
         "status" in reply
         and reply.get("fault") not in CONNECTION_FAULTS
-        and not (timed_out and "delayHeaders" in reply)
+        and not headers_delayed_out(reply, timed_out=timed_out, limit=limit)
     )
 
 
@@ -107,9 +109,12 @@ class Contract:
         self.limits = {entry["name"]: entry["value"] for entry in defaults["limits"]}
         self.iterate_searches_count: int = defaults["iterateSearchesCount"]
         self.messages = Messages()
-        classes = {
-            entry["name"]: entry
-            for entry in load_json(ROOT / "contract" / "errors.json")["classes"]
+        errors = load_json(ROOT / "contract" / "errors.json")
+        classes = {entry["name"]: entry for entry in errors["classes"]}
+        # The names errors.json lists as error fields, apart from the base-class members.
+        self.field_names: set[str] = {entry["name"] for entry in errors["fields"]} - {
+            "message",
+            "retryable",
         }
         self.fields: dict[str, set[str]] = {}
         for name, first in classes.items():
@@ -225,6 +230,10 @@ class ScenarioReferences:
                 out[call["id"]] = lanes[lane]
         return out
 
+    def attempt_limit(self, exchange: dict[str, Any]) -> float:
+        """Return an attempt's time-to-headers limit: its stated one, else the contract's."""
+        return float(exchange["request"].get("timeToHeaders", self.limit_of(exchange)))
+
     def call_exchanges(self, call: str) -> list[dict[str, Any]]:
         """Return one call's exchanges: its step's, or its lane's for a parallel call."""
         return self.lane_calls.get(call) or self.step_exchanges(call)
@@ -317,7 +326,9 @@ class ScenarioReferences:
     ) -> tuple[int, dict[str, Any]] | None:
         for index in range(len(exchanges) - 1, -1, -1):
             reply = exchanges[index]["reply"]
-            if headers_received(reply, timed_out=timed_out):
+            if headers_received(
+                reply, timed_out=timed_out, limit=self.attempt_limit(exchanges[index])
+            ):
                 return index, reply
         return None
 
@@ -388,14 +399,16 @@ class ScenarioReferences:
             if e["request"]["method"] == "POST" and _is_success(e["reply"].get("status"))
         ]
         if not posts:
-            for name in ("idempotencyKey", "replayed"):
-                if name in meta.get("present", []) or name in meta:
-                    self.problem(f"{label}.{name} is expected, but the call sent no POST")
+            if "idempotencyKey" in meta.get("present", []) or "idempotencyKey" in meta:
+                self.problem(f"{label}.idempotencyKey is expected, but the call sent no POST")
+            if meta.get("replayed") is True:
+                self.problem(f"{label}.replayed is True, but the call sent no POST")
             return
         post = posts[-1]
-        for name in ("idempotencyKey", "replayed"):
-            if name in meta.get("absent", []):
-                self.problem(f"{label}.absent lists {name}, but the call sent a POST that set it")
+        if "idempotencyKey" in meta.get("absent", []):
+            self.problem(
+                f"{label}.absent lists idempotencyKey, but the call sent a POST that set it"
+            )
         if "replayed" in meta:
             replayed = _headers(post["reply"]).get("idempotent-replayed") == "true"
             if meta["replayed"] != replayed:
@@ -444,7 +457,7 @@ class ScenarioReferences:
         sent = [
             _headers(e["reply"])
             for e in attempts
-            if headers_received(e["reply"], timed_out=timed_out)
+            if headers_received(e["reply"], timed_out=timed_out, limit=self.attempt_limit(e))
         ]
         request_ids = [h["x-request-id"] for h in sent if "x-request-id" in h]
         derived = self._derived(attempts, timed_out=timed_out)
@@ -454,6 +467,7 @@ class ScenarioReferences:
         derived = {name: value for name, value in derived.items() if name in fields}
         self._compare(label, error, derived)
         listed = set(error.get("present", [])) | set(error.get("absent", []))
+        self._check_foreign_fields(label, error, fields)
         missing = [name for name in META_NAMES if name not in listed]
         if missing:
             self.problem(f"{label} lists none of present or absent for {', '.join(missing)}")
@@ -477,6 +491,11 @@ class ScenarioReferences:
                 self.problem(
                     f"{label}.retryBefore must be {expected}, the first attempt plus 24 hours"
                 )
+
+    def _check_foreign_fields(self, label: str, error: dict[str, Any], fields: set[str]) -> None:
+        for name in sorted(self.contract.field_names - fields):
+            if name in error:
+                self.problem(f"{label}.{name} is expected, but {error['class']} has no such field")
 
     def check_windows(self) -> None:
         """Check every window, and every retry, against the timing model, step by step."""
@@ -584,7 +603,7 @@ class _StepModel:
 
     def run(self) -> None:  # noqa: C901, PLR0912 - one branch per timing rule
         """Walk the exchanges, checking windows, bounds and retry counts."""
-        retries = counted = conflicts = polls = 0
+        counted = conflicts = polls = 0
         previous, wait = self.start, 0.0
         for index, exchange in enumerate(self.exchanges):
             request, reply = exchange["request"], exchange["reply"]
@@ -611,7 +630,7 @@ class _StepModel:
                     wait = self.contract.poll_gap(polls)
                 else:
                     wait = 0.0
-                retries = counted = 0
+                counted = 0
                 if not last and not _succeeded(reply) and self._same_request(index):
                     self.refs.problem(
                         f"exchange {self.exchanges[index + 1]['id']}: a {reply.get('status')} "
@@ -624,7 +643,8 @@ class _StepModel:
                     conflicts, seconds or 0.0, self.draws.take(consume=not last)
                 )
                 continue
-            n = retries + 1
+            # n counts the retries maxRetries covers, so a poll's 429 doesn't advance it.
+            n = counted + 1
             if kind == "rate" and seconds is not None:
                 jitter = self.contract.limits["retryAfterJitter"][1]
                 wait = seconds + jitter * self.draws.take(consume=not last)
@@ -638,7 +658,7 @@ class _StepModel:
                 break
             if not self._same_request(index):
                 continue
-            retries, counted = n, counted + counts
+            counted += counts
             if counted > self.max_retries:
                 self.refs.problem(
                     f"exchange {self.exchanges[index + 1]['id']}: retry {counted} is beyond "

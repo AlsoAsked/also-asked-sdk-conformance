@@ -52,6 +52,19 @@ def is_idempotency_conflict(reply: dict[str, Any]) -> bool:
     return isinstance(payload, dict) and payload.get("status") == "idempotency_key_in_progress"
 
 
+def headers_delayed_out(
+    reply: dict[str, Any], *, timed_out: bool = False, limit: float | None = None
+) -> bool:
+    """Whether a reply's delayed headers outlast the attempt, so the SDK times out waiting.
+
+    That is when the step ends in ApiTimeoutError (the delay is what timed out), or when the delay
+    reaches the attempt's time-to-headers limit, whatever the step ends in.
+    """
+    if "delayHeaders" not in reply:
+        return False
+    return timed_out or (limit is not None and reply["delayHeaders"] >= limit)
+
+
 class CheckError(Exception):
     """A check found a problem; the message says what and how to fix it."""
 

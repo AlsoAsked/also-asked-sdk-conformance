@@ -919,15 +919,7 @@
       "type": "array",
       "uniqueItems": true,
       "items": {
-        "enum": [
-          "requestId",
-          "rayId",
-          "credits",
-          "rateLimit",
-          "retryAfter",
-          "idempotencyKey",
-          "replayed"
-        ]
+        "enum": ["requestId", "rayId", "credits", "rateLimit", "retryAfter", "idempotencyKey"]
       }
     },
     "rateLimit": {
@@ -988,11 +980,11 @@
             },
             "present": {
               "$ref": "#/$defs/metaNames",
-              "description": "Meta fields the value's ResponseMeta has: any of the six in metaNames."
+              "description": "Meta fields the value's ResponseMeta has: any of the five in metaNames. `replayed` is a boolean on every ResponseMeta, so it is a value, never named here."
             },
             "absent": {
               "$ref": "#/$defs/metaNames",
-              "description": "Meta fields it lacks, idempotencyKey and replayed included (both absent on a call without a POST)."
+              "description": "Meta fields it lacks, idempotencyKey included (absent on a call without a POST)."
             }
           }
         },

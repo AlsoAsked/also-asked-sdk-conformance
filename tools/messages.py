@@ -259,7 +259,9 @@ class MessageCheck:
         from tools.references import headers_received, iso  # noqa: PLC0415 - imports this
 
         templates = self.messages.templates
-        answered = [e for e in attempts if headers_received(e["reply"])]
+        answered = [
+            e for e in attempts if headers_received(e["reply"], limit=self.refs.attempt_limit(e))
+        ]
         ids = [
             _headers(e["reply"])["x-request-id"]
             for e in answered
@@ -308,7 +310,10 @@ class MessageCheck:
                 return fill(templates["UnexpectedResponseError.injectedRedirect"], values)
             decisions = Decisions(self.refs)
             posts = [e for e in exchanges if e["request"]["method"] == "POST"]
-            if posts and any(decisions.ambiguous(e["reply"]) for e in posts[:-1]):
+            if posts and any(
+                decisions.ambiguous(e["reply"], limit=self.refs.attempt_limit(e))
+                for e in posts[:-1]
+            ):
                 return fill(templates["UnexpectedResponseError.afterAmbiguous"], values)
             return None
         status = reply.get("status")

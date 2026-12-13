@@ -107,7 +107,8 @@
         },
         "meta": {
           "requestId": "req_00000000000000000000000000000003",
-          "absent": ["idempotencyKey", "replayed"]
+          "replayed": false,
+          "absent": ["idempotencyKey"]
         }
       }
     },
@@ -255,7 +256,8 @@
             },
             "meta": {
               "requestId": "req_00000000000000000000000000000005",
-              "absent": ["idempotencyKey", "replayed"]
+              "replayed": false,
+              "absent": ["idempotencyKey"]
             }
           }
         },

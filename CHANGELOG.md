@@ -28,6 +28,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- `ResponseMeta.replayed` is a value in a scenario, never a `present` or `absent` name: the spec has it as a non-optional
+  boolean that decodes a missing `Idempotent-Replayed` to `false`, so a call that sent no POST has `replayed: false`
+  (CONTRACT.md, "Searching and waiting" and the scenario rules; `metaNames` in the scenario schema lost `replayed`).
+  `rate-limits/429-during-wait` states `"replayed": false` and keeps `idempotencyKey` in `absent`. An SDK that
+  already decodes it as the spec says needs no change.
 - The memory budget is gone: no SDK decodes a generated 1,000-term depth-3 body in a weekly run or a release verify
   job, and the weekly health workflow has no `memory-budget` job or `health:memory` task. The figure each docs page
   states stays, as a measurement taken once. Release tooling and wording only: an SDK that still has the job and the
@@ -37,6 +42,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Fixed
 
+- The reference checks judged three things wrongly. A POST /search whose headers outlast its time-to-headers limit is a
+  timeout whatever the step ends in, so the retry sends `async: true` and the attempt is ambiguous (before, only a step
+  ending in `ApiTimeoutError` did, and the checks rejected a correct retry). A poll's 429 no longer counts towards the
+  backoff of a later retry on that poll, as CONTRACT.md "Retries, timeouts and deadlines" says. An error expectation
+  naming a field its class doesn't have now fails the check; `idempotency/outcome-rule-last-validation` no longer
+  expects `fieldErrors` on `IdempotencyKeyMismatchError`. No SDK result changes: the runners all ignored the
+  invented field.
 - CONTRACT.md's `Contract version:` line said `contract-v1.1.14` through the releases since. `python tools/contract.py
   check` now fails when the line isn't the newest release in this changelog, so a release commit updates both.
 

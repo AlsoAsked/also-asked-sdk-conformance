@@ -129,11 +129,13 @@ class ReferencesTest(unittest.TestCase):
     def test_replayed_and_the_key_follow_the_post(self) -> None:
         scenario = _scenario("rate-limits/429-during-wait")
         self.assertEqual(_problems(scenario), "")
-        scenario["expect"]["steps"]["s1"]["meta"]["present"] = ["replayed"]
-        self.assertIn("meta.replayed is expected, but the call sent no POST", _problems(scenario))
+        scenario["expect"]["steps"]["s1"]["meta"]["present"] = ["idempotencyKey"]
+        self.assertIn(
+            "meta.idempotencyKey is expected, but the call sent no POST", _problems(scenario)
+        )
         posted = _scenario("idempotency/replay")
-        posted["expect"]["steps"]["s1"]["meta"]["absent"] = ["replayed"]
-        self.assertIn("absent lists replayed, but the call sent a POST", _problems(posted))
+        posted["expect"]["steps"]["s1"]["meta"]["absent"] = ["idempotencyKey"]
+        self.assertIn("absent lists idempotencyKey, but the call sent a POST", _problems(posted))
 
     def test_a_case_merges_its_client_one_level_deep(self) -> None:
         scenario = {
@@ -281,6 +283,57 @@ class DecisionsTest(unittest.TestCase):
             request["headers"]["required"]["Idempotency-Key"] = "$uuid4"
 
         self.assertIn("must reuse x1's key", _mutated(sid, new_key))
+
+    def test_a_post_cut_by_its_time_to_headers_limit_is_ambiguous(self) -> None:
+        sid = "faults/reset-after-write-replay"
+
+        def timed_out_first_post(scenario: dict[str, Any]) -> None:
+            first, retry = scenario["exchanges"]
+            first["reply"] = {**retry["reply"], "delayHeaders": 200}
+            retry["request"]["window"] = [130.5, 130.51]
+
+        self.assertNotIn("sends async", _mutated(sid, timed_out_first_post))
+
+        def retry_without_async(scenario: dict[str, Any]) -> None:
+            timed_out_first_post(scenario)
+            scenario["exchanges"][1]["request"]["body"]["json"]["async"] = False
+
+        self.assertIn(
+            "after an ambiguous attempt, POST sends async true",
+            _mutated(sid, retry_without_async),
+        )
+
+    def test_a_polls_429_doesnt_advance_the_backoff_of_a_later_retry(self) -> None:
+        def retried_after_429(retry_at: float) -> Any:  # noqa: ANN401
+            def edit(scenario: dict[str, Any]) -> None:
+                _, rate_limited, final = scenario["exchanges"]
+                failed = {
+                    "id": "x2b",
+                    "step": rate_limited["step"],
+                    "request": {**rate_limited["request"], "window": [95, 95.01]},
+                    "reply": {"status": 500, "body": {"json": {"status": "internal_server"}}},
+                }
+                final["request"]["window"] = [retry_at, retry_at + 0.01]
+                scenario["exchanges"].insert(2, failed)
+
+            return edit
+
+        sid = "rate-limits/429-during-wait"
+        self.assertNotIn("timing model", _mutated(sid, retried_after_429(95.5)))
+        self.assertIn("the timing model gives 95.5", _mutated(sid, retried_after_429(96)))
+
+    def test_an_expected_field_the_class_lacks_fails(self) -> None:
+        sid = "idempotency/outcome-rule-last-validation"
+        scenario = _scenario(sid)
+        scenario["expect"]["steps"]["s1"]["error"]["fieldErrors"] = []
+        scenario["expect"]["steps"]["s1"]["error"]["class"] = "IdempotencyKeyMismatchError"
+        self.assertIn("has no such field", _problems(scenario))
+
+    def test_replayed_is_a_value_that_is_false_without_a_post(self) -> None:
+        sid = "rate-limits/429-during-wait"
+        meta = ["expect", "steps", "s1", "meta", "replayed"]
+        self.assertEqual(_mutated(sid, _set(meta, False)), "")
+        self.assertIn("replayed is True", _mutated(sid, _set(meta, True)))
 
     def test_the_first_post_is_synchronous_only_for_one_term(self) -> None:
         one = ["exchanges", 0, "request", "body", "json", "async"]
