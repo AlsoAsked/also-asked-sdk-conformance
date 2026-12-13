@@ -8,14 +8,19 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
-- The expander now writes into each error expectation every value `tools/references.py` works out from the script:
-  `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` (the last response's, each when sent), `requestIds`,
-  `rayIds` and `attempts` (`tools/derive.py`). A value an author states is kept and the reference checks still
-  compare it. Before, a runner compared only what a scenario typed: `rayId` was listed as present without a value in
-  108 of 128 error expectations, `credits` in 39 of 62. A value shared by a scenario and its cases is written only when
-  every variant gives it. An error that carries the first attempt's Ray ID instead of the last's now fails 20 of
-  the Python SDK's 256 in-process scenarios, up from 7. Success `meta` and `class`, `statusCode`, `type` and
-  `retryable` follow in later entries. An SDK that follows CONTRACT.md passes; one that returns an earlier
+- The expander now writes into each expectation every value `tools/references.py` works out from the script
+  (`tools/derive.py`). An error expectation gets `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` (the
+  last response's, each when sent), `requestIds`, `rayIds` and `attempts`. A step that succeeds with a ResponseMeta
+  (`getAccount`, `listSearches`, `performSearch`, `startSearch`, `getSearch`, `waitForSearch`) gets a `meta` with the
+  last response's `requestId`, `rayId`, `credits` and `rateLimit` (and `absent` for each it doesn't send), the POST's
+  `idempotencyKey` when the scenario states it, and `replayed`. A value an author states is kept and the reference
+  checks still compare it. Before, a runner compared only what a scenario typed: `rayId` was listed as present
+  without a value in 108 of 128 error expectations, `credits` in 39 of 62, and `performSearch` success steps stated
+  none of `rayId`, `credits` or `rateLimit` beyond one. A value shared by a scenario and its cases is written only
+  when every variant gives it. In the Python SDK's in-process pass, a `performSearch` that returns the first
+  response's `credits`, Ray ID and rate limit instead of the final poll's passed all 512 results before and fails 15
+  now, and an error that carries the first attempt's Ray ID fails 40, up from 14. `class`, `statusCode`, `type` and
+  `retryable` follow in a later entry. An SDK that follows CONTRACT.md passes; one that returns an earlier
   response's value fails.
 
 - Four scenarios for the metadata of an error without a response of its own. CONTRACT.md already gives such an error

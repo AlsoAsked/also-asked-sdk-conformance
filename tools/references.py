@@ -45,6 +45,14 @@ IMF_FIXDATE = re.compile(
     r"[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT"
 )
 META_NAMES = ("requestId", "rayId", "credits", "rateLimit", "retryAfter")
+META_CALLS = {
+    "op.getAccount",
+    "op.listSearches",
+    "op.performSearch",
+    "op.startSearch",
+    "op.getSearch",
+    "helper.waitForSearch",
+}
 RETRY_FAULTS = {
     "reset-before-write",
     "reset-after-write",
@@ -315,6 +323,33 @@ class ScenarioReferences:
             # deadlines").
             exchanges = [e for e in exchanges if e["request"]["method"] == "DELETE"]
         return exchanges
+
+    def meta_references(self) -> dict[str, dict[str, Any]]:
+        """Return, per step that succeeds with a ResponseMeta, the meta the script gives it."""
+        self._decisions()
+        out: dict[str, dict[str, Any]] = {}
+        for step, outcome in self.scenario["expect"]["steps"].items():
+            exchanges = self.outcome_exchanges(step)
+            if "value" in outcome and self.calls.get(step) in META_CALLS and exchanges:
+                out[step] = self.meta_reference(exchanges)
+        return out
+
+    def meta_reference(self, exchanges: list[dict[str, Any]]) -> dict[str, Any]:
+        """Return a successful call's meta: its last response's, and the POST's key and replay."""
+        derived = self._derived(exchanges)
+        posts = [
+            e
+            for e in exchanges
+            if e["request"]["method"] == "POST" and _is_success(e["reply"].get("status"))
+        ]
+        if not posts:
+            return {**derived, "replayed": False}
+        post = posts[-1]
+        derived["replayed"] = _headers(post["reply"]).get("idempotent-replayed") == "true"
+        key = post["request"].get("headers", {}).get("required", {}).get("Idempotency-Key")
+        if _is_literal(key):
+            derived["idempotencyKey"] = key
+        return derived
 
     def error_references(self) -> dict[str, dict[str, Any]]:
         """Return, per step that expects an error, the values the script gives it."""

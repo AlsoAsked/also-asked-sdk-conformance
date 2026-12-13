@@ -697,6 +697,17 @@
             "latitude": 52,
             "longitude": 0
           }
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "rayId": "8f00000000000001-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
         }
       },
       "s2": {
@@ -706,12 +717,34 @@
             "latitude": 0,
             "longitude": 0
           }
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002",
+          "rayId": "8f00000000000002-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
         }
       },
       "s3": {
         "value": {
           "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "coordinates": null
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000003",
+          "rayId": "8f00000000000003-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
         }
       },
       "s4": {
@@ -740,6 +773,17 @@
               }
             }
           ]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000004",
+          "rayId": "8f00000000000004-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
         }
       }
     }

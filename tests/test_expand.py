@@ -138,6 +138,21 @@ class DeriveTest(unittest.TestCase):
         self.assertEqual(error["rayId"], "8f00000000000009-LHR")
         self.assertIn("error.rayId", "\n".join(references.check(scenario, "test")))
 
+    def test_a_succeeding_step_gets_the_meta_its_script_gives_it(self) -> None:
+        scenario: dict[str, Any] = load_json(
+            ROOT / "scenarios" / "expanded" / "operations" / "get-account.json"
+        )
+        outcome = scenario["expect"]["steps"]["s1"]
+        expected = {
+            name: value
+            for name, value in outcome["meta"].items()
+            if name not in {"present", "absent"}
+        }
+        del outcome["meta"]
+        derive.fill(scenario)
+        self.assertEqual(outcome["meta"], expected)
+        self.assertEqual(references.check(scenario, "test"), [])
+
     def test_a_shared_expectation_is_filled_only_when_every_variant_agrees(self) -> None:
         scenario = self._scenario()
         error = scenario["expect"]["steps"]["s1"]["error"]

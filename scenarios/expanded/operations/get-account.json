@@ -98,7 +98,8 @@
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:00Z"
           },
-          "absent": ["idempotencyKey"]
+          "absent": ["idempotencyKey"],
+          "replayed": false
         }
       }
     },

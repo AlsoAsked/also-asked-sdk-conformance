@@ -5,7 +5,10 @@ An author states only what a scenario is about. This module adds the rest of wha
 that returns an earlier response's value fails:
 
 - on an error expectation: `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` (the last
-  response's, each when sent and the class has it), and `requestIds`, `rayIds` and `attempts`.
+  response's, each when sent and the class has it), and `requestIds`, `rayIds` and `attempts`;
+- on the `meta` of a step that succeeds with a ResponseMeta: `requestId`, `rayId`, `credits` and
+  `rateLimit` of the last response (and `absent` for each it doesn't send), the POST's
+  `idempotencyKey` when the scenario states it, and `replayed`.
 
 A value is written only where the expectation doesn't state it. An expectation shared by the
 scenario and its cases that reuse it is filled only with a value every one of them derives. The
@@ -29,6 +32,9 @@ ERROR_KEYS = (
     "rayIds",
     "attempts",
 )
+META_VALUES = ("requestId", "rayId", "credits", "rateLimit", "idempotencyKey", "replayed")
+META_OPTIONAL = ("requestId", "rayId", "credits", "rateLimit")
+MISSING = object()
 
 
 def _plain(value: Any) -> Any:  # noqa: ANN401 - JSON values have no fixed type
@@ -45,26 +51,63 @@ def _expectation(case: dict[str, Any] | None) -> tuple[str, ...]:
     return ("scenario",)
 
 
+def _agreed(seen: list[Any], variants: int) -> Any:  # noqa: ANN401
+    """Return the one value every variant derives, or MISSING."""
+    if len(seen) != variants or any(value != seen[0] for value in seen):
+        return MISSING
+    return seen[0]
+
+
 def fill(scenario: dict[str, Any], contract: Contract | None = None) -> None:
-    """Add every derivable error value the scenario's expectations leave out, in place."""
+    """Add every derivable value the scenario's expectations leave out, in place."""
     contract = contract or Contract()
     cases = {name: {**case, "name": name} for name, case in scenario.get("cases", {}).items()}
-    # (where the expectation lives, step) -> key -> the values its variants derive
-    found: dict[tuple[tuple[str, ...], str], dict[str, list[Any]]] = {}
-    for case in [None, *cases.values()]:
+    variants = [None, *cases.values()]
+    # (where the expectation lives, step, "error" or "meta") -> key -> what each variant derives
+    found: dict[tuple[tuple[str, ...], str, str], dict[str, list[Any]]] = {}
+    for case in variants:
         merged = scenario if case is None else merge_case(scenario, case)
         where = _expectation(case)
-        derived = ScenarioReferences(contract, merged, scenario["id"]).error_references()
-        for step, values in derived.items():
-            slot = found.setdefault((where, step), {})
-            for key, value in values.items():
-                slot.setdefault(key, []).append(value)
-    for (where, step), keys in found.items():
+        references = ScenarioReferences(contract, merged, scenario["id"])
+        for kind, derived in (
+            ("error", references.error_references()),
+            ("meta", references.meta_references()),
+        ):
+            names = ERROR_KEYS if kind == "error" else META_VALUES
+            for step, values in derived.items():
+                slot = found.setdefault((where, step, kind), {})
+                for key in names:
+                    slot.setdefault(key, []).append(values.get(key, MISSING))
+    for (where, step, kind), keys in found.items():
         holder = scenario if where == ("scenario",) else scenario["cases"][where[1]]
-        error = holder["expect"]["steps"][step]["error"]
-        variants = sum(1 for case in [None, *cases.values()] if _expectation(case) == where)
-        for key in ERROR_KEYS:
-            seen = keys.get(key, [])
-            if key in error or len(seen) != variants or any(v != seen[0] for v in seen):
-                continue
-            error[key] = _plain(seen[0])
+        count = sum(1 for case in variants if _expectation(case) == where)
+        outcome = holder["expect"]["steps"][step]
+        if kind == "error":
+            _fill_error(outcome["error"], keys, count)
+        else:
+            _fill_meta(outcome, keys, count)
+
+
+def _fill_error(error: dict[str, Any], keys: dict[str, list[Any]], count: int) -> None:
+    for key in ERROR_KEYS:
+        value = _agreed(keys[key], count)
+        if key not in error and value is not MISSING:
+            error[key] = _plain(value)
+
+
+def _fill_meta(outcome: dict[str, Any], keys: dict[str, list[Any]], count: int) -> None:
+    meta: dict[str, Any] = outcome.get("meta", {})
+    for key in META_VALUES:
+        value = _agreed(keys[key], count)
+        if key not in meta and value is not MISSING:
+            meta[key] = _plain(value)
+    absent = list(meta.get("absent", []))
+    listed = {*absent, *meta.get("present", [])}
+    for key in META_OPTIONAL:
+        missing_everywhere = len(keys[key]) == count and all(v is MISSING for v in keys[key])
+        if key not in listed and key not in meta and missing_everywhere:
+            absent.append(key)
+    if absent:
+        meta["absent"] = absent
+    if meta:
+        outcome["meta"] = meta

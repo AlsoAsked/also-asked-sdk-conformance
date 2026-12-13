@@ -74,6 +74,11 @@
       "s1": {
         "value": {
           "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        },
+        "meta": {
+          "rayId": "8f00000000000001-LHR",
+          "replayed": false,
+          "absent": ["requestId", "credits", "rateLimit"]
         }
       }
     }

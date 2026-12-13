@@ -84,7 +84,18 @@
           "name": "Mantis Toboggan",
           "email": "mantis.toboggan@example.com"
         },
-        "stringFormsOmit": ["email", "name"]
+        "stringFormsOmit": ["email", "name"],
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "rayId": "8f00000000000001-LHR",
+          "credits": 110,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
+        }
       }
     }
   }
