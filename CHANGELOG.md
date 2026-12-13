@@ -6,6 +6,11 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+## [contract-v1.3.0] - 2026-12-13
+
+The fixes and additions of the review of contract-v1.2.0. Most SDK-facing entries are **Correction:**
+(CONTRACT.md, "Versions"): each SDK ships this release in at least a minor release.
+
 ### Added
 
 - `helpers/sample-webhook-body` pins `helper.sampleWebhookBody` to exactly the bytes of
@@ -80,7 +85,7 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   request was blocked before it reached the API, "(403, no content type)", with `contentType` absent. Every other 403
   scenario sent `text/html`, and Python said "(403, None)".
 
-- `clock/429-sleep-returns-late-past-wait-timeout` pins that a 429 sleep which isn't cut by the bound but returns late,
+- **Correction:** `clock/429-sleep-returns-late-past-wait-timeout` pins that a 429 sleep which isn't cut by the bound but returns late,
   past it, still raises that 429's `RateLimitError` (CONTRACT.md, "Retries, timeouts and deadlines": whenever the bound
   has passed by the time the next attempt would start and the last response was a 429; other cases keep their classes).
   It adds a scenario field, `clock.sleepOverrun` (seconds, default 0, "Scenario sources", Seams): the runner's sleep
@@ -88,24 +93,300 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   the windows and treat a sleep that returns past the bound as a cut call. Runners that don't read the field run every
   existing scenario unchanged.
 
-- `clock/no-jitter-draw-for-ending-attempt` makes the rule "never a draw for an attempt that ends the call"
+- **Correction:** `clock/no-jitter-draw-for-ending-attempt` makes the rule "never a draw for an attempt that ends the call"
   observable: a call that ends on a 429 with no retry left must leave its draw for the next call's first jittered
   sleep (0.5 s, not 0.75 s). An SDK that draws before it checks whether a retry remains fails it.
 
-- `lifecycle/wait-for-search-zero-timeout` pins `waitForSearch` with `waitTimeout` 0: one GET, then the complete search
+- **Correction:** `lifecycle/wait-for-search-zero-timeout` pins `waitForSearch` with `waitTimeout` 0: one GET, then the complete search
   is returned (`complete`) or `SearchWaitTimeoutError` carries the last search (`running`), with no poll gap slept.
   CONTRACT.md, "Searching and waiting", states it.
 
-- CONTRACT.md, "Retries, timeouts and deadlines", states that `startSearch` has no wait bound of its own: its retries
+- **Correction:** CONTRACT.md, "Retries, timeouts and deadlines", states that `startSearch` has no wait bound of its own: its retries
   (409 handling included) are bounded by `startSearchConflictBudget`, `maxRetryWait` and `maxRetries`, never by
   `waitTimeout`, and an SDK must not apply the 20-minute wait limit to it.
 
 - Three gaps from the .NET SDK review are known and deliberately not specified: invalid UTF-8 in a v1 webhook body
   (D2), bad bytes or repeated names inside an unknown webhook field (D3), and integer fields given `3.0` (D9).
 
-- `decoding/unfinished-status-with-queries` pins that a known unfinished status (`queueing`, `pending`, `running`,
+- **Correction:** `decoding/unfinished-status-with-queries` pins that a known unfinished status (`queueing`, `pending`, `running`,
   `fetching`) is never complete, even with `"queries": []` on the wire, one case per status; CONTRACT.md, "Decoding",
   says so in one sentence and that the wait helper stops on the same rule.
+
+### Changed
+
+- CONTRACT.md, "Versions", has a correction category: a change that makes an SDK do what the contract already meant,
+  or what the real API needs, where following the old text would misbehave against the API, is a minor release even
+  when an existing call then returns or throws something different for the same input, and its entry starts with
+  **Correction:**. Any other same-input change stays major. A change a conformance runner must adopt (a new scenario
+  field, a results-format change, a newly required result) is at least a minor. The same-input entries of
+  contract-v1.2.0 below now carry the label; the **Breaking:** on the `UnknownEndpointError` message was one.
+
+- `ci/release/release.py` refuses an SDK release whose version bump is smaller than the contract's bump between the
+  pins of the SDK's previous release and this one: a contract minor needs at least an SDK minor, a contract major an
+  SDK major (or, before 1.0.0, a minor). It skips a `contract-v*` tag that isn't X.Y.Z instead of crashing, and a
+  failed git command or GitHub request is a refusal with its message, not a traceback.
+
+- The release gate names jobs Rust's and Go's CI have: Rust's `test` and Go's `test (Go 1.27)`, in which their
+  conformance runners and results checks must run before the first release. Go's version constant is the unexported
+  `const version` in `version.go`, which the Go repo adds before its first tag (`version.go` didn't exist). A
+  language's `smokeJob` in `ci/release/languages.json` (`sandbox smoke` for PHP and Go, whose tag is the publish) is
+  what `ci_green.py` requires when no `--smoke-job` is given, so the verify job's `ci-green` block now needs the smoke
+  job as the release task does; Go's CI has no `sandbox smoke` job yet and needs one before its first tag.
+
+- `ci/release/check_template.py` fails a ci.yml whose `ci-passed` job doesn't need every other job, because branch
+  protection requires only `ci-passed`. The .NET ci.yml leaves out `conformance` and the Python one `smoke`: each
+  adds it when it moves its pin.
+
+- **Correction:** Go's `SearchOptions.Depth` and `Fresh` are `*int` and `*bool`, like `NotifyWebhooks`, so Go can send
+  `depth: 0` and `fresh: false` as "Requests" requires (`requests/golden-body-every-field` sends `fresh: false`).
+  `ListSearches` and `IterateSearches` keep `page, count int` with 0 leaving the input out, since the server rejects 0
+  for both; `names.json` and CONTRACT.md ("Names", "Requests") record it, and `errors/validation-two-errors` now sends
+  `page=-1&count=101`, which every language can send, instead of zeros.
+
+- **Correction:** Go's `*SearchOutcomeUnknownError` no longer unwraps to the last response's error: `Unwrap` returns
+  only `context.Canceled` or `context.DeadlineExceeded` when the call ended by its context, and the last attempt's
+  error is the new `Cause` field (`member.SearchOutcomeUnknownError.cause`). With the old chain,
+  `errors.Is(err, alsoasked.ErrServer)` was true for an outcome-unknown error, and a retry loop built on the sentinels
+  resent the search without its key, which can charge twice. CONTRACT.md, "Names", says so.
+
+- CONTRACT.md, "Retries, timeouts and deadlines", now states two rules that were only in these notes: a 2xx POST whose
+  body stalls past the body inactivity limit is ambiguous (the retry table and the outcome rule), and a search ID
+  counts as known only once a complete 2xx from POST /search in that call has decoded. No SDK change beyond what
+  these notes already asked.
+
+- `tools/derive.py` covers parallel lanes: a call whose lane its search ID fixes gets every derived value, and one
+  whose lane the runner's interleaving decides gets the values every lane it could take gives (`credits`,
+  `rateLimit`, `replayed` in `parallel/concurrent-perform-search-distinct-keys`). `tests/` covers `clock.sleepOverrun`,
+  the draw rules, the late-429 classes, the 409 end check, the Retry-After parsing and the first-GET time-to-headers
+  rule directly.
+
+- **Correction:** the first GET of `waitForSearch` isn't capped by `waitTimeout`: its time-to-headers limit is the
+  smaller of `requestTimeout` (or its default) and the remaining deadline, and `waitTimeout` doesn't cut its body
+  read, so `lifecycle/wait-for-search-zero-timeout` (whose GET now states `timeToHeaders` 30) is reachable on every
+  stack. Every later attempt is capped as before. A zero limit gave up at once in Go, .NET and httpx and meant no
+  limit in Guzzle.
+
+- **Correction:** a 429 sleep that returns late past the bound raises that 429's `RateLimitError` only when no
+  earlier POST /search attempt was ambiguous and the call isn't waiting on a known search ID; otherwise
+  `SearchOutcomeUnknownError` or `SearchWaitTimeoutError`, as for a cut sleep. The sentence read as overriding both
+  exceptions, which invites a resend that pays twice.
+
+- **Correction:** a deadline that ends `startSearch` gives `SearchOutcomeUnknownError` after an ambiguous attempt,
+  the 429's `RateLimitError` when it ends a 429 sleep, and `ApiTimeoutError` otherwise; the prose said any other case
+  was `ApiTimeoutError`. CONTRACT.md also says that Rust's calls other than its request builders' have no `deadline`
+  option. The reference checks measure an `iterateSearches` deadline from each page's start.
+
+- **Correction:** a jittered sleep that starts and is then cut, at a bound or by cancellation, takes its draw
+  (CONTRACT.md, "Retries, timeouts and deadlines", jitter): the SDK needs the jittered length to know whether the
+  sleep passes the bound. Only an attempt that ends the call draws nothing, now including one whose bound has
+  already passed, or that a cancel ended, when its response arrives. The reference timing model draws the same way;
+  no committed scenario relied on the old model, so none changed.
+
+- **Correction:** a typed 409 `idempotency_key_in_progress` without a usable `Retry-After` counts it as 0 in the
+  conflict formula, so `conflictMinimumWait` sets the floor; "Rate limits" said backoff applies, which the reference
+  checks never did.
+
+- **Correction:** `Retry-After` (CONTRACT.md, "Rate limits"): a delta-seconds value of any length is parsed without
+  overflow or warning, and every delay, either form, is clamped to 0 … 31536000 s (365 days) before it is used and
+  before it is reported as `retryAfter`; an IMF-fixdate whose weekday isn't its date's, or whose date doesn't exist,
+  is unparsable; and a `Date` header that isn't a valid IMF-fixdate is treated as absent, so the local clock is used.
+  The `^[0-9]+$` and strict IMF-fixdate grammar stays. PHP raised an `ErrorException` on a 21-digit value under an
+  error handler, TypeScript reported `Infinity`, Python backed off, and the SDKs read a malformed `Date` three ways.
+
+- **Correction:** a response header that occurs more than once counts as missing (CONTRACT.md, "Responses"). A
+  stack that joins repeats with a comma and a space gives a value the numeric headers and `Retry-After` refuse, and an
+  `X-Request-Id` or `CF-Ray` value with a comma counts as missing. TypeScript saw the joined value; PHP and Python
+  took the first.
+
+- CONTRACT.md, "Idempotency keys", states what the server fingerprints under a key, in place of "The server compares
+  terms in order": the terms as it searches them (trimmed, de-duplicated, in order), every option with its default
+  filled in, the coordinates to 7 decimal places and the API version, never `async`; the mismatch check comes before
+  any replay. "History" states that history is a rolling date window filtered by the team member's role, so a walk
+  that crosses the window's edge can miss its oldest items without an error; each SDK's search history docs page says
+  so. Wording only: no scenario changes.
+
+- **Correction:** a timestamp decodes only from an RFC 3339 date-time with `Z` or a numeric offset, converted to UTC,
+  with a fraction of any length truncated (never rounded) to the language's precision. A zone-less value, a date
+  alone, another format, a date that doesn't exist or a non-string decodes as if the field were missing: the epoch,
+  or null where nullable (CONTRACT.md, "Responses"). TypeScript read a zone-less time as local time. **For runners:**
+  the normalised dump truncates times to milliseconds, with no trailing zeros (CONTRACT.md, "Normalised values"); no
+  earlier scenario has a fraction, so only the new ones see it.
+
+- **Correction:** a 2xx body that starts with a UTF-8 BOM is an `UnexpectedResponseError` (TypeScript's
+  `TextDecoder` stripped it), and an `id` that isn't a JSON string fails like a missing one.
+
+- **Correction:** `meta.replayed` is `true` only when `Idempotent-Replayed`, trimmed of spaces and tabs, is `true`
+  compared ASCII case-insensitively; anything else, an absent header included, is `false`. The four built SDKs
+  compared case-sensitively, so `True` and `TRUE` change. CONTRACT.md no longer credits the OpenAPI spec with
+  `ResponseMeta`, which is `spec/models.json`'s.
+
+- **Correction:** base URL edges are specified (CONTRACT.md, "Requests"; `requests/base-url-refused`). After the one
+  trailing slash is removed, a base URL is a `ConfigurationError` at construction, whose message never contains the
+  key or the URL's userinfo, when its path's last segment is exactly `v1` (new template
+  `ConfigurationError.v1BasePath`, which says to use `/v1.1`: the API serves v1 there, with depth 3 by default and no
+  query status), its path has an empty segment, it has userinfo, a query or a fragment (empty ones included), its
+  host is empty or not ASCII, its port is outside 1 to 65535, or it has leading or trailing whitespace, which is never
+  trimmed (from `ALSOASKED_BASE_URL` either, `requests/from-env-non-loopback-http#trailing-newline`). Loopback for
+  plain `http` is decided on the host as written: `localhost`, a four-part dotted-decimal `127.x.y.z` or `[::1]`, so
+  `127.1` and `[::ffff:127.0.0.1]` are refused (`requests/plain-http-non-loopback`). The SDKs disagreed on most of
+  these, and every one of PHP, TypeScript and Python trimmed whitespace.
+
+- **Correction:** identical terms are a 422, not a merge. CONTRACT.md said the server merges terms that are equal
+  after trimming; it checks the body as sent against the spec's `uniqueItems` first, so only terms that become equal
+  after its trimming are merged ("Requests", and the credit-cost sentence of "Names"). The PHP, Go and TypeScript doc
+  comments that repeat the old claim change.
+
+- **Correction:** a negative `maxRetries` or `maxRetryWait`, or a NaN or infinite duration where the language takes a
+  plain number, is a `ConfigurationError` at construction; a negative, NaN or infinite `waitTimeout` is an
+  `InvalidArgumentError` naming it, and nothing is sent. An SDK that exposes `startSearchConflictBudget` or
+  `webhookTolerance` refuses a negative value the same way. Zero stays valid wherever it was.
+
+- **Correction:** after `close()` every call raises `ConfigurationError` before sending anything, with a message that
+  says the client is closed (CONTRACT.md, "Configuration and secrets"). Python raised a bare `RuntimeError`, and
+  TypeScript and PHP stayed usable.
+
+- **Correction:** every 429 is a `RateLimitError`, whatever its body: no type, an unknown type, or another known type
+  such as `not_found`. It is retryable and retried as a 429, and its `type` keeps the body's raw type (CONTRACT.md,
+  "Errors"; `errors.json` replaces `classification.statusFallbacks` with `statusClasses`, and the error types table
+  reads "any 429, whatever its type"). The prose said only an untyped 429 fell back to `RateLimitError` while the
+  class table said any 429, and .NET gave an unknown-typed 429 `ApiError` with `retryable` false yet retried it.
+  `errors/any-429-is-rate-limit` pins both cases.
+
+- `edge/html-502-on-get-search` is now `edge/html-502-on-get-account`: it repeated `edge/html-502` exactly, so it now
+  sends its HTML 502s to `GET /account`. A runner's skip or allow list that names the old ID names the new one.
+
+- A `requires` condition can leave out only the passes it affects, and `not-applicable` is no longer self-certified.
+  The conditions live in `contract/requires.json` (the generated "Runtime conditions" table in CONTRACT.md,
+  "Runners", and the manifest's new `conditions`), each with the passes it may leave out and, where it names them, the
+  languages that may claim it; a `requires` the file doesn't list fails the scenario check. Every condition in use
+  concerns the real HTTP stack, so it affects only the socket pass. `tools/check_results.py` now refuses a wholly
+  `not-applicable` result unless its conditions cover every pass the result needs (a `wire-only` scenario), any
+  not-applicable negative control, and a pass left out that no claimable condition affects. The three negative
+  controls `controls/wrong-credits`, `wrong-rate-limit` and `wrong-retryable` lose their `requires`.
+  `wire/injected-client-timeouts#request-timeout` requires "the SDK can bound an injected client's time to headers
+  per request", which only PHP may claim (an injected Guzzle 7 client), so that cell reports it not-applicable instead
+  of dropping it. A runner must adopt this: apply a condition to the passes the manifest's `conditions` give (today
+  the socket pass only), run and pass the in-process pass of every scenario and negative control whatever its
+  `requires`, and in the socket-pass cell report a socket pass its stack can't run as
+  `{"status": "passed", "pass": ["in-process"], "notApplicable": {"socket": "<reason>"}}`. The .NET Framework runner
+  (32 cases, every `secrets-redaction` case among them) and TypeScript's 407 case now run in process.
+
+- Every request expectation has a `query`: expansion writes `{}` where the source gives none, and the scenario schema
+  requires it, so a query string on a POST /search or a DELETE fails (before, 259 POST and 48 DELETE expectations had
+  none, and the mock server compared the query only when one was given; it now treats a missing one as `{}`). A
+  header the scenario requires (`Accept`, `User-Agent`, `X-Api-Key`, a POST's `Content-Type` and `Idempotency-Key`)
+  fails when it is sent more than once, even when its first value is right (CONTRACT.md, "Scenario sources" and
+  "Runners"). A runner must adopt both in process: compare the request's query with `query` on every method, and fail
+  a required header that occurs more than once. An SDK that sends neither needs no change.
+
+- Every error expectation of a call that sent a request now ends its `messageContains` with the request-ID sentence the
+  script gives (`Request IDs: …`, `No request ID; …` or `No response; …`), derived on expansion by
+  `tools/derive.py` from `MessageCheck.suffix`. It was asserted in about 12 of about 360 expectations; now it is in
+  every one but the few whose script doesn't fix the sentence's time to the second (an attempt without a window, or
+  one whose window spans a second boundary). The reference renders `No request ID; … last response at` from the last
+  attempt that got a response, not the last attempt. A runner needs no change (it already checks every
+  `messageContains` part); an SDK that leaves the sentence off a typed error, joins only the last ID, counts an
+  earlier successful poll's ID or prints the wrong time now fails.
+
+- An error expectation may state `hasCause`, `serialisedKeeps`, `serialisedDrops` and `searchInputsOmit`
+  (CONTRACT.md, "Scenario sources"; the scenario schema), and expansion derives them: on every
+  SearchOutcomeUnknownError whose last attempt got a response or a reset, `hasCause: true`, `serialisedKeeps`
+  `[idempotencyKey, searchInputs, requestIds, attempts, retryBefore]`, `serialisedDrops: [cause]` and
+  `searchInputsOmit` with its idempotency key (37 expectations); on every ApiConnectionError a reset ended,
+  `hasCause: true`, `serialisedKeeps: [requestIds, attempts]` and `serialisedDrops: [cause]` (26). The serialised
+  form is the language's round trip (PHP `serialize`, Python `pickle`, TypeScript `JSON.stringify`), read by concept
+  name with null fields left out; .NET, Rust and Go have none and skip those two keys. A runner must adopt the four
+  keys, which its checker-vector matcher already implements, against the SDK's error: PHP's runner, which skips their
+  vectors as unreachable, must implement them. The checker vectors stay.
+
+- **Correction:** a v1 webhook body keeps every query whenever the search's status is `success`, the one status the
+  server lists v1 queries for (web `LivePublicApiGetSearchRequestResource.php:113-120`), so a successful search with a
+  failed or no-results term no longer arrives as `success` with `queries: []`. A query with results gets `success`; one
+  without gets a null status, which decodes to `""`, and no results, because v1 can't tell `error` from `no_results`.
+  For any other status `queries` is null when the wire's is null and empty otherwise. This re-decides review:
+  CONTRACT.md, "Webhooks", drops "contract 'whole search succeeded' means exactly that",
+  `tools/normalise.py` (`normalise_v1`, `v1_view_of`) follows the new rule, the `v1-partial-failure` vector and
+  `webhooks/v1-partial-failure` expect both queries, and the v1 pair check now decodes both bodies of each pair.
+
+- **Correction:** v1 top-level copies are removed by multiset subtraction: the top-level results are taken from the
+  largest subtree down (among equal sizes, the last listed first), and one is a copy only while a kept root still owes
+  an equal strict descendant, which it then pays. A root whose content equals a result nested under another root used
+  to be removed as a copy; it now stays (vector `v1-root-equals-nested-result`). Bodies with no two equal results
+  normalise as before.
+
+- **Correction:** webhook verification edges the contract left open (review). The signing key is a
+  `ConfigurationError` when it is empty or its first or last character is a space or outside printable ASCII, so a
+  leading BOM or a trailing U+001C is refused in every SDK (it used to depend on the language's trim). A header whose
+  value is empty after trimming counts as missing (`missing_header`, not `invalid_timestamp` or
+  `invalid_signature_format`). The check order names its steps: both headers present, the timestamp's format, the
+  signature's format, then signature, tolerance, JSON parse and format, so both headers malformed is
+  `invalid_timestamp`. The stream and request forms read the body under the cap before that order, so an over-cap body
+  is `WebhookBodyTooLargeError` even with the headers missing. An authentic body that starts with a UTF-8 BOM is a
+  `WebhookMalformedBodyError`, never stripped. CONTRACT.md, "Webhooks" and "Large bodies", and the per-SDK checklist
+  say so.
+
+- CONTRACT.md "Runners": a runner builds each client through the public constructor (or `fromEnv()`), passes only
+  the options the scenario states and never a default of its own, and `expect.construct`'s `defaults` is the
+  constructed client's resolved options, not module constants (`requests/defaults-dump` and
+  `requests/default-timeouts` say so). A runner must adopt it: one that fills in `maxRetries` 2 or `maxRetryWait` 60
+  itself, builds its config without the constructor, or dumps constants hides a constructor whose default drifted.
+
+### Fixed
+
+- `queries-null` sent `X-AlsoAsked-Webhook-Event: search_succeeded` with a `search_started` body, a delivery the API
+  can't send. `tools/vectors.py` now takes the header from the body's `event_type` unless a recipe sets it, and the
+  vector check fails a vector whose header names another event than its body. The expected event doesn't change: `type`
+  comes from the signed body only.
+
+- Stale names and docs: CONTRACT.md's README table pointed at a "Webhook handlers" section (it is "Webhook frameworks"),
+  and "Webhook frameworks" said each SDK ships all 16 handlers (16 is the total across the six); the README still said
+  "v0, before the contract freeze", named `contract-v1.0.0` as the tag to check out, left `tools/docs_tables.py`,
+  `tools/checker_vectors.py` and `tools/derive.py` out of the scripts table and listed the removed Python 3.12.10 job,
+  and its pins table is now captioned as the 2026-12-06 copy it is; three sources cited sections that don't exist
+  ("Checker vectors", "Compression", "Retries"), and a test now fails on such a citation in a scenario, example or
+  checker-vector source. The per-SDK review checklist gains the rules of contract-v1.2.0 and of this release. The
+  contract-v1.2.0 notes below no longer contradict themselves on `searchInputs`, the stalled body and the release
+  gate's jobs.
+
+- `ci/release/publish_draft.py` marked a `-beta.0` release as the latest, because it read the beta number's
+  truthiness: every beta is now a pre-release and never the latest.
+
+- `faults/deadline-after-answered-attempt` is no longer `onlyFor` Rust, whose `getAccount`, `listSearches` and
+  `getSearch` have no `deadline` option, and the negative cases of `options/request-timeout-not-positive` aren't for
+  Rust, whose `std::time::Duration` can't be negative. A Rust runner had no legal result for either.
+
+- The reference checks now fail a script that ends on a typed 409 before the call would end: the next 409 sleep must
+  pass `waitTimeout`, the deadline or startSearch's `startSearchConflictBudget`, which marks the step cut. A script
+  that dropped its last two 409s used to pass when its IDs agreed.
+
+- The untyped-403 row of "Messages for untyped responses" held its note ("With no `Content-Type`, `{contentType}` reads
+  `no content type`") inside the message text, so the reference message carried the note itself. `errors.json` gives
+  the shape an `absent` value for `{contentType}` and a separate `note`.
+
+- `idempotency/keyed-sync-repeat-wait-fails-untyped-500` said its untyped 500 carries no credits. The app's own 500
+  does (the credits middleware runs inside the live route group); only nginx's `refuse()` 500 has none. The
+  description says so; the script and its outcome are unchanged.
+
+- The mock server judged or served several things wrongly. `POST /_mock/deliver` reported a failed delivery when the
+  handler answered before the body was sent (a 413 on the `Content-Length`, or a final status to `Expect:
+  100-Continue`); it now reports the handler's status, and an unknown `kind` is a 400 instead of a valid delivery. An
+  eval session answered a repeat under a held key with a 409 and compared only the terms: it now compares the inputs
+  as the server does and replays the search, holding a synchronous repeat like the first POST, and its 429 says
+  `X-RateLimit-Remaining: 0`. A `timeScale` that isn't a number in (0, 1], or a session body that isn't an object, is
+  a 400; the session's placeholder values now include `$liveKey`, `$apiKey` and `$closedPortBaseUrl`. A
+  `reset-before-write` request's headers are now checked (only its body goes unchecked), an API key is redacted
+  wherever it occurs in the verdict (a target, a body, a failure), and `trickleHeaders` sends the reply's own header
+  lines one at a time instead of padding lines. A case's own `distinctIdempotencyKeys` now replaces the scenario's.
+  The self-test now checks each reply's `Date` and headers, that each negative control fails on its own key, and the
+  request checks that no scenario exercised. A runner adopts nothing; an LLM eval harness that expected the 409 on a
+  repeat now sees a replay.
+
+## [contract-v1.2.0] - 2026-12-13
+
+The tag was cut before its release commit, so this section was written in contract-v1.3.0's release
+commit; it holds the entries that were under `[Unreleased]` at the tag, as v1.3.0 corrected them.
+
+### Added
 
 - The release gate names .NET's `conformance results` job, which runs both builds and checks their results files, in
   place of its `test` job.
@@ -378,168 +659,14 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Changed
 
-- CONTRACT.md, "Versions", has a correction category: a change that makes an SDK do what the contract already meant,
-  or what the real API needs, where following the old text would misbehave against the API, is a minor release even
-  when an existing call then returns or throws something different for the same input, and its entry starts with
-  **Correction:**. Any other same-input change stays major. A change a conformance runner must adopt (a new scenario
-  field, a results-format change, a newly required result) is at least a minor. The same-input entries of
-  contract-v1.2.0 below now carry the label; the **Breaking:** on the `UnknownEndpointError` message was one.
-- `ci/release/release.py` refuses an SDK release whose version bump is smaller than the contract's bump between the
-  pins of the SDK's previous release and this one: a contract minor needs at least an SDK minor, a contract major an
-  SDK major (or, before 1.0.0, a minor). It skips a `contract-v*` tag that isn't X.Y.Z instead of crashing, and a
-  failed git command or GitHub request is a refusal with its message, not a traceback.
-- The release gate names jobs Rust's and Go's CI have: Rust's `test` and Go's `test (Go 1.27)`, in which their
-  conformance runners and results checks must run before the first release. Go's version constant is the unexported
-  `const version` in `version.go`, which the Go repo adds before its first tag (`version.go` didn't exist). A
-  language's `smokeJob` in `ci/release/languages.json` (`sandbox smoke` for PHP and Go, whose tag is the publish) is
-  what `ci_green.py` requires when no `--smoke-job` is given, so the verify job's `ci-green` block now needs the smoke
-  job as the release task does; Go's CI has no `sandbox smoke` job yet and needs one before its first tag.
-- `ci/release/check_template.py` fails a ci.yml whose `ci-passed` job doesn't need every other job, because branch
-  protection requires only `ci-passed`. The .NET ci.yml leaves out `conformance` and the Python one `smoke`: each
-  adds it when it moves its pin.
-- **Correction:** Go's `SearchOptions.Depth` and `Fresh` are `*int` and `*bool`, like `NotifyWebhooks`, so Go can send
-  `depth: 0` and `fresh: false` as "Requests" requires (`requests/golden-body-every-field` sends `fresh: false`).
-  `ListSearches` and `IterateSearches` keep `page, count int` with 0 leaving the input out, since the server rejects 0
-  for both; `names.json` and CONTRACT.md ("Names", "Requests") record it, and `errors/validation-two-errors` now sends
-  `page=-1&count=101`, which every language can send, instead of zeros.
-- **Correction:** Go's `*SearchOutcomeUnknownError` no longer unwraps to the last response's error: `Unwrap` returns
-  only `context.Canceled` or `context.DeadlineExceeded` when the call ended by its context, and the last attempt's
-  error is the new `Cause` field (`member.SearchOutcomeUnknownError.cause`). With the old chain,
-  `errors.Is(err, alsoasked.ErrServer)` was true for an outcome-unknown error, and a retry loop built on the sentinels
-  resent the search without its key, which can charge twice. CONTRACT.md, "Names", says so.
-- CONTRACT.md, "Retries, timeouts and deadlines", now states two rules that were only in these notes: a 2xx POST whose
-  body stalls past the body inactivity limit is ambiguous (the retry table and the outcome rule), and a search ID
-  counts as known only once a complete 2xx from POST /search in that call has decoded. No SDK change beyond what
-  these notes already asked.
-- `tools/derive.py` covers parallel lanes: a call whose lane its search ID fixes gets every derived value, and one
-  whose lane the runner's interleaving decides gets the values every lane it could take gives (`credits`,
-  `rateLimit`, `replayed` in `parallel/concurrent-perform-search-distinct-keys`). `tests/` covers `clock.sleepOverrun`,
-  the draw rules, the late-429 classes, the 409 end check, the Retry-After parsing and the first-GET time-to-headers
-  rule directly.
-- **Correction:** the first GET of `waitForSearch` isn't capped by `waitTimeout`: its time-to-headers limit is the
-  smaller of `requestTimeout` (or its default) and the remaining deadline, and `waitTimeout` doesn't cut its body
-  read, so `lifecycle/wait-for-search-zero-timeout` (whose GET now states `timeToHeaders` 30) is reachable on every
-  stack. Every later attempt is capped as before. A zero limit gave up at once in Go, .NET and httpx and meant no
-  limit in Guzzle.
-- **Correction:** a 429 sleep that returns late past the bound raises that 429's `RateLimitError` only when no
-  earlier POST /search attempt was ambiguous and the call isn't waiting on a known search ID; otherwise
-  `SearchOutcomeUnknownError` or `SearchWaitTimeoutError`, as for a cut sleep. The sentence read as overriding both
-  exceptions, which invites a resend that pays twice.
-- **Correction:** a deadline that ends `startSearch` gives `SearchOutcomeUnknownError` after an ambiguous attempt,
-  the 429's `RateLimitError` when it ends a 429 sleep, and `ApiTimeoutError` otherwise; the prose said any other case
-  was `ApiTimeoutError`. CONTRACT.md also says that Rust's calls other than its request builders' have no `deadline`
-  option. The reference checks measure an `iterateSearches` deadline from each page's start.
-- **Correction:** a jittered sleep that starts and is then cut, at a bound or by cancellation, takes its draw
-  (CONTRACT.md, "Retries, timeouts and deadlines", jitter): the SDK needs the jittered length to know whether the
-  sleep passes the bound. Only an attempt that ends the call draws nothing, now including one whose bound has
-  already passed, or that a cancel ended, when its response arrives. The reference timing model draws the same way;
-  no committed scenario relied on the old model, so none changed.
-- **Correction:** a typed 409 `idempotency_key_in_progress` without a usable `Retry-After` counts it as 0 in the
-  conflict formula, so `conflictMinimumWait` sets the floor; "Rate limits" said backoff applies, which the reference
-  checks never did.
-- **Correction:** `Retry-After` (CONTRACT.md, "Rate limits"): a delta-seconds value of any length is parsed without
-  overflow or warning, and every delay, either form, is clamped to 0 … 31536000 s (365 days) before it is used and
-  before it is reported as `retryAfter`; an IMF-fixdate whose weekday isn't its date's, or whose date doesn't exist,
-  is unparsable; and a `Date` header that isn't a valid IMF-fixdate is treated as absent, so the local clock is used.
-  The `^[0-9]+$` and strict IMF-fixdate grammar stays. PHP raised an `ErrorException` on a 21-digit value under an
-  error handler, TypeScript reported `Infinity`, Python backed off, and the SDKs read a malformed `Date` three ways.
-- **Correction:** a response header that occurs more than once counts as missing (CONTRACT.md, "Responses"). A
-  stack that joins repeats with a comma and a space gives a value the numeric headers and `Retry-After` refuse, and an
-  `X-Request-Id` or `CF-Ray` value with a comma counts as missing. TypeScript saw the joined value; PHP and Python
-  took the first.
-- CONTRACT.md, "Idempotency keys", states what the server fingerprints under a key, in place of "The server compares
-  terms in order": the terms as it searches them (trimmed, de-duplicated, in order), every option with its default
-  filled in, the coordinates to 7 decimal places and the API version, never `async`; the mismatch check comes before
-  any replay. "History" states that history is a rolling date window filtered by the team member's role, so a walk
-  that crosses the window's edge can miss its oldest items without an error; each SDK's search history docs page says
-  so. Wording only: no scenario changes.
-- **Correction:** a timestamp decodes only from an RFC 3339 date-time with `Z` or a numeric offset, converted to UTC,
-  with a fraction of any length truncated (never rounded) to the language's precision. A zone-less value, a date
-  alone, another format, a date that doesn't exist or a non-string decodes as if the field were missing: the epoch,
-  or null where nullable (CONTRACT.md, "Responses"). TypeScript read a zone-less time as local time. **For runners:**
-  the normalised dump truncates times to milliseconds, with no trailing zeros (CONTRACT.md, "Normalised values"); no
-  earlier scenario has a fraction, so only the new ones see it.
-- **Correction:** a 2xx body that starts with a UTF-8 BOM is an `UnexpectedResponseError` (TypeScript's
-  `TextDecoder` stripped it), and an `id` that isn't a JSON string fails like a missing one.
-- **Correction:** `meta.replayed` is `true` only when `Idempotent-Replayed`, trimmed of spaces and tabs, is `true`
-  compared ASCII case-insensitively; anything else, an absent header included, is `false`. The four built SDKs
-  compared case-sensitively, so `True` and `TRUE` change. CONTRACT.md no longer credits the OpenAPI spec with
-  `ResponseMeta`, which is `spec/models.json`'s.
-- **Correction:** base URL edges are specified (CONTRACT.md, "Requests"; `requests/base-url-refused`). After the one
-  trailing slash is removed, a base URL is a `ConfigurationError` at construction, whose message never contains the
-  key or the URL's userinfo, when its path's last segment is exactly `v1` (new template
-  `ConfigurationError.v1BasePath`, which says to use `/v1.1`: the API serves v1 there, with depth 3 by default and no
-  query status), its path has an empty segment, it has userinfo, a query or a fragment (empty ones included), its
-  host is empty or not ASCII, its port is outside 1 to 65535, or it has leading or trailing whitespace, which is never
-  trimmed (from `ALSOASKED_BASE_URL` either, `requests/from-env-non-loopback-http#trailing-newline`). Loopback for
-  plain `http` is decided on the host as written: `localhost`, a four-part dotted-decimal `127.x.y.z` or `[::1]`, so
-  `127.1` and `[::ffff:127.0.0.1]` are refused (`requests/plain-http-non-loopback`). The SDKs disagreed on most of
-  these, and every one of PHP, TypeScript and Python trimmed whitespace.
-- **Correction:** identical terms are a 422, not a merge. CONTRACT.md said the server merges terms that are equal
-  after trimming; it checks the body as sent against the spec's `uniqueItems` first, so only terms that become equal
-  after its trimming are merged ("Requests", and the credit-cost sentence of "Names"). The PHP, Go and TypeScript doc
-  comments that repeat the old claim change.
-- **Correction:** a negative `maxRetries` or `maxRetryWait`, or a NaN or infinite duration where the language takes a
-  plain number, is a `ConfigurationError` at construction; a negative, NaN or infinite `waitTimeout` is an
-  `InvalidArgumentError` naming it, and nothing is sent. An SDK that exposes `startSearchConflictBudget` or
-  `webhookTolerance` refuses a negative value the same way. Zero stays valid wherever it was.
-- **Correction:** after `close()` every call raises `ConfigurationError` before sending anything, with a message that
-  says the client is closed (CONTRACT.md, "Configuration and secrets"). Python raised a bare `RuntimeError`, and
-  TypeScript and PHP stayed usable.
-- **Correction:** every 429 is a `RateLimitError`, whatever its body: no type, an unknown type, or another known type
-  such as `not_found`. It is retryable and retried as a 429, and its `type` keeps the body's raw type (CONTRACT.md,
-  "Errors"; `errors.json` replaces `classification.statusFallbacks` with `statusClasses`, and the error types table
-  reads "any 429, whatever its type"). The prose said only an untyped 429 fell back to `RateLimitError` while the
-  class table said any 429, and .NET gave an unknown-typed 429 `ApiError` with `retryable` false yet retried it.
-  `errors/any-429-is-rate-limit` pins both cases.
-- `edge/html-502-on-get-search` is now `edge/html-502-on-get-account`: it repeated `edge/html-502` exactly, so it now
-  sends its HTML 502s to `GET /account`. A runner's skip or allow list that names the old ID names the new one.
-- A `requires` condition can leave out only the passes it affects, and `not-applicable` is no longer self-certified.
-  The conditions live in `contract/requires.json` (the generated "Runtime conditions" table in CONTRACT.md,
-  "Runners", and the manifest's new `conditions`), each with the passes it may leave out and, where it names them, the
-  languages that may claim it; a `requires` the file doesn't list fails the scenario check. Every condition in use
-  concerns the real HTTP stack, so it affects only the socket pass. `tools/check_results.py` now refuses a wholly
-  `not-applicable` result unless its conditions cover every pass the result needs (a `wire-only` scenario), any
-  not-applicable negative control, and a pass left out that no claimable condition affects. The three negative
-  controls `controls/wrong-credits`, `wrong-rate-limit` and `wrong-retryable` lose their `requires`.
-  `wire/injected-client-timeouts#request-timeout` requires "the SDK can bound an injected client's time to headers
-  per request", which only PHP may claim (an injected Guzzle 7 client), so that cell reports it not-applicable instead
-  of dropping it. A runner must adopt this: apply a condition to the passes the manifest's `conditions` give (today
-  the socket pass only), run and pass the in-process pass of every scenario and negative control whatever its
-  `requires`, and in the socket-pass cell report a socket pass its stack can't run as
-  `{"status": "passed", "pass": ["in-process"], "notApplicable": {"socket": "<reason>"}}`. The .NET Framework runner
-  (32 cases, every `secrets-redaction` case among them) and TypeScript's 407 case now run in process.
-- Every request expectation has a `query`: expansion writes `{}` where the source gives none, and the scenario schema
-  requires it, so a query string on a POST /search or a DELETE fails (before, 259 POST and 48 DELETE expectations had
-  none, and the mock server compared the query only when one was given; it now treats a missing one as `{}`). A
-  header the scenario requires (`Accept`, `User-Agent`, `X-Api-Key`, a POST's `Content-Type` and `Idempotency-Key`)
-  fails when it is sent more than once, even when its first value is right (CONTRACT.md, "Scenario sources" and
-  "Runners"). A runner must adopt both in process: compare the request's query with `query` on every method, and fail
-  a required header that occurs more than once. An SDK that sends neither needs no change.
-- Every error expectation of a call that sent a request now ends its `messageContains` with the request-ID sentence the
-  script gives (`Request IDs: …`, `No request ID; …` or `No response; …`), derived on expansion by
-  `tools/derive.py` from `MessageCheck.suffix`. It was asserted in about 12 of about 360 expectations; now it is in
-  every one but the few whose script doesn't fix the sentence's time to the second (an attempt without a window, or
-  one whose window spans a second boundary). The reference renders `No request ID; … last response at` from the last
-  attempt that got a response, not the last attempt. A runner needs no change (it already checks every
-  `messageContains` part); an SDK that leaves the sentence off a typed error, joins only the last ID, counts an
-  earlier successful poll's ID or prints the wrong time now fails.
-- An error expectation may state `hasCause`, `serialisedKeeps`, `serialisedDrops` and `searchInputsOmit`
-  (CONTRACT.md, "Scenario sources"; the scenario schema), and expansion derives them: on every
-  SearchOutcomeUnknownError whose last attempt got a response or a reset, `hasCause: true`, `serialisedKeeps`
-  `[idempotencyKey, searchInputs, requestIds, attempts, retryBefore]`, `serialisedDrops: [cause]` and
-  `searchInputsOmit` with its idempotency key (37 expectations); on every ApiConnectionError a reset ended,
-  `hasCause: true`, `serialisedKeeps: [requestIds, attempts]` and `serialisedDrops: [cause]` (26). The serialised
-  form is the language's round trip (PHP `serialize`, Python `pickle`, TypeScript `JSON.stringify`), read by concept
-  name with null fields left out; .NET, Rust and Go have none and skip those two keys. A runner must adopt the four
-  keys, which its checker-vector matcher already implements, against the SDK's error: PHP's runner, which skips their
-  vectors as unreachable, must implement them. The checker vectors stay.
 - The Q3 rule for a deadline outside `performSearch` is scoped to calls that send no POST /search and wait on no
   search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`). `startSearch`
   follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive
   the class of a deadline or `waitTimeout` that cuts a sleep after a retryable 5xx: `SearchWaitTimeoutError` once the
   search ID is known, `ApiTimeoutError` otherwise; they used to accept `ApiTimeoutError` anywhere.
+
 - **Correction:** the `webhooks/signature-comma-joined` vector now expects the first element to verify (see Added).
+
 - **A release needs the SDK's conformance jobs to have succeeded.** `ci/release/ci_green.py`, which the release
   task and each release's verify job already run, now also requires each of the language's `conformanceJobs`
   (`ci/release/languages.json`) in the CI push run on the commit to have concluded success, and fails when a language
@@ -548,6 +675,7 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   files), and for Go and Rust `conformance results`, a job their CI doesn't have, so neither can release until it has
   a runner (both are signature-only stubs). Neither has a release workflow: a release.yml built on `ci/release/template.yml` carries the
   gate, because `check_template.py` requires its `ci-green` block.
+
 - **Correction:** the `UnknownEndpointError` message is the body's message alone. The template appended "Check that the
   base URL includes the API version, for example `https://alsoaskedapi.com/v1.1`.", but the API's own message already
   says "Check that the URL includes the API version, for example `https://alsoaskedapi.com/v1.1/search`.", so the advice
@@ -555,45 +683,20 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   the headers the real 404 carries: it reaches `/index.php`, where the rate limiter runs, so `X-RateLimit-*` are present
   (the scenario listed `rateLimit` as absent), and a `messageNotContains` fails an SDK that still appends its own
   advice. Every SDK drops the template.
+
 - **Correction:** `ResponseMeta.replayed` is a value in a scenario, never a `present` or `absent` name: the spec has it
   as a non-optional boolean that decodes a missing `Idempotent-Replayed` to `false`, so a call that sent no POST has
   `replayed: false` (CONTRACT.md, "Searching and waiting" and the scenario rules; `metaNames` in the scenario schema
   lost `replayed`). `rate-limits/429-during-wait` states `"replayed": false` and keeps `idempotencyKey` in `absent`. An
   SDK that already decodes it as the spec says needs no change.
+
 - The memory budget is gone: no SDK decodes a generated 1,000-term depth-3 body in a weekly run or a release verify
   job, and the weekly health workflow has no `memory-budget` job or `health:memory` task. The figure each docs page
   states stays, as a measurement taken once. Release tooling and wording only: an SDK that still has the job and the
   task needs no change, and may delete them.
+
 - The weekly health workflow no longer has a `dotnet-net481` job. The .NET repo runs `net481.yml` on a push to `main`
   that touches code, tests, tools or build files, and in its release verify job.
-- **Correction:** a v1 webhook body keeps every query whenever the search's status is `success`, the one status the
-  server lists v1 queries for (web `LivePublicApiGetSearchRequestResource.php:113-120`), so a successful search with a
-  failed or no-results term no longer arrives as `success` with `queries: []`. A query with results gets `success`; one
-  without gets a null status, which decodes to `""`, and no results, because v1 can't tell `error` from `no_results`.
-  For any other status `queries` is null when the wire's is null and empty otherwise. This re-decides review:
-  CONTRACT.md, "Webhooks", drops "contract 'whole search succeeded' means exactly that",
-  `tools/normalise.py` (`normalise_v1`, `v1_view_of`) follows the new rule, the `v1-partial-failure` vector and
-  `webhooks/v1-partial-failure` expect both queries, and the v1 pair check now decodes both bodies of each pair.
-- **Correction:** v1 top-level copies are removed by multiset subtraction: the top-level results are taken from the
-  largest subtree down (among equal sizes, the last listed first), and one is a copy only while a kept root still owes
-  an equal strict descendant, which it then pays. A root whose content equals a result nested under another root used
-  to be removed as a copy; it now stays (vector `v1-root-equals-nested-result`). Bodies with no two equal results
-  normalise as before.
-- **Correction:** webhook verification edges the contract left open (review). The signing key is a
-  `ConfigurationError` when it is empty or its first or last character is a space or outside printable ASCII, so a
-  leading BOM or a trailing U+001C is refused in every SDK (it used to depend on the language's trim). A header whose
-  value is empty after trimming counts as missing (`missing_header`, not `invalid_timestamp` or
-  `invalid_signature_format`). The check order names its steps: both headers present, the timestamp's format, the
-  signature's format, then signature, tolerance, JSON parse and format, so both headers malformed is
-  `invalid_timestamp`. The stream and request forms read the body under the cap before that order, so an over-cap body
-  is `WebhookBodyTooLargeError` even with the headers missing. An authentic body that starts with a UTF-8 BOM is a
-  `WebhookMalformedBodyError`, never stripped. CONTRACT.md, "Webhooks" and "Large bodies", and the per-SDK checklist
-  say so.
-- CONTRACT.md "Runners": a runner builds each client through the public constructor (or `fromEnv()`), passes only
-  the options the scenario states and never a default of its own, and `expect.construct`'s `defaults` is the
-  constructed client's resolved options, not module constants (`requests/defaults-dump` and
-  `requests/default-timeouts` say so). A runner must adopt it: one that fills in `maxRetries` 2 or `maxRetryWait` 60
-  itself, builds its config without the constructor, or dumps constants hides a constructor whose default drifted.
 
 ### Removed
 
@@ -605,33 +708,6 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Fixed
 
-- `queries-null` sent `X-AlsoAsked-Webhook-Event: search_succeeded` with a `search_started` body, a delivery the API
-  can't send. `tools/vectors.py` now takes the header from the body's `event_type` unless a recipe sets it, and the
-  vector check fails a vector whose header names another event than its body. The expected event doesn't change: `type`
-  comes from the signed body only.
-- Stale names and docs: CONTRACT.md's README table pointed at a "Webhook handlers" section (it is "Webhook frameworks"),
-  and "Webhook frameworks" said each SDK ships all 16 handlers (16 is the total across the six); the README still said
-  "v0, before the contract freeze", named `contract-v1.0.0` as the tag to check out, left `tools/docs_tables.py`,
-  `tools/checker_vectors.py` and `tools/derive.py` out of the scripts table and listed the removed Python 3.12.10 job,
-  and its pins table is now captioned as the 2026-12-06 copy it is; three sources cited sections that don't exist
-  ("Checker vectors", "Compression", "Retries"), and a test now fails on such a citation in a scenario, example or
-  checker-vector source. The per-SDK review checklist gains the rules of contract-v1.2.0 and of this release. The
-  contract-v1.2.0 notes below no longer contradict themselves on `searchInputs`, the stalled body and the release
-  gate's jobs.
-- `ci/release/publish_draft.py` marked a `-beta.0` release as the latest, because it read the beta number's
-  truthiness: every beta is now a pre-release and never the latest.
-- `faults/deadline-after-answered-attempt` is no longer `onlyFor` Rust, whose `getAccount`, `listSearches` and
-  `getSearch` have no `deadline` option, and the negative cases of `options/request-timeout-not-positive` aren't for
-  Rust, whose `std::time::Duration` can't be negative. A Rust runner had no legal result for either.
-- The reference checks now fail a script that ends on a typed 409 before the call would end: the next 409 sleep must
-  pass `waitTimeout`, the deadline or startSearch's `startSearchConflictBudget`, which marks the step cut. A script
-  that dropped its last two 409s used to pass when its IDs agreed.
-- The untyped-403 row of "Messages for untyped responses" held its note ("With no `Content-Type`, `{contentType}` reads
-  `no content type`") inside the message text, so the reference message carried the note itself. `errors.json` gives
-  the shape an `absent` value for `{contentType}` and a separate `note`.
-- `idempotency/keyed-sync-repeat-wait-fails-untyped-500` said its untyped 500 carries no credits. The app's own 500
-  does (the credits middleware runs inside the live route group); only nginx's `refuse()` 500 has none. The
-  description says so; the script and its outcome are unchanged.
 - The reference tools' derivation (and so the values written into expanded scenarios) had five gaps, none of which any
   committed scenario hit. A Ray ID comes from a Cloudflare JSON body's `ray_id` when the reply has no `CF-Ray`, and
   `rayIds` counts it. A reply delayed in time but answered is no longer treated as timed out because the step ends in
@@ -642,6 +718,7 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   fail a complete 2xx with a `Content-Encoding` no stack decodes unless it is an `UnexpectedResponseError`, a construct
   error that names a field its class lacks, and a negative control without `negativeControlKey`; a control hides only
   the problems about its own key, not any key that starts with it.
+
 - The reference checks judged three things wrongly. A POST /search whose headers outlast its time-to-headers limit is a
   timeout whatever the step ends in, so the retry sends `async: true` and the attempt is ambiguous (before, only a step
   ending in `ApiTimeoutError` did, and the checks rejected a correct retry). A poll's 429 no longer counts towards the
@@ -649,24 +726,13 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   naming a field its class doesn't have now fails the check; `idempotency/outcome-rule-last-validation` no longer
   expects `fieldErrors` on `IdempotencyKeyMismatchError`. No SDK result changes: the runners all ignored the
   invented field.
+
 - `faults/failures-on-*`: each untyped 502 now sends its own `X-Request-Id` (they all sent `req_…01`, the POST's and
   page 1's included, so a stale ID passed), and the reference checks fail a scenario in which two exchanges send the
   same one.
+
 - CONTRACT.md's `Contract version:` line said `contract-v1.1.14` through the releases since. `python tools/contract.py
   check` now fails when the line isn't the newest release in this changelog, so a release commit updates both.
-- The mock server judged or served several things wrongly. `POST /_mock/deliver` reported a failed delivery when the
-  handler answered before the body was sent (a 413 on the `Content-Length`, or a final status to `Expect:
-  100-Continue`); it now reports the handler's status, and an unknown `kind` is a 400 instead of a valid delivery. An
-  eval session answered a repeat under a held key with a 409 and compared only the terms: it now compares the inputs
-  as the server does and replays the search, holding a synchronous repeat like the first POST, and its 429 says
-  `X-RateLimit-Remaining: 0`. A `timeScale` that isn't a number in (0, 1], or a session body that isn't an object, is
-  a 400; the session's placeholder values now include `$liveKey`, `$apiKey` and `$closedPortBaseUrl`. A
-  `reset-before-write` request's headers are now checked (only its body goes unchecked), an API key is redacted
-  wherever it occurs in the verdict (a target, a body, a failure), and `trickleHeaders` sends the reply's own header
-  lines one at a time instead of padding lines. A case's own `distinctIdempotencyKeys` now replaces the scenario's.
-  The self-test now checks each reply's `Date` and headers, that each negative control fails on its own key, and the
-  request checks that no scenario exercised. A runner adopts nothing; an LLM eval harness that expected the 409 on a
-  repeat now sees a replay.
 
 ## [contract-v1.1.23] - 2026-12-12
 
