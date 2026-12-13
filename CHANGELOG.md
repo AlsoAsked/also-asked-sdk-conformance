@@ -8,6 +8,12 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- The whole of an error's `searchInputs` is derived into every `SearchOutcomeUnknownError` expectation: `terms`, and
+  `language`, `region`, `depth`, `fresh`, `notifyWebhooks` and `coordinates` as the call's first POST sent them, or
+  `$absent` when it didn't. CONTRACT.md ("Normalised values") fixes that flat dump for every language, so the SDKs'
+  own shapes (an `options` object, or flat fields) stay as they are. A resend that drops an option, or fills in a
+  default the caller never set, fails.
+
 - `requests/injected-client-is-used` and the `marker-header` value of `client.options.httpClient`: the stack's client
   wrapped so each request carries `X-Injected-Client: 1`, a header the SDK never sets. A runner that drops the
   `httpClient` option, as the TypeScript and Python runners did, no longer passes the injected-client scenarios by

@@ -647,22 +647,22 @@ class ScenarioReferences:
             reference["retryBefore"] = iso(first + self.contract.limits["idempotencyKeyRetention"])
             body = (exchanges[0]["request"].get("body") or {}).get("json")
             if exchanges[0]["request"]["method"] == "POST" and isinstance(body, dict):
-                reference["searchInputs"] = {"terms": body.get("terms")}
+                reference["searchInputs"] = _search_inputs(body)
         reference = {name: value for name, value in reference.items() if name in fields}
         return derived, reference
 
     def _check_search_inputs(
         self, label: str, error: dict[str, Any], reference: dict[str, Any]
     ) -> None:
-        """A stated `fields.searchInputs.terms` is the terms of the call's first POST."""
+        """A stated `fields.searchInputs` is what the call's first POST sent."""
         stated = error.get("fields", {}).get("searchInputs")
         if isinstance(stated, dict) and "searchInputs" in reference:
-            wanted = reference["searchInputs"]["terms"]
-            if stated.get("terms") != wanted:
-                self.problem(
-                    f"{label}.fields.searchInputs.terms is {stated.get('terms')!r}; "
-                    f"the first POST sent {wanted!r}"
-                )
+            for name, wanted in reference["searchInputs"].items():
+                if name in stated and stated[name] != wanted:
+                    self.problem(
+                        f"{label}.fields.searchInputs.{name} is {stated[name]!r}; "
+                        f"the first POST sent {wanted!r}"
+                    )
 
     def check_construct_error(self) -> None:
         """An expected construct error names only fields its class has."""
@@ -687,6 +687,25 @@ class ScenarioReferences:
             for call in [c["id"] for c in step.get("parallel", [])] or [step["id"]]:
                 _StepModel(self, call, draws, first=first_step).run()
             first_step = False
+
+
+SEARCH_INPUTS = {
+    "language": "language",
+    "region": "region",
+    "depth": "depth",
+    "fresh": "fresh",
+    "notifyWebhooks": "notify_webhooks",
+}
+
+
+def _search_inputs(body: dict[str, Any]) -> dict[str, Any]:
+    """Return the normalised `searchInputs` of a POST body: each input as sent, else `$absent`."""
+    inputs: dict[str, Any] = {"terms": body.get("terms")}
+    for concept, wire in SEARCH_INPUTS.items():
+        inputs[concept] = body.get(wire, "$absent")
+    coordinates = {name: body[name] for name in ("latitude", "longitude") if name in body}
+    inputs["coordinates"] = coordinates or "$absent"
+    return inputs
 
 
 class _Draws:

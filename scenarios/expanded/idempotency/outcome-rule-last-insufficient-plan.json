@@ -150,7 +150,13 @@
           "firstSentAt": "2026-12-01T12:00:00Z",
           "fields": {
             "searchInputs": {
-              "terms": ["When to plant out broad beans?"]
+              "terms": ["When to plant out broad beans?"],
+              "language": "$absent",
+              "region": "$absent",
+              "depth": "$absent",
+              "fresh": "$absent",
+              "notifyWebhooks": "$absent",
+              "coordinates": "$absent"
             }
           }
         }

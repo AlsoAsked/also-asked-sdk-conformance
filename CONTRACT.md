@@ -1646,6 +1646,10 @@ Runners compare outcomes against a normalised dump of what the call returned:
   Query, and `resultsDepthFirst` on Search, Query and Result as the list of `position` arrays in pre-order, with the
   meanings of "Names" (a Result's lists its descendants only; `decoding/extra-field-every-level`). Nullable fields
   are always in the dump, as null when unset, so `$absent` matches a null value too.
+- An error's `searchInputs` dumps the same flat shape in every language: `terms`, then `language`, `region`, `depth`,
+  `fresh`, `notifyWebhooks` and `coordinates` (`{latitude, longitude}`), each as the call set it and absent or null
+  when it didn't. PHP, TypeScript, .NET and Go flatten their `options` object into it; Python and Rust already hold
+  the inputs flat. The SDKs' own types stay as they are. The idempotency key is never in it.
 - `meta` is compared through the outcome's `meta`, not the value. Times are RFC 3339 in UTC with `Z` and no
   fractional part unless it is non-zero; durations are seconds; enums are their raw strings.
 - `deleteSearch` returns its ResponseMeta as the value; `iterateSearches` returns the list of yielded items;
