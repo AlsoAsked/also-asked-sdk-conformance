@@ -55,7 +55,14 @@ unlisted public member.
   `WebhookEvent.event_type`; .NET `ErrorType` (CA1721); PHP and .NET read the message through `getMessage()` and
   `Exception.Message`.
 - Go has no catch-all error type and no `AlsoAskedError`. Responses are `*alsoasked.APIError`, `Err...` sentinels
-  serve `errors.Is`, and typed errors that carry data serve `errors.As`.
+  serve `errors.Is`, and typed errors that carry data serve `errors.As`. `*SearchOutcomeUnknownError` doesn't chain
+  to the last response: its `Unwrap` returns `context.Canceled` or `context.DeadlineExceeded` when the call ended by
+  its context, and nil otherwise, and the last attempt's error is its `Cause` field. So `errors.Is(err,
+  alsoasked.ErrServer)` and `errors.As` to `*APIError` never match an outcome-unknown error, and a retry loop built on
+  the sentinels doesn't resend, without the key, a search that may have been created and charged.
+- Go's `SearchOptions.Depth`, `Fresh` and `NotifyWebhooks` are pointers, so nil leaves the input out and a set `0` or
+  `false` is sent. `ListSearches` and `IterateSearches` take `page` and `count` as plain `int`s, where 0 leaves the
+  input out: the server rejects 0 for both, so no caller needs to send it.
 - `isComplete`, `isDeleted` and `isSuccess` are read-only properties in TypeScript, .NET and Python and methods in
   PHP, Go and Rust. `resultsDepthFirst` is a method everywhere and returns results in pre-order: on a
   `Result` its descendants without the result itself, on a `Query` its results and their descendants, and on a
@@ -146,8 +153,8 @@ unlisted public member.
 | `input.terms` | search input | `op.performSearch`, `op.startSearch` | `terms` (parameter) | `terms` (parameter) | `terms` (parameter) | `terms` (parameter) | `terms` (parameter) | `terms` (parameter) |
 | `input.language` | search input | `type.SearchOptions` | `language` (property) | `language` (property) | `Language` (property) | `language` (keyword argument) on `op.performSearch` also on `op.startSearch` | `language` (method) on `type.PerformSearchRequest` also on `type.StartSearchRequest` | `Language` (field) |
 | `input.region` | search input | `type.SearchOptions` | `region` (property) | `region` (property) | `Region` (property) | `region` (keyword argument) on `op.performSearch` also on `op.startSearch` | `region` (method) on `type.PerformSearchRequest` also on `type.StartSearchRequest` | `Region` (field) |
-| `input.depth` | search input | `type.SearchOptions` | `depth` (property) | `depth` (property) | `Depth` (property) | `depth` (keyword argument) on `op.performSearch` also on `op.startSearch` | `depth` (method) on `type.PerformSearchRequest` also on `type.StartSearchRequest` | `Depth` (field) |
-| `input.fresh` | search input | `type.SearchOptions` | `fresh` (property) | `fresh` (property) | `Fresh` (property) | `fresh` (keyword argument) on `op.performSearch` also on `op.startSearch` | `fresh` (method) on `type.PerformSearchRequest` also on `type.StartSearchRequest` | `Fresh` (field) |
+| `input.depth` | search input | `type.SearchOptions` | `depth` (property) | `depth` (property) | `Depth` (property) | `depth` (keyword argument) on `op.performSearch` also on `op.startSearch` | `depth` (method) on `type.PerformSearchRequest` also on `type.StartSearchRequest` | `Depth` (field); a pointer, like NotifyWebhooks: nil leaves the input out, and a pointer to 0 sends 0 |
+| `input.fresh` | search input | `type.SearchOptions` | `fresh` (property) | `fresh` (property) | `Fresh` (property) | `fresh` (keyword argument) on `op.performSearch` also on `op.startSearch` | `fresh` (method) on `type.PerformSearchRequest` also on `type.StartSearchRequest` | `Fresh` (field); a pointer, like NotifyWebhooks: nil leaves the input out, and new(false) sends false |
 | `input.notifyWebhooks` | search input | `type.SearchOptions` | `notifyWebhooks` (property) | `notifyWebhooks` (property) | `NotifyWebhooks` (property) | `notify_webhooks` (keyword argument) on `op.performSearch` also on `op.startSearch` | `notify_webhooks` (method) on `type.PerformSearchRequest` also on `type.StartSearchRequest` | `NotifyWebhooks` (field) |
 | `input.coordinates` | search input | `type.SearchOptions` | `coordinates` (property) | `coordinates` (property) | `Coordinates` (property) | `coordinates` (keyword argument) on `op.performSearch` also on `op.startSearch` | `coordinates` (method) on `type.PerformSearchRequest` also on `type.StartSearchRequest` | `Coordinates` (field) |
 | `input.idempotencyKey` | search input | `type.SearchOptions` | `idempotencyKey` (property) | `idempotencyKey` (property) | `IdempotencyKey` (property) | `idempotency_key` (keyword argument) on `op.performSearch` also on `op.startSearch` | `idempotency_key` (method) on `type.PerformSearchRequest` also on `type.StartSearchRequest` | `IdempotencyKey` (field) |
@@ -159,8 +166,8 @@ unlisted public member.
 | `call.deadline` | call option | `helper.waitForSearch` | `deadline` (named argument) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | pass an AbortSignal, for example AbortSignal.timeout() | pass a CancellationToken | `deadline` (keyword argument) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches`; sync client only; the async client uses asyncio timeouts | `deadline` (method) on `type.WaitForSearchRequest` also on `type.PerformSearchRequest`, `type.StartSearchRequest` | use the context.Context deadline; it gives the deadline option's error classes, wrapping context.DeadlineExceeded |
 | `call.cancellation` | call option | `helper.waitForSearch` | none: PHP calls are synchronous | `signal` (option property) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | `cancellationToken` (parameter) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | asyncio task cancellation | drop the future | `ctx` (parameter) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches`; the first parameter, a context.Context |
 | `arg.searchId` | parameter | `op.getSearch`, `op.deleteSearch`, `helper.waitForSearch` | `searchId` (named argument) | `searchId` | `searchId` | `search_id` | `search_id` | `searchID` |
-| `arg.page` | parameter | `op.listSearches`, `helper.iterateSearches` | `page` (named argument) | `page` (option property) | `page` | `page` (keyword argument) | `page` | `page` |
-| `arg.count` | parameter | `op.listSearches`, `helper.iterateSearches` | `count` (named argument) | `count` (option property) | `count` | `count` (keyword argument) | `count` | `count` |
+| `arg.page` | parameter | `op.listSearches`, `helper.iterateSearches` | `page` (named argument) | `page` (option property) | `page` | `page` (keyword argument) | `page` | `page`; a plain int: 0 leaves the input out, since the server rejects 0 |
+| `arg.count` | parameter | `op.listSearches`, `helper.iterateSearches` | `count` (named argument) | `count` (option property) | `count` | `count` (keyword argument) | `count` | `count`; a plain int: 0 leaves the input out, since the server rejects 0 |
 | `arg.rawBody` | parameter | `helper.verifyWebhook`, `helper.signWebhookForTesting` | `rawBody` (named argument) | `rawBody` | `rawBody` | `raw_body` | `raw_body` | `rawBody` |
 | `arg.headers` | parameter | `helper.verifyWebhook` | `headers` (named argument) | `headers` | `headers` also on `helper.verifyWebhook.request` | `headers` | `headers` | `headers` |
 | `arg.signingKey` | parameter | `helper.verifyWebhook`, `helper.signWebhookForTesting` | `signingKey` (named argument) | `signingKey` also on `helper.signWebhookForTesting`, `helper.verifyWebhook.request` | `signingKey` also on `helper.signWebhookForTesting`, `helper.verifyWebhook.request` | `signing_key` | `signing_key` | `signingKey` also on `helper.signWebhookForTesting`, `helper.verifyWebhook.request` |
@@ -387,7 +394,7 @@ unlisted public member.
 | `errorField.location` | error field | `error.*` | `location` | `location` | `Location` | `location` | `location` (method) | `Location` |
 | `errorField.maxBodyBytes` | error field | `error.*` | `maxBodyBytes` | `maxBodyBytes` | `MaxBodyBytes` | `max_body_bytes` | `max_body_bytes` (method) | `MaxBodyBytes` |
 | `errorField.argument` | error field | `error.*` | `argument` | `argument` | `Argument` | `argument` | `argument` (method) | `Argument` |
-| `errorField.cause` | error field | `error.*` | `getPrevious` (method) | `cause` | `InnerException` | `__cause__` | `source` (method); std::error::Error::source | `Unwrap` (method) |
+| `errorField.cause` | error field | `error.*` | `getPrevious` (method) | `cause` | `InnerException` | `__cause__` | `source` (method); std::error::Error::source | `Unwrap` (method); *SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field |
 
 #### Other members
 
@@ -395,6 +402,7 @@ unlisted public member.
 |---|---|---|---|---|---|---|---|---|
 | `member.v1Client.create` | static method | `type.v1Client` | `create` |  |  |  |  |  |
 | `member.APIError.is` | method | `error.ApiError` |  |  |  |  |  | `Is` |
+| `member.SearchOutcomeUnknownError.cause` | field | `error.SearchOutcomeUnknownError` |  |  |  |  |  | `Cause` |
 | `member.Account.format` | method | `model.Account` |  |  |  |  |  | `Format` |
 | `member.ClientBuilder.build` | method | `type.ClientBuilder` |  |  |  |  | `build` |  |
 | `member.Transport.send` | method | `type.Transport` |  |  |  |  | `send` |  |
@@ -449,6 +457,9 @@ unlisted public member.
 | `helper.iterateSearches` | .NET | `IterateSearchesAsync(...) -> IAsyncEnumerable<SearchSummary>` |
 | `helper.iterateSearches` | Rust | `iterate_searches(page: Option<i64>, count: Option<i64>) -> SearchPager` |
 | `helper.iterateSearches` | Go | `IterateSearches(ctx context.Context, page, count int, opts ...RequestOption) iter.Seq2[*SearchSummary, error]` |
+| `input.depth` | Go | `Depth *int` |
+| `input.fresh` | Go | `Fresh *bool` |
+| `input.notifyWebhooks` | Go | `NotifyWebhooks *bool` |
 | `helper.verifyWebhook` | PHP | `Webhooks::verify(string $rawBody, array $headers, string $signingKey): WebhookEvent` |
 | `helper.verifyWebhook` | TypeScript | `verifyWebhook(rawBody: Uint8Array, headers, signingKey): Promise<WebhookEvent>` |
 | `helper.verifyWebhook` | .NET | `Webhooks.Verify(ReadOnlySpan<byte> rawBody, IEnumerable<KeyValuePair<string, string>> headers, string signingKey), and a generic overload for multi-valued headers such as ASP.NET Core's` |
@@ -477,6 +488,7 @@ unlisted public member.
 | `type.WebhookSigner` | .NET | `public static class WebhookSigner` |
 | `member.v1Client.create` | PHP | `Client::create(mixed ...$arguments): never` |
 | `member.APIError.is` | Go | `func (e *APIError) Is(target error) bool` |
+| `member.SearchOutcomeUnknownError.cause` | Go | `Cause error` |
 | `member.Account.format` | Go | `func (a *Account) Format(f fmt.State, verb rune)` |
 | `member.ClientBuilder.build` | Rust | `build(self) -> Result<Client, Error>` |
 | `member.Transport.send` | Rust | `fn send(&self, request: http::Request<Bytes>, timeout: Duration) -> Pin<Box<dyn Future<Output = Result<http::Response<Bytes>, Box<dyn std::error::Error + Send + Sync>>> + Send + '_>>` |
@@ -606,6 +618,7 @@ unlisted public member.
 | `searchInputs.coordinates` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
 | `member.v1Client.create` | Throws with a pointer to UPGRADE.md [review]. |
 | `member.APIError.is` | Lets errors.Is(err, alsoasked.ErrRateLimit) match an *APIError by its class. |
+| `member.SearchOutcomeUnknownError.cause` | Go only: the last attempt's error, the cause the other SDKs chain. Unwrap doesn't return it, so errors.Is(err, alsoasked.ErrServer) and errors.As to *APIError never match an outcome-unknown error, and an idiomatic retry loop doesn't resend without the key. |
 | `member.Account.format` | Keeps email and name out of %v, %+v and %#v (contract). |
 | `member.ClientBuilder.build` | The builder's fallible finish. |
 | `member.Transport.send` | The Transport trait's one method; it must not follow redirects. |
@@ -675,7 +688,8 @@ unlisted public member.
 - Every request sends `Accept: application/json` and the User-Agent. POST /search also sends
   `Content-Type: application/json`, set by the SDK (a `charset=utf-8` parameter is fine). Bodies are UTF-8 JSON and
   never compressed. No request sends `Content-Encoding` or `X-Request-Id`.
-- Unset optional fields are omitted, never sent as null. `false` and `0` are sent when the caller set them. Integer
+- Unset optional fields are omitted, never sent as null. `false` and `0` are sent when the caller set them (Go's
+  `page` and `count` are the exception: a 0 leaves them out, "Names"). Integer
   fields (`depth`, `page`, `count`) are JSON integer tokens, never `2.0`. Golden request bodies compare parsed JSON.
 - Local validation covers only what would build a malformed request: the API key; the `userAgentSuffix` (printable
   ASCII only, U+0020 to U+007E: a CR, LF, other control character or non-ASCII character is a `ConfigurationError` at

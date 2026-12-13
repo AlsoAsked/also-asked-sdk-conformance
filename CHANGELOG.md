@@ -304,6 +304,16 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- **Correction:** Go's `SearchOptions.Depth` and `Fresh` are `*int` and `*bool`, like `NotifyWebhooks`, so Go can send
+  `depth: 0` and `fresh: false` as "Requests" requires (`requests/golden-body-every-field` sends `fresh: false`).
+  `ListSearches` and `IterateSearches` keep `page, count int` with 0 leaving the input out, since the server rejects 0
+  for both; `names.json` and CONTRACT.md ("Names", "Requests") record it, and `errors/validation-two-errors` now sends
+  `page=-1&count=101`, which every language can send, instead of zeros.
+- **Correction:** Go's `*SearchOutcomeUnknownError` no longer unwraps to the last response's error: `Unwrap` returns
+  only `context.Canceled` or `context.DeadlineExceeded` when the call ended by its context, and the last attempt's
+  error is the new `Cause` field (`member.SearchOutcomeUnknownError.cause`). With the old chain,
+  `errors.Is(err, alsoasked.ErrServer)` was true for an outcome-unknown error, and a retry loop built on the sentinels
+  resent the search without its key, which can charge twice. CONTRACT.md, "Names", says so.
 - The Q3 rule for a deadline outside `performSearch` is scoped to calls that send no POST /search and wait on no
   search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`). `startSearch`
   follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive
