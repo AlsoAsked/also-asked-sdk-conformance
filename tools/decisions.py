@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING, Any
 from tools.common import (
     ROOT,
     CheckError,
+    duration_seconds,
     encoded_json,
     headers_delayed_out,
     is_idempotency_conflict,
@@ -128,7 +129,7 @@ def _undecodable_encoding(reply: dict[str, Any]) -> bool:
 
 def _seconds(value: object) -> float | None:
     if isinstance(value, dict) and "seconds" in value:
-        return float(value["seconds"])
+        return duration_seconds(value)
     return None
 
 

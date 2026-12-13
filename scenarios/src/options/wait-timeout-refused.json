@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "0.1",
+  "id": "options/wait-timeout-refused",
+  "title": "A negative waitTimeout is an InvalidArgumentError naming it, and nothing is sent",
+  "description": "CONTRACT.md, \"Requests\": waitTimeout is a call option, so a negative value is refused when the call is made, with an InvalidArgumentError whose argument is the SDK's name for waitTimeout, before any request: waitForSearch sends no GET and performSearch no POST. .NET refused a negative waitTimeout, Go accepted it. Zero stays valid (lifecycle/wait-for-search-zero-timeout). Not for Rust, whose Duration can't be negative; options/wait-timeout-non-finite has NaN and the infinities.",
+  "contract": ["2.3", "2.5", "2.8"],
+  "tags": ["local", "synthetic"],
+  "onlyFor": ["php", "typescript", "dotnet", "python", "go"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "waitTimeout": {
+          "seconds": -1
+        }
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "waitTimeout": {
+          "seconds": -1
+        }
+      }
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "(?i)wait_?timeout"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "(?i)wait_?timeout"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    }
+  }
+}

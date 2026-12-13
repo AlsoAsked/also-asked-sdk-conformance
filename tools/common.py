@@ -28,6 +28,15 @@ def write_json(path: Path, value: object) -> None:
     path.write_text(dump_json(value), encoding="utf-8", newline="\n")
 
 
+def duration_seconds(value: dict[str, Any]) -> float:
+    """Return a scenario duration's seconds, a tagged `{"$number": "NaN"}` included."""
+    seconds = value["seconds"]
+    if isinstance(seconds, dict):
+        # float() reads "NaN", "Infinity" and "-Infinity", the tags the schema allows.
+        return float(seconds["$number"])
+    return float(seconds)
+
+
 def sha256_bytes(data: bytes) -> str:
     """Return the lowercase hex SHA-256 of some bytes."""
     return hashlib.sha256(data).hexdigest()

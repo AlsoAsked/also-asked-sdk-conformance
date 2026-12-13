@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "0.1",
+  "id": "options/non-finite-durations",
+  "title": "A NaN or infinite requestTimeout or maxRetryWait is a ConfigurationError",
+  "description": "CONTRACT.md, \"Requests\": where the language takes a duration as a plain number (PHP seconds, TypeScript milliseconds, Python seconds), NaN and the infinities are refused at construction with a ConfigurationError, like a negative value. NaN compares false with every bound, so an SDK that checks only `value <= 0` accepts it and then sleeps or times out unpredictably; an infinite requestTimeout never ends an attempt. The runner passes the value through its own conversion (CONTRACT.md, \"Durations per language\"), which keeps NaN and infinity. Not for .NET, Rust and Go, whose duration types can't hold them.",
+  "contract": ["2.2", "2.5"],
+  "tags": ["local", "synthetic"],
+  "onlyFor": ["php", "typescript", "python"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "client": {
+    "apiKey": "aa-sandbox-conformance0000000000000000000000000000",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "requestTimeout": {
+        "seconds": {
+          "$number": "NaN"
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.newIdempotencyKey"
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "construct": {
+      "error": {
+        "class": "ConfigurationError",
+        "retryable": false,
+        "secretsAbsent": true,
+        "present": [],
+        "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+      }
+    },
+    "steps": {}
+  },
+  "cases": {
+    "request-timeout-nan": {
+      "description": "requestTimeout NaN."
+    },
+    "request-timeout-infinity": {
+      "description": "requestTimeout +Infinity.",
+      "client": {
+        "apiKey": "aa-sandbox-conformance0000000000000000000000000000",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "requestTimeout": {
+            "seconds": {
+              "$number": "Infinity"
+            }
+          }
+        }
+      }
+    },
+    "max-retry-wait-nan": {
+      "description": "maxRetryWait NaN.",
+      "client": {
+        "apiKey": "aa-sandbox-conformance0000000000000000000000000000",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "maxRetryWait": {
+            "seconds": {
+              "$number": "NaN"
+            }
+          }
+        }
+      }
+    },
+    "max-retry-wait-infinity": {
+      "description": "maxRetryWait +Infinity.",
+      "client": {
+        "apiKey": "aa-sandbox-conformance0000000000000000000000000000",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "maxRetryWait": {
+            "seconds": {
+              "$number": "Infinity"
+            }
+          }
+        }
+      }
+    },
+    "max-retry-wait-negative-infinity": {
+      "description": "maxRetryWait -Infinity.",
+      "client": {
+        "apiKey": "aa-sandbox-conformance0000000000000000000000000000",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "maxRetryWait": {
+            "seconds": {
+              "$number": "-Infinity"
+            }
+          }
+        }
+      }
+    }
+  }
+}

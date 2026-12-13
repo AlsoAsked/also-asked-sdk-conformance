@@ -191,7 +191,7 @@
     "concept": {
       "description": "A concept ID from contract/names.json.",
       "type": "string",
-      "pattern": "^(op|helper|client)\\.[A-Za-z]+(\\.[A-Za-z]+)*$"
+      "pattern": "^(op|helper|client|method)\\.[A-Za-z]+(\\.[A-Za-z]+)*$"
     },
     "seconds": {
       "type": "number",
@@ -210,13 +210,27 @@
       }
     },
     "signedDuration": {
-      "description": "A duration option that may be zero or negative, for the options a client must refuse at construction (`options/request-timeout-not-positive`).",
+      "description": "A duration option that may be zero, negative or (as a tagged `$number`) NaN or infinite, for the values a client must refuse at construction (`options/request-timeout-not-positive`, `options/negative-client-options`, `options/non-finite-durations`).",
       "type": "object",
       "additionalProperties": false,
       "required": ["seconds"],
       "properties": {
         "seconds": {
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["$number"],
+              "properties": {
+                "$number": {
+                  "enum": ["NaN", "Infinity", "-Infinity"]
+                }
+              }
+            }
+          ]
         }
       }
     },
@@ -342,11 +356,11 @@
               "$ref": "#/$defs/signedDuration"
             },
             "maxRetries": {
-              "type": "integer",
-              "minimum": 0
+              "description": "May be negative, for the value a client must refuse at construction (`options/negative-client-options`).",
+              "type": "integer"
             },
             "maxRetryWait": {
-              "$ref": "#/$defs/duration"
+              "$ref": "#/$defs/signedDuration"
             },
             "userAgentSuffix": {
               "type": "string"

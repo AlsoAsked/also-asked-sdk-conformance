@@ -528,6 +528,11 @@
     "ConfigurationError.emptyBasePath": {
       "text": "The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1."
     },
+    "ConfigurationError.v1BasePath": {
+      "text": "The base URL {baseUrl} points at API v1, which this SDK doesn't support. Use /v1.1 instead, for example https://alsoaskedapi.com/v1.1.",
+      "source": "review: the API serves v1 behaviour under /v1",
+      "note": "Used when the path's last segment, after the one trailing slash is removed, is exactly v1."
+    },
     "WebhookVerificationError.signature_mismatch": {
       "text": "The webhook signature doesn't match the body. The usual cause is a body that was parsed and serialised again: verify the raw request body."
     },

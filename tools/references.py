@@ -34,7 +34,13 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from tools import expand
-from tools.common import ROOT, headers_delayed_out, is_idempotency_conflict, load_json
+from tools.common import (
+    ROOT,
+    duration_seconds,
+    headers_delayed_out,
+    is_idempotency_conflict,
+    load_json,
+)
 from tools.messages import MessageCheck, Messages, reply_ray_id
 
 if TYPE_CHECKING:
@@ -201,7 +207,7 @@ class ScenarioReferences:
         self.problems: list[str] = []
         seam = scenario.get("client", {}).get("seams", {}).get("bodyInactivityLimit")
         self.inactivity_limit: float = (
-            float(seam["seconds"])
+            duration_seconds(seam)
             if isinstance(seam, dict)
             else float(self.contract.limits["bodyInactivityLimit"])
         )
@@ -749,8 +755,10 @@ class _StepModel:
         options = refs.scenario.get("client", {}).get("options", {})
         self.max_retries = int(options.get("maxRetries", self.contract.options["maxRetries"]))
         wait = options.get("maxRetryWait")
-        self.max_retry_wait = float(
-            wait["seconds"] if wait is not None else self.contract.options["maxRetryWait"]
+        self.max_retry_wait = (
+            duration_seconds(wait)
+            if wait is not None
+            else float(self.contract.options["maxRetryWait"])
         )
         self.start: float | None = 0.0 if first else self._first_window()
         self.bound = self._bound()
@@ -764,11 +772,11 @@ class _StepModel:
         args = self.refs.call_defs.get(self.step, {}).get("args", {})
         bounds = []
         if isinstance(args.get("deadline"), dict):
-            bounds.append(float(args["deadline"]["seconds"]))
+            bounds.append(duration_seconds(args["deadline"]))
         if self.call in POLLING_CALLS:
             wait = args.get("waitTimeout")
             bounds.append(
-                float(wait["seconds"]) if wait is not None else self.contract.options["waitTimeout"]
+                duration_seconds(wait) if wait is not None else self.contract.options["waitTimeout"]
             )
         return min(bounds) if bounds else None
 

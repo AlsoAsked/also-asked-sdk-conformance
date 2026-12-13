@@ -8,6 +8,17 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `requests/exact-duplicate-terms` pins that `performSearch(["a", "a"])` sends both terms unchanged and surfaces the
+  server's 422 as a `ValidationError` with one field error on `terms` ("terms: all array items must be unique.").
+
+- `requests/use-after-close` (not for Rust, which closes by dropping) and a new step call, `method.close`: a runner
+  that doesn't know it fails the scenario, so each runner adds it (CONTRACT.md, "Construction, arguments and forms").
+
+- `options/negative-client-options`, `options/non-finite-durations`, `options/wait-timeout-refused` and
+  `options/wait-timeout-non-finite` (see Changed). The scenario schema lets `maxRetries` be negative and
+  `maxRetryWait` take a negative or tagged `{"$number": "NaN"}` duration, as `requestTimeout` already could; a
+  duration's `seconds` may now be a `$number` tag, which a runner converts with its own arithmetic like any other.
+
 - `edge/untyped-403-without-content-type` pins the untyped-403 message for an empty 403 with no `Content-Type`: the
   request was blocked before it reached the API, "(403, no content type)", with `contentType` absent. Every other 403
   scenario sent `text/html`, and Python said "(403, None)".
@@ -308,6 +319,27 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- **Correction:** base URL edges are specified (CONTRACT.md, "Requests"; `requests/base-url-refused`). After the one
+  trailing slash is removed, a base URL is a `ConfigurationError` at construction, whose message never contains the
+  key or the URL's userinfo, when its path's last segment is exactly `v1` (new template
+  `ConfigurationError.v1BasePath`, which says to use `/v1.1`: the API serves v1 there, with depth 3 by default and no
+  query status), its path has an empty segment, it has userinfo, a query or a fragment (empty ones included), its
+  host is empty or not ASCII, its port is outside 1 to 65535, or it has leading or trailing whitespace, which is never
+  trimmed (from `ALSOASKED_BASE_URL` either, `requests/from-env-non-loopback-http#trailing-newline`). Loopback for
+  plain `http` is decided on the host as written: `localhost`, a four-part dotted-decimal `127.x.y.z` or `[::1]`, so
+  `127.1` and `[::ffff:127.0.0.1]` are refused (`requests/plain-http-non-loopback`). The SDKs disagreed on most of
+  these, and every one of PHP, TypeScript and Python trimmed whitespace.
+- **Correction:** identical terms are a 422, not a merge. CONTRACT.md said the server merges terms that are equal
+  after trimming; it checks the body as sent against the spec's `uniqueItems` first, so only terms that become equal
+  after its trimming are merged ("Requests", and the credit-cost sentence of "Names"). The PHP, Go and TypeScript doc
+  comments that repeat the old claim change.
+- **Correction:** a negative `maxRetries` or `maxRetryWait`, or a NaN or infinite duration where the language takes a
+  plain number, is a `ConfigurationError` at construction; a negative, NaN or infinite `waitTimeout` is an
+  `InvalidArgumentError` naming it, and nothing is sent. An SDK that exposes `startSearchConflictBudget` or
+  `webhookTolerance` refuses a negative value the same way. Zero stays valid wherever it was.
+- **Correction:** after `close()` every call raises `ConfigurationError` before sending anything, with a message that
+  says the client is closed (CONTRACT.md, "Configuration and secrets"). Python raised a bare `RuntimeError`, and
+  TypeScript and PHP stayed usable.
 - **Correction:** every 429 is a `RateLimitError`, whatever its body: no type, an unknown type, or another known type
   such as `not_found`. It is retryable and retried as a 429, and its `type` keeps the body's raw type (CONTRACT.md,
   "Errors"; `errors.json` replaces `classification.statusFallbacks` with `statusClasses`, and the error types table

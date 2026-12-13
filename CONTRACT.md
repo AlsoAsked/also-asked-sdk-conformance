@@ -67,8 +67,9 @@ unlisted public member.
 - Messages, doc comments and READMEs name calls and inputs in the SDK's own spelling, never the concept name.
 - Doc comments of `performSearch` and `startSearch` open with the credit cost: one credit per unique term without
   stored results at depth 1 or 2, four at depth 3, and `fresh` charges every term. On the sandbox every term costs
-  sandbox credits whatever `fresh` is, and terms that are equal after the server's trimming count once. The `depth`
-  and `fresh` doc comments repeat their part. There is no local cost estimator.
+  sandbox credits whatever `fresh` is, and terms that become equal after the server's trimming count once; identical
+  terms are refused ("Requests"). The `depth` and `fresh` doc comments repeat their part. There is no local cost
+  estimator.
 - Each optional input's doc comment states the server default the SDK relies on by leaving it out ("Server
   defaults" below).
 - The `idempotencyKey` input sits beside the search inputs, never in a generic options bag. Its doc comment says to
@@ -633,9 +634,9 @@ unlisted public member.
   (`requests/environment-mismatch`). `client.environment` is the option's value, else the one a known prefix gives,
   else null (Python `None`, Go `""`; `requests/custom-base-url-any-key`).
 - `fromEnv()` reads `ALSOASKED_API_KEY` and treats a non-empty `ALSOASKED_BASE_URL` exactly as a `baseUrl` option,
-  with the same https and loopback rules; a `baseUrl` passed to `fromEnv()` wins, and then `ALSOASKED_BASE_URL` isn't
-  read at all, so an invalid value can't fail construction (`requests/from-env-base-url-option-wins`). The key is
-  never read implicitly.
+  with the same rules ("Requests"; a trailing newline isn't trimmed, `requests/base-url-refused`); a `baseUrl`
+  passed to `fromEnv()` wins, and then `ALSOASKED_BASE_URL` isn't read at all, so an invalid value can't fail
+  construction (`requests/from-env-base-url-option-wins`). The key is never read implicitly.
 - The API key and the webhook signing key never appear in any string, debug, JSON or serialised form, error message
   or log line; anything that shows request headers redacts `X-Api-Key`. Each SDK marks them sensitive where it can
   (PHP `#[\SensitiveParameter]`). A conformance case stringifies and serialises the client and every error and asserts
@@ -654,7 +655,10 @@ unlisted public member.
   `SearchInputs` holds the terms and the options the call passed, never the idempotency key, which is the error's own
   `idempotencyKey` (a generated key included).
 - A client is immutable after construction and safe to share across threads and tasks. Closing it is optional and
-  closes only what the SDK created. Python docs say to create the client in each worker after a fork.
+  closes only what the SDK created. After `close()` (.NET `Dispose`, Go `Close`) every call on the client raises
+  `ConfigurationError` before sending anything, with a message that says the client is closed, also when the
+  transport is an injected client (`requests/use-after-close`); Rust has no close, since dropping the client closes it.
+  Python docs say to create the client in each worker after a fork.
 - User-Agent: `also-asked-<lang>/<version> (<runtime>/<version>)`, then a space and `userAgentSuffix` if given, on
   every request, including through an injected client. No other telemetry headers.
 - Proxy and CA trust come from the HTTP stack's defaults; the one supported way to change them is the injected client.
@@ -665,8 +669,22 @@ unlisted public member.
 
 - Base URL = origin plus version path. The SDK removes one trailing slash and appends `/account`, `/search` and
   `/search/{id}` by concatenation, never by reference resolution. `https` is required; plain `http` only to a loopback
-  host (`localhost`, `127.0.0.0/8`, `::1`; `0.0.0.0` isn't one), with no opt-out. A base URL with an empty path is a `ConfigurationError`
-  whose message says to include `/v1.1`.
+  host, with no opt-out. Loopback is decided on the host as written: `localhost`, a four-part dotted-decimal
+  `127.x.y.z`, or `[::1]`; `0.0.0.0`, `127.1`, `[::ffff:127.0.0.1]` and other forms aren't
+  (`requests/plain-http-non-loopback`).
+- After the one trailing slash is removed, a base URL is a `ConfigurationError` at construction, whose message never
+  contains the key or the URL's userinfo, when (`requests/base-url-refused`):
+  - its path is empty: the `ConfigurationError.emptyBasePath` message says to include `/v1.1`
+    (`requests/base-url-empty-path`);
+  - its path's last segment is exactly `v1`: the API serves v1 there, which charges depth 3 by default and has no
+    query status, so the `ConfigurationError.v1BasePath` message says to use `/v1.1`. Only the last segment counts, so
+    a gateway prefix such as `/v1/alsoasked/v1.1` still works;
+  - its path has an empty segment (`//`);
+  - it has userinfo, a query or a fragment;
+  - its host is empty or isn't ASCII (a punycode `xn--` name is ASCII);
+  - it gives a port outside 1 to 65535;
+  - it has leading or trailing whitespace: the SDK never trims a base URL, from the option or from
+    `ALSOASKED_BASE_URL`.
 - Redirects are never followed. A 3xx is an `UnexpectedResponseError` that names the `Location`; a 3xx whose body is
   cut off or fails to decompress is that same error, not an `ApiConnectionError`, and isn't retried
   (`safety/redirect-with-cut-body`); on `POST /search`
@@ -686,9 +704,20 @@ unlisted public member.
   `InvalidArgumentError` naming the parameter, and nothing is sent.
 - A `requestTimeout` of zero or below is a `ConfigurationError` at construction: it isn't a malformed request, but no
   attempt could ever finish within it (`options/request-timeout-not-positive`).
+- A negative `maxRetries`, `maxRetryWait` or `waitTimeout`, and a NaN or infinite duration where the language takes a
+  plain number for one (PHP, TypeScript and Python), is refused before anything is sent: a client option with a
+  `ConfigurationError` at construction (`options/negative-client-options`, `options/non-finite-durations`), a call
+  option (`waitTimeout`, `deadline`) with an `InvalidArgumentError` naming the argument
+  (`options/wait-timeout-refused`, `options/wait-timeout-non-finite`). An SDK that exposes
+  `startSearchConflictBudget` or `webhookTolerance` as an option refuses a negative value the same way. Zero stays
+  valid wherever it is today: `maxRetries` 0 turns retries off, and `maxRetryWait` 0 and `waitTimeout` 0 are valid.
+  Rust's `u32` and `Duration` can't hold a negative value.
 - `terms` is a non-empty ordered sequence of strings. A bare string is one term. Python rejects `set` and `frozenset`;
-  .NET takes `IReadOnlyList<string>`. The SDK never trims, de-duplicates or rewrites terms; the server trims and merges
-  terms that are equal after trimming, so there can be fewer queries than terms.
+  .NET takes `IReadOnlyList<string>`. The SDK never trims, de-duplicates or rewrites terms. The server checks the body
+  as sent against the spec's `uniqueItems`, so terms that repeat an identical string are a 422 `validation` error on
+  `terms` ("terms: all array items must be unique."), which the SDK surfaces as a `ValidationError`
+  (`requests/exact-duplicate-terms`). Then it trims each term and merges only terms that have become equal, so there
+  can be fewer queries than terms (`decoding/merged-terms`).
 - Search ID: a non-empty run of ASCII letters and digits, checked before the URL is built, and still percent-encoded.
   No length check. An empty ID never silently calls list-searches.
 - Language and region accept a known constant or a raw code; the server's 422 is the validator. Codes are
@@ -1055,6 +1084,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `RateLimitError` | `{body.message} Retry after {retryAfterSeconds} seconds.` |
 | `RateLimitError.noRetryAfter` | `{body.message} The response had no Retry-After; wait before retrying.` |
 | `ConfigurationError.emptyBasePath` | `The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1.` |
+| `ConfigurationError.v1BasePath` | `The base URL {baseUrl} points at API v1, which this SDK doesn't support. Use /v1.1 instead, for example https://alsoaskedapi.com/v1.1.` Used when the path's last segment, after the one trailing slash is removed, is exactly v1. |
 | `WebhookVerificationError.signature_mismatch` | `The webhook signature doesn't match the body. The usual cause is a body that was parsed and serialised again: verify the raw request body.` |
 | `WebhookVerificationError.signature_mismatch.apiKeyHint` | `The webhook signature doesn't match the body, and the signing key doesn't look like a webhook signing key (96 hex characters); this looks like an API key.` |
 | `suffix.requestIds` | `Request IDs: {requestIds}.` |
@@ -1635,8 +1665,10 @@ URLs of the same shape. A request's `path` is the path after that base URL.
   `idempotencyKey`, `language`, `region`, `depth`, `fresh`, `notifyWebhooks`, `page`, `count`). `waitTimeout` and
   `deadline` are `{"seconds": n}`; the deadline counts from the call's start and is the `deadline` option in PHP, sync
   Python and Rust and the context deadline in Go. Values JSON can't hold are tagged objects: `{"$number": "NaN"}`,
-  `{"$number": "Infinity"}` and `{"$number": "-Infinity"}` for IEEE floating-point values, and (Python only)
-  `{"$set": [...]}` and `{"$frozenset": [...]}`. `terms` given as a string is a bare string, not a list.
+  `{"$number": "Infinity"}` and `{"$number": "-Infinity"}` for IEEE floating-point values (also as a duration's
+  `seconds`, in the client options and the arguments), and (Python only) `{"$set": [...]}` and
+  `{"$frozenset": [...]}`. `terms` given as a string is a bare string, not a list.
+- A step may also call `method.close`, which closes the client and returns nothing (`requests/use-after-close`).
 - An InvalidArgumentError's `argument` is matched as literal text, a `{concept}` placeholder filled from the SDK's
   names (`{input.terms}`), or `{"pattern": regex}` for a parameter the names table has no row for, such as the search
   ID.
