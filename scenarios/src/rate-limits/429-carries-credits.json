@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rate-limits/429-carries-credits",
+  "title": "A 429 with X-AlsoAsked-Credits gives the RateLimitError its credits",
+  "description": "The credits header can come on any response; the 429's error carries it with the rate limit and retryAfter. maxRetries 0, so the 429 ends the call.",
+  "contract": ["2.4", "2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0
+    }
+  },
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "window": [0, 0.01],
+        "query": {}
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [
+          ["Retry-After", "Tue, 01 Dec 2026 12:00:01 GMT"],
+          ["X-AlsoAsked-Credits", "12"]
+        ],
+        "outsideSpec": "A 429 with X-AlsoAsked-Credits, which the spec's 429 doesn't declare."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "RateLimitError"
+        }
+      }
+    }
+  }
+}

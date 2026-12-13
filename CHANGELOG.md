@@ -8,6 +8,23 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Scenarios for typed bodies on other statuses, polls after a retried poll and a few server behaviours no scenario sent:
+  - `errors/typed-bodies-on-other-statuses`: the class follows the body's `status` and `statusCode` is the reply's, on a
+    typed `not_found` 410, `invalid_api_key` 407, `missing_api_key` 400 and `internal_server` 503 (PHP had a hard-coded
+    status per class until 6ee50dd).
+  - `idempotency/start-search-typed-bodies-on-other-statuses`: after a lost response only a typed 400 `invalid_body`, 402
+    `insufficient_credits` or 422 proves no search exists; the same types on a 503 or a 404 leave the outcome unknown,
+    and a typed `internal_server` on a 502 isn't ambiguous. The Python SDK raises the typed class in the first two
+    (PHP's dc89bc6 bug), which invites a resend under a new key.
+  - `lifecycle/poll-after-retried-poll`: the next poll gap counts from a retried poll's own response (review), a
+    poll's 429 doesn't advance the backoff of a later 500 and, with `maxRetries` 1, doesn't spend the retry.
+  - `rate-limits/zero-remaining-on-200` (no client-side limiting), `rate-limits/429-carries-credits`,
+    `idempotency/synchronous-post-shows-deleted-search` (a POST 200 that shows the search deleted, with no replay) and
+    `idempotency/caller-keys-any-visible-ascii` (punctuation, one character, 255 characters, a version 1 UUID, sent
+    unchanged).
+  `requests/base-url-without-version` and `operations/delete-search` also state `rayId` now. The mock server's own client
+  sends any literal `Idempotency-Key` a scenario states, not only a version 4 UUID.
+
 - `scenarios/checker-vectors.json` and its reference matcher `tools/checker_vectors.py`: fourteen vectors for what a
   negative control can't reach because a correct SDK never produces it. A secret in a message or string form (the API
   key trimmed or raw, the webhook signing key in a step error), a string form that shows an omitted field, a message

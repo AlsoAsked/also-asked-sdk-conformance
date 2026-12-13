@@ -1,0 +1,196 @@
+{
+  "schemaVersion": "0.1",
+  "id": "errors/typed-bodies-on-other-statuses",
+  "title": "A typed error body decides the class and the status code is the reply's, whatever the status",
+  "description": "CONTRACT.md, \"Errors\": the class follows the body's `status` string, and statusCode is the response's. A hard-coded status per class (PHP had one until 6ee50dd) fails these. maxRetries 0, so a typed 503 is one attempt.",
+  "contract": ["2.4", "2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0
+    }
+  },
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "window": [0, 0.01],
+        "query": {}
+      },
+      "reply": {
+        "status": 410,
+        "body": {
+          "json": {
+            "status": "not_found",
+            "message": "The resource was not found."
+          }
+        },
+        "outsideSpec": "A typed not_found body on 410, a status the spec doesn't give it; the class follows the type, the status code follows the reply."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "NotFoundError"
+        }
+      }
+    }
+  },
+  "cases": {
+    "not-found-on-410": {
+      "description": "A typed not_found body on a 410.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "window": [0, 0.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 410,
+            "body": {
+              "json": {
+                "status": "not_found",
+                "message": "The resource was not found."
+              }
+            },
+            "outsideSpec": "A typed not_found body on 410, a status the spec doesn't give it; the class follows the type, the status code follows the reply."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "NotFoundError"
+            }
+          }
+        }
+      }
+    },
+    "invalid-api-key-on-407": {
+      "description": "A typed invalid_api_key body on a 407.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "window": [0, 0.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 407,
+            "body": {
+              "json": {
+                "status": "invalid_api_key",
+                "message": "The API key is invalid."
+              }
+            },
+            "outsideSpec": "A typed invalid_api_key body on 407, a status the spec doesn't give it; the class follows the type, the status code follows the reply."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "AuthenticationError"
+            }
+          }
+        }
+      }
+    },
+    "missing-api-key-on-400": {
+      "description": "A typed missing_api_key body on a 400.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "window": [0, 0.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 400,
+            "body": {
+              "json": {
+                "status": "missing_api_key",
+                "message": "No API key was sent."
+              }
+            },
+            "outsideSpec": "A typed missing_api_key body on 400, a status the spec doesn't give it; the class follows the type, the status code follows the reply."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "AuthenticationError"
+            }
+          }
+        }
+      }
+    },
+    "internal-server-on-503": {
+      "description": "A typed internal_server body on a 503.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "window": [0, 0.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 503,
+            "body": {
+              "json": {
+                "status": "internal_server",
+                "message": "An internal server error has occurred."
+              }
+            },
+            "outsideSpec": "A typed internal_server body on 503, a status the spec doesn't give it; the class follows the type, the status code follows the reply."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ServerError"
+            }
+          }
+        }
+      }
+    }
+  }
+}

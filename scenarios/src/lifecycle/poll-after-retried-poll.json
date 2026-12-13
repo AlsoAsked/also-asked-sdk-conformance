@@ -1,0 +1,463 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/poll-after-retried-poll",
+  "title": "A retried poll sets the next gap from its own response, and a poll's 429 doesn't spend maxRetries",
+  "description": "performSearch: the POST returns a pending search, and the polls fail and recover in the ways that decide the next window (review) and the retry count (CONTRACT.md, \"Retries\": a poll's 429s don't count against maxRetries).",
+  "contract": ["2.4", "2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl"
+    }
+  },
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [5, 5.01],
+        "query": {}
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [5.5, 5.51],
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [15.5, 15.51],
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "isDeleted": false,
+          "coordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          },
+          "createdAt": "2023-01-01T00:00:00Z",
+          "queries": [
+            {
+              "term": "When to plant out broad beans?",
+              "status": "success",
+              "isSuccess": true,
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+        }
+      }
+    },
+    "elapsed": {
+      "min": 15.5,
+      "max": 15.55
+    }
+  },
+  "cases": {
+    "poll-500-then-200-then-next-poll": {
+      "description": "A poll that recovered after a retry: the next gap counts from the retried response (5 s after the POST, the retry 0.5 s later, then the 10 s gap from the retried response).",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5, 5.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5.5, 5.51],
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-running"
+            }
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [15.5, 15.51],
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-one-term"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "success",
+              "isComplete": true,
+              "isDeleted": false,
+              "coordinates": {
+                "latitude": 51.5072,
+                "longitude": -0.1276
+              },
+              "createdAt": "2023-01-01T00:00:00Z",
+              "queries": [
+                {
+                  "term": "When to plant out broad beans?",
+                  "status": "success",
+                  "isSuccess": true,
+                  "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+                }
+              ],
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 15.5,
+          "max": 15.55
+        }
+      }
+    },
+    "poll-429-then-500-then-200": {
+      "description": "A poll's 429 isn't a retry maxRetries covers, so the backoff of the 500 after it is the first (0.5 s), not the second (1 s).",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5, 5.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:06 GMT"]]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [6, 6.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [6.5, 6.51],
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-one-term"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "success",
+              "isComplete": true,
+              "isDeleted": false,
+              "coordinates": {
+                "latitude": 51.5072,
+                "longitude": -0.1276
+              },
+              "createdAt": "2023-01-01T00:00:00Z",
+              "queries": [
+                {
+                  "term": "When to plant out broad beans?",
+                  "status": "success",
+                  "isSuccess": true,
+                  "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+                }
+              ],
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 6.5,
+          "max": 6.55
+        }
+      }
+    },
+    "poll-429-then-two-500s-with-max-retries-1": {
+      "description": "maxRetries 1: the poll's 429 doesn't count, the first 500 uses the one retry and the second 500 ends the call. Counting the 429 would stop at the first 500.",
+      "client": {
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "maxRetries": 1
+        }
+      },
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5, 5.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:06 GMT"]]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [6, 6.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [6.5, 6.51],
+            "query": {}
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ServerError",
+              "retryable": true,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 6.5,
+          "max": 6.55
+        }
+      }
+    }
+  }
+}

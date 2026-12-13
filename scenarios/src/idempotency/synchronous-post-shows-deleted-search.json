@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/synchronous-post-shows-deleted-search",
+  "title": "A synchronous POST 200 that shows the search deleted, without a replay, ends performSearch in SearchDeletedError",
+  "description": "The search was created and deleted before the 200 reached the SDK (no Idempotent-Replayed header): the stop rules apply to the POST's own 200, so performSearch raises SearchDeletedError at once with the key and the search ID, not a wait.",
+  "contract": ["2.4", "2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/language",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/region",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/latitude",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/longitude",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/status",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/depth",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/cached",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/cached_at",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/queries",
+              "value": null
+            },
+            {
+              "op": "replace",
+              "path": "/deleted",
+              "value": true
+            },
+            {
+              "op": "replace",
+              "path": "/updated_at",
+              "value": "2023-01-02T00:00:00+00:00"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchDeletedError",
+          "retryable": false,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+        }
+      }
+    }
+  }
+}

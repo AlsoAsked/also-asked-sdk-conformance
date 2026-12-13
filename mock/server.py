@@ -2010,7 +2010,7 @@ class ScriptedClient:
                     value = sent_keys[request["sameIdempotencyKeyAs"]]
                 elif isinstance(wanted, dict) and "$ref" in wanted:
                     value = step_keys[str(wanted["$ref"]).split(".")[0]]
-                elif isinstance(wanted, str) and UUID4.fullmatch(wanted):
+                elif isinstance(wanted, str) and not wanted.startswith("$"):
                     value = wanted
                 else:
                     lane = exchange.get("lane", 0)
