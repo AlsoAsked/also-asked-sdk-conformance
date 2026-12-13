@@ -131,6 +131,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- **Breaking:** the `UnknownEndpointError` message is the body's message alone. The template appended "Check that
+  the base URL includes the API version, for example `https://alsoaskedapi.com/v1.1`.", but the API's own message
+  already says "Check that the URL includes the API version, for example `https://alsoaskedapi.com/v1.1/search`.", so
+  the advice appeared twice (the owner's decision of 2026-12-13). `requests/base-url-without-version` now uses the real
+  message and the headers the real 404 carries: it reaches `/index.php`, where the rate limiter runs, so
+  `X-RateLimit-*` are present (the scenario listed `rateLimit` as absent), and a `messageNotContains` fails an SDK that
+  still appends its own advice. Every SDK drops the template.
 - `ResponseMeta.replayed` is a value in a scenario, never a `present` or `absent` name: the spec has it as a non-optional
   boolean that decodes a missing `Idempotent-Replayed` to `false`, so a call that sent no POST has `replayed: false`
   (CONTRACT.md, "Searching and waiting" and the scenario rules; `metaNames` in the scenario schema lost `replayed`).

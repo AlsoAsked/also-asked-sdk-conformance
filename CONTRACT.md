@@ -1048,7 +1048,6 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `SearchDeletedError.replayed` | `Search {searchId} was deleted. Perform a new search with a new {input.idempotencyKey}.` |
 | `UnexpectedResponseError.afterAmbiguous` | `POST /search returned {statusCode} with a body that doesn't decode, after an attempt whose outcome was unknown. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again within 24 hours of the first attempt, with the same terms in the same order and the same options.` |
 | `UnexpectedResponseError.injectedRedirect` | `An injected HttpClient followed a redirect from {sentHost} to {finalHost}; its API key was sent to the other host. Set AllowAutoRedirect = false on its handler.` Used only by .NET, when the response's request URI names another host than the one the SDK sent to; the SDK's own client never follows redirects. |
-| `UnknownEndpointError` | `{body.message} Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1.` |
 | `RateLimitError` | `{body.message} Retry after {retryAfterSeconds} seconds.` |
 | `RateLimitError.noRetryAfter` | `{body.message} The response had no Retry-After; wait before retrying.` |
 | `ConfigurationError.emptyBasePath` | `The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1.` |

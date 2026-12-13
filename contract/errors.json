@@ -513,9 +513,6 @@
       "source": "CONTRACT.md, \"Redirected requests in .NET\"",
       "note": "Used only by .NET, when the response's request URI names another host than the one the SDK sent to; the SDK's own client never follows redirects."
     },
-    "UnknownEndpointError": {
-      "text": "{body.message} Check that the base URL includes the API version, for example https://alsoaskedapi.com/v1.1."
-    },
     "RateLimitError": {
       "text": "{body.message} Retry after {retryAfterSeconds} seconds."
     },
