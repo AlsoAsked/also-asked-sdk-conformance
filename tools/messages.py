@@ -342,7 +342,9 @@ class MessageCheck:
                 )
                 return fill(templates[name], values)
             return fill(templates.get(cls, "{body.message}"), values)
-        return fill(self.shape(reply, body, values)["message"], values)
+        shape = self.shape(reply, body, values)
+        # A shape's `absent` gives the text a placeholder reads when the reply lacks its value.
+        return fill(shape["message"], {**shape.get("absent", {}), **values})
 
     def shape(  # noqa: PLR0911 - one return per shape, in the table's order
         self, reply: dict[str, Any], body: object, values: dict[str, Any]

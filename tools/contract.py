@@ -220,8 +220,9 @@ def render_errors(errors: dict[str, Any]) -> str:
     ]
     types = [[f"`{key}`", f"`{value}`"] for key, value in errors["types"].items()]
     types.extend(
-        [f"untyped {status}", f"`{value}`"]
-        for status, value in errors["classification"]["statusFallbacks"].items()
+        [f"any {status}, whatever its type", f"`{value}`"]
+        for status, value in errors["classification"]["statusClasses"].items()
+        if not status.startswith("$")
     )
     types.extend(
         [f"`{key}`", f"(not returned) {cell(reason)}"] for key, reason in errors["unmapped"].items()
@@ -234,7 +235,9 @@ def render_errors(errors: dict[str, Any]) -> str:
         [
             cell(entry["shape"]),
             cell(entry["match"]),
-            f"`{cell(entry['message'])}`" + (" (p)" if entry.get("proposed") else ""),
+            f"`{cell(entry['message'])}`"
+            + (" (p)" if entry.get("proposed") else "")
+            + (f" {cell(entry['note'])}" if entry.get("note") else ""),
         ]
         for entry in errors["untypedMessages"]
     ]

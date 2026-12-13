@@ -516,7 +516,7 @@ class LanguageTablesTest(SyncFixture):
         self.assertIn("| `httpClient` | The client | The runtime's `fetch` |", options)
         self.assertIn("`Webhooks::verify()`", docs_tables.render_language(data, "php")["methods"])
         errors = docs_tables.render_language(data, "python")["errors"]
-        self.assertIn("`rate_limit_exceeded` or any `429` response without an error type", errors)
+        self.assertIn("`rate_limit_exceeded` or any `429` response, whatever its type", errors)
         self.assertIn(
             "| 1,200 seconds (about 20 minutes) |",
             docs_tables.render_language(data, "python")["blocking"],

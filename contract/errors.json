@@ -3,7 +3,8 @@
   "classification": {
     "typeFrom": "the body's `status` field, only when the body is a JSON object and `status` is a string",
     "untypedFallback": "ApiError with the HTTP status",
-    "statusFallbacks": {
+    "statusClasses": {
+      "$comment": "A status that decides the class whatever the body's type: no type, an unknown type or another known type. The error's type keeps the body's raw type.",
       "429": "RateLimitError"
     }
   },
@@ -133,7 +134,7 @@
     {
       "name": "RateLimitError",
       "parent": "ApiError",
-      "chosenWhen": "`rate_limit_exceeded` or any 429",
+      "chosenWhen": "Any 429, whatever its body's type (`rate_limit_exceeded`, none, an unknown one or another known one)",
       "retryable": true,
       "fields": ["page"]
     },
@@ -443,7 +444,11 @@
     {
       "shape": "untyped-403",
       "match": "a 403 without a string `status`",
-      "message": "The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}). With no `Content-Type`, `{contentType}` reads `no content type`."
+      "message": "The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}).",
+      "absent": {
+        "contentType": "no content type"
+      },
+      "note": "With no `Content-Type`, `{contentType}` reads `no content type` (`edge/untyped-403-without-content-type`)."
     },
     {
       "shape": "no-content-type",

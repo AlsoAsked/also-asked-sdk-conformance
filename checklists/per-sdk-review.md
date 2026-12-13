@@ -26,8 +26,8 @@ SDK: ______ Commit: ______ Contract tag: ______ Reviewer session: ______
   included; `X-Api-Key` redacted wherever headers are shown.
 - [ ] Unknown fields at each decode site (search, query, result, account, page, error, webhook event) are ignored.
 - [ ] Integer widths: credits, totals, pages and timestamps can't overflow (int64 where the spec says int64).
-- [ ] Error classification by type only, the untyped-429 fallback, `retryable` per contract, the outcome rule for
-  POST /search.
+- [ ] Error classification by type, every 429 a `RateLimitError` whatever its type, `retryable` per contract, the
+  outcome rule for POST /search.
 
 ## Webhooks
 

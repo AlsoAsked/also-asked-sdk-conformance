@@ -872,9 +872,11 @@ empty list.
 
 ## Errors
 
-Specific classes are chosen only by the error type: the body's `status` field when the body is a JSON object and
-`status` is a string. A response with no type or an unknown type is a generic `ApiError` carrying the HTTP status; the
-one status fallback is an untyped 429, which is still a `RateLimitError`. An unknown type is kept as the raw string in
+Specific classes are chosen by the error type: the body's `status` field when the body is a JSON object and
+`status` is a string. A response with no type or an unknown type is a generic `ApiError` carrying the HTTP status. The
+one status that decides the class is 429: every 429 is a `RateLimitError` whatever its body, with no type, an unknown
+type or another known type such as `not_found`, and is retried as a 429; its `type` keeps the body's raw type when it
+has one (`errors/any-429-is-rate-limit`). An unknown type is kept as the raw string in
 `type`, so callers can still branch on a type the SDK doesn't know yet (`errors/unknown-type-under-known-status`). Bodies are parsed leniently as any JSON
 value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 
@@ -946,7 +948,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `MethodNotAllowedError` | `ApiError` | `method_not_allowed` (405), with the `Allow` header | `false` | allow |
 | `ValidationError` | `ApiError` | `validation` (422), with `fieldErrors` holding wire field names | `false` | fieldErrors |
 | `IdempotencyKeyMismatchError` | `ApiError` | `idempotency_key_mismatch` (422; has no `errors` field) | `false` | as its parent |
-| `RateLimitError` | `ApiError` | `rate_limit_exceeded` or any 429 | `true` | page |
+| `RateLimitError` | `ApiError` | Any 429, whatever its body's type (`rate_limit_exceeded`, none, an unknown one or another known one) | `true` | page |
 | `ServerError` | `ApiError` | `internal_server` (500) | `true` | as its parent |
 | `UnexpectedResponseError` | `AlsoAskedError` | A 3xx (on POST /search after an ambiguous attempt it is a SearchOutcomeUnknownError, with the 3xx as its cause), or a complete 2xx body that isn't JSON or doesn't decode; on POST /search after an ambiguous attempt too, carrying the key | `false` | statusCode, message, requestIds, rayIds, attempts, idempotencyKey, retryable, contentType, bodyExcerpt, location |
 | `ApiConnectionError` | `AlsoAskedError` | No response (connect, reset, TLS) after retries, or a 2xx body cut off or failing to decompress mid-transfer | `true` | message, requestIds, rayIds, attempts, idempotencyKey, retryable, cause |
@@ -975,7 +977,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `idempotency_key_mismatch` | `IdempotencyKeyMismatchError` |
 | `rate_limit_exceeded` | `RateLimitError` |
 | `internal_server` | `ServerError` |
-| untyped 429 | `RateLimitError` |
+| any 429, whatever its type | `RateLimitError` |
 | `idempotency_key_in_progress` | (not returned) A 409 is retried under its own rule ("Retries, timeouts and deadlines") and never returned; when the retries end, POST /search raises SearchOutcomeUnknownError. |
 
 #### Fields
@@ -1024,7 +1026,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | cloudflare-json-429 | a 429 whose body is a JSON object with an integer `status` (Cloudflare's error 1015), with a usable `Retry-After` | `Cloudflare returned error {body.error_code} ({statusCode}). Ray ID {rayId}. Retry after {retryAfterSeconds} seconds.` |
 | cloudflare-json | a JSON object whose `status` is an integer (RFC 9457 from Cloudflare) | `Cloudflare returned error {body.error_code} ({statusCode}). Ray ID {rayId}.` |
 | untyped-404-405 | a 404 or 405 without a string `status` | `The AlsoAsked API didn't send this {statusCode} response. Check the base URL and the HTTP method.` |
-| untyped-403 | a 403 without a string `status` | `The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}). With no `Content-Type`, `{contentType}` reads `no content type`.` |
+| untyped-403 | a 403 without a string `status` | `The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}).` With no `Content-Type`, `{contentType}` reads `no content type` (`edge/untyped-403-without-content-type`). |
 | no-content-type | any other response without a `Content-Type` (`contentType` stays absent) | `The AlsoAsked API returned {statusCode} with an empty body.` |
 | html-or-empty | any other body: HTML, text or empty | `The AlsoAsked API returned {statusCode} with a {contentType} body.` |
 

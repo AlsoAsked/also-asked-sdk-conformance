@@ -170,6 +170,16 @@
       "scenario": "idempotency/untyped-409-is-not-a-conflict",
       "exchange": "x1",
       "reason": "A 409 whose JSON body has no status: the spec's Error schema requires one, and the SDK doesn't treat it as the idempotency conflict (contract)."
+    },
+    {
+      "scenario": "errors/any-429-is-rate-limit",
+      "exchange": "x1",
+      "reason": "A 429 whose type, too_many_requests, the spec doesn't list: the status decides the class, so it is still a RateLimitError with that raw type (CONTRACT.md, \"Errors\")."
+    },
+    {
+      "scenario": "errors/any-429-is-rate-limit",
+      "exchange": "x2",
+      "reason": "A 429 whose type, too_many_requests, the spec doesn't list: the status decides the class, so it is still a RateLimitError with that raw type (CONTRACT.md, \"Errors\")."
     }
   ]
 }

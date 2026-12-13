@@ -222,10 +222,12 @@ class Decisions:
             )
         if status < HTTP_ERROR:
             return "UnexpectedResponseError"
+        # A status class (any 429) wins over the body's type (errors.json statusClasses).
+        by_status = self.errors["classification"]["statusClasses"].get(str(status))
+        if by_status is not None:
+            return str(by_status)
         typed = self.errors["types"].get(_status_type(reply) or "")
-        if typed is not None:
-            return str(typed)
-        return str(self.errors["classification"]["statusFallbacks"].get(str(status), "ApiError"))
+        return "ApiError" if typed is None else str(typed)
 
     def _bound_cut(self, step: str, exchanges: list[dict[str, Any]]) -> str | None:
         """Return the class a bound that cut the call's next retry sleep calls for, or None.

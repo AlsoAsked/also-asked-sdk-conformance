@@ -1,0 +1,148 @@
+{
+  "schemaVersion": "0.1",
+  "id": "errors/any-429-is-rate-limit",
+  "title": "Every 429 is a RateLimitError, retried as a 429, whatever its body's type",
+  "description": "CONTRACT.md, \"Errors\": the one status that decides the class is 429, so a 429 whose body has an unknown type or another known type is still a RateLimitError, retryable, and is retried after its Retry-After like any 429; its type keeps the body's raw type. maxRetries 1 gives two attempts, the second 1 s after the first (Retry-After one second ahead, jitter 0 with random 0). An SDK that classes by type first gives ApiError (retryable false, as .NET did) or NotFoundError, and one that retries only typed rate_limit_exceeded 429s sends one request.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0, 0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 1
+    }
+  },
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "window": [0, 0.01],
+        "query": {}
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "json": {
+            "status": "too_many_requests",
+            "message": "Slow down."
+          }
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:01 GMT"]]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "window": [1, 1.01],
+        "query": {}
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "json": {
+            "status": "too_many_requests",
+            "message": "Slow down."
+          }
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:02 GMT"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "RateLimitError",
+          "retryable": true,
+          "attempts": 2,
+          "type": "too_many_requests",
+          "statusCode": 429,
+          "messageContains": ["Slow down."]
+        }
+      }
+    },
+    "elapsed": {
+      "min": 1,
+      "max": 1.05
+    }
+  },
+  "cases": {
+    "unknown-type": {
+      "description": "An unknown type, too_many_requests: kept as the raw type."
+    },
+    "not-found-type": {
+      "description": "A known type of another class, not_found: still a RateLimitError, with type not_found.",
+      "exchanges": [
+        {
+          "id": "n1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "window": [0, 0.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "not-found"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:01 GMT"]]
+          }
+        },
+        {
+          "id": "n2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "window": [1, 1.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "not-found"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:02 GMT"]]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "RateLimitError",
+              "retryable": true,
+              "attempts": 2,
+              "type": "not_found",
+              "statusCode": 429
+            }
+          }
+        },
+        "elapsed": {
+          "min": 1,
+          "max": 1.05
+        }
+      }
+    }
+  }
+}

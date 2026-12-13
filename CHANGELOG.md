@@ -8,6 +8,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `edge/untyped-403-without-content-type` pins the untyped-403 message for an empty 403 with no `Content-Type`: the
+  request was blocked before it reached the API, "(403, no content type)", with `contentType` absent. Every other 403
+  scenario sent `text/html`, and Python said "(403, None)".
+
 - `clock/429-sleep-returns-late-past-wait-timeout` pins that a 429 sleep which isn't cut by the bound but returns late,
   past it, still raises that 429's `RateLimitError` (CONTRACT.md, "Retries, timeouts and deadlines": whenever the bound
   has passed by the time the next attempt would start and the last response was a 429; other cases keep their classes).
@@ -304,6 +308,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- **Correction:** every 429 is a `RateLimitError`, whatever its body: no type, an unknown type, or another known type
+  such as `not_found`. It is retryable and retried as a 429, and its `type` keeps the body's raw type (CONTRACT.md,
+  "Errors"; `errors.json` replaces `classification.statusFallbacks` with `statusClasses`, and the error types table
+  reads "any 429, whatever its type"). The prose said only an untyped 429 fell back to `RateLimitError` while the
+  class table said any 429, and .NET gave an unknown-typed 429 `ApiError` with `retryable` false yet retried it.
+  `errors/any-429-is-rate-limit` pins both cases.
+- `edge/html-502-on-get-search` is now `edge/html-502-on-get-account`: it repeated `edge/html-502` exactly, so it now
+  sends its HTML 502s to `GET /account`. A runner's skip or allow list that names the old ID names the new one.
 - The Q3 rule for a deadline outside `performSearch` is scoped to calls that send no POST /search and wait on no
   search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`). `startSearch`
   follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive
@@ -347,6 +359,12 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Fixed
 
+- The untyped-403 row of "Messages for untyped responses" held its note ("With no `Content-Type`, `{contentType}` reads
+  `no content type`") inside the message text, so the reference message carried the note itself. `errors.json` gives
+  the shape an `absent` value for `{contentType}` and a separate `note`.
+- `idempotency/keyed-sync-repeat-wait-fails-untyped-500` said its untyped 500 carries no credits. The app's own 500
+  does (the credits middleware runs inside the live route group); only nginx's `refuse()` 500 has none. The
+  description says so; the script and its outcome are unchanged.
 - The reference tools' derivation (and so the values written into expanded scenarios) had five gaps, none of which any
   committed scenario hit. A Ray ID comes from a Cloudflare JSON body's `ray_id` when the reply has no `CF-Ray`, and
   `rayIds` counts it. A reply delayed in time but answered is no longer treated as timed out because the step ends in
