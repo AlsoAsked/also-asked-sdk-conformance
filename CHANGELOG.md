@@ -6,6 +6,10 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+### Changed
+
+- The README's SDK table is regenerated: PHP, TypeScript, .NET and Python pin contract-v1.3.3.
+
 ## [contract-v1.3.3] - 2026-12-13
 
 One scenario for text that was already there: `startSearch` has no wait bound. A patch (CONTRACT.md, "Versions"): no
