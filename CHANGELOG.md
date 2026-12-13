@@ -8,6 +8,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Three negative controls for gaps the review proved in the runners: `controls/wrong-construct-retryable` and
+  `controls/wrong-construct-present` (a construct error expecting `retryable: true`, or a `requestId`), and
+  `controls/wrong-string-forms-omit` (string forms expected to omit the account's `id`, which they show). The Python
+  runner reports all three as passed: it checks a construct error only for its class, `messageContains` and
+  `secretsAbsent`, and ignores `stringFormsOmit`, so its results fail the check until those are fixed in the Python
+  repo (the other runners have the construct-error gap too). Still without a control: the webhook signing key in
+  `secretsAbsent` and requests in cancel scenarios, which need the checker vectors in each runner's own tests.
+
 - More scenarios for the gaps the review's second round found:
   - `idempotency/perform-search-typed-bodies-on-other-statuses`: the `performSearch` twin of the `startSearch` one (a
     typed `invalid_body` on a 503, or `insufficient_credits` on a 404, after a lost POST leaves the outcome unknown).

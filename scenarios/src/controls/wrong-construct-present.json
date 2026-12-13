@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "0.1",
+  "id": "controls/wrong-construct-present",
+  "title": "Negative control: the construct error expects a requestId",
+  "contract": ["2.15"],
+  "tags": ["local", "synthetic", "negative-control"],
+  "negativeControl": "A construct error has no response, so a runner that checks a construct error's present list must fail.",
+  "negativeControlKind": "outcome",
+  "negativeControlKey": "present",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "client": {
+    "apiKey": "aa-sandbox-conformance0000000000000000000000000000\n",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl"
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.newIdempotencyKey"
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "construct": {
+      "error": {
+        "class": "ConfigurationError",
+        "retryable": false,
+        "messageNotContains": ["conformance0000000000000000000000000000"],
+        "secretsAbsent": true,
+        "present": ["requestId"],
+        "absent": ["rayId", "credits", "rateLimit", "retryAfter"]
+      }
+    },
+    "steps": {}
+  }
+}
