@@ -11,10 +11,6 @@ name: SDK health
 # suite, on this repo's sandbox key), health:newest (the newest-dependency legs; PHP's highest legs), health:memory
 # (the memory budget on one cell), health:examples (all examples with their lockfiles upgraded, advisory) and
 # health:audit (the dependency audit of runtime dependencies).
-#
-# The .NET repo also gets a Windows job, dotnet-net481, that runs the netstandard2.0 build under .NET Framework 4.8.1
-# with the steps of also-asked-dotnet's net481.yml. It runs only while that repo is public, fails the run, and isn't
-# part of the Linux matrix because no Linux runner has .NET Framework.
 
 on:
   schedule:
@@ -254,51 +250,3 @@ jobs:
             exit 0
           fi
           mise run health:memory | tee -a "$GITHUB_STEP_SUMMARY"
-
-  dotnet-net481:
-    name: dotnet net481 (Windows)
-    needs: visibility
-    # A private .NET repo is skipped, and the visibility job's summary says so.
-    if: ${{ contains(fromJSON(needs.visibility.outputs.public), 'dotnet') }}
-    # The steps mirror also-asked-dotnet's .github/workflows/net481.yml (tests/test_workflows.py checks that the `run:`
-    # lines match). The RunsOn Windows image, with the larger .NET label (contract).
-    runs-on: runs-on=${{ github.run_id }}/image=windows25-full-x64/cpu=4/ram=16/family=m7a+m7i+c7a+c7i/spot=false/retry=false
-    timeout-minutes: 30
-    env:
-      DOTNET_NOLOGO: "true"
-      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
-      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "true"
-    defaults:
-      run:
-        shell: bash
-    steps:
-      # Git for Windows defaults to core.autocrlf=true, which would add CR bytes to the byte-exact reply bodies.
-      - name: Keep line endings as committed
-        run: git config --global core.autocrlf false
-      - name: Check out the .NET SDK
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: AlsoAsked/also-asked-dotnet
-          persist-credentials: false
-          submodules: true
-      - name: Fetch the conformance tags
-        run: git -C conformance fetch --quiet --depth=1 origin 'refs/tags/contract-*:refs/tags/contract-*'
-      - name: Check that a byte-exact fixture has no CR byte
-        run: test "$(tr -cd '\r' < conformance/scenarios/bodies/search.json | wc -c)" -eq 0
-      - name: Set up .NET
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: 3.12.10
-      - name: Test the netstandard2.0 build on .NET Framework 4.8.1
-        run: dotnet test --project tests/AlsoAsked.Tests.Net481 -c Release
-      - name: Check the results file
-        run: |
-          results=artifacts/conformance-netstandard2.0.json
-          version="$(python -c "import re; print(re.search(r'<Version>([^<]+)</Version>', open('Directory.Build.props').read()).group(1))")"
-          contract="$(git -C conformance describe --tags --exact-match)"
-          python conformance/tools/check_results.py "$results" --language dotnet --skips conformance-skips.json \
-            --sdk-version "$version" --contract "$contract" --socket-pass

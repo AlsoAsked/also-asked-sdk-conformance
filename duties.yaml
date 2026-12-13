@@ -233,12 +233,12 @@ duties:
     action: Revoke the eval sandbox key and issue a new one, as review's sandbox-key procedure describes.
     section: "2.16"
     done: null
-  - id: weekly-windows-jobs
+  - id: windows-jobs
     repo: also-asked-sdk-conformance
     trigger: the .NET and Rust repos are public with code (contract)
     action: >-
-      Add the weekly net481 job and the Rust job on the RunsOn Windows image to sdk-health.yml, with Python from
-      actions/setup-python for the wire cases, and confirm the RunsOn Windows label on a first run.
+      Confirm the RunsOn Windows label on the first net481 run in also-asked-dotnet, and add the Rust Windows job
+      (path-filtered push, Python from actions/setup-python for the wire cases) to also-asked-rust's ci.yml.
     section: "4.2, 3"
     done: null
   - id: registry-owner-names
