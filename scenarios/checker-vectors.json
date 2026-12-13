@@ -1,0 +1,136 @@
+{
+  "$comment": "Checker vectors: expectations a correct SDK can't be made to fail by a negative control (a leak, a doubled header), so each runner feeds them to its own matcher in its unit tests. tools/checker_vectors.py is the reference matcher. CONTRACT.md, \"Checker vectors\".",
+  "vectors": [
+    {
+      "id": "api-key-trimmed-in-message",
+      "key": "secretsAbsent",
+      "description": "A construct error's message holds the API key without its trailing newline: the trimmed form is a leak too.",
+      "secrets": ["aa-sandbox-conformance0000000000000000000000000000\n"],
+      "expect": { "secretsAbsent": true },
+      "actual": {
+        "strings": ["Invalid API key aa-sandbox-conformance0000000000000000000000000000"]
+      },
+      "mustFail": true
+    },
+    {
+      "id": "api-key-raw-in-serialised-form",
+      "key": "secretsAbsent",
+      "description": "The raw key, newline included, in one of the error's serialised forms.",
+      "secrets": ["aa-sandbox-conformance0000000000000000000000000000\n"],
+      "expect": { "secretsAbsent": true },
+      "actual": {
+        "strings": [
+          "ConfigurationError: refused",
+          "{\"key\": \"aa-sandbox-conformance0000000000000000000000000000\\n\"}",
+          "aa-sandbox-conformance0000000000000000000000000000\n"
+        ]
+      },
+      "mustFail": true
+    },
+    {
+      "id": "webhook-key-in-step-error",
+      "key": "secretsAbsent",
+      "description": "The webhook signing key in a step error's message.",
+      "secrets": ["whsec_conformance_signing_key_0001"],
+      "expect": { "secretsAbsent": true },
+      "actual": { "strings": ["Bad signature for key whsec_conformance_signing_key_0001"] },
+      "mustFail": true
+    },
+    {
+      "id": "no-secret-anywhere",
+      "key": "secretsAbsent",
+      "description": "A message and forms without either key pass.",
+      "secrets": [
+        "aa-sandbox-conformance0000000000000000000000000000\n",
+        "whsec_conformance_signing_key_0001"
+      ],
+      "expect": { "secretsAbsent": true },
+      "actual": {
+        "strings": ["The API key is invalid.", "ConfigurationError: The API key is invalid."]
+      },
+      "mustFail": false
+    },
+    {
+      "id": "string-form-shows-omitted-field",
+      "key": "stringFormsOmit",
+      "description": "A repr that shows the account's email, which a string form must omit.",
+      "expect": { "stringFormsOmit": ["jane@example.com"] },
+      "actual": { "strings": ["Account(id='6G8Q', email='jane@example.com')"] },
+      "mustFail": true
+    },
+    {
+      "id": "string-form-omits-field",
+      "key": "stringFormsOmit",
+      "description": "A repr without the email passes.",
+      "expect": { "stringFormsOmit": ["jane@example.com"] },
+      "actual": { "strings": ["Account(id='6G8Q')"] },
+      "mustFail": false
+    },
+    {
+      "id": "message-has-forbidden-text",
+      "key": "messageNotContains",
+      "description": "A message that holds the text it must not.",
+      "expect": { "messageNotContains": ["may have been created"] },
+      "actual": { "message": "The search may have been created and charged." },
+      "mustFail": true
+    },
+    {
+      "id": "user-agent-twice",
+      "key": "exactlyOnce",
+      "description": "A request that sends User-Agent twice, as an injected client adding its own would.",
+      "expect": { "exactlyOnce": ["User-Agent"] },
+      "actual": {
+        "headers": [["User-Agent", "also-asked-python/1.0.0"], ["user-agent", "python-httpx/0.28"]]
+      },
+      "mustFail": true
+    },
+    {
+      "id": "user-agent-once",
+      "key": "exactlyOnce",
+      "description": "One User-Agent passes, whatever its case.",
+      "expect": { "exactlyOnce": ["User-Agent"] },
+      "actual": { "headers": [["user-agent", "also-asked-python/1.0.0"]] },
+      "mustFail": false
+    },
+    {
+      "id": "idempotency-key-not-v4",
+      "key": "uuid4",
+      "description": "A version 1 UUID where the scenario's $uuid4 demands a random one.",
+      "expect": { "uuid4": "Idempotency-Key" },
+      "actual": { "headers": [["Idempotency-Key", "00000000-0000-1000-8000-000000000000"]] },
+      "mustFail": true
+    },
+    {
+      "id": "idempotency-key-v4",
+      "key": "uuid4",
+      "description": "A version 4 UUID passes.",
+      "expect": { "uuid4": "Idempotency-Key" },
+      "actual": { "headers": [["Idempotency-Key", "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]] },
+      "mustFail": false
+    },
+    {
+      "id": "unknown-expectation-key",
+      "key": "unknown",
+      "description": "A misspelt expectation key must fail the run, not be ignored.",
+      "expect": { "retryabel": true },
+      "actual": {},
+      "mustFail": true
+    },
+    {
+      "id": "replayed-is-a-value",
+      "key": "replayed",
+      "description": "meta.replayed true where the expectation says false.",
+      "expect": { "replayed": false },
+      "actual": { "meta": { "replayed": true } },
+      "mustFail": true
+    },
+    {
+      "id": "request-ids-out-of-order",
+      "key": "requestIds",
+      "description": "The request IDs of the attempts in the wrong order.",
+      "expect": { "requestIds": ["req_1", "req_2"] },
+      "actual": { "requestIds": ["req_2", "req_1"] },
+      "mustFail": true
+    }
+  ]
+}

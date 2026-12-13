@@ -8,6 +8,16 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `scenarios/checker-vectors.json` and its reference matcher `tools/checker_vectors.py`: fourteen vectors for what a
+  negative control can't reach because a correct SDK never produces it. A secret in a message or string form (the API
+  key trimmed or raw, the webhook signing key in a step error), a string form that shows an omitted field, a message
+  with forbidden text, a header sent twice under `exactlyOnce`, an Idempotency-Key that isn't a version 4 UUID, an
+  unknown expectation key, a wrong `replayed`, and request IDs in the wrong order, each with a passing twin where one
+  matters. Each runner feeds them to its own matcher in a unit test; the repository's checks prove them against the
+  reference matcher. The review found that the TypeScript and Python runners never search a step error for the webhook
+  signing key, Python ignores `stringFormsOmit`, and all four runners search a construct error only for the untrimmed
+  API key.
+
 - Rules and scenarios for three decisions of 2026-12-13, each of which at least one released SDK breaks:
   - **Unusable rate-limit and credits headers are missing** (CONTRACT.md, "Rate limits"). A header that isn't
     `^[0-9]+$`, or is beyond 9007199254740991 (limit, remaining, credits) or 253402300799 (reset, the last date every

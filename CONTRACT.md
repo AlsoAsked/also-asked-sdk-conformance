@@ -1668,7 +1668,10 @@ also checks what the socket pass checks on the wire, so a scenario that runs onl
 unchecked: every listed header, the `Idempotency-Key` value of each request (the scenario's key, the same across
 `sameIdempotencyKeyAs`, different across `distinctIdempotencyKeys`), and `exactlyOnce` and `forbidden` headers. It
 fails a message in which the same sentence occurs twice, because `messageContains` alone can't see a doubled
-sentence. It writes a results
+sentence. Checks a correct SDK can't be made to fail by a negative control (a leaked key, a doubled header) are
+`scenarios/checker-vectors.json`: expectations paired with an observed value and whether the matcher must fail it, which
+each runner feeds to its own matcher in a unit test (`tools/checker_vectors.py` is the reference matcher, and the
+repository's checks prove the vectors against it). It writes a results
 file:
 
 ```json

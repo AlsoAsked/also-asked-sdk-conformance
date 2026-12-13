@@ -15,7 +15,18 @@ from pathlib import Path
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools import contract, duties, examples, fixtures, messages, names, scenarios, spec, vectors
+from tools import (
+    checker_vectors,
+    contract,
+    duties,
+    examples,
+    fixtures,
+    messages,
+    names,
+    scenarios,
+    spec,
+    vectors,
+)
 from tools.common import ROOT
 
 sys.path.insert(0, str(ROOT / "ci" / "release"))
@@ -76,6 +87,7 @@ CHECKS: dict[str, Callable[[], list[str]]] = {
     "scenarios, manifest and backlog": scenarios.check,
     "example scenarios": examples.check,
     "webhook vectors": vectors.check,
+    "checker vectors": checker_vectors.check,
     "fixtures": lambda: fixtures.scan(
         [ROOT / name for name in fixtures.DEFAULT_PATHS if (ROOT / name).exists()]
     ),
