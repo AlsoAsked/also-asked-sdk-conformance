@@ -118,6 +118,37 @@ class ReferencesTest(unittest.TestCase):
             "a bound that cuts a retry sleep calls for ApiTimeoutError", _problems(scenario)
         )
 
+    def test_a_page_one_200_doesnt_make_the_search_id_known(self) -> None:
+        base = _scenario("faults/failures-on-iterate-searches-page-2")
+        scenario = references.merge_case(base, base["cases"]["three-typed-500s"])
+        scenario.pop("cases", None)
+        scenario["steps"][0]["args"]["deadline"] = {"seconds": 0.3}
+        scenario["exchanges"] = scenario["exchanges"][:2]
+        scenario["expect"] = {
+            "steps": {"s1": {"error": {"class": "ApiTimeoutError", "retryable": True}}},
+            "elapsed": {"min": 0.3, "max": 0.35},
+        }
+        self.assertNotIn("calls for", _problems(scenario))
+        scenario["expect"]["steps"]["s1"]["error"]["class"] = "SearchWaitTimeoutError"
+        self.assertIn("calls for ApiTimeoutError", _problems(scenario))
+
+    def test_a_stalled_2xx_post_doesnt_make_the_search_id_known(self) -> None:
+        base = _scenario("faults/post-undecodable-2xx-then-replay")
+        scenario = references.merge_case(base, base["cases"]["stalled-body"])
+        scenario.pop("cases", None)
+        scenario["steps"][0]["args"]["waitTimeout"] = {"seconds": 1.8}
+        scenario["exchanges"][1]["reply"] = {
+            "status": 500,
+            "body": {"fixture": "internal-server"},
+        }
+        scenario["expect"] = {
+            "steps": {"s1": {"error": {"class": "SearchOutcomeUnknownError", "retryable": False}}},
+            "elapsed": {"min": 1.8, "max": 1.85},
+        }
+        self.assertNotIn("calls for", _problems(scenario))
+        scenario["expect"]["steps"]["s1"]["error"]["class"] = "SearchWaitTimeoutError"
+        self.assertIn("calls for SearchOutcomeUnknownError", _problems(scenario))
+
     def test_poll_gaps_count_from_the_response_arrival(self) -> None:
         scenario = _scenario("lifecycle/poll-gap-from-slow-response")
         self.assertEqual(_problems(scenario), "")
