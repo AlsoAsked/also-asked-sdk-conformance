@@ -6,6 +6,10 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+### Changed
+
+- The README's SDK table is regenerated: PHP, TypeScript, .NET and Python pin contract-v1.3.2.
+
 ## [contract-v1.3.2] - 2026-12-13
 
 The two socket passes .NET Framework 4.8.1 couldn't run, and the README's SDK table. A patch (CONTRACT.md,
