@@ -10,7 +10,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 - A webhook vector's `onlyFor` narrows the languages that owe its `webhook-vector/<name>` result, as a scenario's does
   (the manifest's `vectors` are now `{name, onlyFor?}`), so the two TypeScript-only `request-over-cap-*` vectors need no
-  skip entry in the other SDKs.
+  skip entry in the other SDKs. `body-exactly-at-cap` and `body-over-cap` use the stream or request form, which PHP,
+  Python and Rust don't have, so they are `onlyFor` TypeScript, .NET and Go.
 
 - A search ID counts as known to a bound-cut error only after a complete, decodable 2xx from `POST /search` inside
   `performSearch` (or in `waitForSearch`): a page-1 200 of `iterateSearches` no longer demands

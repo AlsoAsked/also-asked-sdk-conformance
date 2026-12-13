@@ -29,6 +29,7 @@
   "tolerance": 300,
   "forms": ["stream", "request"],
   "maxBodyBytes": 6189,
+  "onlyFor": ["typescript", "dotnet", "go"],
   "signedWith": {
     "tool": "openssl mac -digest SHA384 -macopt key:<signing key> HMAC",
     "keyId": "synthetic-1",

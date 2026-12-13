@@ -675,6 +675,7 @@ RECIPES = [
         {"event": EVENT},
         forms=["stream", "request"],
         max_body_bytes=6189,
+        only_for=["typescript", "dotnet", "go"],
     ),
     Recipe(
         "body-over-cap",
@@ -683,6 +684,7 @@ RECIPES = [
         _error("WebhookBodyTooLargeError"),
         forms=["stream", "request"],
         max_body_bytes=1024,
+        only_for=["typescript", "dotnet", "go"],
     ),
     Recipe(
         "request-over-cap-content-length",

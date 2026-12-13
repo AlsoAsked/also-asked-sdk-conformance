@@ -22,10 +22,12 @@
       "name": "api-key-as-signing-key"
     },
     {
-      "name": "body-exactly-at-cap"
+      "name": "body-exactly-at-cap",
+      "onlyFor": ["typescript", "dotnet", "go"]
     },
     {
-      "name": "body-over-cap"
+      "name": "body-over-cap",
+      "onlyFor": ["typescript", "dotnet", "go"]
     },
     {
       "name": "deleted-search"
