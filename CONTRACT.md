@@ -1477,7 +1477,7 @@ Every README has the sections of `readmeSections` in `contract/packages.json`, i
 | What the client does | One table of the eight methods and `verifyWebhook`. |
 | Search options | A short search with options, a table of the search inputs with the API's defaults, and what a term costs. |
 | Start now, collect later | `startSearch` with `waitForSearch`. |
-| Webhooks | The README handler ("Webhooks" above and "Webhook handlers" below), then the few rules a handler must follow. |
+| Webhooks | The README handler ("Webhooks" above and "Webhook frameworks" below), then the few rules a handler must follow. |
 | Errors | A handful of catches that end with the base class, through the package namespace where a name clashes, and a short table of the error classes. |
 | Retrying without paying twice | The idempotency key created once and kept with the work, and the resend after `SearchOutcomeUnknownError`. |
 | Configuration | The client options in one table, and `deadline` and `waitTimeout`. The `httpClient` row says what happens to redirects with an injected client, as "Injected clients" above has it for the language: that the SDK turns them off on every request, or, where the injected client keeps its own setting, the warning to turn them off in it. A platform's one essential snippet goes here (.NET: IHttpClientFactory). |
@@ -1956,9 +1956,10 @@ on a region that turns retries off without one.
 
 ### Webhook frameworks
 
-Each SDK ships all 16 handlers in `examples/webhooks/<framework>/`. "README" marks the README handler, which gates a
-release; the others are advisory. Limits were checked on 2026-12-05, and the cells the plan left to confirm on
-2026-12-06 at the stub step (evidence in each stub's findings).
+Each SDK ships a handler for each of its frameworks in the table below (16 across the six SDKs) in
+`examples/webhooks/<framework>/`. "README" marks the README handler, which gates a release; the others are advisory.
+Limits were checked on 2026-12-05, and the cells the plan left to confirm on 2026-12-06 at the stub step (evidence in
+each stub's findings).
 
 | SDK | Framework | Raw body or form | Default body limit and how to raise it | Other setting | Checked |
 |---|---|---|---|---|---|

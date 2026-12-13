@@ -1,5 +1,5 @@
 {
-  "$comment": "Checker vectors: expectations a correct SDK can't be made to fail by a negative control (a leak, a doubled header), so each runner feeds them to its own matcher in its unit tests. tools/checker_vectors.py is the reference matcher. CONTRACT.md, \"Checker vectors\".",
+  "$comment": "Checker vectors: expectations a correct SDK can't be made to fail by a negative control (a leak, a doubled header), so each runner feeds them to its own matcher in its unit tests. tools/checker_vectors.py is the reference matcher. CONTRACT.md, \"Runners\".",
   "vectors": [
     {
       "id": "api-key-trimmed-in-message",

@@ -120,8 +120,8 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 - `firstSentAt` (when the first attempt was sent) and `retryBefore` are derived into every `SearchOutcomeUnknownError`
   expectation, and the scenario schema takes `firstSentAt`. Nothing asserted `firstSentAt` before. The error's
-  `searchInputs` and `cause` stay unasserted: their shape differs per language (`searchInputs.options` against flat
-  `language`, `region` and `depth`), so they need a normalised form first.
+  `searchInputs` is derived too, in the flat form CONTRACT.md's "Normalised values" fixes (the entry on `searchInputs`
+  above); its `cause` stays unasserted by the scenarios, and the checker vectors cover it (`hasCause`).
 
 - Three negative controls for gaps the review proved in the runners: `controls/wrong-construct-retryable` and
   `controls/wrong-construct-present` (a construct error expecting `retryable: true`, or a `requestId`), and
@@ -136,8 +136,8 @@ and corrections (a minor release, "Versions") start with **Correction:**.
     typed `invalid_body` on a 503, or `insufficient_credits` on a 404, after a lost POST leaves the outcome unknown).
     The Python SDK raises the typed class there too, in the call most users make.
   - `faults/post-undecodable-2xx-then-replay` (wire only): a corrupt gzip stream or one cut inside its encoding on a
-    2xx POST is ambiguous and retried with `async: true` and the same key, like a cut body. A body that stalls past the
-    inactivity limit isn't in it: the reference checks don't model that class yet.
+    2xx POST is ambiguous and retried with `async: true` and the same key, like a cut body. Its `stalled-body` case,
+    a body that stalls past the inactivity limit, is ambiguous the same way (the entry on the stalled body above).
   - `faults/recovery-after-answered-attempt`: `getSearch` after a typed 500, `listSearches` after a 429, `getSearch`
     after a cut 2xx body and `deleteSearch` after a typed 500 each return the second attempt's metadata, and a typed 404
     is one attempt.
@@ -354,9 +354,9 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   task and each release's verify job already run, now also requires each of the language's `conformanceJobs`
   (`ci/release/languages.json`) in the CI push run on the commit to have concluded success, and fails when a language
   names none. They are the test job of Python's newest runtime (where it checks its results), TypeScript's conformance
-  job, PHP's and .NET's test jobs (which run the scenarios inside their test suites, with no results file), and for Go
-  and Rust `conformance results`, a job their CI doesn't have, so neither can release until it has a runner (both are
-  signature-only stubs). Neither has a release workflow: a release.yml built on `ci/release/template.yml` carries the
+  job, PHP's `php (8.5)` job (`mise run results`), .NET's `conformance results` job (both builds and their results
+  files), and for Go and Rust `conformance results`, a job their CI doesn't have, so neither can release until it has
+  a runner (both are signature-only stubs). Neither has a release workflow: a release.yml built on `ci/release/template.yml` carries the
   gate, because `check_template.py` requires its `ci-green` block.
 - **Correction:** the `UnknownEndpointError` message is the body's message alone. The template appended "Check that the
   base URL includes the API version, for example `https://alsoaskedapi.com/v1.1`.", but the API's own message already
@@ -387,6 +387,15 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Fixed
 
+- Stale names and docs: CONTRACT.md's README table pointed at a "Webhook handlers" section (it is "Webhook frameworks"),
+  and "Webhook frameworks" said each SDK ships all 16 handlers (16 is the total across the six); the README still said
+  "v0, before the contract freeze", named `contract-v1.0.0` as the tag to check out, left `tools/docs_tables.py`,
+  `tools/checker_vectors.py` and `tools/derive.py` out of the scripts table and listed the removed Python 3.12.10 job,
+  and its pins table is now captioned as the 2026-12-06 copy it is; three sources cited sections that don't exist
+  ("Checker vectors", "Compression", "Retries"), and a test now fails on such a citation in a scenario, example or
+  checker-vector source. The per-SDK review checklist gains the rules of contract-v1.2.0 and of this release. The
+  contract-v1.2.0 notes below no longer contradict themselves on `searchInputs`, the stalled body and the release
+  gate's jobs.
 - `ci/release/publish_draft.py` marked a `-beta.0` release as the latest, because it read the beta number's
   truthiness: every beta is now a pre-release and never the latest.
 - The reference tools' derivation (and so the values written into expanded scenarios) had five gaps, none of which any

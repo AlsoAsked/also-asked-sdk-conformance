@@ -1,8 +1,9 @@
-"""The generated CONTRACT.md tables: blocking times and value rendering."""
+"""The generated CONTRACT.md tables, the version line, the tag check and the cited sections."""
 
 from __future__ import annotations
 
 import copy
+import re
 import unittest
 
 from tools import contract
@@ -43,6 +44,30 @@ class VersionLineTest(unittest.TestCase):
 
     def test_this_repos_line_is_current(self) -> None:
         self.assertEqual(contract.check(), [])
+
+
+class SectionReferenceTest(unittest.TestCase):
+    def test_every_section_a_source_cites_is_a_heading(self) -> None:
+        # `CONTRACT.md, "Name"` in a scenario, example or checker-vector source must name a heading,
+        # or the start of one ("Decoding" for "Decoding (generated)").
+        headings = [
+            re.sub(r"^#+ ", "", line)
+            for line in contract.CONTRACT.read_text(encoding="utf-8").splitlines()
+            if line.startswith("#")
+        ]
+        cited = re.compile(r'CONTRACT\.md,? \\?"([^"\\]+)\\?"')
+        sources = [
+            *sorted((ROOT / "scenarios" / "src").rglob("*.json")),
+            *sorted((ROOT / "examples" / "src").rglob("*.json")),
+            ROOT / "scenarios" / "checker-vectors.json",
+        ]
+        stale = [
+            f"{path.relative_to(ROOT)}: {match.group(1)}"
+            for path in sources
+            for match in cited.finditer(path.read_text(encoding="utf-8"))
+            if not any(heading.startswith(match.group(1)) for heading in headings)
+        ]
+        self.assertEqual(stale, [])
 
 
 class CheckTagTest(unittest.TestCase):
