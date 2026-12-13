@@ -8,6 +8,9 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Fixed
 
+- CONTRACT.md now says that `/_mock/connects` lists every proxy `CONNECT` the server saw, not one session's, and that no
+  result depends on it because `wire/proxy-connect` only records `proxySawConnect`.
+
 - `requests/base-url-refused#empty-host` and `#port-too-large` no longer run for .NET: its `baseUrl` option is a
   `System.Uri`, and `new Uri(...)` refuses both URLs with a `UriFormatException`, so a caller can never pass them and
   the runner failed before the SDK was reached.
