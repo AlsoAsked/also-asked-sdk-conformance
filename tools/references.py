@@ -26,7 +26,6 @@ Standard library only.
 
 from __future__ import annotations
 
-import email.utils
 import importlib.util
 import math
 import re
@@ -34,16 +33,26 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from tools import expand
-from tools.common import ROOT, headers_delayed_out, is_idempotency_conflict, load_json
+from tools.common import (
+    ROOT,
+    headers_delayed_out,
+    is_idempotency_conflict,
+    load_json,
+    reply_headers,
+)
 from tools.messages import MessageCheck, Messages, reply_ray_id
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
 IMF_FIXDATE = re.compile(
-    r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [0-9]{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) "
-    r"[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT"
+    r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun), ([0-9]{2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) "
+    r"([0-9]{4}) ([0-9]{2}):([0-9]{2}):([0-9]{2}) GMT"
 )
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+# Every Retry-After delay is clamped to 365 days before use (CONTRACT.md, "Rate limits").
+MAX_RETRY_AFTER = 31536000
 META_NAMES = ("requestId", "rayId", "credits", "rateLimit", "retryAfter")
 MAX_SAFE_INTEGER = 2**53 - 1
 MAX_RESET_AT = 253402300799
@@ -84,7 +93,7 @@ def iso(epoch: float) -> str:
 
 
 def _headers(reply: dict[str, Any]) -> dict[str, str]:
-    return {name.lower(): value for name, value in reply.get("headers", [])}
+    return reply_headers(reply)
 
 
 def _is_success(status: int | None) -> bool:
@@ -172,19 +181,52 @@ class Contract:
         }
 
 
+def imf_fixdate(value: str) -> float | None:
+    """Return an IMF-fixdate's epoch seconds, or None when it isn't a valid one.
+
+    The form must match exactly, the date and time must exist (no 31 Feb) and the weekday must be
+    the date's own (CONTRACT.md, "Rate limits").
+    """
+    match = IMF_FIXDATE.fullmatch(value)
+    if match is None:
+        return None
+    weekday, day, month, year, hour, minute, second = match.groups()
+    try:
+        parsed = datetime(
+            int(year),
+            MONTHS.index(month) + 1,
+            int(day),
+            int(hour),
+            int(minute),
+            int(second),
+            tzinfo=UTC,
+        )
+    except ValueError:
+        return None
+    if WEEKDAYS[parsed.weekday()] != weekday:
+        return None
+    return parsed.timestamp()
+
+
 def retry_after_seconds(value: str | None, server_now: float) -> float | None:
     """Return a Retry-After value in seconds from receipt (CONTRACT.md, "Rate limits").
 
-    `^[0-9]+$` is seconds; an IMF-fixdate is measured against the response's `Date` (or the
-    server's time) and a past one is zero; anything else is unusable (None), and backoff applies.
+    `^[0-9]+$` is seconds, whatever its length; a valid IMF-fixdate is measured against the
+    response's `Date` (or the local clock) and a past one is zero; anything else is unusable
+    (None), and backoff applies. Either form is clamped to 0 to MAX_RETRY_AFTER (365 days).
     """
     if value is None:
         return None
     if re.fullmatch(r"[0-9]+", value):
-        return float(value)
-    if not IMF_FIXDATE.fullmatch(value):
+        # Compare as text, so a value of any length neither overflows nor turns into a float.
+        digits = value.lstrip("0") or "0"
+        if len(digits) > len(str(MAX_RETRY_AFTER)) or int(digits) > MAX_RETRY_AFTER:
+            return float(MAX_RETRY_AFTER)
+        return float(digits)
+    epoch = imf_fixdate(value)
+    if epoch is None:
         return None
-    return max(0.0, email.utils.parsedate_to_datetime(value).timestamp() - server_now)
+    return min(float(MAX_RETRY_AFTER), max(0.0, epoch - server_now))
 
 
 class ScenarioReferences:
@@ -280,13 +322,14 @@ class ScenarioReferences:
         """Return the time a Retry-After date is measured against at an exchange.
 
         That is its reply's Date, else the server's clock at the last window start in script
-        order, across steps (0 without one), as the mock server sends it; a reply that omits Date
-        gives the SDK only its local clock (CONTRACT.md, "Rate limits" and "Runners").
+        order, across steps (0 without one), as the mock server sends it; a reply that omits Date,
+        or sets one that isn't a valid IMF-fixdate, gives the SDK only its local clock
+        (CONTRACT.md, "Rate limits" and "Runners").
         """
         reply = exchanges[index]["reply"]
-        date = _headers(reply).get("date")
-        if date is not None and IMF_FIXDATE.fullmatch(date):
-            return email.utils.parsedate_to_datetime(date).timestamp()
+        date = imf_fixdate(_headers(reply).get("date") or "")
+        if date is not None:
+            return date
         offset = 0.0
         everything = self.scenario["exchanges"]
         target = exchanges[index]
@@ -297,7 +340,8 @@ class ScenarioReferences:
             if window is not None:
                 offset = float(window[0])
         omitted = {str(name).lower() for name in reply.get("omitHeaders", [])}
-        if "date" in omitted:
+        if "date" in omitted or any(name.lower() == "date" for name, _ in reply.get("headers", [])):
+            # No Date, or one that isn't a valid IMF-fixdate (or repeats): the local clock.
             return self.start + offset
         # The Date header the server sends carries whole seconds.
         return float(math.floor(self.server_start + offset))

@@ -795,6 +795,10 @@ callers to set `AllowAutoRedirect = false`.
   Iterator items carry no `meta`. `deleteSearch` returns the DELETE's `ResponseMeta`.
 - `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` are each optional on `meta` and every error, never
   zero-filled. Every error scenario states which are present.
+- A response header that occurs more than once counts as missing, whatever the stack does with repeats. A stack that
+  joins them with a comma and a space (Fetch) gives a joined value: `Retry-After`, `X-RateLimit-*` and `X-AlsoAsked-Credits` then
+  fail their grammar ("Rate limits"), and an `X-Request-Id` or `CF-Ray` value that contains a comma counts as missing
+  (`rate-limits/repeated-response-headers`).
 - `Search.queries` is a list on every `Search`. Match queries by `query.term`, not by index. `query.status` and
   `Query.isSuccess` are the only signals for why `Query.results` is empty, and a `success` query can still have an
   empty list.
@@ -1347,11 +1351,16 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   `rateLimit` is then absent, as it has no partial form, and `credits` is absent
   (`rate-limits/malformed-rate-limit-headers`). Nothing else about the response changes: the call still succeeds or
   fails by its status.
-- `Retry-After` for 429 and 409: `^[0-9]+$` is seconds from receipt; anything else is an IMF-fixdate (the form the
-  server and the limiter send) minus the response's `Date` (the local clock only when `Date` is absent); otherwise it
-  is unparsable and backoff applies. The obsolete RFC 850 and asctime date forms count as unparsable
-  (`rate-limits/malformed-retry-after`). The
-  delay is clamped at zero, and the raw value never goes to a lenient date parser.
+- `Retry-After` for 429 and 409: `^[0-9]+$` is seconds from receipt, parsed without overflow or warning whatever its
+  length; anything else is an IMF-fixdate (the form the server and the limiter send) minus the response's `Date`;
+  otherwise it is unparsable. A `+`, `0x`, an exponent or a digit separator is unparsable, as are the obsolete RFC 850
+  and asctime date forms and an IMF-fixdate whose weekday isn't its date's or whose date doesn't exist (31 Feb)
+  (`rate-limits/malformed-retry-after`). A `Date` header that isn't itself a valid IMF-fixdate counts as absent, and
+  without one the SDK uses its local clock (`rate-limits/http-date-without-date-header`,
+  `rate-limits/retry-after-with-malformed-date-header`). Every delay, either form, is clamped to 0 … 31536000 s
+  (365 days) before it is used and before it is reported as `retryAfter`
+  (`rate-limits/retry-after-clamped-to-a-year`). The raw value never goes to a lenient date or number parser.
+- An unparsable or missing `Retry-After` means backoff.
 - Sleep = delay + the Retry-After jitter. `maxRetryWait` is checked against the un-jittered delay; beyond it the SDK
   raises at once (429 only). Errors expose `retryAfter`. Classification never looks at `remaining`. The
   `RateLimitError` message states the wait in whole seconds and never mentions `resetAt`.
@@ -1513,7 +1522,8 @@ A source is an expanded scenario with the parts the spec or the contract already
   `X-RateLimit-Reset` the server's time at the exchange plus 300, as the spec defines it. `Retry-After` has no default:
   each reply sets it or lists it in `omitHeaders`, which records every deliberate omission and stays in the expanded
   file. `omitHeaders` may also name `Date`, which the mock server and in-process runners otherwise add to every
-  reply; such a reply has no `Date`, so the SDK has only its local clock. `Idempotent-Replayed` appears only where a
+  reply; such a reply has no `Date`, so the SDK has only its local clock. A reply that sets `Date` itself gets no
+  other. A header the source lists more than once is sent once per listing, in order. `Idempotent-Replayed` appears only where a
   reply sets it. A status the spec doesn't declare needs
   `outsideSpec` with the reason, and `defaultHeaders: false` sends exactly the listed headers.
 - Request expectations: each method's default headers are merged in: `Accept`, `User-Agent` (the form in

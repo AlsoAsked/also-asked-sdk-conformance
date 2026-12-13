@@ -8,6 +8,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `rate-limits/retry-after-clamped-to-a-year` (a 400-digit value, 31536001 and a year-9999 date, each reported as
+  `retryAfter` 31536000 with a `RateLimitError` at once), `rate-limits/retry-after-with-malformed-date-header` (an
+  RFC 850, RFC 3339 or wrong-weekday `Date` counts as absent, so the local clock measures the Retry-After) and
+  `rate-limits/repeated-response-headers`. `rate-limits/malformed-retry-after` gains `+30`, `0x1e`, `1e1`, `3_0`, a
+  wrong weekday and 31 Feb; `rate-limits/malformed-rate-limit-headers` gains the same lenient number forms for
+  `X-RateLimit-*` and `X-AlsoAsked-Credits`. A source that lists a reply header twice now expands to a repeated
+  header (it replaced the first), and a reply that sets `Date` itself gets no other ("Scenario sources").
+
 - `clock/429-sleep-returns-late-past-wait-timeout` pins that a 429 sleep which isn't cut by the bound but returns late,
   past it, still raises that 429's `RateLimitError` (CONTRACT.md, "Retries, timeouts and deadlines": whenever the bound
   has passed by the time the next attempt would start and the last response was a 429; other cases keep their classes).
@@ -304,6 +312,16 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- **Correction:** `Retry-After` (CONTRACT.md, "Rate limits"): a delta-seconds value of any length is parsed without
+  overflow or warning, and every delay, either form, is clamped to 0 … 31536000 s (365 days) before it is used and
+  before it is reported as `retryAfter`; an IMF-fixdate whose weekday isn't its date's, or whose date doesn't exist,
+  is unparsable; and a `Date` header that isn't a valid IMF-fixdate is treated as absent, so the local clock is used.
+  The `^[0-9]+$` and strict IMF-fixdate grammar stays. PHP raised an `ErrorException` on a 21-digit value under an
+  error handler, TypeScript reported `Infinity`, Python backed off, and the SDKs read a malformed `Date` three ways.
+- **Correction:** a response header that occurs more than once counts as missing (CONTRACT.md, "Responses"). A
+  stack that joins repeats with a comma and a space gives a value the numeric headers and `Retry-After` refuse, and an
+  `X-Request-Id` or `CF-Ray` value with a comma counts as missing. TypeScript saw the joined value; PHP and Python
+  took the first.
 - The Q3 rule for a deadline outside `performSearch` is scoped to calls that send no POST /search and wait on no
   search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`). `startSearch`
   follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive

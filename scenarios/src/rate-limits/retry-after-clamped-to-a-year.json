@@ -1,0 +1,148 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rate-limits/retry-after-clamped-to-a-year",
+  "title": "A Retry-After beyond 365 days is clamped to 31536000 s, parsed without overflow",
+  "description": "CONTRACT.md, \"Rate limits\": a delta-seconds value of any length is parsed without overflow, and every Retry-After delay, either form, is clamped to 0 to 31536000 s (365 days) before it is used and before it is reported as retryAfter. The clamped delay is beyond maxRetryWait (60 s), so getAccount raises RateLimitError at once with retryAfter 31536000 and a message that states 31536000 seconds. An SDK whose parser overflows (Go's strconv on 20 digits, a wrapped time.Duration), reports Infinity, raises a warning as an exception, or treats the value as unparsable and backs off fails.",
+  "contract": ["2.10", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "review 2026-12-13 (SDK1-5, SDK2-5); CONTRACT.md \"Rate limits\""
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [
+          [
+            "Retry-After",
+            "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+          ]
+        ],
+        "outsideSpec": "A seconds-form Retry-After beyond 365 days, which the server never sends; the SDK clamps it to 31536000 s."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "RateLimitError",
+          "retryable": true,
+          "retryAfter": 31536000,
+          "attempts": 1,
+          "messageContains": ["31536000 seconds"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "elapsed": {
+      "min": 0,
+      "max": 0.05
+    }
+  },
+  "cases": {
+    "400-digits": {
+      "description": "Retry-After is 400 nines."
+    },
+    "one-over-a-year": {
+      "description": "Retry-After is 31536001, one second over 365 days.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "31536001"]],
+            "outsideSpec": "A seconds-form Retry-After beyond 365 days, which the server never sends; the SDK clamps it to 31536000 s."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "RateLimitError",
+              "retryable": true,
+              "retryAfter": 31536000,
+              "attempts": 1,
+              "messageContains": ["31536000 seconds"],
+              "secretsAbsent": true
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.05
+        }
+      }
+    },
+    "date-beyond-a-year": {
+      "description": "Retry-After is the last second of year 9999 as an IMF-fixdate.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Fri, 31 Dec 9999 23:59:59 GMT"]]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "RateLimitError",
+              "retryable": true,
+              "retryAfter": 31536000,
+              "attempts": 1,
+              "messageContains": ["31536000 seconds"],
+              "secretsAbsent": true
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.05
+        }
+      }
+    }
+  }
+}
