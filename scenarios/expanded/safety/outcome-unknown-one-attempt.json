@@ -41,6 +41,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -82,7 +83,8 @@
           "messageContains": [
             "after 1 attempt.",
             "{call.performSearchWithKey}",
-            "2026-12-02T12:00:00"
+            "2026-12-02T12:00:00",
+            "No response; last attempt sent at 2026-12-01T12:00:00Z, POST /search."
           ],
           "messageNotContains": ["1 attempts"],
           "secretsAbsent": true,
@@ -100,7 +102,17 @@
               "notifyWebhooks": "$absent",
               "coordinates": "$absent"
             }
-          }
+          },
+          "hasCause": true,
+          "serialisedKeeps": [
+            "idempotencyKey",
+            "searchInputs",
+            "requestIds",
+            "attempts",
+            "retryBefore"
+          ],
+          "serialisedDrops": ["cause"],
+          "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
         }
       }
     },

@@ -39,6 +39,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -113,7 +114,10 @@
               "message": "The request body must be a JSON object."
             }
           ],
-          "messageContains": ["req_00000000000000000000000000000001"],
+          "messageContains": [
+            "req_00000000000000000000000000000001",
+            "Request IDs: req_00000000000000000000000000000001."
+          ],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
           "rayId": "8f00000000000001-LHR"

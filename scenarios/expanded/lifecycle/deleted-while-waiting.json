@@ -39,6 +39,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?", "How to grow broad beans?"],
@@ -160,7 +161,11 @@
           },
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
-          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "deleted"],
+          "messageContains": [
+            "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "deleted",
+            "Request IDs: req_00000000000000000000000000000002."
+          ],
           "secretsAbsent": true,
           "rayId": "8f00000000000002-LHR"
         }

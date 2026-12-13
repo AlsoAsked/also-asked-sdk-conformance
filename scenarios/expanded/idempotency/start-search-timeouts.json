@@ -40,6 +40,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -74,6 +75,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -109,6 +111,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -151,7 +154,8 @@
             "{input.idempotencyKey}",
             "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
             "3 attempts",
-            "2026-12-02T12:00:00"
+            "2026-12-02T12:00:00",
+            "No response; last attempt sent at 2026-12-01T12:01:01Z, POST /search."
           ],
           "secretsAbsent": true,
           "present": [],
@@ -190,6 +194,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -224,6 +229,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -259,6 +265,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -301,7 +308,8 @@
                 "{input.idempotencyKey}",
                 "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
                 "3 attempts",
-                "2026-12-02T12:00:00"
+                "2026-12-02T12:00:00",
+                "No response; last attempt sent at 2026-12-01T12:01:01Z, POST /search."
               ],
               "secretsAbsent": true,
               "present": [],

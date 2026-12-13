@@ -676,6 +676,7 @@ class ScenarioReferences:
             if name in error and error[name] != value:
                 self.problem(f"{label}.{name} is {error[name]!r}; the script gives {value!r}")
         self._check_search_inputs(label, error, reference)
+        self._check_cause_keys(label, error, fields)
         if error["class"] == "SearchOutcomeUnknownError" and exchanges:
             window = exchanges[0]["request"].get("window")
             first = self.start + (window[0] if window else 0)
@@ -741,6 +742,18 @@ class ScenarioReferences:
                         f"{label}.fields.searchInputs.{name} is {stated[name]!r}; "
                         f"the first POST sent {wanted!r}"
                     )
+
+    def _check_cause_keys(self, label: str, error: dict[str, Any], fields: set[str]) -> None:
+        """The cause and serialisation keys name only what the error's class has."""
+        cls = error["class"]
+        if "hasCause" in error and "cause" not in fields:
+            self.problem(f"{label}.hasCause is stated, but {cls} has no cause")
+        for key in ("serialisedKeeps", "serialisedDrops"):
+            for name in error.get(key, []):
+                if name not in fields:
+                    self.problem(f"{label}.{key} names {name}, which {cls} doesn't have")
+        if "searchInputsOmit" in error and "searchInputs" not in fields:
+            self.problem(f"{label}.searchInputsOmit is stated, but {cls} has no searchInputs")
 
     def check_construct_error(self) -> None:
         """An expected construct error names only fields its class has."""

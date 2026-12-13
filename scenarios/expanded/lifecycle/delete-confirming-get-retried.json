@@ -39,6 +39,7 @@
       "request": {
         "method": "DELETE",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
         "window": [0, 0.01],
         "body": null,
         "headers": {
@@ -62,6 +63,7 @@
       "request": {
         "method": "DELETE",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
         "window": [0.5, 0.51],
         "body": null,
         "headers": {
@@ -218,6 +220,7 @@
           "request": {
             "method": "DELETE",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
             "window": [0, 0.01],
             "body": null,
             "headers": {
@@ -241,6 +244,7 @@
           "request": {
             "method": "DELETE",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
             "window": [0.5, 0.51],
             "body": null,
             "headers": {
@@ -358,6 +362,7 @@
           "request": {
             "method": "DELETE",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
             "window": [0, 0.01],
             "body": null,
             "headers": {
@@ -381,6 +386,7 @@
           "request": {
             "method": "DELETE",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
             "window": [0.5, 0.51],
             "body": null,
             "headers": {
@@ -551,6 +557,7 @@
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
               },
+              "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }

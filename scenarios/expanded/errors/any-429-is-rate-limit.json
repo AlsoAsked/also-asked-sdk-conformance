@@ -119,7 +119,10 @@
           "attempts": 2,
           "type": "too_many_requests",
           "statusCode": 429,
-          "messageContains": ["Slow down."],
+          "messageContains": [
+            "Slow down.",
+            "Request IDs: req_00000000000000000000000000000001, req_00000000000000000000000000000002."
+          ],
           "requestId": "req_00000000000000000000000000000002",
           "rayId": "8f00000000000002-LHR",
           "rateLimit": {
@@ -251,6 +254,9 @@
                 "req_00000000000000000000000000000002"
               ],
               "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR"],
+              "messageContains": [
+                "Request IDs: req_00000000000000000000000000000001, req_00000000000000000000000000000002."
+              ],
               "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
               "absent": ["credits"]
             }

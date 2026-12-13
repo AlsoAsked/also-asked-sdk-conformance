@@ -88,6 +88,5 @@
       "min": 1.5,
       "max": 1.55
     }
-  },
-  "requires": "the HTTP stack doesn't resend a request after a connection reset"
+  }
 }

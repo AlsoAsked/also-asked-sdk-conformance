@@ -46,6 +46,7 @@
       "request": {
         "method": "DELETE",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
         "window": [0, 0.01],
         "body": null,
         "headers": {
@@ -74,6 +75,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -121,7 +123,11 @@
           "fields": {
             "bodyExcerpt": "<html>\r\n<head><title>405 Not Allowed</title></head>\r\n<body>\r\n<center><h1>405 Not Allowed</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
           },
-          "messageContains": ["405", "Check the base URL and the HTTP method."],
+          "messageContains": [
+            "405",
+            "Check the base URL and the HTTP method.",
+            "No request ID; Ray ID 8f00000000000001-LHR, last response at 2026-12-01T12:00:00Z, DELETE /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
+          ],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
           "rayId": "8f00000000000001-LHR",
@@ -141,7 +147,11 @@
           "fields": {
             "bodyExcerpt": "<html>\r\n<head><title>405 Not Allowed</title></head>\r\n<body>\r\n<center><h1>405 Not Allowed</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
           },
-          "messageContains": ["405", "Check the base URL and the HTTP method."],
+          "messageContains": [
+            "405",
+            "Check the base URL and the HTTP method.",
+            "No request ID; Ray ID 8f00000000000002-LHR, last response at 2026-12-01T12:00:00Z, POST /search."
+          ],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",

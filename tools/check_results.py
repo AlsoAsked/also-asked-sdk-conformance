@@ -12,8 +12,12 @@ a scenario or case for that language isn't reported (a silent skip); when a nega
 reported as passed; when any other one failed; when a result lacks a pass it needs (`in-process`
 unless the scenario is wire-only, `socket` for wire-only ones, and with `--socket-pass` for every
 scenario that isn't in-process or local); when a skip isn't in the committed skips file with a
-reason, or any skip remains from 1.0.0; when `not-applicable` is reported for a case without a
-runtime requirement; when a failed negative control gives no reason; and when the results' `sdk`,
+reason, or any skip remains from 1.0.0; when a result leaves out a pass (`not-applicable` for the
+whole result, or `notApplicable: {pass: reason}` beside the passes it ran) that none of its
+`requires` conditions can affect for that language (the manifest's `conditions`, from
+contract/requires.json: today every condition affects the socket pass only, so the in-process pass
+always runs); when a negative control is not-applicable at all; when a failed negative control
+gives no reason; and when the results' `sdk`,
 `sdkVersion` or `contract` differ from `--language`, `--sdk-version` and `--contract`, or the
 optional `contractCommit` isn't a 40-hex commit. Standard library only.
 """
@@ -97,7 +101,75 @@ def _names_key(key: str, reason: str) -> bool:
     return re.search(prefix + re.escape(key) + r"(?![A-Za-z0-9(])", reason) is not None
 
 
-def _check_one(  # noqa: C901, PLR0911 - one return per outcome
+def claimable_passes(
+    expected: dict[str, Any], conditions: dict[str, dict[str, Any]], language: str
+) -> set[str]:
+    """Return the passes a result may leave out: those its `requires` conditions can affect.
+
+    A condition counts only when contract/requires.json lists it and lets this language claim it;
+    a negative control has none (CONTRACT.md, "Runners").
+    """
+    entry, case = expected["entry"], expected["case"]
+    if "negative-control" in entry["tags"]:
+        return set()
+    out: set[str] = set()
+    for item in (entry, case or {}):
+        condition = conditions.get(item.get("requires", ""))
+        if condition is not None and language in condition.get("languages", LANGUAGES):
+            out |= set(condition["passes"])
+    return out
+
+
+def _not_applicable(
+    key: str,
+    result: dict[str, Any],
+    expected: dict[str, Any],
+    claimable: set[str],
+    *,
+    socket_pass: bool,
+) -> list[str]:
+    """Check a result that is wholly not-applicable: every pass it needs is one it may leave out."""
+    entry, case = expected["entry"], expected["case"]
+    if "negative-control" in entry["tags"]:
+        return [f"{key}: a negative control is never not-applicable"]
+    if "requires" not in entry and (case is None or "requires" not in case):
+        return [f"{key}: not-applicable is only for a scenario or case with a runtime requirement"]
+    if not result.get("reason"):
+        return [f"{key}: not-applicable needs a reason"]
+    kept = [
+        name
+        for name in required_passes(entry["tags"], socket_pass=socket_pass)
+        if name not in claimable
+    ]
+    if kept:
+        message = (
+            f"{key}: not-applicable, but its `requires` can't affect the {' and '.join(kept)} "
+            "pass: run that pass, and report the others under `notApplicable`"
+        )
+        return [message]
+    return []
+
+
+def _partly_applicable(key: str, result: dict[str, Any], claimable: set[str]) -> list[str]:
+    """Check a result's `notApplicable`: passes its `requires` may leave out, each with a reason."""
+    left_out = result.get("notApplicable", {})
+    if not isinstance(left_out, dict):
+        return [f"{key}: notApplicable must map a pass to its reason"]
+    problems = []
+    for name, reason in sorted(left_out.items()):
+        if name not in claimable:
+            problems.append(
+                f"{key}: notApplicable leaves out the {name} pass, which no `requires` of it "
+                "can affect for this language"
+            )
+        elif not reason:
+            problems.append(f"{key}: notApplicable.{name} needs a reason")
+        elif name in result.get("pass", []):
+            problems.append(f"{key}: the {name} pass is both run and not-applicable")
+    return problems
+
+
+def _check_one(  # noqa: C901 - one return per outcome
     key: str,
     result: dict[str, Any],
     expected: dict[str, Any],
@@ -105,16 +177,13 @@ def _check_one(  # noqa: C901, PLR0911 - one return per outcome
     sdk_version: str,
     *,
     socket_pass: bool,
+    claimable: set[str],
 ) -> list[str]:
-    entry, case = expected["entry"], expected["case"]
+    entry = expected["entry"]
     negative = "negative-control" in entry["tags"]
     status = result.get("status")
     if status == "not-applicable":
-        if "requires" not in entry and (case is None or "requires" not in case):
-            return [
-                f"{key}: not-applicable is only for a scenario or case with a runtime requirement"
-            ]
-        return [] if result.get("reason") else [f"{key}: not-applicable needs a reason"]
+        return _not_applicable(key, result, expected, claimable, socket_pass=socket_pass)
     if status == "skipped":
         if negative:
             return [f"{key}: a negative control can't be skipped"]
@@ -123,7 +192,9 @@ def _check_one(  # noqa: C901, PLR0911 - one return per outcome
         if is_release(sdk_version):
             return [f"{key}: skipped, and skips are forbidden from 1.0.0"]
         return []
-    problems = []
+    problems = _partly_applicable(key, result, claimable) if "notApplicable" in result else []
+    if negative and "notApplicable" in result:
+        problems = [f"{key}: a negative control runs every pass it needs; drop notApplicable"]
     if negative and status != "failed":
         problems.append(f"{key}: a negative control must be reported as failed, got {status}")
     elif negative and not result.get("reason"):
@@ -135,10 +206,11 @@ def _check_one(  # noqa: C901, PLR0911 - one return per outcome
         )
     elif not negative and status != "passed":
         problems.append(f"{key}: {status}: {result.get('reason', 'no reason given')}")
+    left_out = result.get("notApplicable", {}) if not negative else {}
     missing = [
         name
         for name in required_passes(entry["tags"], socket_pass=socket_pass)
-        if name not in result.get("pass", [])
+        if name not in result.get("pass", []) and name not in left_out
     ]
     if missing:
         problems.append(f"{key}: the result lacks the {' and '.join(missing)} pass")
@@ -170,6 +242,7 @@ def check(
     expected = {**expected_results(manifest, language), **expected_vectors(manifest, language)}
     known = set(expected_results_all(manifest)) | set(expected_vectors(manifest))
     skip_reasons = {item["id"]: item.get("reason", "") for item in skips}
+    conditions = {item["requires"]: item for item in manifest.get("conditions", [])}
     for key in sorted(set(reported) - known):
         problems.append(f"{key}: not in the manifest of the pinned contract")
     for key in sorted(set(reported) & known - set(expected)):
@@ -180,7 +253,15 @@ def check(
             problems.append(f"{key}: not reported (a silent skip)")
             continue
         problems.extend(
-            _check_one(key, result, item, skip_reasons, sdk_version, socket_pass=socket_pass)
+            _check_one(
+                key,
+                result,
+                item,
+                skip_reasons,
+                sdk_version,
+                socket_pass=socket_pass,
+                claimable=claimable_passes(item, conditions, language),
+            )
         )
     for key in sorted(set(skip_reasons) - set(expected)):
         problems.append(f"skips file names {key}, which isn't a scenario or case for {language}")

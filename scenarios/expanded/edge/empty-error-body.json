@@ -127,7 +127,10 @@
           "fields": {
             "contentType": "$absent"
           },
-          "messageContains": ["The AlsoAsked API returned 502 with an empty body."],
+          "messageContains": [
+            "The AlsoAsked API returned 502 with an empty body.",
+            "No request ID; Ray ID 8f00000000000003-LHR, last response at 2026-12-01T12:00:01Z, GET /account."
+          ],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
         }

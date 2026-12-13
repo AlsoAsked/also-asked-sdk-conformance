@@ -88,7 +88,8 @@
           },
           "messageContains": [
             "The API key has expired. Create a new API key.",
-            "req_00000000000000000000000000000001"
+            "req_00000000000000000000000000000001",
+            "Request IDs: req_00000000000000000000000000000001."
           ],
           "present": ["requestId", "rayId", "rateLimit"],
           "absent": ["credits", "retryAfter"],

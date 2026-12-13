@@ -26,7 +26,7 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from tools import expand, references
-from tools.common import ROOT, load_json, sha256_file, write_json
+from tools.common import LANGUAGES, ROOT, load_json, sha256_file, write_json
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -38,6 +38,8 @@ MANIFEST = SCENARIOS / "manifest.json"
 BACKLOG = SCENARIOS / "backlog.json"
 OVERLAY_ALLOW = SCENARIOS / "overlay-allow.json"
 BODIES_PROVENANCE = SCENARIOS / "bodies-provenance.json"
+REQUIRES = ROOT / "contract" / "requires.json"
+PASSES = ("in-process", "socket")
 FIXTURE_KEYS = {"spec", "fixture", "patch", "note"}
 # Headers any HTTP response may carry, besides the ones the spec declares per operation and status.
 STANDARD_HEADERS = {
@@ -110,6 +112,10 @@ def build_manifest() -> dict[str, Any]:
         "schemaVersion": "0.1",
         "count": len(entries),
         "negativeControls": [e["id"] for e in entries if "negative-control" in e["tags"]],
+        "conditions": [
+            {key: condition[key] for key in ("requires", "passes", "languages") if key in condition}
+            for condition in load_json(REQUIRES)["conditions"]
+        ],
         "vectors": [
             {"name": path.stem, **({"onlyFor": v["onlyFor"]} if "onlyFor" in v else {})}
             for path in sorted((ROOT / "webhooks" / "vectors").glob("*.json"))
@@ -194,6 +200,7 @@ class Checker:
         }
         self.concepts = {row["id"] for row in load_json(ROOT / "contract" / "names.json")["rows"]}
         self.contract = references.Contract()
+        self.conditions = {item["requires"]: item for item in load_json(REQUIRES)["conditions"]}
 
     def problem(self, where: str, text: str) -> None:
         """Record a problem."""
@@ -214,6 +221,7 @@ class Checker:
         if scenario["id"] != expected_id:
             self.problem(where, f"id must be {expected_id}, the file's path")
         self._check_references(where, scenario)
+        self._check_requires(where, scenario)
         self.problems.extend(references.check(scenario, where, self.contract))
         for exchanges in [
             scenario["exchanges"],
@@ -264,6 +272,36 @@ class Checker:
         for exchange_id in scenario["expect"].get("distinctIdempotencyKeys", []):
             if exchange_id not in seen:
                 self.problem(where, f"distinctIdempotencyKeys names unknown exchange {exchange_id}")
+
+    def _check_requires(self, where: str, scenario: dict[str, Any]) -> None:
+        """Each `requires` is a condition of contract/requires.json a language it runs in may claim.
+
+        A negative control has none: its in-process pass is what proves the runner's matcher, and
+        it is never not-applicable (CONTRACT.md, "Runners").
+        """
+        variants = [
+            (where, scenario),
+            *((f"{where} case {name}", case) for name, case in scenario.get("cases", {}).items()),
+        ]
+        languages = set(scenario.get("onlyFor", LANGUAGES))
+        for label, variant in variants:
+            if "requires" not in variant:
+                continue
+            if "negative-control" in scenario["tags"]:
+                self.problem(label, "a negative control can't have a `requires`")
+            condition = self.conditions.get(variant["requires"])
+            if condition is None:
+                self.problem(
+                    label,
+                    f"requires {variant['requires']!r} isn't a condition of contract/requires.json",
+                )
+                continue
+            runs_in = set(variant.get("onlyFor", languages))
+            if not runs_in & set(condition.get("languages", LANGUAGES)):
+                self.problem(
+                    label,
+                    f"requires {variant['requires']!r}, which none of its languages may claim",
+                )
 
     def check_exchange(self, where: str, scenario_id: str, exchange: dict[str, Any]) -> None:
         """Check one exchange's request expectation and reply against the spec."""
@@ -510,6 +548,34 @@ def _check_fixtures() -> list[str]:
     return problems
 
 
+def _check_conditions(manifest: dict[str, Any]) -> list[str]:
+    """contract/requires.json: known passes and languages, no repeats, and every condition used."""
+    problems = []
+    where = "contract/requires.json"
+    used = {
+        item["requires"]
+        for entry in manifest["scenarios"]
+        for item in [entry, *entry["cases"]]
+        if "requires" in item
+    }
+    seen: set[str] = set()
+    for condition in load_json(REQUIRES)["conditions"]:
+        text = condition["requires"]
+        if text in seen:
+            problems.append(f"{where}: {text!r} is listed twice")
+        seen.add(text)
+        passes = condition.get("passes", [])
+        if not passes or set(passes) - set(PASSES):
+            problems.append(f"{where}: {text!r} needs passes from {list(PASSES)}")
+        if set(condition.get("languages", [])) - set(LANGUAGES):
+            problems.append(f"{where}: {text!r} names an unknown language")
+        if not condition.get("where"):
+            problems.append(f"{where}: {text!r} needs `where`, the stacks it doesn't hold on")
+        if text not in used:
+            problems.append(f"{where}: no scenario or case requires {text!r}")
+    return problems
+
+
 def check() -> list[str]:
     """Return every problem with the scenarios, the manifest and the backlog."""
     problems = _check_fixtures()
@@ -530,6 +596,7 @@ def check() -> list[str]:
         problems.append(
             "scenarios/manifest.json is out of date; run `python tools/scenarios.py expand`"
         )
+    problems.extend(_check_conditions(manifest))
     problems.extend(_check_bodies())
     problems.extend(_check_backlog({entry["id"] for entry in manifest["scenarios"]}))
     return problems

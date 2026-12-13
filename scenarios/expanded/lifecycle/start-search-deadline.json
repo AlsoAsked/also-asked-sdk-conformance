@@ -44,6 +44,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -77,6 +78,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -153,6 +155,17 @@
               "coordinates": "$absent"
             }
           },
+          "hasCause": true,
+          "serialisedKeeps": [
+            "idempotencyKey",
+            "searchInputs",
+            "requestIds",
+            "attempts",
+            "retryBefore"
+          ],
+          "serialisedDrops": ["cause"],
+          "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+          "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }
@@ -176,6 +189,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -224,6 +238,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -290,6 +305,9 @@
                 "req_00000000000000000000000000000002"
               ],
               "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR"],
+              "messageContains": [
+                "Request IDs: req_00000000000000000000000000000001, req_00000000000000000000000000000002."
+              ],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }
@@ -310,6 +328,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -375,6 +394,7 @@
               "rayIds": ["8f00000000000001-LHR"],
               "statusCode": 429,
               "type": "rate_limit_exceeded",
+              "messageContains": ["Request IDs: req_00000000000000000000000000000001."],
               "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
               "absent": ["credits"]
             }
@@ -395,6 +415,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -428,6 +449,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -505,6 +527,17 @@
                   "coordinates": "$absent"
                 }
               },
+              "hasCause": true,
+              "serialisedKeeps": [
+                "idempotencyKey",
+                "searchInputs",
+                "requestIds",
+                "attempts",
+                "retryBefore"
+              ],
+              "serialisedDrops": ["cause"],
+              "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+              "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
               "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
               "absent": ["credits"]
             }

@@ -40,6 +40,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -89,6 +90,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -124,6 +126,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -171,7 +174,8 @@
             "{input.idempotencyKey}",
             "7c1e4a2b-3d5f-4e6a-8b9c-0d1e2f3a4b5c",
             "3 attempts",
-            "2026-12-02T12:00:00"
+            "2026-12-02T12:00:00",
+            "Request IDs: req_00000000000000000000000000000001."
           ],
           "secretsAbsent": true,
           "present": ["requestId", "rayId", "credits", "rateLimit"],
@@ -194,7 +198,17 @@
               "notifyWebhooks": "$absent",
               "coordinates": "$absent"
             }
-          }
+          },
+          "hasCause": true,
+          "serialisedKeeps": [
+            "idempotencyKey",
+            "searchInputs",
+            "requestIds",
+            "attempts",
+            "retryBefore"
+          ],
+          "serialisedDrops": ["cause"],
+          "searchInputsOmit": ["7c1e4a2b-3d5f-4e6a-8b9c-0d1e2f3a4b5c"]
         }
       }
     },

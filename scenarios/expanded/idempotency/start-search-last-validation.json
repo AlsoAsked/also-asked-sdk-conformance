@@ -45,6 +45,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": [
@@ -84,6 +85,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": [
@@ -168,7 +170,8 @@
             "limit": 200,
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:00Z"
-          }
+          },
+          "messageContains": ["Request IDs: req_00000000000000000000000000000002."]
         }
       }
     },
@@ -187,6 +190,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": [
@@ -226,6 +230,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": [
@@ -310,7 +315,8 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
-              }
+              },
+              "messageContains": ["Request IDs: req_00000000000000000000000000000002."]
             }
           }
         },
@@ -329,6 +335,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": [
@@ -368,6 +375,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": [
@@ -440,7 +448,8 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
-              }
+              },
+              "messageContains": ["Request IDs: req_00000000000000000000000000000002."]
             }
           }
         },

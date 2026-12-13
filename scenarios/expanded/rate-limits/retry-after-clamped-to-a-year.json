@@ -82,7 +82,10 @@
           "retryable": true,
           "retryAfter": 31536000,
           "attempts": 1,
-          "messageContains": ["31536000 seconds"],
+          "messageContains": [
+            "31536000 seconds",
+            "Request IDs: req_00000000000000000000000000000001."
+          ],
           "secretsAbsent": true,
           "requestId": "req_00000000000000000000000000000001",
           "rayId": "8f00000000000001-LHR",
@@ -161,7 +164,10 @@
               "retryable": true,
               "retryAfter": 31536000,
               "attempts": 1,
-              "messageContains": ["31536000 seconds"],
+              "messageContains": [
+                "31536000 seconds",
+                "Request IDs: req_00000000000000000000000000000001."
+              ],
               "secretsAbsent": true,
               "requestId": "req_00000000000000000000000000000001",
               "rayId": "8f00000000000001-LHR",
@@ -236,7 +242,10 @@
               "retryable": true,
               "retryAfter": 31536000,
               "attempts": 1,
-              "messageContains": ["31536000 seconds"],
+              "messageContains": [
+                "31536000 seconds",
+                "Request IDs: req_00000000000000000000000000000001."
+              ],
               "secretsAbsent": true,
               "requestId": "req_00000000000000000000000000000001",
               "rayId": "8f00000000000001-LHR",

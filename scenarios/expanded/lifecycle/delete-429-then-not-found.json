@@ -39,6 +39,7 @@
       "request": {
         "method": "DELETE",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
         "window": [0, 0.01],
         "body": null,
         "headers": {
@@ -77,6 +78,7 @@
       "request": {
         "method": "DELETE",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
         "window": [2, 2.01],
         "body": null,
         "headers": {
@@ -134,7 +136,10 @@
           "absent": ["retryAfter"],
           "secretsAbsent": true,
           "rayId": "8f00000000000002-LHR",
-          "credits": 995
+          "credits": 995,
+          "messageContains": [
+            "Request IDs: req_00000000000000000000000000000001, req_00000000000000000000000000000002."
+          ]
         }
       }
     },

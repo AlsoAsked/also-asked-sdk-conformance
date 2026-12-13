@@ -40,6 +40,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -399,6 +400,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -758,6 +760,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -1113,6 +1116,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -1309,6 +1313,9 @@
               "attempts": 3,
               "statusCode": 500,
               "type": "internal_server",
+              "messageContains": [
+                "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
+              ],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }

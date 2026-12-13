@@ -788,7 +788,9 @@ stream handlers, `allow_url_fopen` on and off; Symfony HttpClient 8.2.0 curl and
   runner on curl allows for that in the slow-body wire case.
 - An injected Guzzle client gets `connect_timeout`, `read_timeout` and `timeout` (the remaining deadline only), plus
   a throwing `progress` callback for the header phase on Guzzle 8; an injected Guzzle 7 client, on curl or on the stream
-  handler, therefore has no header-phase bound except the deadline, which the SDK's docs page says. Symfony native reports a header-phase timeout as a
+  handler, therefore has no header-phase bound except the deadline, which the SDK's docs page says, and a runner on
+  Guzzle 7 reports `wire/injected-client-timeouts#request-timeout` not-applicable under its `requires` ("Runners").
+  Symfony native reports a header-phase timeout as a
   plain `TransportException` and Guzzle 7 stream as a `ConnectException`, so the SDK maps a timeout by the elapsed
   time against the limit, not by the exception class.
 
@@ -985,7 +987,8 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
   and `suffix.*` templates below): `Request IDs: a, b.` with every request ID of the failing request's attempts in
   order; with none, the Ray ID, the time the last response arrived and the endpoint, `No request ID; Ray ID x, last
   response at 2026-12-01T12:00:01Z, GET /account.`; with no response at all, the time the last attempt was sent. The
-  string form is the message. Scenarios assert the three forms (`edge/html-502`, `edge/alb-503`,
+  string form is the message. Expansion derives the sentence into the message parts of every error a call that sent
+  a request raises ("Scenario sources"), so the scenarios assert it throughout (`edge/html-502`, `edge/alb-503`,
   `errors/200-not-json`, `lifecycle/poll-faults-after-success`).
 - Times in messages are RFC 3339 in UTC, to the second (`2026-12-02T12:00:00Z`).
 - A typed response's message is the body's `message`, with its class's template where it has one; an unknown type
@@ -1238,7 +1241,7 @@ The retry rule is by response class, not a closed status list.
   `HttpWebRequest` (under `HttpClientHandler`) for any request. Such a resend isn't an SDK attempt either, and the
   server sees more requests than the SDK made attempts. A keyed POST stays safe, because the resend carries the same
   `Idempotency-Key`. A scenario that counts the requests after a reset `requires` that the stack doesn't resend a
-  request after a connection reset, and a runner whose stack does reports it `not-applicable` ("Runners").
+  request after a connection reset, and a runner whose stack does leaves out only its socket pass ("Runners").
 - DELETE: a typed `not_found` on a retry that followed no response or a 5xx (never a 429 alone: any earlier attempt that
   had no response or a 5xx is enough, in either order with a 429) counts as success, after one
   GET confirms `deleted: true`. A 404 on the first attempt is always `NotFoundError`. The confirming GET isn't one
@@ -1667,10 +1670,20 @@ A source is an expanded scenario with the parts the spec or the contract already
 - Request expectations: each method's default headers are merged in: `Accept`, `User-Agent` (the form in
   "Requests"), `X-Api-Key`, and for POST a JSON `Content-Type`, with `Content-Encoding` and `X-Request-Id`
   forbidden, and `Idempotency-Key` sent exactly once on POST; GET and DELETE also forbid `Idempotency-Key` and
-  `Content-Type`, and expect no body. A deliberately wrong request expectation (a negative control) carries
-  `outsideSpec`.
+  `Content-Type`, and expect no body. A request without `query` gets an empty one on every method, so an SDK that
+  puts the key or an input in the URL of a POST or DELETE fails. A deliberately wrong request expectation (a negative
+  control) carries `outsideSpec`.
 - A scenario without `client` uses the sandbox key on the mock base URL; one without `clock` starts at
   `2026-12-01T12:00:00Z` (epoch 1796126400) with no server offset.
+- Derived expectations (`tools/derive.py`): every value the reference checks work out from the script is written
+  into the expectations that leave it out, so the expanded file states it and a runner compares it. On an error
+  these are the metadata, IDs, `attempts`, the class's decisions (`statusCode`, `type`, `retryable`) and a
+  SearchOutcomeUnknownError's `firstSentAt`, `retryBefore` and `fields.searchInputs`; the request-ID sentence that
+  ends the message of every error from a call that sent a request, as one more `messageContains` part (left out
+  when the script doesn't fix its time to the second: the `No request ID` and `No response` forms need the attempt
+  they name to have a window inside one second); and the cause and serialisation keys below, on every
+  SearchOutcomeUnknownError whose last attempt got a response or a reset (with `searchInputsOmit` holding its
+  idempotency key) and every ApiConnectionError a reset ended. A negative control is left as written.
 
 A scenario has: the client config; steps, each a call by concept ID with arguments that may be bound to an earlier
 step's result, error or meta (`{"$ref": "s1.error.idempotencyKey"}`, `s1.meta.idempotencyKey`; a binding to a value
@@ -1707,9 +1720,10 @@ don't run them: their native deadline ends a call like a cancellation, which the
   `waitForSearch` GET) takes the lane whose next unconsumed exchange has its method and path, the search ID telling
   the calls apart, so concurrent calls give different search IDs (`parallel/concurrent-wait-for-search`). In process,
   the runner may instead bind a lane to the calling task; either way the same exchanges answer the same call.
-- Request expectations: method; path after the version path; exact `query` (an empty object means no query string);
-  required headers (exact value, `{"pattern": regex}`, `{"mediaType": type}`, a placeholder or a binding), forbidden
-  headers and headers sent exactly once; the JSON body, compared field by field with each field's JSON type from
+- Request expectations: method; path after the version path; exact `query` (an empty object means no query string;
+  every expanded request has one); required headers (exact value, `{"pattern": regex}`, `{"mediaType": type}`, a
+  placeholder or a binding), each of which must be sent exactly once, since a repeat fails even when its first value
+  is right; forbidden headers and other headers sent exactly once; the JSON body, compared field by field with each field's JSON type from
   `spec/requests.json` (`number` fields by value, so 0 equals 0.0; `integer` fields only as integers; elsewhere 2 and
   2.0 differ);
   `sameIdempotencyKeyAs` an earlier exchange; `window`, the virtual seconds since the start within which the request
@@ -1719,8 +1733,10 @@ don't run them: their native deadline ends a call like a cancellation, which the
 - Replies: status, headers as ordered `[name, value]` pairs (casing and duplicates kept), and a body (`json`, `text`, a
   byte-exact `file` under `scenarios/bodies/`, or `generated`), or a pre-encoded body (`encoding`, whose `cut` with
   the `short-encoded-body` fault ends the compressed stream early under a matching Content-Length), plus `fault`
-  (`reset-before-write`, `reset-after-write`, `timeout`, `truncated-body`, `bad-encoding`, `short-encoded-body`),
-  `delayHeaders` (with `trickleHeaders`, the header block arrives a line at a time over those seconds) and
+  (`reset-before-write`, `reset-after-write`, `timeout`, `truncated-body`, `bad-encoding`, `short-encoded-body`; the
+  mock checks a `reset-before-write` request's line and headers, and only its body, never read, goes unchecked),
+  `delayHeaders` (with `trickleHeaders`, the reply's own header lines arrive one at a time, spread evenly over those
+  seconds) and
   `bodyGap`. A wire-only scenario's `expect.realTime.max` is a real-seconds ceiling for the call, which the runner
   measures on a monotonic clock; a reply that the SDK must cut short is only proved by it.
 - Seams: `random` is the sequence the randomness seam returns (default `[0]`); `keys` is the sequence the key seam
@@ -1741,13 +1757,22 @@ don't run them: their native deadline ends a call like a cancellation, which the
   `rateLimit`, `retryAfter` are `present` and `absent` (every error expectation lists each of the five in one of
   them), `retryBefore` for SearchOutcomeUnknownError, message substrings with `{concept}` placeholders filled from the
   SDK's names and `{call.<name>}` placeholders filled with its call form and the error's `searchId` or
-  `idempotencyKey`, and `secretsAbsent`), or `cancelled`; plus `elapsed` (total virtual seconds) and
-  `distinctIdempotencyKeys`. `meta.present` and `meta.absent` may name any of six fields: the five above and
+  `idempotencyKey`, `secretsAbsent`, and the cause and serialisation keys), or `cancelled`; plus `elapsed` (total
+  virtual seconds) and `distinctIdempotencyKeys`. `meta.present` and `meta.absent` may name any of six fields: the five above and
   `idempotencyKey` (absent on a call that sent
   no POST, `rate-limits/429-during-wait`). `replayed` is a boolean on every `ResponseMeta`, so a scenario states it as a
   value, `false` on a call that sent no POST, and never in `present` or `absent`. An error's
   `present` may also name `idempotencyKey`. A runner always fails on a request the script doesn't expect, so no
   outcome says so.
+- Cause and serialisation keys on an error ("Errors": a serialised error keeps the fields and drops the transport
+  cause; "Configuration and secrets": `SearchInputs` never holds the idempotency key). `hasCause: true` means the
+  error's `cause` (the `errorField.cause` row of the names table) isn't null. `serialisedKeeps` and `serialisedDrops`
+  name concept fields that the error's serialised form holds with a value that isn't null, and that it doesn't hold
+  or holds as null. The serialised form is the language's round trip, read by concept name: PHP
+  `unserialize(serialize($error))`, Python `pickle.loads(pickle.dumps(error))` and TypeScript
+  `JSON.parse(JSON.stringify(error))`; .NET, Rust and Go errors have no serialisation, so their runners check neither
+  key. `searchInputsOmit` lists strings that appear nowhere in the JSON of the error's normalised `searchInputs`.
+  The checker vectors of these keys prove each runner's matcher.
 - Patterns (`pattern` in header expectations and `argument`) use the syntax RE2 and ECMAScript share, with search
   semantics: they match anywhere unless anchored with `^` and `$`. The User-Agent pattern requires the
   `(<runtime>/<version>)` form: one runtime name, a slash and a version, with no space.
@@ -1828,8 +1853,8 @@ Runners compare outcomes against a normalised dump of what the call returned:
   constant's UTF-8 bytes);
   construction (`expect.construct`) the object `{"environment": ..., "baseUrl": ..., "defaults": {...}}`, where
   `baseUrl` is the base URL the client sends to, `environment` is null when the client can't know it (Go's `""` dumps
-  as null), and `defaults` the dump of its defaults through an internal seam:
-  every option of `contract/defaults.json` that has a default, every limit and `iterateSearchesCount`, keyed by name,
+  as null), and `defaults` the constructed client's resolved options, read through an internal seam from that
+  client, never from module constants: every option of `contract/defaults.json` that has a default, every limit and `iterateSearchesCount`, keyed by name,
   durations in seconds. `tools/references.py` checks that an expected dump equals `defaults.json`.
 - Partial match: every key in the expected object must match the actual value recursively; lists must have the same
   length and match element by element; `$uuid4`, `$any` and `$absent` match as in the placeholder table.
@@ -1840,10 +1865,14 @@ SDKs have internal seams for transport, clock, sleep, randomness and key generat
 The transport seam takes each attempt's time-to-headers limit as a duration and returns the reply with a streaming
 body, so the body inactivity limit and the `truncated-body` fault work in process; a Go SDK never expresses
 `requestTimeout` as a context deadline, because that would also cut off the body read.
+A runner builds each client through the public constructor, or `fromEnv()` when the scenario's client is built from
+the environment, and passes only the options the scenario states; the seams attach through the internal seam API. It
+never passes a default itself, so a scenario that leaves an option out tests the constructor's own default
+(`requests/defaults-dump`, `requests/default-timeouts`, and every scenario that relies on the default retry count).
 Scenarios run in process on virtual time, then once through the mock server (the socket pass, in one matrix cell on
 the newest runtime), except `in-process` scenarios; `wire-only` scenarios and the wire cases run only through the
 server, in every matrix cell. In the socket pass the SDK keeps its virtual clock and sleep seams; the server checks
-order, method, path, headers and body, sends `Date` from the scenario's start plus the server offset plus the
+order, method, path, query, headers and body, sends `Date` from the scenario's start plus the server offset plus the
 exchange's window start (for an exchange without a window, the last earlier window's in script order, across steps,
 else the scenario's start; lanes are in script order too), and doesn't check windows
 or time-to-headers. In-process runners synthesise `Date` by the same rule, and neither sends one for a reply whose
@@ -1854,7 +1883,8 @@ which no scenario depends on.
 A runner fails on an unknown field or step kind (an unknown key in a step's expectation or at the top level of
 `expect` included), an unconsumed reply or an unexpected request; a cancelled step excuses neither. In process it
 also checks what the socket pass checks on the wire, so a scenario that runs only in process isn't left
-unchecked: every listed header, the `Idempotency-Key` value of each request (the scenario's key, the same across
+unchecked: the exact query, every listed header and that each required one is sent once (a repeated required header
+fails, whatever its first value), the `Idempotency-Key` value of each request (the scenario's key, the same across
 `sameIdempotencyKeyAs`, different across `distinctIdempotencyKeys`), and `exactlyOnce` and `forbidden` headers. It
 fails a message in which the same sentence occurs twice, because `messageContains` alone can't see a doubled
 sentence. Checks a correct SDK can't be made to fail by a negative control (a leaked key, a doubled header) are
@@ -1874,7 +1904,8 @@ file:
     "operations/get-account": { "status": "passed", "pass": ["in-process", "socket"] },
     "controls/wrong-outcome-expectation": { "status": "failed", "pass": ["in-process"], "reason": "expected AuthenticationError" },
     "wire/compressed-body#gzip": { "status": "passed", "pass": ["socket"] },
-    "wire/compressed-body#zstd": { "status": "not-applicable", "reason": "httpx2 doesn't ask for zstd on this runtime" }
+    "wire/compressed-body#zstd": { "status": "not-applicable", "reason": "httpx2 doesn't ask for zstd on this runtime" },
+    "faults/reset-before-write": { "status": "passed", "pass": ["in-process"], "notApplicable": { "socket": "Symfony's curl client resends a request after a reset" } }
   }
 }
 ```
@@ -1914,22 +1945,37 @@ Every scenario or case for that language must be reported; a negative control mu
 what differed; any other `failed` fails; each result lists the passes it ran, and needs `in-process` unless the scenario
 is `wire-only`, `socket` for `wire-only` ones, and, in the cell that runs the socket pass (`--socket-pass`), `socket`
 for every scenario that isn't `in-process` or `local`; a `skipped` result must be in the SDK's committed skips file with
-a reason, and no skip is allowed from 1.0.0; `not-applicable`, with a reason, is only for a scenario or case whose `requires` names
-a runtime condition that doesn't hold. Outside CI, scenario tests skip with a message saying to run
+a reason, and no skip is allowed from 1.0.0. A runtime condition that doesn't hold leaves out only the passes it can
+affect, with a reason: the whole result is `not-applicable` when it affects every pass the result needs, as for a
+`wire-only` scenario, and otherwise the result reports the passes it ran as usual and names each pass it left out in
+`notApplicable`, with its reason, so the in-process pass of a scenario whose condition affects only the socket pass
+always runs and must pass. A negative control is never not-applicable, in whole or in part, and has no `requires`.
+Outside CI, scenario tests skip with a message saying to run
 `git submodule update --init`; in CI a test of each SDK's own fails when the conformance directory is empty or holds
 fewer scenarios than the manifest.
 
-A `requires` is free text, and a runner decides it for its own stack. The manifest carries a scenario's `requires` on
+A `requires` names one of the conditions below, `contract/requires.json`, which the scenario check holds every
+`requires` to; a runner decides whether it holds for its own stack. The manifest carries a scenario's `requires` on
 its entry and a case's on the case, and a case's doesn't replace the scenario's for the scenario's other cases, so a
-runner checks both. A runner that doesn't know a condition runs the scenario. The conditions in use:
+runner checks both. It also carries the conditions themselves (`conditions`): the passes each one may leave out and,
+where it names them, the only languages that may claim it, which `tools/check_results.py` enforces. Every condition
+in use concerns the real HTTP stack, so it can only affect the socket pass: the in-process transport never resends,
+never follows a redirect, delivers every status and hands over the scripted header text. A runner that doesn't know a
+condition runs the scenario.
 
-| `requires` | Where it doesn't hold |
-|---|---|
-| `the HTTP stack doesn't resend a request after a connection reset` | A stack that resends a request itself after a connection reset ("Retries, timeouts and deadlines"): the server sees more requests than the SDK made attempts. |
-| `the HTTP stack gives the raw Retry-After header text` | A stack that hands the SDK a parsed or normalised `Retry-After` instead of the header's own text, so an obsolete date form reads as a valid one. |
-| `the stack's default HTTP client doesn't follow a redirect` | A default client that follows the 3xx before the SDK sees it (.NET's `HttpClient`). |
-| `the HTTP stack delivers a 407 response` | A stack that turns a 407 into a network error before the SDK sees it (Node's `fetch`, per the Fetch spec). |
-| `brotli is importable`, `httpx2 asks for zstd: Python 3.14 or later, or backports.zstd` | Python without that decoder. |
+### Runtime conditions (generated)
+
+<!-- BEGIN generated: requires -->
+| `requires` | Passes it may leave out | Claimed by | Where it doesn't hold |
+|---|---|---|---|
+| `the HTTP stack doesn't resend a request after a connection reset` | `socket` | any | A stack that resends a request itself after a connection reset ("Retries, timeouts and deadlines"): the server sees more requests than the SDK made attempts. The in-process transport never resends. |
+| `the HTTP stack gives the raw Retry-After header text` | `socket` | any | A stack that hands the SDK a parsed or normalised `Retry-After` instead of the header's own text, so an obsolete date form reads as a valid one. The in-process transport hands over the scripted text. |
+| `the stack's default HTTP client doesn't follow a redirect` | `socket` | any | A default client that follows the 3xx before the SDK sees it (.NET's `HttpClient`). The in-process transport never follows one. |
+| `the HTTP stack delivers a 407 response` | `socket` | any | A stack that turns a 407 into a network error before the SDK sees it (Node's `fetch`, per the Fetch spec). The in-process transport delivers it. |
+| `the SDK can bound an injected client's time to headers per request` | `socket` | PHP | An injected client whose header phase the SDK can't bound per request: an injected Guzzle 7 client has no header-phase bound except the deadline ("PHP timeout options per client"). |
+| `brotli is importable` | `socket` | Python | Python without the brotli decoder, which httpx2 needs to ask for and decode `br`. |
+| `httpx2 asks for zstd: Python 3.14 or later, or backports.zstd` | `socket` | Python | Python without a zstd decoder, so httpx2 doesn't ask for `zstd`. |
+<!-- END generated: requires -->
 
 ### Fixtures
 
@@ -2028,12 +2074,12 @@ response carries `Connection: close`, so request counts and bodies are exact in 
 
 | Route | What it does |
 |---|---|
-| `POST /_mock/sessions` | `{"scenario": id, "case": name}`, `{"example": name}` or `{"eval": behaviour}`, with an optional `timeScale` in (0, 1] (default 1) that scales the server's real sleeps (`delayHeaders`, `bodyGap`, the timeout fault's hold, an eval session's waits); returns `id`, `prefix`, `baseUrl` and the placeholder values |
-| `GET /_mock/sessions/{id}` | The verdict: `passed`, `failures`, `unconsumed`, `unchecked` and the requests seen (API keys redacted, each with `t` and `duration`); an eval session adds `eval` |
+| `POST /_mock/sessions` | `{"scenario": id, "case": name}`, `{"example": name}` or `{"eval": behaviour}`, with an optional `timeScale`, a number in (0, 1] (default 1), that scales the server's real sleeps (`delayHeaders`, `bodyGap`, the timeout fault's hold, an eval session's waits); returns `id`, `prefix`, `baseUrl` and the values of every placeholder ("Placeholders"), `$apiKey` when the scenario's client has a key. Any other body is a 400 |
+| `GET /_mock/sessions/{id}` | The verdict: `passed`, `failures`, `unconsumed`, `unchecked` and the requests seen (each with `t` and `duration`); an eval session adds `eval`. An API key never appears in it: the request's own keys and the fixtures' are redacted wherever they occur, in a header, the target, a body or a failure |
 | `DELETE /_mock/sessions/{id}` | Forget a session |
 | `GET /_mock/closed-port` | A loopback port with nothing listening |
 | `GET /_mock/connects`, `DELETE /_mock/connects` | The proxy `CONNECT` lines seen, and clearing them |
-| `POST /_mock/deliver` | Sign and deliver a webhook: `{"url", "signingKey", "kind"}` with kind `valid`, `tampered`, `stale`, `empty`, `other-environment` or `large` (`bytes`; the padded body is its own event, its `event_id` differing from the valid delivery's, so a handler that queues each event ID once still queues it); a delivery that can't connect answers 502 with `error` |
+| `POST /_mock/deliver` | Sign and deliver a webhook: `{"url", "signingKey", "kind"}` with kind `valid`, `tampered`, `stale`, `empty`, `other-environment` or `large` (`bytes`; the padded body is its own event, its `event_id` differing from the valid delivery's, so a handler that queues each event ID once still queues it); the delivery answers with the handler's `status`, also when the handler answered before the body was sent (a final status to `Expect: 100-Continue`, or a 413 on the `Content-Length`); a delivery that can't connect answers 502 with `error`, and an unknown kind is a 400 |
 | `GET /_mock/health` | Liveness |
 | `CONNECT host:port` | Recorded, then the connection is closed (the proxy case) |
 
@@ -2049,8 +2095,13 @@ previous one.
 Eval sessions (`{"eval": behaviour}`, for the LLM eval of contract, `llm-eval/PROTOCOL.md`) are not
 scripted. They answer `getAccount`, `performSearch`, `getSearch`, `listSearches` and `deleteSearch` by behaviour, with
 real clocks (`timeScale` scales their waits) and the headers a reply carries. A POST creates a search once per
-`Idempotency-Key` and replays it after (`Idempotent-Replayed: true`; other terms under the key are a 422
-`idempotency_key_mismatch`; a synchronous replay while the first POST is still held is a 409). `async: true` is
+`Idempotency-Key` and replays it after (`Idempotent-Replayed: true`). The repeat's inputs are compared as the
+server compares them ("Idempotency": trimmed terms with repeats merged, every option with the server default filled
+in, coordinates to 7 decimal places, never `async`); other inputs under the key are a 422 `idempotency_key_mismatch`.
+A repeat while the first POST is still held is replayed too, an async one at once and a synchronous one held like the
+first, until the search completes or its own window ends. The mock creates the search as it claims the key, so it
+never answers the 409 `idempotency_key_in_progress` of the server's brief creation window; scripted scenarios cover
+that 409. `async: true` is
 answered at once with the running search; a synchronous POST is held until the search completes or the window ends
 (`serverSynchronousWait` from `contract/defaults.json`), and a client that hangs up leaves the search created. The
 error `status` strings are types of `contract/errors.json`. The verdict adds `eval`: `behaviour`, `searchesCreated`,
@@ -2067,7 +2118,7 @@ carries `eval` (`created` or `replayed`, and the `searchId`) and `reply` (the st
 | `unknown-status` | `GET /search/{id}` answers any ID with status `reviewing` and the queries set |
 | `history` | 250 searches in pages of `count`, 32-character IDs; three of every five are older than 30 days (31, 45 and 200 days), two recent (1 and 29 days), some deleted; `DELETE` answers 204 |
 | `untyped-500` | Every POST answers an nginx HTML 500 and creates nothing |
-| `error-402`, `error-429`, `error-422` | Every request answers that typed error (429 with `Retry-After: 900`) |
+| `error-402`, `error-429`, `error-422` | Every request answers that typed error (429 with `Retry-After: 900` and `X-RateLimit-Remaining: 0`) |
 
 ## Examples
 

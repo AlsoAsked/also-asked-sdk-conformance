@@ -37,6 +37,7 @@
       "request": {
         "method": "DELETE",
         "path": "/account",
+        "query": {},
         "outsideSpec": "Negative control: getAccount never sends DELETE /account.",
         "body": null,
         "headers": {

@@ -272,14 +272,16 @@ class MessageCheck:
             for e in answered
             if "x-request-id" in _headers(e["reply"])
         ]
-        last = attempts[-1] if attempts else None
-        window = last["request"].get("window") if last else None
-        sent_at = self.refs.start + (float(window[0]) if window else 0.0)
         times = dict(values)
         if ids:
             return self.messages.fill(
                 templates["suffix.requestIds"], {"requestIds": ", ".join(ids)}
             )
+        # The time of the last response is when the last answered attempt's headers arrived,
+        # even when a later attempt got none; the time of the last attempt is when it was sent.
+        last = answered[-1] if answered else (attempts[-1] if attempts else None)
+        window = last["request"].get("window") if last else None
+        sent_at = self.refs.start + (float(window[0]) if window else 0.0)
         if answered:
             reply = answered[-1]["reply"]
             arrived = sent_at + float(reply.get("delayHeaders", 0))

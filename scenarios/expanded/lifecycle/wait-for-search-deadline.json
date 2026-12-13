@@ -152,7 +152,10 @@
               "isComplete": false
             }
           },
-          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"],
+          "messageContains": [
+            "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "Request IDs: req_00000000000000000000000000000002."
+          ],
           "secretsAbsent": true,
           "requestId": "req_00000000000000000000000000000002",
           "rayId": "8f00000000000002-LHR",
@@ -283,7 +286,10 @@
                   "isComplete": false
                 }
               },
-              "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"],
+              "messageContains": [
+                "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+                "Request IDs: req_00000000000000000000000000000002."
+              ],
               "secretsAbsent": true,
               "requestId": "req_00000000000000000000000000000002",
               "rayId": "8f00000000000002-LHR",

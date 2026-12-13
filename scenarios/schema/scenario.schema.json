@@ -536,7 +536,7 @@
     "request": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["method", "path"],
+      "required": ["method", "path", "query"],
       "properties": {
         "method": {
           "enum": ["GET", "POST", "DELETE", "PUT", "PATCH", "CONNECT"]
@@ -546,7 +546,7 @@
           "description": "Path after the base URL's version path, for example /account."
         },
         "query": {
-          "description": "Exact query parameters; an empty object means no query string.",
+          "description": "Exact query parameters; an empty object means no query string. Expansion writes an empty object when the source gives none, so every request on every method is checked for an unexpected query string.",
           "type": "object",
           "additionalProperties": {
             "type": "string"
@@ -951,6 +951,25 @@
         "secretsAbsent": {
           "description": "The API key and signing key are absent from every string and serialised form, cause chain included.",
           "type": "boolean"
+        },
+        "hasCause": {
+          "description": "true: the error has a cause (the concept field cause: the stack's error, or the last response's error), not null.",
+          "type": "boolean"
+        },
+        "serialisedKeeps": {
+          "description": "Concept fields the error still holds, with a value that isn't null, after the language's serialisation round trip (CONTRACT.md, \"Scenario sources\"). Not checked in a language without one.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "serialisedDrops": {
+          "description": "Concept fields the error no longer holds, or holds as null, after the language's serialisation round trip. Not checked in a language without one.",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "searchInputsOmit": {
+          "description": "Strings that appear nowhere in the JSON of the error's normalised searchInputs, such as the idempotency key.",
+          "type": "array",
+          "items": { "type": "string" }
         }
       }
     },

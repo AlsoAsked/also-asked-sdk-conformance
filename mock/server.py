@@ -47,8 +47,15 @@ from typing import TYPE_CHECKING, Any, BinaryIO, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from typing import TypeAlias
 
     from typing_extensions import override
+
+    # Changes one scripted request: (exchange, method, target, headers, body) -> the same, changed.
+    Tamper: TypeAlias = Callable[
+        [dict[str, Any], str, str, list[tuple[str, str]], bytes],
+        tuple[str, str, list[tuple[str, str]], bytes],
+    ]
 else:
 
     def override(func: object) -> object:
@@ -66,6 +73,7 @@ MAX_REQUEST_BODY = 64 * 1024 * 1024
 RECORDED_BODY_BYTES = 64 * 1024
 TIMEOUT_FAULT_HOLD = 60.0
 EXPECT_CONTINUE_BYTES = 1024 * 1024
+DELIVERY_KINDS = {"valid", "tampered", "stale", "empty", "other-environment", "large"}
 UUID4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 SESSION_PATH = re.compile(r"^/s/(?P<id>[0-9a-f]{16})(?P<rest>/.*)?$")
 REDIRECT_PATH = re.compile(r"^/r/(?P<id>[0-9a-f]{16})(?P<rest>/.*)?$")
@@ -143,21 +151,30 @@ class Request:
         values = self.header(name)
         return values[0] if values else None
 
+    def redact(self, text: str) -> str:
+        """Replace every API key this request sent, and the fixtures' keys, wherever they occur."""
+        for key in sorted(
+            {*self.header("X-Api-Key"), SANDBOX_KEY, LIVE_KEY}, key=len, reverse=True
+        ):
+            if key.strip():
+                text = text.replace(key, "<api key>")
+        return text
+
     def record(self) -> dict[str, Any]:
-        """Return the request as the verdict reports it."""
+        """Return the request as the verdict reports it, every API key redacted."""
         body: dict[str, Any] = {"bytes": len(self.body)}
         snippet = self.body[:RECORDED_BODY_BYTES]
         try:
-            body["text"] = snippet.decode("utf-8")
+            body["text"] = self.redact(snippet.decode("utf-8"))
         except UnicodeDecodeError:
             body["base64"] = base64.b64encode(snippet).decode("ascii")
         headers = [
-            [n, f"<redacted, {len(v)} characters>" if n.lower() == "x-api-key" else v]
+            [n, f"<redacted, {len(v)} characters>" if n.lower() == "x-api-key" else self.redact(v)]
             for n, v in self.headers
         ]
         self.entry = {
             "method": self.method,
-            "target": self.target,
+            "target": self.redact(self.target),
             "headers": headers,
             "body": body,
             "t": round(self.seconds_in, 3),
@@ -322,6 +339,15 @@ def api_prefix_for(session_id: str, client: dict[str, Any]) -> str:
     return root + VERSION_PATH
 
 
+def closed_port_base_url() -> str:
+    """Return a base URL on a loopback port with nothing listening."""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    probe.bind(("127.0.0.1", 0))
+    port = probe.getsockname()[1]
+    probe.close()
+    return f"http://127.0.0.1:{port}{VERSION_PATH}"
+
+
 def http_date(epoch: float) -> str:
     """Format an IMF-fixdate."""
     return email.utils.formatdate(epoch, usegmt=True)
@@ -370,12 +396,15 @@ class SessionBase:
         self.requests: list[dict[str, Any]] = []
         self.failures: list[str] = []
         self.unchecked: list[str] = []
-        self.time_scale = float(body.get("timeScale", 1.0))
-        if not 0 < self.time_scale <= 1:
-            msg = "timeScale must be in (0, 1]"
+        scale = body.get("timeScale", 1.0)
+        # A boolean is an int in Python; null, a string or true must not pass for a number.
+        if isinstance(scale, bool) or not isinstance(scale, (int, float)) or not 0 < scale <= 1:
+            msg = "timeScale must be a number in (0, 1]"
             raise ValueError(msg)
+        self.time_scale = float(scale)
         self.opened = time.monotonic()
         self.api_prefix = f"/s/{session_id}{VERSION_PATH}"
+        self.closed_port_base_url = closed_port_base_url()
 
     @property
     def prefix(self) -> str:
@@ -395,8 +424,15 @@ class SessionBase:
                 "$redirectTargetUrl": self.redirect_target(),
                 "$mockProxyUrl": base,
                 "$sandboxKey": SANDBOX_KEY,
+                "$liveKey": LIVE_KEY,
+                "$closedPortBaseUrl": self.closed_port_base_url,
+                **self.extra_placeholders(),
             },
         }
+
+    def extra_placeholders(self) -> dict[str, str]:
+        """Return the placeholders only some session kinds have."""
+        return {}
 
     def redirect_target(self) -> str:
         """A URL on another host name of this server; any request to it fails the session."""
@@ -476,6 +512,8 @@ class Session(SessionBase):
             merged = merge_case(scenario, cases[self.case])
             client = dict(merged.get("client", {}))
             exchanges = merged["exchanges"]
+            # The case's own `expect` (its distinctIdempotencyKeys) replaces the scenario's.
+            self.document = merged
         self.client = client
         self.api_prefix = api_prefix_for(session_id, client)
         self.exchanges = [Exchange(spec, i) for i, spec in enumerate(exchanges)]
@@ -483,6 +521,12 @@ class Session(SessionBase):
         self.clock_start = parse_rfc3339(clock["start"]) if "start" in clock else time.time()
         self.clock_offset = float(clock.get("serverOffset", 0))
         self.lanes: dict[str, int] = {}
+
+    @override
+    def extra_placeholders(self) -> dict[str, str]:
+        """Return `$apiKey`, the key the scenario's client sends, when it has one."""
+        key = api_key_for(self.client)
+        return {"$apiKey": key} if key is not None else {}
 
     def virtual_time(self, exchange: Exchange) -> float:
         """Return an exchange's window start, or the last earlier one's: the time Date reports."""
@@ -575,10 +619,15 @@ class Session(SessionBase):
     def check_header(  # noqa: C901, PLR0911 - one branch per contract rule; one return per case
         self, exchange: Exchange, request: Request, name: str, expected: object
     ) -> None:
-        """Check one required header."""
+        """Check one required header: sent once, with the expected value."""
         values = request.header(name)
         if not values:
             exchange.failures.append(f"missing header {name}")
+            return
+        if len(values) > 1:
+            # A repeated header is a fault even when its first value is right (CONTRACT.md,
+            # "Runners"): a server or proxy may read any of the values, or join them.
+            exchange.failures.append(f"header {name} was sent {len(values)} times, expected once")
             return
         actual = values[0]
         if isinstance(expected, dict) and "pattern" in expected:
@@ -614,19 +663,45 @@ class Session(SessionBase):
                 f"header {name} has {_redact(actual, self.client)!r}, expected {resolved!r}"
             )
 
-    def check_request(  # noqa: C901, PLR0912 - one branch per contract rule
-        self, exchange: Exchange, request: Request, path: str, query: dict[str, list[str]]
+    def check_request(
+        self,
+        exchange: Exchange,
+        request: Request,
+        path: str,
+        query: dict[str, list[str]],
+        *,
+        body_read: bool = True,
     ) -> None:
-        """Compare a request with an exchange's expectations."""
+        """Compare a request with an exchange's expectations; the body only when it was read.
+
+        A failure never shows an API key: one the request carries anywhere is redacted.
+        """
+        before = len(exchange.failures)
+        self._check_request(exchange, request, path, query, body_read=body_read)
+        exchange.failures[before:] = [
+            request.redact(_redact(text, self.client)) for text in exchange.failures[before:]
+        ]
+
+    def _check_request(  # noqa: C901, PLR0912 - one branch per contract rule
+        self,
+        exchange: Exchange,
+        request: Request,
+        path: str,
+        query: dict[str, list[str]],
+        *,
+        body_read: bool,
+    ) -> None:
         spec = exchange.spec["request"]
         if request.method != spec["method"]:
             exchange.failures.append(f"method {request.method}, expected {spec['method']}")
         if path != spec["path"]:
             exchange.failures.append(f"path {path}, expected {spec['path']}")
-        if "query" in spec:
-            expected_query = {k: [v] for k, v in spec["query"].items()}
-            if query != expected_query:
-                exchange.failures.append(f"query {query}, expected {expected_query}")
+        # A request without a `query` expects none (CONTRACT.md, "Scenario sources").
+        expected_query = {k: [v] for k, v in spec.get("query", {}).items()}
+        if query != expected_query:
+            exchange.failures.append(
+                f"query {_redact(str(query), self.client)}, expected {expected_query}"
+            )
         headers = spec.get("headers", {})
         for name, expected in headers.get("required", {}).items():
             self.check_header(exchange, request, name, expected)
@@ -645,7 +720,11 @@ class Session(SessionBase):
             earlier = next((e for e in self.exchanges if e.id == same), None)
             if earlier is None or earlier.key != exchange.key:
                 exchange.failures.append(f"Idempotency-Key differs from exchange {same}'s")
-        if "body" in spec:
+        if "body" in spec and not body_read:
+            self.unchecked.append(
+                f"exchange {exchange.id}: the body (the reset comes before it is read)"
+            )
+        elif "body" in spec:
             expected_body = spec["body"]
             if expected_body is None:
                 if request.body:
@@ -849,14 +928,21 @@ EVAL_ACCOUNT = {
 class EvalSearch:
     """A search an eval session created."""
 
-    def __init__(self, terms: list[str], created: float, *, asynchronous: bool) -> None:
-        """Record a created search: its terms, when, and whether the POST was async."""
+    def __init__(
+        self,
+        terms: list[str],
+        created: float,
+        *,
+        asynchronous: bool,
+        fingerprint: tuple[object, ...] = (),
+    ) -> None:
+        """Record a created search: its terms, when, whether the POST was async, its inputs."""
         self.id = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(32))
         self.terms = terms
         self.created = created
         self.created_wall = datetime.now(UTC)
         self.asynchronous = asynchronous
-        self.creating_until = created
+        self.fingerprint = fingerprint
 
 
 class EvalState:
@@ -883,8 +969,10 @@ class EvalState:
             if kind not in types:
                 msg = f"contract/errors.json has no type {kind}"
                 raise ValueError(msg)
-        limits = {item["name"]: item["value"] for item in repo.contract("defaults")["limits"]}
+        defaults = repo.contract("defaults")
+        limits = {item["name"]: item["value"] for item in defaults["limits"]}
         self.sync_wait = float(limits["serverSynchronousWait"]) * time_scale
+        self.server_defaults = {item["input"]: item["value"] for item in defaults["serverDefaults"]}
         self.searches: dict[str, EvalSearch] = {}
         self.keys: dict[str, str] = {}
         self.key_counts: dict[str, dict[str, int]] = {}
@@ -903,14 +991,49 @@ class EvalState:
         }.get(self.behaviour, 0.0)
         return seconds * self.scale
 
-    def sync_hold(self) -> float:
-        """Return how long a synchronous POST is held: until the search completes or the window."""
+    def sync_hold(self, search: EvalSearch | None = None) -> float:
+        """Return how long a synchronous POST is held: until the search completes or the window.
+
+        A repeat under the same key (`search`) is held the same way from when it arrives: until
+        the search completes or its own window ends.
+        """
         window = (
             EVAL_TIMEOUT_TERM_SYNC_SECONDS * self.scale
             if self.behaviour == "timeout-term"
             else self.sync_wait
         )
-        return min(self.complete_after(), window)
+        remaining = self.complete_after()
+        if search is not None:
+            remaining = max(0.0, search.created + remaining - self.now())
+        return min(remaining, window)
+
+    def fingerprint(self, inputs: dict[str, Any]) -> tuple[object, ...]:
+        """Return what the server compares a repeat under a key with (CONTRACT.md, "Idempotency").
+
+        The trimmed terms with repeats after trimming merged, in order; every option with the
+        server's default filled in; the coordinates to 7 decimal places; the API version. Never
+        `async`.
+        """
+        terms: list[str] = []
+        for term in inputs["terms"]:
+            trimmed = str(term).strip()
+            if trimmed not in terms:
+                terms.append(trimmed)
+        options = tuple(
+            self.server_defaults[name] if inputs.get(wire) is None else inputs[wire]
+            for name, wire in (
+                ("language", "language"),
+                ("region", "region"),
+                ("depth", "depth"),
+                ("fresh", "fresh"),
+                ("notifyWebhooks", "notify_webhooks"),
+            )
+        )
+        coordinates = tuple(
+            round(float(value), 7) if isinstance(value, (int, float)) else None
+            for value in (inputs.get("latitude"), inputs.get("longitude"))
+        )
+        return (tuple(terms), options, coordinates, VERSION_PATH)
 
     def query_for(self, term: str) -> dict[str, Any]:
         """Return the query of a term: `[error]` and `[no_results]` set its status."""
@@ -1042,7 +1165,7 @@ class EvalCall:
             ("X-Request-Id", "req_" + secrets.token_hex(16)),
             ("X-AlsoAsked-Credits", str(EVAL_ACCOUNT["credits"])),
             ("X-RateLimit-Limit", "200"),
-            ("X-RateLimit-Remaining", "199"),
+            ("X-RateLimit-Remaining", "0" if status == 429 else "199"),  # noqa: PLR2004
             ("X-RateLimit-Reset", str(int(time.time()) + 300)),
             ("CF-Ray", "8f" + secrets.token_hex(7) + "-LHR"),
             *(extra or []),
@@ -1143,31 +1266,20 @@ class EvalApi:
             inputs = json.loads(call.request.body or b"{}")
             terms = [str(term) for term in inputs["terms"]]
             asynchronous = bool(inputs.get("async", False))
-        except (ValueError, KeyError, TypeError):
+            fingerprint = state.fingerprint(inputs)
+        except (ValueError, KeyError, TypeError, AttributeError):
             call.error(400, "invalid_body", "The request body isn't valid.")
             return
         if not terms:
             call.error(422, "validation", "terms are required.")
             return
-        key = call.request.first("Idempotency-Key")
-        with state.lock:
-            counts = state.key_counts.setdefault(key or "", {"requests": 0, "created": 0})
-            counts["requests"] += 1
-            existing = state.searches.get(state.keys.get(key or "", ""))
-            if existing is not None:
-                self.replay(call, existing, terms)
-                return
-            search = EvalSearch(terms, state.now(), asynchronous=asynchronous)
-            hold = 0.0 if asynchronous else state.sync_hold()
-            search.creating_until = search.created + hold
-            state.searches[search.id] = search
-            if key:
-                state.keys[key] = search.id
-            state.created_count += 1
-            counts["created"] += 1
-            call.entry["eval"] = {"created": True, "searchId": search.id}
-            lose = state.behaviour == "lose-first-response" and not state.lost_first
-            state.lost_first = state.lost_first or lose
+        key = call.request.first("Idempotency-Key") or ""
+        search, created, lose = self.claim(call, key, terms, fingerprint, asynchronous=asynchronous)
+        if not created:
+            # Replayed outside the lock: a synchronous repeat may be held.
+            self.replay(call, search, fingerprint, asynchronous=asynchronous)
+            return
+        hold = 0.0 if asynchronous else state.sync_hold()
         if lose:
             call.entry["reply"] = "reset"
             raise ConnectionReset
@@ -1176,19 +1288,64 @@ class EvalApi:
             return
         call.json(200, state.body_for(search, creating=True))
 
-    def replay(self, call: EvalCall, existing: EvalSearch, terms: list[str]) -> None:
-        """Answer a POST whose key already made a search."""
-        call.entry["eval"] = {"replayed": True, "searchId": existing.id}
-        if existing.terms != terms:
-            call.error(422, "idempotency_key_mismatch", "The key was used with other inputs.")
-        elif call.state.now() < existing.creating_until:
-            call.error(
-                409,
-                "idempotency_key_in_progress",
-                "Another request with this Idempotency-Key is still creating the search.",
+    def claim(
+        self,
+        call: EvalCall,
+        key: str,
+        terms: list[str],
+        fingerprint: tuple[object, ...],
+        *,
+        asynchronous: bool,
+    ) -> tuple[EvalSearch, bool, bool]:
+        """Return the key's search, creating it if the key has none: (search, created, lose).
+
+        `lose` is true for the first creation under `lose-first-response`.
+        """
+        state = call.state
+        with state.lock:
+            counts = state.key_counts.setdefault(key, {"requests": 0, "created": 0})
+            counts["requests"] += 1
+            existing = state.searches.get(state.keys.get(key, ""))
+            if existing is not None:
+                return existing, False, False
+            search = EvalSearch(
+                terms, state.now(), asynchronous=asynchronous, fingerprint=fingerprint
             )
-        else:
-            call.json(200, call.state.body_for(existing), [("Idempotent-Replayed", "true")])
+            state.searches[search.id] = search
+            if key:
+                state.keys[key] = search.id
+            state.created_count += 1
+            counts["created"] += 1
+            call.entry["eval"] = {"created": True, "searchId": search.id}
+            lose = state.behaviour == "lose-first-response" and not state.lost_first
+            state.lost_first = state.lost_first or lose
+            return search, True, lose
+
+    def replay(
+        self,
+        call: EvalCall,
+        existing: EvalSearch,
+        fingerprint: tuple[object, ...],
+        *,
+        asynchronous: bool,
+    ) -> None:
+        """Answer a POST whose key already made a search, as the server does.
+
+        The inputs are compared first: other inputs under the key are a 422. Otherwise the search
+        is replayed, while the first POST is still held too: an async repeat at once, a
+        synchronous one held like the first, until the search completes or its own window ends.
+        The server creates the search as it claims the key, so the 409 of a repeat that arrives
+        between the two never happens here.
+        """
+        call.entry["eval"] = {"replayed": True, "searchId": existing.id}
+        if existing.fingerprint != fingerprint:
+            call.error(422, "idempotency_key_mismatch", "The key was used with other inputs.")
+            return
+        hold = 0.0 if asynchronous else call.state.sync_hold(existing)
+        if hold and wait_or_gone(call.sock, hold):
+            call.entry["reply"] = "client-gone"
+            return
+        call.json(200, call.state.body_for(existing), [("Idempotent-Replayed", "true")])
 
 
 UNTYPED_500_PAGE = (
@@ -1353,7 +1510,8 @@ class Handler(socketserver.BaseRequestHandler):
                 session.requests.append(request.record())
                 if session.mode == "scenario":
                     session.failures.append(
-                        f"request outside the base URL's path: {request.method} {request.target}"
+                        f"request outside the base URL's path: {request.method} "
+                        f"{request.redact(request.target)}"
                     )
             send(sock, 404, [("Content-Type", "application/json")], body)
             return
@@ -1422,14 +1580,12 @@ class Handler(socketserver.BaseRequestHandler):
             exchange.consumed = True
             reply = exchange.spec["reply"]
         if reply.get("fault") == "reset-before-write":
+            # The headers were read; the body never is, so only it goes unchecked.
             with session.lock:
                 record = request.record()
                 record["fault"] = "reset-before-write"
                 session.requests.append(record)
-                session.unchecked.append(
-                    f"exchange {exchange.id}: the request (the reset comes before it is read)"
-                )
-                exchange.key = request.first("Idempotency-Key")
+                session.check_request(exchange, request, path, query, body_read=False)
             raise ConnectionReset
         self.read_body(sock, reader, request)
         with session.lock:
@@ -1468,9 +1624,7 @@ class Handler(socketserver.BaseRequestHandler):
         if encoding is not None:
             wanted = encoding["contentEncoding"]
             accepted = (request.first("Accept-Encoding") or "").lower()
-            if fault != "bad-encoding" and wanted not in [
-                p.split(";")[0].strip() for p in accepted.split(",")
-            ]:
+            if fault != "bad-encoding" and not accepts_encoding(accepted, wanted):
                 with session.lock:
                     target = exchange.failures if exchange is not None else session.failures
                     target.append(
@@ -1520,6 +1674,32 @@ class Handler(socketserver.BaseRequestHandler):
         return b"x" * size, None
 
 
+def accepts_encoding(header: str, coding: str) -> bool:
+    """Whether an Accept-Encoding value allows a content coding (RFC 9110, section 12.5.3).
+
+    A coding listed with a q-value of 0 is refused; otherwise a listed coding, or `*` when the
+    coding isn't listed, is allowed with any q-value above 0.
+    """
+    weights: dict[str, float] = {}
+    for item in header.split(","):
+        name, _, params = item.partition(";")
+        name = name.strip().lower()
+        if not name:
+            continue
+        weight = 1.0
+        for param in params.split(";"):
+            key, _, value = param.partition("=")
+            if key.strip().lower() == "q":
+                try:
+                    weight = float(value.strip())
+                except ValueError:
+                    weight = 0.0
+        weights[name] = weight
+    if coding in weights:
+        return weights[coding] > 0
+    return weights.get("*", 0.0) > 0
+
+
 def encoded_body(repo: Repository, encoding: dict[str, Any], fault: str | None) -> bytes:
     """Return a reply's pre-encoded body; the short-encoded-body fault cuts it inside the stream."""
     body = repo.body(encoding["file"])
@@ -1544,7 +1724,7 @@ def send(
     """Send a response with Content-Length and Connection: close.
 
     `cut` truncates the body, `gap` pauses mid-body, and `trickle` sends the header block one line
-    at a time over that many seconds, a line every half second at most.
+    at a time, the gaps spread evenly over that many seconds.
     """
     lines = [f"HTTP/1.1 {status} {STATUS_TEXT.get(status, 'Status')}"]
     lines.extend(
@@ -1558,13 +1738,14 @@ def send(
     head = ("\r\n".join(lines) + "\r\n\r\n").encode("latin-1")
     payload = body if cut is None else body[:cut]
     if trickle:
-        interval = min(0.5, trickle / 4)
+        # The reply's own header lines, one at a time, then the blank line and the body.
+        pieces = [f"{line}\r\n".encode("latin-1") for line in lines] + [b"\r\n" + payload]
+        interval = trickle / (len(pieces) - 1)
         with contextlib.suppress(OSError):
-            sock.sendall(f"{lines[0]}\r\n".encode("latin-1"))
-            for line in range(int(trickle / interval)):
+            sock.sendall(pieces[0])
+            for piece in pieces[1:]:
                 time.sleep(interval)
-                sock.sendall(f"X-Mock-Trickle-{line}: 1\r\n".encode())
-            sock.sendall(head[len(lines[0]) + 2 :] + payload)
+                sock.sendall(piece)
             sock.shutdown(socket.SHUT_WR)
         return
     if gap:
@@ -1678,7 +1859,7 @@ class MockServer(socketserver.ThreadingTCPServer):
         """Answer a control route."""
         try:
             return self._control(request, path)
-        except (KeyError, ValueError, json.JSONDecodeError) as exc:
+        except (KeyError, TypeError, ValueError) as exc:
             return 400, {"error": str(exc)}
 
     def _control(self, request: Request, path: str) -> tuple[int, dict[str, Any]]:  # noqa: C901, PLR0911 - one return per case
@@ -1687,6 +1868,9 @@ class MockServer(socketserver.ThreadingTCPServer):
             return 200, {"ok": True, "scenarios": len(self.repo.scenario_files)}
         if path == "/_mock/sessions" and method == "POST":
             body = json.loads(request.body or b"{}")
+            if not isinstance(body, dict):
+                msg = "a session body is a JSON object"
+                raise ValueError(msg)
             session_id = secrets.token_hex(8)
             session = (
                 EvalSession(self, session_id, body)
@@ -1707,11 +1891,8 @@ class MockServer(socketserver.ThreadingTCPServer):
                 return 200, {"deleted": True}
             return 200, session_or_none.verdict()
         if path == "/_mock/closed-port" and method == "GET":
-            probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            probe.bind(("127.0.0.1", 0))
-            port = probe.getsockname()[1]
-            probe.close()
-            return 200, {"port": port, "baseUrl": f"http://127.0.0.1:{port}{VERSION_PATH}"}
+            base = closed_port_base_url()
+            return 200, {"port": urllib.parse.urlsplit(base).port, "baseUrl": base}
         if path == "/_mock/connects":
             with self.lock:
                 if method == "DELETE":
@@ -1724,14 +1905,20 @@ class MockServer(socketserver.ThreadingTCPServer):
                 return 502, {"error": f"delivery failed: {exc}"}
         return 404, {"error": f"no control route {method} {path}"}
 
-    def deliver(self, spec: dict[str, Any]) -> dict[str, Any]:
+    def deliver(self, spec: object) -> dict[str, Any]:
         """Sign and deliver a webhook the way production does (contract)."""
+        if not isinstance(spec, dict):
+            msg = "a delivery is a JSON object"
+            raise TypeError(msg)
         url = urllib.parse.urlsplit(str(spec["url"]))
         if url.scheme != "http" or url.hostname not in {"127.0.0.1", "localhost", "::1"}:
             msg = "deliveries go to a loopback http URL only"
             raise ValueError(msg)
         key = str(spec["signingKey"])
         kind = str(spec.get("kind", "valid"))
+        if kind not in DELIVERY_KINDS:
+            msg = f"unknown delivery kind {kind!r}; one of {', '.join(sorted(DELIVERY_KINDS))}"
+            raise ValueError(msg)
         environment = str(spec.get("environment", "live"))
         vector = self.repo.vector(
             "valid-sandbox-environment" if environment == "sandbox" else "valid-v1-1"
@@ -1817,16 +2004,26 @@ def _post(
         head = f"POST {target or '/'} HTTP/1.1\r\nHost: {host}:{port}\r\n"
         head += "".join(f"{n}: {v}\r\n" for n, v in headers) + "Connection: close\r\n\r\n"
         sock.sendall(head.encode("latin-1"))
+        # A handler may answer before the body is sent: to `Expect: 100-Continue` with a final
+        # status, or at once on a Content-Length over its limit. That answer is the delivery's
+        # result, not a failed delivery (CONTRACT.md, "Webhooks").
+        answered_early = False
         if any(n.lower() == "expect" for n, _ in headers):
             sock.settimeout(1.0)
             with contextlib.suppress(TimeoutError):
                 peek = sock.recv(64, socket.MSG_PEEK)
                 if peek.startswith(b"HTTP/1.1 100"):
                     sock.recv(len(b"HTTP/1.1 100 Continue\r\n\r\n"))
+                elif peek.startswith(b"HTTP/"):
+                    answered_early = True
         sock.settimeout(max(0.1, deadline - time.monotonic()))
         view = memoryview(body)
-        for start in range(0, len(body), 1 << 20):
-            sock.sendall(view[start : start + (1 << 20)])
+        try:
+            for start in range(0, 0 if answered_early else len(body), 1 << 20):
+                sock.sendall(view[start : start + (1 << 20)])
+        except OSError:
+            # The handler stopped reading, usually after answering: read what it said.
+            pass
         response = http.client.HTTPResponse(sock)
         response.begin()
         data = response.read()
@@ -1888,6 +2085,41 @@ def _check(condition: object, message: str) -> None:
         raise SelfTestFailure(message)
 
 
+@dataclass
+class ServedReply:
+    """What the server sent for one exchange, and the Date it should have carried."""
+
+    status: int | None
+    headers: list[tuple[str, str]]
+    data: bytes
+    error: str | None
+    date: str = ""
+
+
+def _check_reply_headers(
+    where: str, reply: dict[str, Any], served: ServedReply, placeholders: dict[str, str]
+) -> None:
+    """Check a reply's headers: Connection: close, its Date, and the script's headers in order."""
+    lower = {name.lower(): value for name, value in served.headers}
+    _check(lower.get("connection") == "close", f"{where}: no Connection: close")
+    given = {str(name).lower(): value for name, value in reply.get("headers", [])}
+    if "date" in {str(name).lower() for name in reply.get("omitHeaders", [])}:
+        _check("date" not in lower, f"{where}: sent a Date the reply omits")
+    else:
+        wanted = given.get("date", served.date)
+        _check(lower.get("date") == wanted, f"{where}: Date {lower.get('date')}, expected {wanted}")
+    framing = {"date", "content-length", "connection", "transfer-encoding"}
+    if reply.get("encoding") is not None:
+        framing.add("content-encoding")
+    sent = [(n, v.strip()) for n, v in served.headers if n.lower() not in framing]
+    expected = [
+        (str(n), placeholders.get(str(v), str(v)).strip())
+        for n, v in reply.get("headers", [])
+        if str(n).lower() not in framing
+    ]
+    _check(sent == expected, f"{where}: headers {sent}, expected {expected}")
+
+
 class ScriptedClient:
     """Sends the requests a scenario expects, the way a correct SDK would."""
 
@@ -1935,8 +2167,13 @@ class ScriptedClient:
         finally:
             conn.close()
 
-    def run(self, scenario: dict[str, Any], case: str | None) -> dict[str, Any]:  # noqa: C901, PLR0915 - one branch per contract rule; one test per feature
-        """Run a scenario's script through a session and return the verdict."""
+    def run(  # noqa: C901, PLR0912, PLR0915 - one branch per contract rule; one test per feature
+        self, scenario: dict[str, Any], case: str | None, tamper: Tamper | None = None
+    ) -> dict[str, Any]:
+        """Run a scenario's script through a session and return the verdict.
+
+        `tamper` may change each request before it is sent, so a test can prove a check fails.
+        """
         created = self.control(
             "POST", "/_mock/sessions", {"scenario": scenario["id"], "case": case, "timeScale": 0.01}
         )
@@ -1957,6 +2194,11 @@ class ScriptedClient:
             for call in step.get("parallel", []):
                 steps[call["id"]] = {**call, "_parent": step["id"]}
         references = reference_paths(self.server.repo)
+        clock = scenario.get("clock", {})
+        server_start = parse_rfc3339(clock.get("start", DEFAULT_CLOCK_START)) + float(
+            clock.get("serverOffset", 0)
+        )
+        window_start = 0.0
         lane_keys: dict[int, str] = {}
         sent_keys: dict[str, str] = {}
         step_keys: dict[str, str] = {}
@@ -2020,20 +2262,27 @@ class ScriptedClient:
                 sent_keys[exchange["id"]] = value
                 step_keys[exchange.get("step", "")] = value
                 body = json.dumps(request["body"]["json"]).encode()
+            if tamper is not None:
+                method, target, headers, body = tamper(exchange, method, target, headers, body)
             status, response_headers, data, error = self.raw(method, target, headers, body)
-            self.check_reply(scenario, exchange, status, response_headers, data, error)
+            # Date is the exchange's window start, else the last earlier one's (CONTRACT.md,
+            # "Runners").
+            window_start = float((request.get("window") or [window_start])[0])
+            served = ServedReply(status, response_headers, data, error)
+            served.date = http_date(server_start + window_start)
+            if tamper is None:
+                self.check_reply(scenario, exchange, served, created["placeholders"])
         return self.control("GET", f"/_mock/sessions/{created['id']}")
 
     def check_reply(  # noqa: C901, PLR0912 - one branch per contract rule
         self,
         scenario: dict[str, Any],
         exchange: dict[str, Any],
-        status: int | None,
-        headers: list[tuple[str, str]],
-        data: bytes,
-        error: str | None,
+        served: ServedReply,
+        placeholders: dict[str, str],
     ) -> None:
-        """Check that the server sent what the script says."""
+        """Check that the server sent what the script says: status, headers, Date and body."""
+        status, headers, data, error = served.status, served.headers, served.data, served.error
         where = f"{scenario['id']} {exchange['id']}"
         reply = exchange["reply"]
         fault = reply.get("fault")
@@ -2054,11 +2303,7 @@ class ScriptedClient:
             f"{where}: status {status}, expected {reply.get('status')}",
         )
         lower = {name.lower(): value for name, value in headers}
-        _check(lower.get("connection") == "close", f"{where}: no Connection: close")
-        if "date" in {str(name).lower() for name in reply.get("omitHeaders", [])}:
-            _check("date" not in lower, f"{where}: sent a Date the reply omits")
-        else:
-            _check("date" in lower, f"{where}: no Date")
+        _check_reply_headers(where, reply, served, placeholders)
         encoding = reply.get("encoding")
         if encoding is not None:
             _check(
@@ -2132,9 +2377,11 @@ def _uuid4() -> str:
 class _WebhookSink(socketserver.ThreadingTCPServer):
     daemon_threads = True
 
-    def __init__(self, key: str) -> None:
+    def __init__(self, key: str, limit: int | None = None) -> None:
         super().__init__(("127.0.0.1", 0), _WebhookSinkHandler)
         self.key = key
+        # A body limit: a longer Content-Length is answered 413 before the body is read.
+        self.limit = limit
         self.received: list[dict[str, Any]] = []
 
 
@@ -2150,6 +2397,12 @@ class _WebhookSinkHandler(socketserver.StreamRequestHandler):
             name, _, value = line.partition(":")
             headers.append((name, value.strip()))
         lookup = dict(headers)
+        limit = cast("_WebhookSink", self.server).limit
+        if limit is not None and int(lookup.get("Content-Length", "0")) > limit:
+            self.wfile.write(
+                b"HTTP/1.1 413 Payload Too Large\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            )
+            return
         if lookup.get("Expect", "").lower() == "100-continue":
             self.wfile.write(b"HTTP/1.1 100 Continue\r\n\r\n")
         body = self.rfile.read(int(lookup.get("Content-Length", "0")))
@@ -2231,6 +2484,14 @@ def _scenario_test(client: ScriptedClient, scenario: dict[str, Any], case: str |
         _check(
             not verdict["passed"], "negative control passed; the server must report it as failed"
         )
+        key = str(scenario.get("negativeControlKey", ""))
+        named = [
+            f for f in verdict["failures"] if re.sub(r"^exchange \S+: ", "", f).startswith(key)
+        ]
+        _check(
+            bool(key) and bool(named),
+            f"no failure names the control's key {key!r}: {verdict['failures']}",
+        )
         return
     _check(
         verdict["passed"],
@@ -2307,6 +2568,44 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
         )
         verdict = client.control("GET", f"/_mock/sessions/{session['id']}")
         _check(verdict["unconsumed"] == [], f"{verdict['unconsumed']}")
+
+    def request_check_fails(
+        scenario_id: str, needle: str, tamper: Tamper, case: str | None = None
+    ) -> None:
+        """A request changed by `tamper` fails the verdict with a failure that says `needle`."""
+        verdict = client.run(repo.scenario(scenario_id), case, tamper)
+        text = " ".join(verdict["failures"])
+        _check(not verdict["passed"], f"{scenario_id}: the changed request passed")
+        _check(needle in text, f"{scenario_id}: no failure {needle!r} in {verdict['failures']}")
+        _check(SANDBOX_KEY not in text, "the verdict must not echo an API key")
+
+    def query_on_every_method() -> None:
+        # A key in the URL of a POST or a DELETE fails, though neither expectation names a query.
+        def leak(
+            _e: dict[str, Any],
+            method: str,
+            target: str,
+            headers: list[tuple[str, str]],
+            body: bytes,
+        ) -> tuple[str, str, list[tuple[str, str]], bytes]:
+            return method, f"{target}?api_key={SANDBOX_KEY}", headers, body
+
+        for scenario_id in ("operations/perform-search-one-term", "operations/delete-search"):
+            request_check_fails(scenario_id, "query {'api_key': ['<api key>']}", leak)
+
+    def repeated_required_header() -> None:
+        def twice(
+            _e: dict[str, Any],
+            method: str,
+            target: str,
+            headers: list[tuple[str, str]],
+            body: bytes,
+        ) -> tuple[str, str, list[tuple[str, str]], bytes]:
+            return method, target, [*headers, ("Accept", "text/html")], body
+
+        request_check_fails(
+            "operations/get-account", "header Accept was sent 2 times, expected once", twice
+        )
 
     def wrong_header() -> None:
         session = client.control("POST", "/_mock/sessions", {"scenario": "operations/get-account"})
@@ -2420,6 +2719,159 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
             sink.shutdown()
             sink.server_close()
 
+    def delivery_answers() -> None:
+        # A handler at its body limit answers 413 before reading the body, with or without
+        # Expect: 100-Continue; the delivery reports that 413, not a failed delivery.
+        key = "f" * 96
+        sink = _WebhookSink(key, limit=64 * 1024)
+        threading.Thread(
+            target=sink.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True
+        ).start()
+        url = f"http://127.0.0.1:{sink.server_address[1]}/webhooks/alsoasked"
+        try:
+            for size in (EXPECT_CONTINUE_BYTES * 2, EXPECT_CONTINUE_BYTES // 2):
+                result = client.control(
+                    "POST",
+                    "/_mock/deliver",
+                    {"url": url, "signingKey": key, "kind": "large", "bytes": size},
+                )
+                _check(result["status"] == 413, f"a {size}-byte delivery: {result}")  # noqa: PLR2004
+        finally:
+            sink.shutdown()
+            sink.server_close()
+        closed = client.control("GET", "/_mock/closed-port")["baseUrl"]
+        status, _, data, _ = client.raw(
+            "POST",
+            "/_mock/deliver",
+            [("Content-Type", "application/json")],
+            json.dumps({"url": closed, "signingKey": key}).encode(),
+        )
+        _check(status == 502 and b"delivery failed" in data, f"no listener: {status} {data!r}")  # noqa: PLR2004
+        status, _, data, _ = client.raw(
+            "POST",
+            "/_mock/deliver",
+            [("Content-Type", "application/json")],
+            json.dumps({"url": url, "signingKey": key, "kind": "forged"}).encode(),
+        )
+        _check(status == 400 and b"unknown delivery kind" in data, f"unknown kind: {status}")  # noqa: PLR2004
+
+    def session_bodies_refused() -> None:
+        for body in (
+            {"scenario": "operations/get-account", "timeScale": None},
+            {"scenario": "operations/get-account", "timeScale": True},
+            {"scenario": "operations/get-account", "timeScale": "1"},
+            {"scenario": "operations/get-account", "timeScale": 0},
+            {"scenario": "operations/get-account", "timeScale": 2},
+            ["operations/get-account"],
+            "operations/get-account",
+        ):
+            status, _, data, error = client.raw(
+                "POST",
+                "/_mock/sessions",
+                [("Content-Type", "application/json")],
+                json.dumps(body).encode(),
+            )
+            _check(status == 400 and error is None, f"session body {body!r}: {status} {data!r}")  # noqa: PLR2004
+        created = client.control("POST", "/_mock/sessions", {"scenario": "operations/get-account"})
+        placeholders = created["placeholders"]
+        _check(
+            placeholders["$apiKey"] == SANDBOX_KEY
+            and placeholders["$liveKey"] == LIVE_KEY
+            and placeholders["$closedPortBaseUrl"].endswith(VERSION_PATH),
+            f"placeholders {sorted(placeholders)}",
+        )
+
+    def request_check_failures() -> None:
+        # Each request check fails on what it checks, and its failure says so.
+        def change(
+            body: bytes | None = None,
+            headers: Callable[[list[tuple[str, str]]], list[tuple[str, str]]] | None = None,
+            only: str | None = None,
+        ) -> Tamper:
+            def tamper(
+                exchange: dict[str, Any],
+                method: str,
+                target: str,
+                sent: list[tuple[str, str]],
+                payload: bytes,
+            ) -> tuple[str, str, list[tuple[str, str]], bytes]:
+                if only is not None and exchange["id"] != only:
+                    return method, target, sent, payload
+                return (
+                    method,
+                    target,
+                    headers(sent) if headers else sent,
+                    payload if body is None else body,
+                )
+
+            return tamper
+
+        def replace(
+            name: str, value: str
+        ) -> Callable[[list[tuple[str, str]]], list[tuple[str, str]]]:
+            return lambda sent: [(n, value if n == name else v) for n, v in sent]
+
+        one_term = "operations/perform-search-one-term"
+        request_check_fails(one_term, "body {'terms': ['other']}", change(b'{"terms":["other"]}'))
+        request_check_fails(
+            one_term,
+            "header Content-Type has media type 'text/plain'",
+            change(headers=replace("Content-Type", "text/plain")),
+        )
+        key = "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+        request_check_fails(
+            one_term,
+            "header Idempotency-Key was sent 2 times, expected exactly once",
+            change(headers=lambda sent: [*sent, ("Idempotency-Key", key)]),
+        )
+        request_check_fails(
+            "faults/reset-after-write-replay",
+            "Idempotency-Key differs from exchange x1's",
+            change(headers=replace("Idempotency-Key", _uuid4()), only="x2"),
+        )
+        upper = [_uuid4().upper(), _uuid4().upper()]
+        request_check_fails(
+            "parallel/concurrent-perform-search-distinct-keys",
+            "isn't a lowercase UUID v4",
+            lambda e, m, target, sent, body: (
+                m,
+                target,
+                replace("Idempotency-Key", upper[int(e.get("lane", 0)) % 2])(sent),
+                body,
+            ),
+        )
+        # A reset before the reply still checks the headers it read.
+        request_check_fails(
+            "faults/reset-before-write",
+            "header Accept was sent 2 times",
+            change(headers=lambda sent: [*sent, ("Accept", "text/html")], only="x1"),
+        )
+
+    def redacted_record() -> None:
+        session = client.control("POST", "/_mock/sessions", {"scenario": "operations/get-account"})
+        headers = [
+            ("Accept", "application/json"),
+            ("X-Api-Key", SANDBOX_KEY),
+            ("User-Agent", "also-asked-go/1.0.0 (go1.26)"),
+            ("X-Debug", SANDBOX_KEY),
+        ]
+        client.raw("GET", session["prefix"] + f"/account?key={SANDBOX_KEY}", headers)
+        verdict = client.control("GET", f"/_mock/sessions/{session['id']}")
+        _check(SANDBOX_KEY not in json.dumps(verdict), "the verdict must not show an API key")
+
+    def example_last_reply_repeats() -> None:
+        session = client.control("POST", "/_mock/sessions", {"example": "retry_loop"})
+        statuses = []
+        for _ in range(3):
+            status, _, _, _ = client.raw(
+                "POST",
+                session["prefix"] + "/search",
+                [("X-Api-Key", SANDBOX_KEY), ("Content-Type", "application/json")],
+                b'{"terms":["a"]}',
+            )
+            statuses.append(status)
+        _check(statuses == [503, 200, 200], f"each reply in turn, the last repeating: {statuses}")
+
     def outside_version_path() -> None:
         session = client.control("POST", "/_mock/sessions", {"scenario": "operations/get-account"})
         status, _, data, _ = client.raw(
@@ -2503,6 +2955,73 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
         status, _, _ = eval_call(session, "POST", "/search", {"terms": ["tea"]}, key="k1")
         _check(status == 422, f"a key reused with other terms: {status}")  # noqa: PLR2004
 
+    def eval_fingerprint() -> None:
+        # The server compares trimmed, merged terms and every option with its default filled
+        # in, never `async`.
+        session = eval_open("normal")
+        eval_call(session, "POST", "/search", {"terms": ["coffee"]}, key="k1")
+        for same in (
+            {"terms": [" coffee ", "coffee"]},
+            {"terms": ["coffee"], "depth": 2, "region": "us", "async": True},
+            {"terms": ["coffee"], "latitude": None},
+        ):
+            status, _, headers = eval_call(session, "POST", "/search", same, key="k1")
+            _check(
+                status == 200 and ("Idempotent-Replayed", "true") in headers,  # noqa: PLR2004
+                f"{same} replays: {status}",
+            )
+        for other in (
+            {"terms": ["coffee"], "depth": 3},
+            {"terms": ["coffee", "tea"]},
+            {"terms": ["coffee"], "latitude": 51.5, "longitude": -0.1},
+        ):
+            status, body, _ = eval_call(session, "POST", "/search", other, key="k1")
+            _check(
+                status == 422 and body is not None and body["status"] == "idempotency_key_mismatch",  # noqa: PLR2004
+                f"{other} is a mismatch: {status}",
+            )
+
+    def eval_replay_while_held() -> None:
+        # A repeat while the first synchronous POST is still held replays the running search:
+        # an async one at once, a synchronous one held until the search completes.
+        session = eval_open("slow-search")
+        first: dict[str, Any] = {}
+
+        def post_first() -> None:
+            first["result"] = eval_call(session, "POST", "/search", {"terms": ["a"]}, key="k1")
+
+        thread = threading.Thread(target=post_first, daemon=True)
+        thread.start()
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            verdict = client.control("GET", f"/_mock/sessions/{session['id']}")
+            if verdict["eval"]["searchesCreated"]:
+                break
+            time.sleep(0.01)
+        status, body, headers = eval_call(
+            session, "POST", "/search", {"terms": ["a"], "async": True}, key="k1"
+        )
+        _check(
+            status == 200  # noqa: PLR2004
+            and body is not None
+            and body["status"] == "running"
+            and ("Idempotent-Replayed", "true") in headers,
+            f"an async repeat during the hold replays the running search: {status} {body}",
+        )
+        status, body, headers = eval_call(session, "POST", "/search", {"terms": ["a"]}, key="k1")
+        _check(
+            status == 200  # noqa: PLR2004
+            and body is not None
+            and body["status"] == "success"
+            and ("Idempotent-Replayed", "true") in headers,
+            f"a synchronous repeat is held until the search completes: {status} {body}",
+        )
+        thread.join(5)
+        status, body, _ = first["result"]
+        _check(status == 200 and body is not None, f"the first POST: {status}")  # noqa: PLR2004
+        verdict = client.control("GET", f"/_mock/sessions/{session['id']}")
+        _check(verdict["eval"]["searchesCreated"] == 1, "one search created")
+
     def eval_lost_response() -> None:
         session = eval_open("lose-first-response")
         status, _, _ = eval_call(session, "POST", "/search", {"terms": ["a"]}, key="k1")
@@ -2574,6 +3093,7 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
             )
             if status == 429:  # noqa: PLR2004
                 _check(("Retry-After", str(EVAL_RETRY_AFTER_SECONDS)) in headers, "Retry-After")
+                _check(("X-RateLimit-Remaining", "0") in headers, "a 429 has none remaining")
         session = eval_open("untyped-500")
         got, body, headers = eval_call(session, "POST", "/search", {"terms": ["a"]}, key="k")
         _check(got == 500 and body is None, f"an untyped 500: {got}")  # noqa: PLR2004
@@ -2621,6 +3141,8 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
         "feature eval keys and trace": eval_keys_and_trace,
         "feature eval lost response": eval_lost_response,
         "feature eval slow search": eval_slow_search,
+        "feature eval fingerprint": eval_fingerprint,
+        "feature eval replay while held": eval_replay_while_held,
         "feature eval timeout term": eval_timeout_term,
         "feature eval injected errors": eval_injected_errors,
         "feature eval history and statuses": eval_history_and_status,
@@ -2629,6 +3151,13 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
         "feature unconsumed reply": unconsumed_reply,
         "feature polls take their lane by path": polls_take_their_lane_by_path,
         "feature wrong headers": wrong_header,
+        "feature query checked on every method": query_on_every_method,
+        "feature request checks fail": request_check_failures,
+        "feature verdict redacts keys": redacted_record,
+        "feature delivery answers": delivery_answers,
+        "feature session bodies refused": session_bodies_refused,
+        "feature example last reply repeats": example_last_reply_repeats,
+        "feature repeated required header": repeated_required_header,
         "feature redirect trap": redirect_trap,
         "feature proxy CONNECT": proxy_connect,
         "feature closed port": closed_port,

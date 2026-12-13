@@ -41,6 +41,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?", "How to grow broad beans?"],
@@ -233,7 +234,10 @@
           "secretsAbsent": true,
           "messageContains": [
             "No response; last attempt sent at 2026-12-01T12:00:16Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-          ]
+          ],
+          "hasCause": true,
+          "serialisedKeeps": ["requestIds", "attempts"],
+          "serialisedDrops": ["cause"]
         }
       }
     },

@@ -40,6 +40,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -199,6 +200,10 @@
           "rayIds": ["8f00000000000002-LHR"],
           "attempts": 3,
           "retryable": true,
+          "hasCause": true,
+          "serialisedKeeps": ["requestIds", "attempts"],
+          "serialisedDrops": ["cause"],
+          "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }
@@ -218,6 +223,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -377,6 +383,10 @@
               "rayIds": ["8f00000000000002-LHR"],
               "attempts": 3,
               "retryable": true,
+              "hasCause": true,
+              "serialisedKeeps": ["requestIds", "attempts"],
+              "serialisedDrops": ["cause"],
+              "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }
@@ -397,6 +407,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -533,6 +544,12 @@
               "rayIds": [],
               "attempts": 3,
               "retryable": true,
+              "hasCause": true,
+              "serialisedKeeps": ["requestIds", "attempts"],
+              "serialisedDrops": ["cause"],
+              "messageContains": [
+                "No response; last attempt sent at 2026-12-01T12:00:06Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
+              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
@@ -553,6 +570,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -748,6 +766,9 @@
               "statusCode": 500,
               "type": "internal_server",
               "retryable": true,
+              "messageContains": [
+                "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
+              ],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }
@@ -767,6 +788,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -937,6 +959,9 @@
               "attempts": 3,
               "statusCode": 502,
               "retryable": true,
+              "messageContains": [
+                "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
+              ],
               "present": ["requestId", "rayId"],
               "absent": ["credits", "rateLimit", "retryAfter"]
             }
@@ -957,6 +982,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -1070,6 +1096,7 @@
               "attempts": 1,
               "statusCode": 404,
               "type": "not_found",
+              "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }

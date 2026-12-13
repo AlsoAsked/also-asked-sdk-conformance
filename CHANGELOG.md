@@ -176,8 +176,8 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   404 is one attempt, `NotFoundError`; the history has no 404 in the spec, so not `listSearches` or the pages).
 
 - `fields.searchInputs.terms` is derived into every `SearchOutcomeUnknownError` expectation (the terms of the call's
-  first POST), so a resend that drops or reorders the terms fails. The checker vectors cover what the scenario schema
-  can't say: an error that dropped its `cause` (`hasCause`), a serialised error that lost a field or kept the
+  first POST), so a resend that drops or reorders the terms fails. Checker vectors prove each runner's matcher for
+  four more error keys, which scenarios now state too (see Changed): an error that dropped its `cause` (`hasCause`), a serialised error that lost a field or kept the
   transport cause (`serialisedKeeps`, `serialisedDrops`; CONTRACT.md's "serialised error keeps the fields and drops
   the transport cause"), and `searchInputs` that holds the idempotency key (`searchInputsOmit`; PHP 2684bfe). Each
   runner feeds them to its own matcher, as with the other vectors.
@@ -494,6 +494,46 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   `errors/any-429-is-rate-limit` pins both cases.
 - `edge/html-502-on-get-search` is now `edge/html-502-on-get-account`: it repeated `edge/html-502` exactly, so it now
   sends its HTML 502s to `GET /account`. A runner's skip or allow list that names the old ID names the new one.
+- A `requires` condition can leave out only the passes it affects, and `not-applicable` is no longer self-certified.
+  The conditions live in `contract/requires.json` (the generated "Runtime conditions" table in CONTRACT.md,
+  "Runners", and the manifest's new `conditions`), each with the passes it may leave out and, where it names them, the
+  languages that may claim it; a `requires` the file doesn't list fails the scenario check. Every condition in use
+  concerns the real HTTP stack, so it affects only the socket pass. `tools/check_results.py` now refuses a wholly
+  `not-applicable` result unless its conditions cover every pass the result needs (a `wire-only` scenario), any
+  not-applicable negative control, and a pass left out that no claimable condition affects. The three negative
+  controls `controls/wrong-credits`, `wrong-rate-limit` and `wrong-retryable` lose their `requires`.
+  `wire/injected-client-timeouts#request-timeout` requires "the SDK can bound an injected client's time to headers
+  per request", which only PHP may claim (an injected Guzzle 7 client), so that cell reports it not-applicable instead
+  of dropping it. A runner must adopt this: apply a condition to the passes the manifest's `conditions` give (today
+  the socket pass only), run and pass the in-process pass of every scenario and negative control whatever its
+  `requires`, and in the socket-pass cell report a socket pass its stack can't run as
+  `{"status": "passed", "pass": ["in-process"], "notApplicable": {"socket": "<reason>"}}`. The .NET Framework runner
+  (32 cases, every `secrets-redaction` case among them) and TypeScript's 407 case now run in process.
+- Every request expectation has a `query`: expansion writes `{}` where the source gives none, and the scenario schema
+  requires it, so a query string on a POST /search or a DELETE fails (before, 259 POST and 48 DELETE expectations had
+  none, and the mock server compared the query only when one was given; it now treats a missing one as `{}`). A
+  header the scenario requires (`Accept`, `User-Agent`, `X-Api-Key`, a POST's `Content-Type` and `Idempotency-Key`)
+  fails when it is sent more than once, even when its first value is right (CONTRACT.md, "Scenario sources" and
+  "Runners"). A runner must adopt both in process: compare the request's query with `query` on every method, and fail
+  a required header that occurs more than once. An SDK that sends neither needs no change.
+- Every error expectation of a call that sent a request now ends its `messageContains` with the request-ID sentence the
+  script gives (`Request IDs: …`, `No request ID; …` or `No response; …`), derived on expansion by
+  `tools/derive.py` from `MessageCheck.suffix`. It was asserted in about 12 of about 360 expectations; now it is in
+  every one but the few whose script doesn't fix the sentence's time to the second (an attempt without a window, or
+  one whose window spans a second boundary). The reference renders `No request ID; … last response at` from the last
+  attempt that got a response, not the last attempt. A runner needs no change (it already checks every
+  `messageContains` part); an SDK that leaves the sentence off a typed error, joins only the last ID, counts an
+  earlier successful poll's ID or prints the wrong time now fails.
+- An error expectation may state `hasCause`, `serialisedKeeps`, `serialisedDrops` and `searchInputsOmit`
+  (CONTRACT.md, "Scenario sources"; the scenario schema), and expansion derives them: on every
+  SearchOutcomeUnknownError whose last attempt got a response or a reset, `hasCause: true`, `serialisedKeeps`
+  `[idempotencyKey, searchInputs, requestIds, attempts, retryBefore]`, `serialisedDrops: [cause]` and
+  `searchInputsOmit` with its idempotency key (37 expectations); on every ApiConnectionError a reset ended,
+  `hasCause: true`, `serialisedKeeps: [requestIds, attempts]` and `serialisedDrops: [cause]` (26). The serialised
+  form is the language's round trip (PHP `serialize`, Python `pickle`, TypeScript `JSON.stringify`), read by concept
+  name with null fields left out; .NET, Rust and Go have none and skip those two keys. A runner must adopt the four
+  keys, which its checker-vector matcher already implements, against the SDK's error: PHP's runner, which skips their
+  vectors as unreachable, must implement them. The checker vectors stay.
 - The Q3 rule for a deadline outside `performSearch` is scoped to calls that send no POST /search and wait on no
   search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`). `startSearch`
   follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive
@@ -549,6 +589,11 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   is `WebhookBodyTooLargeError` even with the headers missing. An authentic body that starts with a UTF-8 BOM is a
   `WebhookMalformedBodyError`, never stripped. CONTRACT.md, "Webhooks" and "Large bodies", and the per-SDK checklist
   say so.
+- CONTRACT.md "Runners": a runner builds each client through the public constructor (or `fromEnv()`), passes only
+  the options the scenario states and never a default of its own, and `expect.construct`'s `defaults` is the
+  constructed client's resolved options, not module constants (`requests/defaults-dump` and
+  `requests/default-timeouts` say so). A runner must adopt it: one that fills in `maxRetries` 2 or `maxRetryWait` 60
+  itself, builds its config without the constructor, or dumps constants hides a constructor whose default drifted.
 
 ### Removed
 
@@ -609,6 +654,19 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   same one.
 - CONTRACT.md's `Contract version:` line said `contract-v1.1.14` through the releases since. `python tools/contract.py
   check` now fails when the line isn't the newest release in this changelog, so a release commit updates both.
+- The mock server judged or served several things wrongly. `POST /_mock/deliver` reported a failed delivery when the
+  handler answered before the body was sent (a 413 on the `Content-Length`, or a final status to `Expect:
+  100-Continue`); it now reports the handler's status, and an unknown `kind` is a 400 instead of a valid delivery. An
+  eval session answered a repeat under a held key with a 409 and compared only the terms: it now compares the inputs
+  as the server does and replays the search, holding a synchronous repeat like the first POST, and its 429 says
+  `X-RateLimit-Remaining: 0`. A `timeScale` that isn't a number in (0, 1], or a session body that isn't an object, is
+  a 400; the session's placeholder values now include `$liveKey`, `$apiKey` and `$closedPortBaseUrl`. A
+  `reset-before-write` request's headers are now checked (only its body goes unchecked), an API key is redacted
+  wherever it occurs in the verdict (a target, a body, a failure), and `trickleHeaders` sends the reply's own header
+  lines one at a time instead of padding lines. A case's own `distinctIdempotencyKeys` now replaces the scenario's.
+  The self-test now checks each reply's `Date` and headers, that each negative control fails on its own key, and the
+  request checks that no scenario exercised. A runner adopts nothing; an LLM eval harness that expected the 409 on a
+  repeat now sees a replay.
 
 ## [contract-v1.1.23] - 2026-12-12
 

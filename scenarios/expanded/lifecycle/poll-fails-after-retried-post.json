@@ -40,6 +40,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -74,6 +75,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -193,7 +195,8 @@
             "resetAt": "2026-12-01T12:05:05Z"
           },
           "requestIds": ["req_00000000000000000000000000000003"],
-          "rayIds": ["8f00000000000003-LHR"]
+          "rayIds": ["8f00000000000003-LHR"],
+          "messageContains": ["Request IDs: req_00000000000000000000000000000003."]
         }
       }
     },
@@ -212,6 +215,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -246,6 +250,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -365,7 +370,8 @@
                 "resetAt": "2026-12-01T12:05:05Z"
               },
               "requestIds": ["req_00000000000000000000000000000003"],
-              "rayIds": ["8f00000000000003-LHR"]
+              "rayIds": ["8f00000000000003-LHR"],
+              "messageContains": ["Request IDs: req_00000000000000000000000000000003."]
             }
           }
         },
@@ -384,6 +390,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -418,6 +425,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -619,7 +627,10 @@
                 "req_00000000000000000000000000000004",
                 "req_00000000000000000000000000000005"
               ],
-              "rayIds": ["8f00000000000003-LHR", "8f00000000000004-LHR", "8f00000000000005-LHR"]
+              "rayIds": ["8f00000000000003-LHR", "8f00000000000004-LHR", "8f00000000000005-LHR"],
+              "messageContains": [
+                "Request IDs: req_00000000000000000000000000000003, req_00000000000000000000000000000004, req_00000000000000000000000000000005."
+              ]
             }
           }
         },
@@ -639,6 +650,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -673,6 +685,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -815,7 +828,13 @@
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
               "requestIds": [],
-              "rayIds": []
+              "rayIds": [],
+              "hasCause": true,
+              "serialisedKeeps": ["requestIds", "attempts"],
+              "serialisedDrops": ["cause"],
+              "messageContains": [
+                "No response; last attempt sent at 2026-12-01T12:00:07Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
+              ]
             }
           }
         },
@@ -834,6 +853,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -868,6 +888,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -994,7 +1015,8 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:05Z"
-              }
+              },
+              "messageContains": ["Request IDs: req_00000000000000000000000000000003."]
             }
           }
         },
@@ -1013,6 +1035,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -1056,6 +1079,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": ["When to plant out broad beans?"],
@@ -1175,7 +1199,8 @@
                 "resetAt": "2026-12-01T12:05:05Z"
               },
               "requestIds": ["req_00000000000000000000000000000003"],
-              "rayIds": ["8f00000000000003-LHR"]
+              "rayIds": ["8f00000000000003-LHR"],
+              "messageContains": ["Request IDs: req_00000000000000000000000000000003."]
             }
           }
         },

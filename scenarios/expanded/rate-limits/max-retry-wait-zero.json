@@ -94,7 +94,8 @@
           "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
           "absent": ["credits"],
           "secretsAbsent": true,
-          "rayId": "8f00000000000001-LHR"
+          "rayId": "8f00000000000001-LHR",
+          "messageContains": ["Request IDs: req_00000000000000000000000000000001."]
         }
       }
     },

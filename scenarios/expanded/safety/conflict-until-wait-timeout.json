@@ -44,6 +44,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -94,6 +95,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -145,6 +147,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -196,6 +199,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -247,6 +251,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -298,6 +303,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": ["When to plant out broad beans?"],
@@ -352,7 +358,11 @@
           "retryable": false,
           "attempts": 6,
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-          "messageContains": ["6 minutes", "{op.performSearch}"],
+          "messageContains": [
+            "6 minutes",
+            "{op.performSearch}",
+            "Request IDs: req_00000000000000000000000000000001, req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004, req_00000000000000000000000000000005, req_00000000000000000000000000000006."
+          ],
           "present": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
           "absent": [],
           "retryBefore": "2026-12-02T12:00:00Z",
@@ -392,7 +402,17 @@
               "notifyWebhooks": "$absent",
               "coordinates": "$absent"
             }
-          }
+          },
+          "hasCause": true,
+          "serialisedKeeps": [
+            "idempotencyKey",
+            "searchInputs",
+            "requestIds",
+            "attempts",
+            "retryBefore"
+          ],
+          "serialisedDrops": ["cause"],
+          "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
         }
       }
     },

@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import unittest
 from typing import Any
 
-from tools.check_results import check, expected_results, is_release
+from tools.check_results import check, expected_results, is_release, required_passes
 from tools.common import ROOT
 
 MANIFEST: dict[str, Any] = {
+    "conditions": [
+        {"requires": "the HTTP client doesn't resend a GET", "passes": ["socket"]},
+        {"requires": "Python 3.14 or later", "passes": ["socket"], "languages": ["python"]},
+    ],
     "scenarios": [
         {"id": "operations/get-account", "tags": ["synthetic"], "cases": []},
         {
@@ -33,7 +38,7 @@ MANIFEST: dict[str, Any] = {
                 {"name": "zstd", "onlyFor": ["python"], "requires": "Python 3.14 or later"},
             ],
         },
-    ]
+    ],
 }
 PASSED = {"status": "passed", "pass": ["in-process", "socket"]}
 WIRE = {"status": "passed", "pass": ["socket"]}
@@ -45,7 +50,7 @@ def results(**overrides: dict[str, Any]) -> dict[str, Any]:
         "edge/resends-get": PASSED,
         "controls/wrong-outcome-expectation": {
             "status": "failed",
-            "pass": ["in-process"],
+            "pass": ["in-process", "socket"],
             "reason": "expected error AuthenticationError, got a value",
         },
         "wire/compressed-body#gzip": WIRE,
@@ -113,12 +118,93 @@ class CheckResultsTest(unittest.TestCase):
         bad = results(**{"wire/compressed-body#gzip": unsupported})
         self.assertTrue(run(bad, "python", "1.0.0"))
 
-    def test_not_applicable_is_allowed_for_a_scenario_that_requires_a_condition(self) -> None:
+    def test_a_socket_condition_never_leaves_out_the_in_process_pass(self) -> None:
         resent = {"status": "not-applicable", "reason": "the HTTP client resends a GET itself"}
-        ok = results(**{"edge/resends-get": resent})
-        self.assertEqual(run(ok, "python", "1.0.0"), [])
+        whole = results(**{"edge/resends-get": resent})
+        for socket_pass in (False, True):
+            problems = run(whole, "python", "1.0.0", socket_pass=socket_pass)
+            self.assertIn("can't affect the in-process pass", "\n".join(problems))
         bad = results(**{"operations/get-account": resent})
-        self.assertTrue(run(bad, "python", "1.0.0"))
+        self.assertIn("only for a scenario or case with", "\n".join(run(bad, "python", "1.0.0")))
+
+    def test_a_socket_condition_leaves_out_the_socket_pass_with_a_reason(self) -> None:
+        partly = {
+            "status": "passed",
+            "pass": ["in-process"],
+            "notApplicable": {"socket": "the HTTP client resends a GET itself"},
+        }
+        ok = results(**{"edge/resends-get": partly})
+        self.assertEqual(run(ok, "python", "1.0.0", socket_pass=True), [])
+        no_reason = results(**{"edge/resends-get": {**partly, "notApplicable": {"socket": ""}}})
+        self.assertIn(
+            "edge/resends-get: notApplicable.socket needs a reason",
+            run(no_reason, "python", "1.0.0", socket_pass=True),
+        )
+        in_process = results(
+            **{
+                "edge/resends-get": {
+                    "status": "passed",
+                    "pass": ["socket"],
+                    "notApplicable": {"in-process": "the HTTP client resends a GET itself"},
+                }
+            }
+        )
+        self.assertIn(
+            "notApplicable leaves out the in-process pass",
+            "\n".join(run(in_process, "python", "1.0.0", socket_pass=True)),
+        )
+        unconditioned = results(**{"operations/get-account": partly})
+        self.assertIn(
+            "notApplicable leaves out the socket pass",
+            "\n".join(run(unconditioned, "python", "1.0.0", socket_pass=True)),
+        )
+
+    def test_a_wire_only_case_is_wholly_not_applicable_for_the_languages_that_may_claim_it(
+        self,
+    ) -> None:
+        unsupported = {"status": "not-applicable", "reason": "Python 3.11 has no zstd"}
+        manifest = copy.deepcopy(MANIFEST)
+        manifest["scenarios"][-1]["cases"][1]["onlyFor"] = ["python", "go"]
+        document = {
+            **results(**{"wire/compressed-body#zstd": unsupported}),
+            "sdk": "go",
+            "sdkVersion": "1.0.0",
+        }
+        problems = check(manifest, document, [], "go", "1.0.0", contract="contract-v1.0.0")
+        self.assertIn("can't affect the socket pass", "\n".join(problems))
+
+    def test_a_negative_control_is_never_not_applicable(self) -> None:
+        manifest = copy.deepcopy(MANIFEST)
+        manifest["scenarios"][1]["requires"] = "the HTTP client doesn't resend a GET"
+        whole = results(
+            **{
+                "controls/wrong-outcome-expectation": {
+                    "status": "not-applicable",
+                    "reason": "the HTTP client resends a GET itself",
+                }
+            }
+        )
+        document = {**whole, "sdk": "python", "sdkVersion": "1.0.0"}
+        problems = check(manifest, document, [], "python", "1.0.0", contract="contract-v1.0.0")
+        self.assertIn(
+            "controls/wrong-outcome-expectation: a negative control is never not-applicable",
+            problems,
+        )
+        partly = results(
+            **{
+                "controls/wrong-outcome-expectation": {
+                    "status": "failed",
+                    "pass": ["in-process"],
+                    "reason": "expected error AuthenticationError, got a value",
+                    "notApplicable": {"socket": "the HTTP client resends a GET itself"},
+                }
+            }
+        )
+        document = {**partly, "sdk": "python", "sdkVersion": "1.0.0"}
+        problems = check(
+            manifest, document, [], "python", "1.0.0", contract="contract-v1.0.0", socket_pass=True
+        )
+        self.assertIn("a negative control runs every pass it needs", "\n".join(problems))
 
     def test_a_result_needs_its_passes(self) -> None:
         in_process_only = results(
@@ -258,7 +344,7 @@ class DotnetRequirementsTest(unittest.TestCase):
         )
         self.assertNotIn("requires", rfc3339)
 
-    def test_dotnet_may_report_each_case_not_applicable_and_no_other(self) -> None:
+    def test_dotnet_may_leave_out_the_socket_pass_of_each_case_and_no_other(self) -> None:
         keys = expected_results(self.manifest, "dotnet")
         for key in CASE_REQUIRES:
             self.assertIn(key, keys)
@@ -267,19 +353,72 @@ class DotnetRequirementsTest(unittest.TestCase):
             "sdkVersion": "1.0.0",
             "contract": "contract-v1.0.0",
             "results": {
-                key: {"status": "not-applicable", "reason": "the stack does", "pass": []}
-                for key in keys
+                key: {
+                    "status": "passed",
+                    "pass": [
+                        name
+                        for name in required_passes(item["entry"]["tags"], socket_pass=True)
+                        if name != "socket"
+                    ],
+                    "notApplicable": {"socket": "the stack does"},
+                }
+                for key, item in keys.items()
+                if "negative-control" not in item["entry"]["tags"]
             },
         }
-        problems = check(self.manifest, document, [], "dotnet", "1.0.0", contract="contract-v1.0.0")
-        refused = {
-            problem.split(":")[0] for problem in problems if "only for a scenario" in problem
-        }
+        problems = check(
+            self.manifest,
+            document,
+            [],
+            "dotnet",
+            "1.0.0",
+            contract="contract-v1.0.0",
+            socket_pass=True,
+        )
+        refused = {problem.split(":")[0] for problem in problems}
         self.assertTrue(refused)
-        for key in keys:
-            entry, case = keys[key]["entry"], keys[key]["case"]
+        for key, item in keys.items():
+            entry, case = item["entry"], item["case"]
+            if "negative-control" in entry["tags"]:
+                continue
             allowed = "requires" in entry or (case is not None and "requires" in case)
+            if key == "wire/injected-client-timeouts#request-timeout":
+                allowed = False  # only PHP may claim its condition
             self.assertEqual(key in refused, not allowed, key)
+
+
+class RequiresRegistryTest(unittest.TestCase):
+    """contract/requires.json: every `requires` is a known condition, used, and claimable."""
+
+    def problems(self, scenario: dict[str, Any]) -> list[str]:
+        from tools import scenarios  # noqa: PLC0415 - jsonschema is a dev dependency
+
+        checker = scenarios.Checker()
+        checker._check_requires("x", scenario)  # noqa: SLF001 - the rule under test
+        return checker.problems
+
+    def test_the_registry_and_manifest_agree(self) -> None:
+        from tools import scenarios  # noqa: PLC0415 - jsonschema is a dev dependency
+
+        manifest = scenarios.build_manifest()
+        self.assertEqual(scenarios._check_conditions(manifest), [])  # noqa: SLF001
+        texts = {item["requires"] for item in manifest["conditions"]}
+        self.assertIn(RESEND, texts)
+
+    def test_unknown_text_fails(self) -> None:
+        problems = self.problems({"tags": [], "requires": "the stack is fast"})
+        self.assertIn("isn't a condition of contract/requires.json", "\n".join(problems))
+
+    def test_a_negative_control_has_no_requires(self) -> None:
+        problems = self.problems({"tags": ["negative-control"], "requires": RESEND})
+        self.assertIn("x: a negative control can't have a `requires`", problems)
+
+    def test_a_condition_must_be_claimable_by_a_language_it_runs_in(self) -> None:
+        case: dict[str, Any] = {"requires": "brotli is importable", "onlyFor": ["go"]}
+        scenario = {"tags": [], "cases": {"a": case}}
+        self.assertIn("none of its languages may claim", "\n".join(self.problems(scenario)))
+        case["onlyFor"] = ["python"]
+        self.assertEqual(self.problems(scenario), [])
 
 
 if __name__ == "__main__":
