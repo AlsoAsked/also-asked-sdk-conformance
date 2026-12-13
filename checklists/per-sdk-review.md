@@ -31,8 +31,12 @@ SDK: ______ Commit: ______ Contract tag: ______ Reviewer session: ______
 
 ## Webhooks
 
-- [ ] Check order: headers present and well-formed, signature, tolerance, JSON parse, format.
-- [ ] Missing and duplicated webhook headers; case-insensitive lookup; first value of a list; space and tab trimming.
+- [ ] Check order: body read under the cap (stream and request forms), both headers present, timestamp format,
+  signature format, signature, tolerance, JSON parse, format.
+- [ ] Missing, empty and duplicated webhook headers; case-insensitive lookup; first value of a list or a comma join;
+  space and tab trimming.
+- [ ] Signing key refused when empty or its first or last character is a space or outside printable ASCII; a body
+  starting with a BOM is malformed.
 - [ ] Constant-time signature compare; no early exit.
 
 ## Concurrency

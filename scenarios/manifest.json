@@ -30,6 +30,9 @@
       "onlyFor": ["typescript", "dotnet", "go"]
     },
     {
+      "name": "both-headers-malformed"
+    },
+    {
       "name": "deleted-search"
     },
     {
@@ -57,6 +60,10 @@
       "name": "missing-timestamp-header"
     },
     {
+      "name": "over-cap-unsigned",
+      "onlyFor": ["typescript", "dotnet", "go"]
+    },
+    {
       "name": "queries-null"
     },
     {
@@ -74,6 +81,9 @@
       "name": "signature-97-characters"
     },
     {
+      "name": "signature-blank-value"
+    },
+    {
       "name": "signature-comma-joined"
     },
     {
@@ -81,6 +91,12 @@
     },
     {
       "name": "signature-non-hex"
+    },
+    {
+      "name": "signature-trailing-tab"
+    },
+    {
+      "name": "signed-bom-body"
     },
     {
       "name": "signed-empty-body"
@@ -98,6 +114,12 @@
       "name": "signed-unnormalisable-v1-body"
     },
     {
+      "name": "signing-key-leading-bom"
+    },
+    {
+      "name": "signing-key-trailing-control"
+    },
+    {
       "name": "signing-key-trailing-space"
     },
     {
@@ -111,6 +133,15 @@
     },
     {
       "name": "timestamp-arabic-indic-digits"
+    },
+    {
+      "name": "timestamp-comma-joined"
+    },
+    {
+      "name": "timestamp-duplicated"
+    },
+    {
+      "name": "timestamp-empty-value"
     },
     {
       "name": "timestamp-exponent"
@@ -129,6 +160,9 @@
     },
     {
       "name": "tolerance-299-5-past"
+    },
+    {
+      "name": "tolerance-300-4-future"
     },
     {
       "name": "tolerance-300-4-past"

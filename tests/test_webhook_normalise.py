@@ -132,6 +132,7 @@ class NormaliseV1Test(unittest.TestCase):
             json.dumps(_v1_body([{"term": "t", "results": [7]}])).encode(),
             json.dumps(_v1_body([{"term": "t", "results": [{"results": {}}]}])).encode(),
             json.dumps({"status": "success", "queries": None}).encode(),
+            b"\xef\xbb\xbf" + json.dumps(_v1_body([])).encode(),
         ]
         for body in bodies:
             with (

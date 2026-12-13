@@ -1363,7 +1363,8 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   put it on a static `Webhooks` class. Besides the raw-bytes form: a TypeScript overload for a web request through a
   minimal structural type; .NET `Webhooks.VerifyAsync(Stream body, headers, signingKey, maxBodyBytes,
   cancellationToken)`; Go `VerifyWebhookRequest(r, signingKey, opts ...WebhookOption)`. PHP, Python and Rust have
-  the raw-bytes form only. Every stream or request form reads under the body cap.
+  the raw-bytes form only. Every stream or request form reads the body under the body cap before the check order
+  below starts ("Large bodies").
 - Signature: lowercase hex of HMAC-SHA384 over the raw body, `.` and the `X-AlsoAsked-Timestamp` value, with the
   signing key's characters as the key bytes (never hex-decoded). The MAC is fed incrementally where the platform
   allows; TypeScript buffers once, because Web Crypto has no incremental HMAC.
@@ -1371,16 +1372,23 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   fix (for example `express.raw()`).
 - Headers are looked up case-insensitively by scanning keys; a list-valued header uses its first value, and so does a
   single value that joins several with a comma, as Fetch's `Headers` does for a repeated header (`sig, other` is
-  `sig`; `webhooks/signature-comma-joined`). Leading and
-  trailing ASCII space and tab are trimmed from values, nothing else, and the trimmed timestamp is fed to the MAC.
-- Check order, fixed: headers present and well-formed, signature, tolerance, JSON parse, format. Timestamp
+  `sig`), for both headers (`signature-comma-joined`, `duplicated-signature-header`, `timestamp-comma-joined`,
+  `timestamp-duplicated`). Leading and trailing ASCII space and tab are trimmed from values, nothing else (a
+  signature with a trailing tab verifies, `signature-trailing-tab`), and the trimmed timestamp is fed to the MAC. A
+  header whose value is empty after trimming counts as missing (`timestamp-empty-value`, `signature-blank-value`).
+- Check order, fixed: both headers present (`missing_header`), the timestamp's format (`invalid_timestamp`), the
+  signature's format (`invalid_signature_format`), signature, tolerance, JSON parse, format. So with both headers
+  malformed the reason is `invalid_timestamp` (`both-headers-malformed`). Timestamp
   `^[0-9]{1,12}$`, ASCII only. Signature `^[0-9a-fA-F]{96}$`, compared case-insensitively as 48 bytes in constant time
   (.NET netstandard2.0: a private loop with no early exit, `NoInlining | NoOptimization`; never `SequenceEqual`).
   Tolerance `webhookTolerance`, inclusive and symmetric, checked after the signature, through an internal clock seam.
-  The clock keeps its fractional seconds: an event 300.5 s old is outside the tolerance, and an SDK doesn't round
-  the clock before comparing.
-- Signing key: empty, whitespace-only, or with leading or trailing whitespace is a `ConfigurationError` at once. A key
-  that isn't 96 hex characters gets the API-key hint in the mismatch message. One key, not a list.
+  The clock keeps its fractional seconds: an event 300.5 s old, or 300.4 s ahead, is outside the tolerance, and an SDK
+  doesn't round the clock before comparing (`tolerance-300-4-past`, `tolerance-300-4-future`).
+- Signing key: a `ConfigurationError` at once when it is empty, or when its first or last character is a space or
+  outside printable ASCII (U+0021 to U+007E). That covers a whitespace-only key and every control character (Unicode
+  Cc), tab, CR, LF and U+001C included, and a BOM (`signing-key-trailing-space`, `signing-key-leading-bom`,
+  `signing-key-trailing-control`). The key is never trimmed. A key that isn't 96 hex characters gets the API-key hint
+  in the mismatch message. One key, not a list.
 - Result: `WebhookEvent {eventId, format, type, environment, search}`, `search` the same `Search` type `getSearch`
   returns. `type` and `environment` come only from the signed body (null for a v1 body); unsigned header values
   aren't exposed.
@@ -1398,7 +1406,8 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   (`webhooks/v1-partial-failure`); for any other status it is null when the wire's is null and empty otherwise, so
   `isComplete` reads the same. The four recorded v1 and v1.1 pairs and the sandbox pair follow this. A v1 body that
   can't be normalised is a `WebhookMalformedBodyError`. So is an authentic body whose `event_id` or `id` isn't a JSON
-  string. A repeated property name in one object is implementation-defined (the body is signature-checked first, and
+  string, and one that starts with a UTF-8 BOM, which is never stripped (`signed-bom-body`; the server never sends
+  one). A repeated property name in one object is implementation-defined (the body is signature-checked first, and
   the API's encoder never emits one): an SDK keeps its decoder's choice, and no vector covers it. Other wrong-typed
   properties follow each language's model decoding.
 - `signWebhookForTesting(rawBody, signingKey, timestamp)` returns the headers and ships one sample v1.1 body, from its
@@ -1419,7 +1428,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 - API responses have no default body cap. The webhook stream and request forms buffer the whole unsigned body before
   the signature check, so they have `webhookMaxBodyBytes`, changed per call with a trailing optional `maxBodyBytes`
   (Go: a `WebhookOption`). Past the cap the form stops reading and raises `WebhookBodyTooLargeError`. The TypeScript
-  request overload rejects a `Content-Length` over the cap, then counts while reading.
+  request overload rejects a `Content-Length` over the cap, then counts while reading. The form reads the body under
+  the cap before the fixed check order of "Webhooks", so an over-cap body is `WebhookBodyTooLargeError` even when the
+  signature headers are missing (`over-cap-unsigned`).
 - Memory budget: each SDK states the peak memory and the runtime setting needed to decode a 1,000-term depth-3 body
   (about 250 MB) on its docs page, from a measurement taken once; nothing re-runs it. PHP's `memory_limit` is the
   example. Large bodies are generated at test time, never committed.
@@ -1833,7 +1844,8 @@ runner checks both. A runner that doesn't know a condition runs the scenario. Th
 `webhooks/vectors/*.json` hold the raw body as base64, the signing key, the headers as ordered pairs, `now`, the
 tolerance, the forms that run it (`raw`, `stream`, `request`), the body cap, and the expected event or error with its
 `reason`. `now` is the scenario clock's start, 1796126400, or a fractional time near it for the vectors that test the
-tolerance's fraction (`tolerance-300-5-past`, `tolerance-299-5-past`); a runner sets its clock to the number as given. Bodies are fixtures (the spec's webhook example and
+tolerance's fraction (`tolerance-300-5-past`, `tolerance-300-4-past`, `tolerance-299-5-past`,
+`tolerance-300-4-future`); a runner sets its clock to the number as given. Bodies are fixtures (the spec's webhook example and
 patches of it, one also in the form the sandbox sends to API v1) and a few literals of `tools/vectors.py`, encoded by
 PHP `json_encode` (`webhooks/bodies.php`), so the bytes match production, or the v1 and
 v1.1 bodies the web repo's server test recorded under `webhooks/bodies/server-test/`, taken byte for byte once their

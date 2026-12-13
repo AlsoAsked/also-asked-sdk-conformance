@@ -8,6 +8,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Webhook vectors for the verification edges above: `signed-bom-body`, `signing-key-leading-bom`,
+  `signing-key-trailing-control`, `timestamp-comma-joined` and `timestamp-duplicated` (first value, verifies),
+  `timestamp-empty-value` and `signature-blank-value` (`missing_header`), `both-headers-malformed`
+  (`invalid_timestamp`), `signature-trailing-tab` (trimmed, verifies), `tolerance-300-4-future` (a fractional clock
+  300.4 s behind the timestamp is outside), and `over-cap-unsigned` (stream and request forms, `onlyFor` TypeScript,
+  .NET and Go). `webhooks/bodies.php` takes a `prefix` for the BOM body.
+
 - Vector `v1-sandbox-plain-tree`: the sandbox's API v1 body is a plain tree with no top-level copies (the sandbox
   presenter only drops `position` for v1), and every result stays. CONTRACT.md, "Webhooks", says copies are removed
   when present, never assumed, and the v1 pair check pairs it with `valid-sandbox-environment`.
@@ -353,6 +360,16 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   an equal strict descendant, which it then pays. A root whose content equals a result nested under another root used
   to be removed as a copy; it now stays (vector `v1-root-equals-nested-result`). Bodies with no two equal results
   normalise as before.
+- **Correction:** webhook verification edges the contract left open (review). The signing key is a
+  `ConfigurationError` when it is empty or its first or last character is a space or outside printable ASCII, so a
+  leading BOM or a trailing U+001C is refused in every SDK (it used to depend on the language's trim). A header whose
+  value is empty after trimming counts as missing (`missing_header`, not `invalid_timestamp` or
+  `invalid_signature_format`). The check order names its steps: both headers present, the timestamp's format, the
+  signature's format, then signature, tolerance, JSON parse and format, so both headers malformed is
+  `invalid_timestamp`. The stream and request forms read the body under the cap before that order, so an over-cap body
+  is `WebhookBodyTooLargeError` even with the headers missing. An authentic body that starts with a UTF-8 BOM is a
+  `WebhookMalformedBodyError`, never stripped. CONTRACT.md, "Webhooks" and "Large bodies", and the per-SDK checklist
+  say so.
 
 ### Removed
 

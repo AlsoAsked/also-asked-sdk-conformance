@@ -136,7 +136,7 @@ def _as_sandbox_v1(body: dict[str, Any]) -> dict[str, Any]:
 
 
 # Each body: a fixture (with `as: v1`, the sandbox's API v1 body of it) encoded with json_encode's
-# flags and a suffix, raw bytes, or a recorded file.
+# flags with a prefix and a suffix, raw bytes, or a recorded file.
 BODIES: dict[str, dict[str, Any]] = {
     **{
         f"recorded-{search}-{version}": {"recorded": f"{search}-{version}.json"}
@@ -150,6 +150,7 @@ BODIES: dict[str, dict[str, Any]] = {
     "v1.1-queries-null": {"fixture": "webhook-event-started"},
     "v1.1-unescaped-utf8": {"fixture": "webhook-event-accented", "flags": "unescaped"},
     "v1.1-trailing-newline": {"fixture": "webhook-event-accented", "suffix": "\n"},
+    "v1.1-bom": {"fixture": "webhook-event-accented", "prefix": "\ufeff"},
     "non-object": {"json": [1, 2, 3]},
     "empty": {"raw": ""},
     "search-id-number": {
@@ -236,6 +237,7 @@ def body_inputs() -> dict[str, dict[str, Any]]:
         inputs[name] = {
             "json": value,
             "flags": body.get("flags", "default"),
+            "prefix": body.get("prefix", ""),
             "suffix": body.get("suffix", ""),
         }
     return inputs
@@ -385,6 +387,34 @@ def _duplicate_signature(headers: list[list[str]]) -> list[list[str]]:
     return out
 
 
+def _with_timestamp(value: str) -> Callable[[list[list[str]]], list[list[str]]]:
+    def edit(headers: list[list[str]]) -> list[list[str]]:
+        return [[n, value if n == "X-Alsoasked-Timestamp" else v] for n, v in headers]
+
+    return edit
+
+
+def _duplicate_timestamp(headers: list[list[str]]) -> list[list[str]]:
+    out: list[list[str]] = []
+    for name, value in headers:
+        out.append([name, value])
+        if name == "X-Alsoasked-Timestamp":
+            out.append([name, str(NOW - 1000)])
+    return out
+
+
+def _comma_join_timestamp(headers: list[list[str]]) -> list[list[str]]:
+    stale = str(NOW - 1000)
+    return [[n, f"{v}, {stale}" if n == "X-Alsoasked-Timestamp" else v] for n, v in headers]
+
+
+def _signature_suffix(suffix: str) -> Callable[[list[list[str]]], list[list[str]]]:
+    def edit(headers: list[list[str]]) -> list[list[str]]:
+        return [[n, v + suffix if n == "X-Alsoasked-Signature" else v] for n, v in headers]
+
+    return edit
+
+
 def _comma_join_signature(headers: list[list[str]]) -> list[list[str]]:
     return [[n, f"{v}, {'0' * 96}" if n == "X-Alsoasked-Signature" else v] for n, v in headers]
 
@@ -496,6 +526,14 @@ RECIPES = [
         timestamp=str(NOW + 300),
     ),
     Recipe(
+        "tolerance-300-4-future",
+        "A timestamp 300.4 s ahead fails: a clock that rounds to the nearest second reads 300",
+        "v1.1-success",
+        _error("WebhookVerificationError", OUTSIDE),
+        timestamp=str(NOW + 300),
+        now=NOW - 0.4,
+    ),
+    Recipe(
         "tolerance-301-future",
         "A timestamp 301 s ahead fails",
         "v1.1-success",
@@ -603,6 +641,50 @@ RECIPES = [
         signed_timestamp=str(NOW),
     ),
     Recipe(
+        "timestamp-comma-joined",
+        "A timestamp header joined with another by `, ` uses its first element",
+        "v1.1-success",
+        {"event": EVENT},
+        edit_headers=_comma_join_timestamp,
+    ),
+    Recipe(
+        "timestamp-duplicated",
+        "A list-valued timestamp header uses its first value",
+        "v1.1-success",
+        {"event": EVENT},
+        edit_headers=_duplicate_timestamp,
+    ),
+    Recipe(
+        "timestamp-empty-value",
+        "A timestamp header present with an empty value counts as missing: missing_header",
+        "v1.1-success",
+        _error("WebhookVerificationError", "missing_header"),
+        edit_headers=_with_timestamp(""),
+    ),
+    Recipe(
+        "signature-blank-value",
+        "A signature header of only spaces and tabs is empty after trimming, so it counts as "
+        "missing: missing_header",
+        "v1.1-success",
+        _error("WebhookVerificationError", "missing_header"),
+        edit_headers=_with_signature(" \t "),
+    ),
+    Recipe(
+        "both-headers-malformed",
+        "With both headers malformed, the timestamp's format is checked first: invalid_timestamp",
+        "v1.1-success",
+        _error("WebhookVerificationError", "invalid_timestamp"),
+        timestamp="1e9",
+        edit_headers=_with_signature("g" * 96),
+    ),
+    Recipe(
+        "signature-trailing-tab",
+        "A signature with a trailing tab is trimmed and verifies",
+        "v1.1-success",
+        {"event": EVENT},
+        edit_headers=_signature_suffix("\t"),
+    ),
+    Recipe(
         "header-names-go-canonical",
         "Go-canonical header names (X-Alsoasked-Signature) verify",
         "v1.1-success",
@@ -691,6 +773,20 @@ RECIPES = [
         verify_key=KEY + " ",
     ),
     Recipe(
+        "signing-key-leading-bom",
+        "A signing key that starts with a BOM (a key file saved with one) is a ConfigurationError",
+        "v1.1-success",
+        _error("ConfigurationError"),
+        verify_key="\ufeff" + KEY,
+    ),
+    Recipe(
+        "signing-key-trailing-control",
+        "A signing key that ends in a control character (U+001C) is a ConfigurationError",
+        "v1.1-success",
+        _error("ConfigurationError"),
+        verify_key=KEY + "\x1c",
+    ),
+    Recipe(
         "api-key-as-signing-key",
         "An API key passed as the signing key fails with the hint",
         "v1.1-success",
@@ -701,6 +797,12 @@ RECIPES = [
         "signed-empty-body",
         "An authentic empty body is a WebhookMalformedBodyError",
         "empty",
+        _error("WebhookMalformedBodyError"),
+    ),
+    Recipe(
+        "signed-bom-body",
+        "An authentic body that starts with a UTF-8 BOM is a WebhookMalformedBodyError",
+        "v1.1-bom",
         _error("WebhookMalformedBodyError"),
     ),
     Recipe(
@@ -779,6 +881,19 @@ RECIPES = [
         "A body over a lowered cap through a stream or request form is WebhookBodyTooLargeError",
         "v1.1-success",
         _error("WebhookBodyTooLargeError"),
+        forms=["stream", "request"],
+        max_body_bytes=1024,
+        only_for=["typescript", "dotnet", "go"],
+    ),
+    Recipe(
+        "over-cap-unsigned",
+        "A body over the cap with no signature headers is WebhookBodyTooLargeError: the stream and "
+        "request forms read under the cap before the fixed check order",
+        "v1.1-success",
+        _error("WebhookBodyTooLargeError"),
+        edit_headers=lambda h: _without("X-Alsoasked-Timestamp")(
+            _without("X-Alsoasked-Signature")(h)
+        ),
         forms=["stream", "request"],
         max_body_bytes=1024,
         only_for=["typescript", "dotnet", "go"],

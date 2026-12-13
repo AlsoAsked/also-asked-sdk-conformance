@@ -230,7 +230,8 @@ def webhook_event(raw: bytes, normaliser: Normaliser | None = None) -> dict[str,
     """Decode an authentic webhook body as the event verifyWebhook returns.
 
     Raises MalformedWebhookBodyError where the SDK raises WebhookMalformedBodyError: a body that
-    isn't UTF-8 JSON, isn't an object, has a wrong-typed
+    isn't UTF-8 JSON (one that starts with a BOM included: it is never stripped), isn't an object,
+    has a wrong-typed
     `event_id` or `id`, or is a v1 body that can't be normalised.
     """
     try:
