@@ -6,6 +6,13 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+### Added
+
+- `lifecycle/start-search-has-no-wait-bound` pins that `startSearch` has no wait bound: with `maxRetryWait` 3600 s, a
+  429 with Retry-After 1500 s (above the 1200 s `waitTimeout` default) is slept in full, plus the jitter, and the
+  resend's running search is returned. An SDK that carries the 20-minute wait limit onto the start path raises a
+  timeout error at 1200 s.
+
 ### Changed
 
 - The README's SDK table is regenerated: PHP, TypeScript, .NET and Python pin contract-v1.3.2.
