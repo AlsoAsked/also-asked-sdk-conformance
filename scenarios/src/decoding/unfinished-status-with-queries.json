@@ -1,0 +1,239 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/unfinished-status-with-queries",
+  "title": "A known unfinished status is never complete, even with queries present",
+  "description": "CONTRACT.md, \"Decoding\": isComplete is true for success, no_results and error, and for an unknown status exactly when the wire queries was non-null; the known unfinished statuses (queueing, pending, running, fetching) are never complete, even when queries is present, and the wait helper stops on the same rule. Each case is a getSearch whose reply carries the status and \"queries\": [] (non-null), expecting isComplete false. An SDK that applies the unknown-status rule to every status it doesn't know as finished reports true.",
+  "contract": ["2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "external review of the .NET SDK (A2); CONTRACT.md \"Decoding\""
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/status",
+              "value": "queueing"
+            },
+            {
+              "op": "replace",
+              "path": "/queries",
+              "value": []
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "queueing",
+          "isComplete": false,
+          "queries": [],
+          "isDeleted": false,
+          "resultsDepthFirst": []
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001"
+        }
+      }
+    },
+    "elapsed": {
+      "min": 0,
+      "max": 0.05
+    }
+  },
+  "cases": {
+    "queueing": {
+      "description": "Status queueing."
+    },
+    "pending": {
+      "description": "Status pending.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/status",
+                  "value": "pending"
+                },
+                {
+                  "op": "replace",
+                  "path": "/queries",
+                  "value": []
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "pending",
+              "isComplete": false,
+              "queries": [],
+              "isDeleted": false,
+              "resultsDepthFirst": []
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.05
+        }
+      }
+    },
+    "running": {
+      "description": "Status running.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/status",
+                  "value": "running"
+                },
+                {
+                  "op": "replace",
+                  "path": "/queries",
+                  "value": []
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "running",
+              "isComplete": false,
+              "queries": [],
+              "isDeleted": false,
+              "resultsDepthFirst": []
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.05
+        }
+      }
+    },
+    "fetching": {
+      "description": "Status fetching.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/status",
+                  "value": "fetching"
+                },
+                {
+                  "op": "replace",
+                  "path": "/queries",
+                  "value": []
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "fetching",
+              "isComplete": false,
+              "queries": [],
+              "isDeleted": false,
+              "resultsDepthFirst": []
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.05
+        }
+      }
+    }
+  }
+}

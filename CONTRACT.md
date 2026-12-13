@@ -772,7 +772,9 @@ callers to set `AllowAutoRedirect = false`.
   `Search` with `isDeleted` true and empty `queries`.
 - `isComplete` is true for `success`, `no_results` and `error`. For an unknown status, a null one included
   (`decoding/missing-fields-search`), it is true exactly when the wire `queries` was non-null, the same rule the wait
-  helper stops on.
+  helper stops on. The known unfinished statuses (`queueing`, `pending`, `running`, `fetching`) are never complete,
+  even when `queries` is present, and the wait helper keeps polling on them by the same rule
+  (`decoding/unfinished-status-with-queries`).
 - `Account.credits` comes from the body only, never from `X-AlsoAsked-Credits`, which is `meta.credits`
   (`decoding/account-credits-from-body`).
 - Open enums: properties keep the raw string, with constants and helpers for comparison. PHP enum-valued response

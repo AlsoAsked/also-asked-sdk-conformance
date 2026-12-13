@@ -8,6 +8,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `decoding/unfinished-status-with-queries` pins that a known unfinished status (`queueing`, `pending`, `running`,
+  `fetching`) is never complete, even with `"queries": []` on the wire, one case per status; CONTRACT.md, "Decoding",
+  says so in one sentence and that the wait helper stops on the same rule.
+
 - The release gate names .NET's `conformance results` job, which runs both builds and checks their results files, in
   place of its `test` job.
 
