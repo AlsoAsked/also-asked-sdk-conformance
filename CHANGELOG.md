@@ -8,6 +8,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `lifecycle/poll-fails-after-retried-post`: a lost POST (or an untyped 502) whose retry returns the search, then a
+  poll that fails. The call raises the poll's own error with the search ID (a typed 404, a `ServerError` after three
+  typed 500s, an `ApiConnectionError` after three resets, `SearchDeletedError`) and its message never says a search
+  may have been created and charged, since the caller would then resend a search that already exists. Python
+  1.0.0-beta.1 had that bug and TypeScript's fix a8b91fc was unit-tested only: with Python's fix (c6239ed) reverted,
+  every other scenario still passed and these fail.
+
 - The expander now writes into each expectation every value `tools/references.py` works out from the script
   (`tools/derive.py`). An error expectation gets `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` (the
   last response's, each when sent), `requestIds`, `rayIds` and `attempts`. A step that succeeds with a ResponseMeta

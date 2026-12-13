@@ -1,0 +1,657 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/poll-fails-after-retried-post",
+  "title": "A poll that fails after a lost POST whose retry succeeded raises the poll's own error, not SearchOutcomeUnknownError",
+  "description": "The first POST's response is lost (or an untyped 502), so the outcome is ambiguous; the retry with async: true and the same key returns the search, replayed. The search ID is then known, so a later poll failure is that poll's own error with the ID, and the message never says a search may have been created and charged: telling the caller to resend would start a second search under a new key. Cases: a typed 404, three typed 500s, three resets, a deleted search, and an untyped 502 as the first POST.",
+  "contract": ["2.6", "2.7", "2.8"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; Python c6239ed, TypeScript a8b91fc"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0.5, 0.51],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        },
+        "sameIdempotencyKeyAs": "x1"
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        },
+        "headers": [["Idempotent-Replayed", "true"]]
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5.5, 5.51]
+      },
+      "reply": {
+        "status": 404,
+        "body": {
+          "fixture": "not-found"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "retryable": false,
+          "messageNotContains": ["may have been created"],
+          "secretsAbsent": true,
+          "class": "NotFoundError",
+          "type": "not_found",
+          "statusCode": 404,
+          "attempts": 1,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
+        }
+      }
+    },
+    "elapsed": {
+      "min": 5.5,
+      "max": 5.55
+    }
+  },
+  "cases": {
+    "typed-404": {
+      "description": "The poll gets a typed 404 and raises NotFoundError at once.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            },
+            "sameIdempotencyKeyAs": "x1"
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            },
+            "headers": [["Idempotent-Replayed", "true"]]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5.5, 5.51]
+          },
+          "reply": {
+            "status": 404,
+            "body": {
+              "fixture": "not-found"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "retryable": false,
+              "messageNotContains": ["may have been created"],
+              "secretsAbsent": true,
+              "class": "NotFoundError",
+              "type": "not_found",
+              "statusCode": 404,
+              "attempts": 1,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 5.5,
+          "max": 5.55
+        }
+      }
+    },
+    "three-typed-500s": {
+      "description": "The poll gets a typed 500 three times and raises its ServerError.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            },
+            "sameIdempotencyKeyAs": "x1"
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            },
+            "headers": [["Idempotent-Replayed", "true"]]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5.5, 5.51]
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [6.0, 6.01]
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x5",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [7.0, 7.01]
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "retryable": true,
+              "messageNotContains": ["may have been created"],
+              "secretsAbsent": true,
+              "class": "ServerError",
+              "type": "internal_server",
+              "statusCode": 500,
+              "attempts": 3,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 7.0,
+          "max": 7.05
+        }
+      }
+    },
+    "three-resets": {
+      "description": "The poll's connection is reset three times.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            },
+            "sameIdempotencyKeyAs": "x1"
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            },
+            "headers": [["Idempotent-Replayed", "true"]]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5.5, 5.51]
+          },
+          "reply": {
+            "fault": "reset-before-write"
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [6.0, 6.01]
+          },
+          "reply": {
+            "fault": "reset-before-write"
+          }
+        },
+        {
+          "id": "x5",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [7.0, 7.01]
+          },
+          "reply": {
+            "fault": "reset-before-write"
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "retryable": true,
+              "messageNotContains": ["may have been created"],
+              "secretsAbsent": true,
+              "class": "ApiConnectionError",
+              "attempts": 3,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 7.0,
+          "max": 7.05
+        }
+      }
+    },
+    "deleted": {
+      "description": "The poll shows the search deleted.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            },
+            "sameIdempotencyKeyAs": "x1"
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            },
+            "headers": [["Idempotent-Replayed", "true"]]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5.5, 5.51]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-deleted"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "retryable": false,
+              "messageNotContains": ["may have been created"],
+              "secretsAbsent": true,
+              "class": "SearchDeletedError",
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 5.5,
+          "max": 5.55
+        }
+      }
+    },
+    "untyped-502-first-post": {
+      "description": "The first POST gets nginx's untyped 502, which is ambiguous too; the retry and the poll are the same.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 502,
+            "body": {
+              "text": "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+            },
+            "outsideSpec": "nginx's own 502 page: php-fpm closed the connection, so the app never answered.",
+            "headers": [
+              ["Content-Type", "text/html; charset=utf-8"],
+              ["X-Request-Id", "req_00000000000000000000000000000001"]
+            ]
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            },
+            "sameIdempotencyKeyAs": "x1"
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            },
+            "headers": [["Idempotent-Replayed", "true"]]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5.5, 5.51]
+          },
+          "reply": {
+            "status": 404,
+            "body": {
+              "fixture": "not-found"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "retryable": false,
+              "messageNotContains": ["may have been created"],
+              "secretsAbsent": true,
+              "class": "NotFoundError",
+              "type": "not_found",
+              "statusCode": 404,
+              "attempts": 1,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 5.5,
+          "max": 5.55
+        }
+      }
+    }
+  }
+}
