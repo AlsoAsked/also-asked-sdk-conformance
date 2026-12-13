@@ -8,6 +8,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- A search ID counts as known to a bound-cut error only after a complete, decodable 2xx from `POST /search` inside
+  `performSearch` (or in `waitForSearch`): a page-1 200 of `iterateSearches` no longer demands
+  `SearchWaitTimeoutError` when a deadline cuts page 2, and a stalled 2xx POST stays `SearchOutcomeUnknownError`. A
+  negative control's reason is no longer a catch when it starts with an exception class (`TypeError: …`) or has the key
+  followed by `(`. The `$absent` checker vectors now run a nested `"$absent"` through the runner's own matcher (the
+  `match` key); the cause and serialisation vectors still need each runner to feed them to its matcher. A stated
+  `retryable` is checked on the webhook-helper steps too.
+
 - `errors/typed-bodies-on-other-statuses#invalid-api-key-on-407` `requires` "the HTTP stack delivers a 407 response":
   Node's `fetch` turns a 407 into a network error before the SDK sees it, as the Fetch spec has it. The reference
   `secretsAbsent` matcher ignores a whitespace-only secret (`blank-secret-is-not-a-leak`): its raw form is in any text,

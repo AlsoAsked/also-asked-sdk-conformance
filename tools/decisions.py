@@ -240,7 +240,7 @@ class Decisions:
             return None
         if self.steps.get(step, {}).get("call") == "helper.waitForSearch":
             return "SearchWaitTimeoutError"
-        if any(_succeeded_reply(e["reply"]) for e in exchanges[:-1]):
+        if self._search_id_known(step, exchanges[:-1]):
             return "SearchWaitTimeoutError"
         posts = [e for e in exchanges if e["request"]["method"] == "POST"]
         if any(self.ambiguous(e["reply"], limit=self.refs.attempt_limit(e)) for e in posts):
@@ -248,6 +248,18 @@ class Decisions:
         if exchanges[-1]["reply"].get("status") == HTTP_TOO_MANY:
             return "RateLimitError"
         return "ApiTimeoutError"
+
+    def _search_id_known(self, step: str, earlier: list[dict[str, Any]]) -> bool:
+        """Whether performSearch holds a search ID: a complete, decodable 2xx from POST /search."""
+        if self.steps.get(step, {}).get("call") != "op.performSearch":
+            return False
+        return any(
+            e["request"]["method"] == "POST"
+            and _succeeded_reply(e["reply"])
+            and not self.refs.body_stalled(e["reply"])
+            and self.undecodable(step, e["reply"]) is None
+            for e in earlier
+        )
 
     def _bound_cut_checked(
         self, label: str, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]
@@ -288,6 +300,7 @@ class Decisions:
                         f"expect.steps.{step}.error.{name} is {error.get(name)!r}; "
                         f"vector {vector_name} expects {wanted.get(name)!r}"
                     )
+            self.check_stated_retryable(f"expect.steps.{step}.error", error)
             return
         if not exchanges:
             self.check_stated_retryable(f"expect.steps.{step}.error", error)

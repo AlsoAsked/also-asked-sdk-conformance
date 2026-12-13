@@ -14,6 +14,7 @@ import re
 from typing import Any
 
 from tools.common import ROOT, load_json
+from tools.normalise import mismatches
 
 VECTORS = ROOT / "scenarios" / "checker-vectors.json"
 KEYS = {
@@ -28,7 +29,7 @@ KEYS = {
     "serialisedKeeps",
     "serialisedDrops",
     "searchInputsOmit",
-    "absentFields",
+    "match",
 }
 UUID4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 
@@ -96,12 +97,12 @@ def _compare(  # noqa: C901, PLR0911, PLR0912 - one branch per key
         text = json.dumps(actual.get("searchInputs", {}))
         if any(item in text for item in wanted):
             return "searchInputs holds a value it must omit"
-    elif key == "absentFields":
-        # `$absent` is "absent or null" at any depth (CONTRACT.md, "Placeholders"): a dump that
-        # leaves an unset field out passes, one that holds a value fails.
-        present = [name for name in wanted if actual.get("object", {}).get(name) is not None]
-        if present:
-            return f"{present} are present, not absent"
+    elif key == "match":
+        # A nested `$absent` is "absent or null" (CONTRACT.md, "Placeholders"): the runner's own
+        # matcher must accept a dump that leaves an unset field out.
+        problems = mismatches(actual["value"], wanted)
+        if problems:
+            return problems[0]
     return None
 
 

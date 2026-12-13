@@ -185,6 +185,7 @@ class CheckResultsTest(unittest.TestCase):
         for reason in (
             "TypeError: error() missing 1 required argument",
             "KeyError: error",
+            "error() missing 1 required positional argument",
             "s1: TypeError: error is None",
         ):
             crashed = results(

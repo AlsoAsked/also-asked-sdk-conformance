@@ -204,26 +204,44 @@
     },
     {
       "id": "absent-matches-a-missing-key",
-      "key": "absentFields",
-      "description": "An expected `\"language\": \"$absent\"` nested in fields.searchInputs matches a dump that leaves the unset option out (.NET and TypeScript omit it), so the matcher must not require the key to exist.",
-      "expect": { "absentFields": ["language", "coordinates"] },
-      "actual": { "object": { "terms": ["a"] } },
+      "key": "match",
+      "description": "An expected `\"language\": \"$absent\"` nested in fields.searchInputs matches a dump that leaves the unset option out (.NET and TypeScript omit it): the runner's own matcher must not require the key to exist.",
+      "expect": {
+        "match": {
+          "fields": {
+            "searchInputs": { "terms": ["a"], "language": "$absent", "coordinates": "$absent" }
+          }
+        }
+      },
+      "actual": { "value": { "fields": { "searchInputs": { "terms": ["a"] } } } },
       "mustFail": false
     },
     {
       "id": "absent-matches-null",
-      "key": "absentFields",
+      "key": "match",
       "description": "The same expectation matches a dump that lists the unset option as null (Python).",
-      "expect": { "absentFields": ["language", "coordinates"] },
-      "actual": { "object": { "terms": ["a"], "language": null, "coordinates": null } },
+      "expect": {
+        "match": {
+          "fields": {
+            "searchInputs": { "terms": ["a"], "language": "$absent", "coordinates": "$absent" }
+          }
+        }
+      },
+      "actual": {
+        "value": {
+          "fields": { "searchInputs": { "terms": ["a"], "language": null, "coordinates": null } }
+        }
+      },
       "mustFail": false
     },
     {
       "id": "absent-fails-a-value",
-      "key": "absentFields",
+      "key": "match",
       "description": "`$absent` fails when the option holds a value.",
-      "expect": { "absentFields": ["language"] },
-      "actual": { "object": { "terms": ["a"], "language": "en" } },
+      "expect": {
+        "match": { "fields": { "searchInputs": { "terms": ["a"], "language": "$absent" } } }
+      },
+      "actual": { "value": { "fields": { "searchInputs": { "terms": ["a"], "language": "en" } } } },
       "mustFail": true
     }
   ]

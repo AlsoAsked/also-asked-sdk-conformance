@@ -87,7 +87,11 @@ def _names_key(key: str, reason: str) -> bool:
     `s1: TypeError ...` doesn't, though it mentions the word.
     """
     prefix = r"^(?:[scp][0-9]+: )?(?:expected )?(?:(?:meta|error)\.)?"
-    return re.search(prefix + re.escape(key) + r"(?![A-Za-z0-9])", reason) is not None
+    # A runner that reports str(exc) for a crash: `TypeError: ...`, `KeyError: ...`, `credits(...)`.
+    crash = re.match(r"^(?:[scp][0-9]+: )?[A-Za-z_.]*(?:Error|Exception)\b", reason)
+    if crash is not None:
+        return False
+    return re.search(prefix + re.escape(key) + r"(?![A-Za-z0-9(])", reason) is not None
 
 
 def _check_one(  # noqa: C901, PLR0911 - one return per outcome
