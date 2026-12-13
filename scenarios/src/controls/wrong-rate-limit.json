@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "0.1",
+  "id": "controls/wrong-rate-limit",
+  "title": "Negative control: the error expects a rate limit that resets a minute late",
+  "contract": ["2.15"],
+  "tags": ["synthetic", "negative-control"],
+  "negativeControl": "rateLimit.resetAt is wrong, so the runner must report a failure naming rateLimit.",
+  "negativeControlKind": "outcome",
+  "negativeControlKey": "rateLimit",
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "fault": "reset-before-write"
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [1.5, 1.51]
+      },
+      "reply": {
+        "fault": "reset-before-write"
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiConnectionError",
+          "retryable": true,
+          "attempts": 3,
+          "requestId": "req_00000000000000000000000000000001",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayId": "8f00000000000001-LHR",
+          "rayIds": ["8f00000000000001-LHR"],
+          "credits": 995,
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"],
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:06:00Z"
+          }
+        }
+      }
+    },
+    "elapsed": {
+      "min": 1.5,
+      "max": 1.55
+    }
+  }
+}

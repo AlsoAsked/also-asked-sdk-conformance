@@ -6,6 +6,7 @@
   "tags": ["synthetic", "negative-control"],
   "negativeControl": "The expected outcome is wrong (an error where the call succeeds), so the runner must report a failure.",
   "negativeControlKind": "outcome",
+  "negativeControlKey": "error",
   "provenance": {
     "kind": "synthetic",
     "source": "contract"

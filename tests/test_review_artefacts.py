@@ -40,7 +40,12 @@ def _results(language: str, **overrides: dict[str, Any]) -> dict[str, Any]:
     for key, item in check_results.expected_results(MANIFEST, language).items():
         passes = check_results.required_passes(item["entry"]["tags"], socket_pass=True)
         if "negative-control" in item["entry"]["tags"]:
-            results[key] = {"status": "failed", "reason": "the control fails", "pass": passes}
+            key_name = item["entry"].get("negativeControlKey", "")
+            results[key] = {
+                "status": "failed",
+                "reason": f"the control fails on {key_name}",
+                "pass": passes,
+            }
         else:
             results[key] = {"status": "passed", "pass": passes}
     results.update({key.replace("__", "/"): value for key, value in overrides.items()})

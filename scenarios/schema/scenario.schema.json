@@ -84,6 +84,11 @@
       "description": "Which expectation a negative control gets wrong: a request expectation, which the server's verdict catches, or the outcome, which the runner catches.",
       "enum": ["request", "outcome"]
     },
+    "negativeControlKey": {
+      "description": "The expectation key an outcome control gets wrong (`retryable`, `requestIds`, `credits`, ...). A runner's reason for the failure must name it, so a crash or a coarser check can't count as catching the control.",
+      "type": "string",
+      "minLength": 1
+    },
     "provenance": {
       "$ref": "#/$defs/provenance"
     },
@@ -157,7 +162,17 @@
         }
       },
       "then": {
-        "required": ["negativeControl", "negativeControlKind"]
+        "required": ["negativeControl", "negativeControlKind"],
+        "if": {
+          "properties": {
+            "negativeControlKind": {
+              "const": "outcome"
+            }
+          }
+        },
+        "then": {
+          "required": ["negativeControlKey"]
+        }
       }
     }
   ],

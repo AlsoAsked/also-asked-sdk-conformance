@@ -6,6 +6,7 @@
   "tags": ["synthetic", "negative-control"],
   "negativeControl": "The request expectation is wrong (DELETE instead of GET), so the server's verdict and the runner must report a failure.",
   "negativeControlKind": "request",
+  "negativeControlKey": "method",
   "provenance": {
     "kind": "synthetic",
     "source": "contract"

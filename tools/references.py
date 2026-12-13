@@ -823,4 +823,8 @@ def check(scenario: dict[str, Any], where: str, contract: Contract | None = None
     for name, case in scenario.get("cases", {}).items():
         merged = merge_case(scenario, case)
         problems.extend(ScenarioReferences(contract, merged, f"{where} case {name}").check())
+    key = scenario.get("negativeControlKey")
+    if key and "negative-control" in scenario.get("tags", []):
+        # The control is wrong on purpose in this one key, and the checks rightly say so.
+        problems = [problem for problem in problems if f".{key}" not in problem]
     return problems

@@ -66,6 +66,14 @@ def required_passes(tags: list[str], *, socket_pass: bool) -> list[str]:
     return ["in-process", "socket"]
 
 
+def _names_key(key: str, reason: str) -> bool:
+    """Whether a reason names the expectation key as a whole word, so `TypeError` isn't `error`."""
+    return (
+        re.search(rf"(?<![A-Za-z0-9]){re.escape(key)}(?![A-Za-z0-9])", reason, re.IGNORECASE)
+        is not None
+    )
+
+
 def _check_one(  # noqa: C901, PLR0911 - one return per outcome
     key: str,
     result: dict[str, Any],
@@ -97,6 +105,11 @@ def _check_one(  # noqa: C901, PLR0911 - one return per outcome
         problems.append(f"{key}: a negative control must be reported as failed, got {status}")
     elif negative and not result.get("reason"):
         problems.append(f"{key}: a failed negative control must give the reason it failed")
+    elif negative and not _names_key(entry.get("negativeControlKey", ""), result["reason"]):
+        problems.append(
+            f"{key}: a failed negative control's reason must name `{entry['negativeControlKey']}`, "
+            f"the expectation it gets wrong, not just fail: {result['reason']!r}"
+        )
     elif not negative and status != "passed":
         problems.append(f"{key}: {status}: {result.get('reason', 'no reason given')}")
     missing = [

@@ -99,6 +99,8 @@ def build_manifest() -> dict[str, Any]:
             entry["onlyFor"] = scenario["onlyFor"]
         if "requires" in scenario:
             entry["requires"] = scenario["requires"]
+        if "negativeControlKey" in scenario:
+            entry["negativeControlKey"] = scenario["negativeControlKey"]
         entries.append(entry)
     return {
         "$comment": (

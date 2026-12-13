@@ -8,6 +8,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Eight negative controls, one per expectation key a runner must compare (`retryable`, `requestIds`, `attempts`,
+  `message` for `messageNotContains`, `elapsed`, `credits`, `rateLimit` and `replayed`), and a `negativeControlKey` on
+  every control. `tools/check_results.py` now fails a control whose reported reason doesn't name its key as a whole
+  word (`TypeError` doesn't name `error`), so a runner crash or the coarsest check no longer counts as catching it.
+  The two controls that existed name `error` and `method`. **Breaking for runners:** each runner's failure reason must
+  name the expectation key it failed on; the Python runner's reasons already do for all ten. A runner that can't
+  yet doesn't move its contract pin.
+
 - Two scenarios for a bound that ends a call after an answered attempt, and the contract rule they rest on:
   - `lifecycle/wait-timeout-cuts-poll-retry-sleep` (every language): `performSearch` with a `waitTimeout` that cuts
     the retry sleep of a first poll that got a typed 500 or a 429 raises `SearchWaitTimeoutError` with the ID, the key

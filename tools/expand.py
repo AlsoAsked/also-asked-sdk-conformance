@@ -89,6 +89,7 @@ SCENARIO_KEYS = (
     "requires",
     "negativeControl",
     "negativeControlKind",
+    "negativeControlKey",
     "provenance",
     "client",
     "clock",

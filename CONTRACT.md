@@ -1506,7 +1506,9 @@ don't run them: their native deadline ends a call like a cancellation, which the
   pass); `wire-only` (behaviour below the transport seam, run only through the server); `local` (no requests);
   `negative-control` (wrong on purpose; it must be reported as failed), with `negativeControlKind`: `request` when a
   request expectation is wrong (the server's verdict fails) or `outcome` when the expected outcome is (the runner
-  fails).
+  fails), and `negativeControlKey`, the expectation key it gets wrong (`retryable`, `requestIds`, `credits`, ...). A
+  runner's reason for a failed control names that key as a whole word, so a crash or a coarser check doesn't count
+  as catching it (`tools/check_results.py`).
 - `onlyFor` limits a scenario to some languages; absent means all six.
 - `cases` are named variants. A case is the scenario with the case merged over it: its `client` one level deep (each
   of `construct`, `apiKey`, `env`, `options` and `seams` it gives replaces the scenario's whole), and its `exchanges`,

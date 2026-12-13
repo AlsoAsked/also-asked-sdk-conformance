@@ -15,6 +15,7 @@ MANIFEST: dict[str, Any] = {
         {
             "id": "controls/wrong-outcome-expectation",
             "tags": ["synthetic", "negative-control"],
+            "negativeControlKey": "error",
             "cases": [],
         },
         {
@@ -45,7 +46,7 @@ def results(**overrides: dict[str, Any]) -> dict[str, Any]:
         "controls/wrong-outcome-expectation": {
             "status": "failed",
             "pass": ["in-process"],
-            "reason": "expected AuthenticationError, got a value",
+            "reason": "expected error AuthenticationError, got a value",
         },
         "wire/compressed-body#gzip": WIRE,
         "wire/compressed-body#zstd": WIRE,
@@ -149,6 +150,23 @@ class CheckResultsTest(unittest.TestCase):
             "controls/wrong-outcome-expectation: "
             "a failed negative control must give the reason it failed",
             run(bad),
+        )
+
+    def test_a_negative_control_reason_must_name_its_key(self) -> None:
+        crashed = results(
+            **{
+                "controls/wrong-outcome-expectation": {
+                    "status": "failed",
+                    "pass": ["in-process"],
+                    "reason": "TypeError: 'NoneType' object is not subscriptable",
+                }
+            }
+        )
+        self.assertIn(
+            "controls/wrong-outcome-expectation: a failed negative control's reason must name "
+            "`error`, the expectation it gets wrong, not just fail: "
+            "\"TypeError: 'NoneType' object is not subscriptable\"",
+            run(crashed),
         )
 
     def test_skips_need_a_reason_and_are_forbidden_at_1_0(self) -> None:
