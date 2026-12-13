@@ -8,6 +8,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `clock/429-sleep-returns-late-past-wait-timeout` pins that a 429 sleep which isn't cut by the bound but returns late,
+  past it, still raises that 429's `RateLimitError` (CONTRACT.md, "Retries, timeouts and deadlines": whenever the bound
+  has passed by the time the next attempt would start and the last response was a 429; other cases keep their classes).
+  It adds a scenario field, `clock.sleepOverrun` (seconds, default 0, "Scenario sources", Seams): the runner's sleep
+  seam returns every sleep of positive length that late, except a sleep cut at a bound. The reference checks add it to
+  the windows and treat a sleep that returns past the bound as a cut call. Runners that don't read the field run every
+  existing scenario unchanged.
+
 - `clock/no-jitter-draw-for-ending-attempt` makes the rule "never a draw for an attempt that ends the call"
   observable: a call that ends on a 429 with no retry left must leave its draw for the next call's first jittered
   sleep (0.5 s, not 0.75 s). An SDK that draws before it checks whether a retry remains fails it.

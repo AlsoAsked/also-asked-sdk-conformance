@@ -1179,6 +1179,10 @@ The retry rule is by response class, not a closed status list.
   refunds a search, and an auto-generated key is lost on cancellation unless the caller read or supplied it.
 - A deadline that ends a 429 sleep raises the last response's `RateLimitError`, unless an earlier POST /search attempt
   was ambiguous (`SearchOutcomeUnknownError`) or the call is waiting on a known search ID (`SearchWaitTimeoutError`).
+  The same holds when the sleep isn't cut but returns late: whenever the bound has passed by the time the next attempt
+  would start and the last response was a 429, the error is that 429's `RateLimitError`, whatever the top-of-loop
+  bound check would otherwise raise (`clock/429-sleep-returns-late-past-wait-timeout`); every other case keeps the
+  classes below.
   Inside `performSearch` a deadline gives `SearchWaitTimeoutError` once the search ID is known,
   `SearchOutcomeUnknownError` after an ambiguous POST attempt, `RateLimitError` if it ended a 429 sleep, and
   `ApiTimeoutError` otherwise. For a call that sends no POST /search and waits on no search ID (`getAccount`,
@@ -1573,7 +1577,10 @@ don't run them: their native deadline ends a call like a cancellation, which the
 - Seams: `random` is the sequence the randomness seam returns (default `[0]`); `keys` is the sequence the key seam
   returns (absent: the real generator); an SDK that asks for more keys than the list holds fails the run, and keys
   left unused are fine. `client.seams.bodyInactivityLimit` sets the body inactivity limit (wire cases use 1 s);
-  `client.seams.webhookNow` sets the webhook clock.
+  `client.seams.webhookNow` sets the webhook clock. `clock.sleepOverrun` (seconds, default 0) is timer slack: the
+  runner's sleep seam returns every sleep of positive length that many seconds after the requested end on the virtual
+  clock, except a sleep cut at a wait or deadline bound, which returns at the bound. The timing windows and
+  `elapsed` include it.
 - Steps: a call step starts when the previous call step ended, or at its `at` (virtual seconds since the scenario
   start; an `at` before the previous step's end fails the run). A cancel step is an event on the virtual clock at its
   `at`, also seconds since the scenario start, that cancels its target while it runs; it isn't a step in the

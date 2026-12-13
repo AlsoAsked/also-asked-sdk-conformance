@@ -111,6 +111,11 @@
         "serverOffset": {
           "type": "number",
           "description": "Seconds the server clock is ahead of the local clock."
+        },
+        "sleepOverrun": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Seconds late every SDK sleep of positive length returns, on the virtual clock (timer slack). A sleep cut at a wait or deadline bound returns at the bound and isn't late. Default 0."
         }
       }
     },

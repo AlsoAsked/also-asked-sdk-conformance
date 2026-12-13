@@ -754,6 +754,7 @@ class _StepModel:
         )
         self.start: float | None = 0.0 if first else self._first_window()
         self.bound = self._bound()
+        self.overrun = float(refs.scenario.get("clock", {}).get("sleepOverrun", 0))
 
     def _first_window(self) -> float | None:
         window = self.exchanges[0]["request"].get("window") if self.exchanges else None
@@ -770,6 +771,17 @@ class _StepModel:
                 float(wait["seconds"]) if wait is not None else self.contract.options["waitTimeout"]
             )
         return min(bounds) if bounds else None
+
+    def _lateness(self, begun: float, wait: float) -> float:
+        """Return how late a sleep from `begun` returns: a cut sleep ends at its bound, on time."""
+        if not self.overrun or wait <= 0:
+            return 0.0
+        beyond_bound = (
+            self.bound is not None
+            and self.start is not None
+            and begun + wait > self.start + self.bound + EPSILON
+        )
+        return 0.0 if beyond_bound else self.overrun
 
     def arrival(self, exchange: dict[str, Any]) -> float:
         """Return how long after its send an exchange's response arrived (or timed out)."""
@@ -818,7 +830,7 @@ class _StepModel:
             request, reply = exchange["request"], exchange["reply"]
             window = request.get("window")
             if window is not None and previous is not None:
-                expected = previous + wait
+                expected = previous + wait + self._lateness(previous, wait)
                 if abs(window[0] - expected) > EPSILON:
                     self.refs.problem(
                         f"exchange {exchange['id']}: window starts at {window[0]}; "
@@ -917,6 +929,14 @@ class _StepModel:
             and self.start is not None
             and self.bound is not None
             and arrived + wait > self.start + self.bound + EPSILON
+        ):
+            self.refs.cut_steps.add(self.step)
+            return
+        if (
+            arrived is not None
+            and self.start is not None
+            and self.bound is not None
+            and arrived + wait + self._lateness(arrived, wait) > self.start + self.bound + EPSILON
         ):
             self.refs.cut_steps.add(self.step)
             return
