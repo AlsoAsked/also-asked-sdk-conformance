@@ -77,6 +77,19 @@ BODIES: dict[str, dict[str, Any]] = {
     "v1.1-trailing-newline": {"fixture": "webhook-event-accented", "suffix": "\n"},
     "non-object": {"json": [1, 2, 3]},
     "empty": {"raw": ""},
+    "duplicate-key": {
+        "raw": '{"event_id":"4Jk2mQ9xVb7NzR1cT8yHp3LdWs6FgE0a","event_type":"search_succeeded",'
+        '"environment":"live","id":"9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",'
+        '"id":"0000000000000000000000000000000a","status":"success"}'
+    },
+    "search-id-number": {
+        "raw": '{"event_id":"4Jk2mQ9xVb7NzR1cT8yHp3LdWs6FgE0a","event_type":"search_succeeded",'
+        '"environment":"live","id":12345,"status":"success"}'
+    },
+    "event-id-number": {
+        "raw": '{"event_id":12345,"event_type":"search_succeeded","environment":"live",'
+        '"id":"9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba","status":"success"}'
+    },
     "v1-unnormalisable": {"fixture": "webhook-v1-unnormalisable"},
     "v1.1-unknown-fields": {"fixture": "webhook-event-unknown-fields"},
 }
@@ -596,6 +609,24 @@ RECIPES = [
         "signed-empty-body",
         "An authentic empty body is a WebhookMalformedBodyError",
         "empty",
+        _error("WebhookMalformedBodyError"),
+    ),
+    Recipe(
+        "signed-duplicate-key",
+        "An authentic body that repeats a property in one object is a WebhookMalformedBodyError",
+        "duplicate-key",
+        _error("WebhookMalformedBodyError"),
+    ),
+    Recipe(
+        "signed-search-id-number",
+        "An authentic body whose id is a number is a WebhookMalformedBodyError",
+        "search-id-number",
+        _error("WebhookMalformedBodyError"),
+    ),
+    Recipe(
+        "signed-event-id-number",
+        "An authentic body whose event_id is a number is a WebhookMalformedBodyError",
+        "event-id-number",
         _error("WebhookMalformedBodyError"),
     ),
     Recipe(

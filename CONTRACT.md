@@ -1379,7 +1379,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   unless the search's status is `success` and every query has results; a search whose `queries` is null stays null,
   so `isComplete` reads the same. All four recorded v1 and v1.1 pairs follow this, the partial failure included
   (`webhooks/v1-partial-failure`); contract "whole search succeeded" means exactly that. A v1 body that
-  can't be normalised is a `WebhookMalformedBodyError`.
+  can't be normalised is a `WebhookMalformedBodyError`. So is an authentic body that repeats a property name within one
+  object (whichever value a lenient decoder would keep), or whose `event_id` or `id` isn't a JSON string; other
+  wrong-typed properties follow each language's model decoding.
 - `signWebhookForTesting(rawBody, signingKey, timestamp)` returns the headers and ships one sample v1.1 body, from its
   test-only home.
 - README handlers answer `WebhookVerificationError` with 401, `WebhookMalformedBodyError` with 2xx and a log line,

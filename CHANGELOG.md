@@ -8,6 +8,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Three webhook vectors for an authentic body that is malformed (`signed-duplicate-key`, `signed-search-id-number`,
+  `signed-event-id-number`): a repeated property name in one object, or an `event_id` or `id` that isn't a JSON string,
+  is a `WebhookMalformedBodyError` (CONTRACT.md, "Webhooks"). The usual JSON
+  decoders keep the last of two repeated names, so each SDK needs a decoder that refuses them.
+
 - `lifecycle/delete-confirming-get-retried`: the GET that confirms a DELETE's `not_found` follows the GET retry policy
   (CONTRACT.md, "Retries, timeouts and deadlines"), with its own `maxRetries` budget. A 5xx or a reset on it is retried
   and a later `deleted: true` confirms the deletion; three 5xx answers leave the DELETE's `NotFoundError`. The Python
