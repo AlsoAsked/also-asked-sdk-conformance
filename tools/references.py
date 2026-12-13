@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import email.utils
 import importlib.util
+import math
 import re
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -267,16 +268,14 @@ class ScenarioReferences:
             if window is not None:
                 offset = float(window[0])
         omitted = {str(name).lower() for name in reply.get("omitHeaders", [])}
-        return (self.start if "date" in omitted else self.server_start) + offset
+        if "date" in omitted:
+            return self.start + offset
+        # The Date header the server sends carries whole seconds.
+        return float(math.floor(self.server_start + offset))
 
     def check(self) -> list[str]:
         """Run every reference check on the scenario."""
-        from tools.decisions import Decisions  # noqa: PLC0415 - decisions imports this module
-
-        decisions = Decisions(self)
-        self.limit_of = lambda exchange: decisions.time_to_headers(
-            exchange, self.scenario["exchanges"]
-        )
+        decisions = self._decisions()
         self.check_defaults()
         self.check_windows()
         decisions.check_time_to_headers(self.scenario["exchanges"])
@@ -285,12 +284,7 @@ class ScenarioReferences:
             timed_out = outcomes.get(step, {}).get("error", {}).get("class") == "ApiTimeoutError"
             decisions.check_posts(step, self.call_exchanges(step), timed_out=timed_out)
         for step, outcome in outcomes.items():
-            exchanges = self.call_exchanges(step)
-            if self.calls.get(step) == "op.deleteSearch":
-                # The GET that confirms a not_found isn't one of the DELETE's attempts: the value
-                # and an error carry the DELETE's response (CONTRACT.md, "Retries, timeouts and
-                # deadlines").
-                exchanges = [e for e in exchanges if e["request"]["method"] == "DELETE"]
+            exchanges = self.outcome_exchanges(step)
             if "meta" in outcome:
                 self.check_meta(step, outcome["meta"], exchanges)
             if "value" in outcome and self.calls.get(step) == "op.deleteSearch":
@@ -302,6 +296,36 @@ class ScenarioReferences:
                 decisions.check_error(step, outcome["error"], exchanges)
                 MessageCheck(self, self.contract.messages).check(step, outcome["error"], exchanges)
         return self.problems
+
+    def _decisions(self) -> Any:  # noqa: ANN401 - Decisions, imported late (it imports this module)
+        from tools.decisions import Decisions  # noqa: PLC0415
+
+        decisions = Decisions(self)
+        self.limit_of = lambda exchange: decisions.time_to_headers(
+            exchange, self.scenario["exchanges"]
+        )
+        return decisions
+
+    def outcome_exchanges(self, step: str) -> list[dict[str, Any]]:
+        """Return the exchanges a step's outcome is about."""
+        exchanges = self.call_exchanges(step)
+        if self.calls.get(step) == "op.deleteSearch":
+            # The GET that confirms a not_found isn't one of the DELETE's attempts: the value
+            # and an error carry the DELETE's response (CONTRACT.md, "Retries, timeouts and
+            # deadlines").
+            exchanges = [e for e in exchanges if e["request"]["method"] == "DELETE"]
+        return exchanges
+
+    def error_references(self) -> dict[str, dict[str, Any]]:
+        """Return, per step that expects an error, the values the script gives it."""
+        self._decisions()
+        out: dict[str, dict[str, Any]] = {}
+        for step, outcome in self.scenario["expect"]["steps"].items():
+            exchanges = self.outcome_exchanges(step)
+            if "error" in outcome and exchanges:
+                derived, reference = self.error_reference(outcome["error"]["class"], exchanges)
+                out[step] = {**derived, **reference}
+        return out
 
     def check_defaults(self) -> None:
         """Compare an expected defaults dump at construction with contract/defaults.json."""
@@ -452,7 +476,39 @@ class ScenarioReferences:
         """
         label = f"expect.steps.{step}.error"
         fields = self.contract.fields.get(error["class"], set())
-        timed_out = error["class"] == "ApiTimeoutError"
+        derived, reference = self.error_reference(error["class"], exchanges)
+        self._compare(label, error, derived)
+        listed = set(error.get("present", [])) | set(error.get("absent", []))
+        self._check_foreign_fields(label, error, fields)
+        missing = [name for name in META_NAMES if name not in listed]
+        if missing:
+            self.problem(f"{label} lists none of present or absent for {', '.join(missing)}")
+        for name in error.get("present", []):
+            if name in META_NAMES and name not in fields:
+                self.problem(f"{label}.present lists {name}, which {error['class']} doesn't have")
+        for name, value in reference.items():
+            if name in error and error[name] != value:
+                self.problem(f"{label}.{name} is {error[name]!r}; the script gives {value!r}")
+        if error["class"] == "SearchOutcomeUnknownError" and exchanges:
+            window = exchanges[0]["request"].get("window")
+            first = self.start + (window[0] if window else 0)
+            expected = iso(first + self.contract.limits["idempotencyKeyRetention"])
+            if error.get("retryBefore") != expected:
+                self.problem(
+                    f"{label}.retryBefore must be {expected}, the first attempt plus 24 hours"
+                )
+
+    def error_reference(
+        self, error_class: str, exchanges: list[dict[str, Any]]
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Return what the script gives an error of this class, from the failing request's attempts.
+
+        The first dict holds the metadata of the last response (`requestId`, `rayId`, `credits`,
+        `rateLimit`, `retryAfter`, each only when sent and the class has it); the second the lists
+        and count of all attempts (`requestIds`, `rayIds`, `attempts`), likewise by class.
+        """
+        fields = self.contract.fields.get(error_class, set())
+        timed_out = error_class == "ApiTimeoutError"
         attempts = self.failing_attempts(exchanges)
         sent = [
             _headers(e["reply"])
@@ -465,32 +521,14 @@ class ScenarioReferences:
         if request_ids:
             derived["requestId"] = request_ids[-1]
         derived = {name: value for name, value in derived.items() if name in fields}
-        self._compare(label, error, derived)
-        listed = set(error.get("present", [])) | set(error.get("absent", []))
-        self._check_foreign_fields(label, error, fields)
-        missing = [name for name in META_NAMES if name not in listed]
-        if missing:
-            self.problem(f"{label} lists none of present or absent for {', '.join(missing)}")
-        for name in error.get("present", []):
-            if name in META_NAMES and name not in fields:
-                self.problem(f"{label}.present lists {name}, which {error['class']} doesn't have")
         reference: dict[str, Any] = {
             "requestIds": request_ids,
             "rayIds": [h["cf-ray"] for h in sent if "cf-ray" in h],
         }
         if exchanges:
             reference["attempts"] = len(attempts)
-        for name, value in reference.items():
-            if name in error and name in fields | {"attempts"} and error[name] != value:
-                self.problem(f"{label}.{name} is {error[name]!r}; the script gives {value!r}")
-        if error["class"] == "SearchOutcomeUnknownError" and exchanges:
-            window = exchanges[0]["request"].get("window")
-            first = self.start + (window[0] if window else 0)
-            expected = iso(first + self.contract.limits["idempotencyKeyRetention"])
-            if error.get("retryBefore") != expected:
-                self.problem(
-                    f"{label}.retryBefore must be {expected}, the first attempt plus 24 hours"
-                )
+        reference = {name: value for name, value in reference.items() if name in fields}
+        return derived, reference
 
     def _check_foreign_fields(self, label: str, error: dict[str, Any], fields: set[str]) -> None:
         for name in sorted(self.contract.field_names - fields):

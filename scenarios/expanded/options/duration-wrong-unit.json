@@ -358,7 +358,8 @@
             "resetAt": "2026-12-01T12:05:03Z"
           },
           "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
-          "absent": ["credits"]
+          "absent": ["credits"],
+          "rayId": "8f00000000000003-LHR"
         }
       },
       "s3": {

@@ -183,7 +183,8 @@
             "req_00000000000000000000000000000003"
           ],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
-          "absent": ["retryAfter"]
+          "absent": ["retryAfter"],
+          "rayId": "8f00000000000003-LHR"
         }
       }
     },

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import copy
 import unittest
 from typing import Any
 
-from tools import expand
+from tools import derive, expand, references
+from tools.common import ROOT, load_json
 
 ACCOUNT_REPLY: dict[str, Any] = {"status": 200, "body": {"fixture": "account"}}
 
@@ -110,6 +112,44 @@ class RequestDefaultsTest(unittest.TestCase):
         request = expand.Expander.request({"method": "GET", "path": "/account"})
         self.assertIsNone(request["body"])
         self.assertIn("Idempotency-Key", request["headers"]["forbidden"])
+
+
+class DeriveTest(unittest.TestCase):
+    def _scenario(self) -> dict[str, Any]:
+        document: dict[str, Any] = load_json(
+            ROOT / "scenarios" / "expanded" / "errors" / "api-access-disabled.json"
+        )
+        return document
+
+    def test_an_error_gets_the_values_its_script_gives_it(self) -> None:
+        scenario = self._scenario()
+        error = scenario["expect"]["steps"]["s1"]["error"]
+        expected = {name: error[name] for name in ("rayId", "rateLimit", "requestIds", "attempts")}
+        for name in expected:
+            del error[name]
+        derive.fill(scenario)
+        self.assertEqual({name: error[name] for name in expected}, expected)
+
+    def test_a_stated_value_is_left_for_the_check_to_compare(self) -> None:
+        scenario = self._scenario()
+        error = scenario["expect"]["steps"]["s1"]["error"]
+        error["rayId"] = "8f00000000000009-LHR"
+        derive.fill(scenario)
+        self.assertEqual(error["rayId"], "8f00000000000009-LHR")
+        self.assertIn("error.rayId", "\n".join(references.check(scenario, "test")))
+
+    def test_a_shared_expectation_is_filled_only_when_every_variant_agrees(self) -> None:
+        scenario = self._scenario()
+        error = scenario["expect"]["steps"]["s1"]["error"]
+        del error["rayId"]
+        other = copy.deepcopy(scenario["exchanges"])
+        other[0]["reply"]["headers"] = [
+            [name, "8f00000000000009-LHR" if name == "CF-Ray" else value]
+            for name, value in other[0]["reply"]["headers"]
+        ]
+        scenario["cases"] = {"other-ray": {"exchanges": other}}
+        derive.fill(scenario)
+        self.assertNotIn("rayId", error)
 
 
 if __name__ == "__main__":

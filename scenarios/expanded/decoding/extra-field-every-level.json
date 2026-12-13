@@ -544,7 +544,16 @@
             }
           ],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
-          "absent": ["retryAfter"]
+          "absent": ["retryAfter"],
+          "rayId": "8f00000000000004-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "requestIds": ["req_00000000000000000000000000000004"],
+          "rayIds": ["8f00000000000004-LHR"]
         }
       }
     }

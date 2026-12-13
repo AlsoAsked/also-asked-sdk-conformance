@@ -360,7 +360,12 @@
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
           "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{call.waitForSearch}"],
-          "secretsAbsent": true
+          "secretsAbsent": true,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:31Z"
+          }
         }
       }
     },

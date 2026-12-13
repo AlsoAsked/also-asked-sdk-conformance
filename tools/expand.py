@@ -501,6 +501,9 @@ class Expander:
                 }
             else:
                 out[key] = copy.deepcopy(value)
+        from tools import derive  # noqa: PLC0415 - derive imports the reference checks
+
+        derive.fill(out)
         return out
 
     def example(self, source: dict[str, Any], where: str) -> dict[str, Any]:

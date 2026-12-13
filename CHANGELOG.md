@@ -8,6 +8,16 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- The expander now writes into each error expectation every value `tools/references.py` works out from the script:
+  `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` (the last response's, each when sent), `requestIds`,
+  `rayIds` and `attempts` (`tools/derive.py`). A value an author states is kept and the reference checks still
+  compare it. Before, a runner compared only what a scenario typed: `rayId` was listed as present without a value in
+  108 of 128 error expectations, `credits` in 39 of 62. A value shared by a scenario and its cases is written only when
+  every variant gives it. An error that carries the first attempt's Ray ID instead of the last's now fails 20 of
+  the Python SDK's 256 in-process scenarios, up from 7. Success `meta` and `class`, `statusCode`, `type` and
+  `retryable` follow in later entries. An SDK that follows CONTRACT.md passes; one that returns an earlier
+  response's value fails.
+
 - Four scenarios for the metadata of an error without a response of its own. CONTRACT.md already gives such an error
   `requestId` as the last value in `requestIds`, and `rayId`, `credits`, `rateLimit` and `retryAfter` from the last
   response among the failing request's attempts, never an earlier poll's (review), but no scenario had an answered

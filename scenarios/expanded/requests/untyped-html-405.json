@@ -123,7 +123,10 @@
           },
           "messageContains": ["405", "Check the base URL and the HTTP method."],
           "present": ["rayId"],
-          "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+          "rayId": "8f00000000000001-LHR",
+          "requestIds": [],
+          "rayIds": ["8f00000000000001-LHR"]
         }
       },
       "s2": {
@@ -141,7 +144,10 @@
           "messageContains": ["405", "Check the base URL and the HTTP method."],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
-          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "rayId": "8f00000000000002-LHR",
+          "requestIds": [],
+          "rayIds": ["8f00000000000002-LHR"]
         }
       }
     }

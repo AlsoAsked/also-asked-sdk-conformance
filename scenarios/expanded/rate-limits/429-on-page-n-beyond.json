@@ -281,7 +281,8 @@
           "absent": ["credits"],
           "page": 2,
           "messageContains": ["30 seconds"],
-          "secretsAbsent": true
+          "secretsAbsent": true,
+          "rayId": "8f00000000000002-LHR"
         }
       },
       "s2": {
@@ -551,7 +552,8 @@
               "absent": ["credits"],
               "page": 2,
               "messageContains": ["5 seconds"],
-              "secretsAbsent": true
+              "secretsAbsent": true,
+              "rayId": "8f00000000000002-LHR"
             }
           },
           "s2": {

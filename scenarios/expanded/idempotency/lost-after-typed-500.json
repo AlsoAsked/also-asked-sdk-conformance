@@ -176,7 +176,13 @@
           "secretsAbsent": true,
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
-          "retryBefore": "2026-12-02T12:00:00Z"
+          "retryBefore": "2026-12-02T12:00:00Z",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          }
         }
       }
     },
