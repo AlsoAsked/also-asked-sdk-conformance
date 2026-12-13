@@ -8,6 +8,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `lifecycle/wait-for-search-zero-timeout` pins `waitForSearch` with `waitTimeout` 0: one GET, then the complete search
+  is returned (`complete`) or `SearchWaitTimeoutError` carries the last search (`running`), with no poll gap slept.
+  CONTRACT.md, "Searching and waiting", states it.
+
 - CONTRACT.md, "Retries, timeouts and deadlines", states that `startSearch` has no wait bound of its own: its retries
   (409 handling included) are bounded by `startSearchConflictBudget`, `maxRetryWait` and `maxRetries`, never by
   `waitTimeout`, and an SDK must not apply the 20-minute wait limit to it.

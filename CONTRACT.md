@@ -1303,7 +1303,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   and points to webhooks and `waitForSearch`.
 - `waitForSearch(id)` sends its first GET at once, then polls on the same schedule. This is a decision of this
   contract, not of the plan: the schedule counts from the POST, and `waitForSearch` has none, so its clock starts with
-  its first GET (`helpers/wait-for-search`).
+  its first GET (`helpers/wait-for-search`). A `waitTimeout` of 0 sends that one GET and no more: a complete search
+  is returned, and otherwise the call raises `SearchWaitTimeoutError` with the last search at once, without sleeping a
+  poll gap (`lifecycle/wait-for-search-zero-timeout`).
 - Poll schedule, fixed: wait 5, 10, 20 and 40 s between the first polls (after a POST answered at once, polls at 5,
   15, 35 and 75 s), then every 60 s. Each gap starts when the previous response arrived: the POST's, or the previous
   poll's after its retries, so a slow synchronous POST moves every later poll (`lifecycle/poll-gap-from-slow-response`).
