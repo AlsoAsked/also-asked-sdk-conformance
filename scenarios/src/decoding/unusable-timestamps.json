@@ -1,0 +1,398 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/unusable-timestamps",
+  "title": "A timestamp without an offset, or in another format, decodes as if the field were missing",
+  "description": "CONTRACT.md, \"Responses\": a zone-less value (never read as local time), a date alone, another format, a date that doesn't exist or a value that isn't a string decodes as if the field were missing: createdAt and updatedAt to the Unix epoch, the nullable cachedAt to null (CONTRACT.md, \"Decoding\"). The call still succeeds. TypeScript read a zone-less time as local time, so the result depended on the host's time zone; Python and TypeScript accepted a date alone, and PHP accepted a space for the T.",
+  "contract": ["2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/created_at",
+              "value": "2026-12-01T12:00:00"
+            },
+            {
+              "op": "replace",
+              "path": "/updated_at",
+              "value": "2026-12-01T12:00:00"
+            },
+            {
+              "op": "replace",
+              "path": "/cached_at",
+              "value": "2026-12-01T12:00:00"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "createdAt": "1970-01-01T00:00:00Z",
+          "updatedAt": "1970-01-01T00:00:00Z",
+          "cachedAt": null
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "absent": ["idempotencyKey"]
+        }
+      }
+    }
+  },
+  "cases": {
+    "zone-less": {
+      "description": "2026-12-01T12:00:00: no offset.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-12-01T12:00:00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-12-01T12:00:00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-12-01T12:00:00"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "date-only": {
+      "description": "2026-12-01: a date alone.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-12-01"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-12-01"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-12-01"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "rfc-1123": {
+      "description": "Tue, 01 Dec 2026 12:00:00 GMT: the HTTP date format.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "Tue, 01 Dec 2026 12:00:00 GMT"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "Tue, 01 Dec 2026 12:00:00 GMT"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "Tue, 01 Dec 2026 12:00:00 GMT"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "space-separator": {
+      "description": "2026-12-01 12:00:00+00:00: a space for the T.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-12-01 12:00:00+00:00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-12-01 12:00:00+00:00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-12-01 12:00:00+00:00"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "impossible-date": {
+      "description": "2026-02-30T12:00:00+00:00: 30 February doesn't exist.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-02-30T12:00:00+00:00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-02-30T12:00:00+00:00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-02-30T12:00:00+00:00"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "description": "1796126400: Unix seconds, not a string.",
+      "exchanges": [
+        {
+          "id": "n1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": 1796126400
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": 1796126400
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": 1796126400
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

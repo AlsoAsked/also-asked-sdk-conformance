@@ -201,6 +201,12 @@
       "spec": "#/components/schemas/SearchRequestOptions/properties/notify_webhooks/default"
     },
     {
+      "input": "getSearch.resultsFormat",
+      "value": "tree",
+      "spec": "#/components/parameters/resultsFormat/schema/default",
+      "note": "No SDK sends results_format: getSearch, waitForSearch and every poll of performSearch decode the tree."
+    },
+    {
       "input": "listSearches.page",
       "value": 1,
       "spec": "#/components/parameters/page/schema/default"
@@ -219,6 +225,20 @@
       "input": "listSearches.count.maximum",
       "value": 100,
       "spec": "#/components/parameters/count/schema/maximum"
+    }
+  ],
+  "environments": [
+    {
+      "name": "live",
+      "keyPrefix": "aa-live-",
+      "baseUrl": "https://alsoaskedapi.com/v1.1",
+      "spec": "#/servers/0/url"
+    },
+    {
+      "name": "sandbox",
+      "keyPrefix": "aa-sandbox-",
+      "baseUrl": "https://sandbox.alsoaskedapi.com/v1.1",
+      "spec": "#/servers/1/url"
     }
   ],
   "iterateSearchesCount": 100

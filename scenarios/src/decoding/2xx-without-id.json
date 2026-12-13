@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "decoding/2xx-without-id",
-  "title": "A 2xx whose search, account or history item has no id is an UnexpectedResponseError",
-  "description": "id is the one field a 2xx can't do without (contract, review; CONTRACT.md \"Decoding\"): a complete 2xx body that doesn't decode is an UnexpectedResponseError (contract), not retryable and never retried, so each call sends one request. A SearchPage holding one SearchSummary without an id fails as a whole, in listSearches and in iterateSearches (s4, review); the SDK doesn't drop the item. The cases remove id (missing) and set it to null (null), since a null id is no more usable than a missing one.",
+  "title": "A 2xx whose search, account or history item has no string id is an UnexpectedResponseError",
+  "description": "id is the one field a 2xx can't do without (contract, review; CONTRACT.md \"Decoding\"): a complete 2xx body that doesn't decode is an UnexpectedResponseError (contract), not retryable and never retried, so each call sends one request. A SearchPage holding one SearchSummary without an id fails as a whole, in listSearches and in iterateSearches (s4, review); the SDK doesn't drop the item. The cases remove id (missing), set it to null (null) and to a number (number): an id that isn't a JSON string fails like a missing one (CONTRACT.md, \"Responses\").",
   "contract": ["2.4", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
@@ -269,6 +269,103 @@
                   "op": "replace",
                   "path": "/results/2/id",
                   "value": null
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "number": {
+      "description": "id is the number 12345: an id that isn't a JSON string is no more usable than a missing one, and an SDK that accepts it would build /search/12345 (.NET's decoder already refuses it).",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/id",
+                  "value": 12345
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/id",
+                  "value": 12345
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s3",
+          "request": {
+            "method": "GET",
+            "path": "/search",
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-list",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/results/2/id",
+                  "value": 12345
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s4",
+          "request": {
+            "method": "GET",
+            "path": "/search",
+            "query": {
+              "count": "100",
+              "page": "1"
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-list",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/results/2/id",
+                  "value": 12345
                 }
               ]
             }

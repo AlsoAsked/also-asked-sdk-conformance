@@ -27,6 +27,23 @@ class ContractAgainstSpecTest(unittest.TestCase):
             "the spec says 'en'", "\n".join(spec.check_contract(openapi, defaults, errors))
         )
 
+    def test_the_results_format_default_is_recorded(self) -> None:
+        _, defaults, _ = self.setup()
+        inputs = {entry["input"]: entry["value"] for entry in defaults["serverDefaults"]}
+        self.assertEqual(inputs["getSearch.resultsFormat"], "tree")
+
+    def test_a_base_url_the_spec_doesnt_serve_fails(self) -> None:
+        openapi, defaults, errors = self.setup()
+        openapi["servers"][1]["url"] = "https://sandbox.alsoaskedapi.com/v2"
+        problems = "\n".join(spec.check_contract(openapi, defaults, errors))
+        self.assertIn("environments sandbox: baseUrl is", problems)
+
+    def test_a_key_prefix_the_spec_doesnt_name_fails(self) -> None:
+        openapi, defaults, errors = self.setup()
+        defaults["environments"][0]["keyPrefix"] = "aa-prod-"
+        problems = "\n".join(spec.check_contract(openapi, defaults, errors))
+        self.assertIn("don't name the key prefix `aa-prod-`", problems)
+
     def test_an_error_type_without_a_class_or_reason_fails(self) -> None:
         openapi, defaults, errors = self.setup()
         errors["unmapped"] = {}

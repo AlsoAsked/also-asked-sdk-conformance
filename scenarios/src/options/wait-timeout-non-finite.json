@@ -1,0 +1,112 @@
+{
+  "schemaVersion": "0.1",
+  "id": "options/wait-timeout-non-finite",
+  "title": "A NaN or infinite waitTimeout is an InvalidArgumentError naming it, and nothing is sent",
+  "description": "CONTRACT.md, \"Requests\": where the language takes waitTimeout as a plain number (PHP seconds, TypeScript milliseconds, Python seconds), NaN and +Infinity are refused when the call is made, with an InvalidArgumentError whose argument is the SDK's name for waitTimeout, before any request. NaN compares false with every bound, so an SDK that only checks for a negative value accepts it; an infinite waitTimeout would wait for ever. Not for .NET, Rust and Go, whose duration types can't hold them.",
+  "contract": ["2.3", "2.5", "2.8"],
+  "tags": ["local", "synthetic"],
+  "onlyFor": ["php", "typescript", "python"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "waitTimeout": {
+          "seconds": {
+            "$number": "NaN"
+          }
+        }
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "waitTimeout": {
+          "seconds": {
+            "$number": "NaN"
+          }
+        }
+      }
+    },
+    {
+      "id": "s3",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "waitTimeout": {
+          "seconds": {
+            "$number": "Infinity"
+          }
+        }
+      }
+    },
+    {
+      "id": "s4",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "waitTimeout": {
+          "seconds": {
+            "$number": "Infinity"
+          }
+        }
+      }
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "(?i)wait_?timeout"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "(?i)wait_?timeout"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s3": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "(?i)wait_?timeout"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s4": {
+        "error": {
+          "class": "InvalidArgumentError",
+          "retryable": false,
+          "argument": {
+            "pattern": "(?i)wait_?timeout"
+          },
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    }
+  }
+}

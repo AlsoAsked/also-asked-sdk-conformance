@@ -1,0 +1,371 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/replayed-header-values",
+  "title": "Idempotent-Replayed is true only for the value true, in any case",
+  "description": "CONTRACT.md, \"Responses\": meta.replayed is true only when the Idempotent-Replayed header, trimmed of spaces and tabs, is `true` compared ASCII case-insensitively; any other value, an empty one included, is false, as is a missing header (every other keyed scenario). The API sends exactly `true` on a replay and nothing otherwise, so a Rust or Go SDK that treated any present header, `1` or `yes` as a replay passed every scenario before this one; the four built SDKs compared case-sensitively, so `True` and `TRUE` catch that too. One synchronous POST per case, answered with the complete search.",
+  "contract": ["2.4", "2.7"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-one-term"
+        },
+        "headers": [["Idempotent-Replayed", "True"]],
+        "outsideSpec": "Idempotent-Replayed: 'True'; the spec sends only the value true, on a replay."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "replayed": true
+        }
+      }
+    }
+  },
+  "cases": {
+    "capitalised": {
+      "description": "True: compared ASCII case-insensitively, so it is a replay.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-one-term"
+            },
+            "headers": [["Idempotent-Replayed", "True"]],
+            "outsideSpec": "Idempotent-Replayed: 'True'; the spec sends only the value true, on a replay."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "success",
+              "isComplete": true
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "replayed": true
+            }
+          }
+        }
+      }
+    },
+    "upper-case": {
+      "description": "TRUE: a replay.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-one-term"
+            },
+            "headers": [["Idempotent-Replayed", "TRUE"]],
+            "outsideSpec": "Idempotent-Replayed: 'TRUE'; the spec sends only the value true, on a replay."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "success",
+              "isComplete": true
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "replayed": true
+            }
+          }
+        }
+      }
+    },
+    "one": {
+      "description": "1: not true, so not a replay.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-one-term"
+            },
+            "headers": [["Idempotent-Replayed", "1"]],
+            "outsideSpec": "Idempotent-Replayed: '1'; the spec sends only the value true, on a replay."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "success",
+              "isComplete": true
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "replayed": false
+            }
+          }
+        }
+      }
+    },
+    "yes": {
+      "description": "yes: not a replay.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-one-term"
+            },
+            "headers": [["Idempotent-Replayed", "yes"]],
+            "outsideSpec": "Idempotent-Replayed: 'yes'; the spec sends only the value true, on a replay."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "success",
+              "isComplete": true
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "replayed": false
+            }
+          }
+        }
+      }
+    },
+    "false": {
+      "description": "false: not a replay.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-one-term"
+            },
+            "headers": [["Idempotent-Replayed", "false"]],
+            "outsideSpec": "Idempotent-Replayed: 'false'; the spec sends only the value true, on a replay."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "success",
+              "isComplete": true
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "replayed": false
+            }
+          }
+        }
+      }
+    },
+    "empty": {
+      "description": "An empty value: not a replay.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-one-term"
+            },
+            "headers": [["Idempotent-Replayed", ""]],
+            "outsideSpec": "Idempotent-Replayed: ''; the spec sends only the value true, on a replay."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "success",
+              "isComplete": true
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "replayed": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

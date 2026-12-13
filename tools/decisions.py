@@ -8,7 +8,7 @@ from the retry table in CONTRACT.md, "Retries, timeouts and deadlines", and `con
   (a complete 2xx that doesn't decode stays UnexpectedResponseError), an untyped ApiError (or a
   RateLimitError for a 429) for a non-2xx body cut off or failing to decompress, and
   UnexpectedResponseError for a complete 2xx text body that isn't JSON or a complete 2xx JSON
-  body that isn't an object or has no `id` where the model needs one; `type` is the body's
+  body that isn't an object or has no string `id` where the model needs one; `type` is the body's
   `status` string, an unknown type included;
 - every POST /search attempt after the first of a call reuses its key, every attempt after an
   ambiguous one sends `async: true`, and the async-first rule is re-checked before every POST
@@ -34,6 +34,7 @@ from typing import TYPE_CHECKING, Any
 from tools.common import (
     ROOT,
     CheckError,
+    duration_seconds,
     encoded_json,
     headers_delayed_out,
     is_idempotency_conflict,
@@ -135,7 +136,7 @@ def _undecodable_encoding(reply: dict[str, Any]) -> bool:
 
 def _seconds(value: object) -> float | None:
     if isinstance(value, dict) and "seconds" in value:
-        return float(value["seconds"])
+        return duration_seconds(value)
     return None
 
 
@@ -229,10 +230,12 @@ class Decisions:
             )
         if status < HTTP_ERROR:
             return "UnexpectedResponseError"
+        # A status class (any 429) wins over the body's type (errors.json statusClasses).
+        by_status = self.errors["classification"]["statusClasses"].get(str(status))
+        if by_status is not None:
+            return str(by_status)
         typed = self.errors["types"].get(_status_type(reply) or "")
-        if typed is not None:
-            return str(typed)
-        return str(self.errors["classification"]["statusFallbacks"].get(str(status), "ApiError"))
+        return "ApiError" if typed is None else str(typed)
 
     def _bound_cut(self, step: str, exchanges: list[dict[str, Any]]) -> str | None:
         """Return the class a bound that cut the call's next retry sleep calls for, or None.

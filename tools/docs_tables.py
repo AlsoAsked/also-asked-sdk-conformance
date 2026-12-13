@@ -350,8 +350,13 @@ def render_errors(data: dict[str, Any], lang: str) -> str:
     rows_by_id = {row["id"]: row for row in data["names"]["rows"]}
     types = error_types(data)
     fallback = data["errors"]["classification"]["untypedFallback"].split()[0]
-    for status, name in data["errors"]["classification"]["statusFallbacks"].items():
-        types.setdefault(name, []).append(f"or any `{status}` response without an error type")
+    classification = data["errors"]["classification"]
+    # A contract before v1.3.0 has statusFallbacks: the status decided the class only untyped.
+    by_status = classification.get("statusClasses")
+    words = "whatever its type" if by_status is not None else "without an error type"
+    for status, name in (by_status or classification.get("statusFallbacks", {})).items():
+        if not status.startswith("$"):
+            types.setdefault(name, []).append(f"or any `{status}` response, {words}")
     rows = []
     for entry in data["errors"]["classes"]:
         name = symbol_of(rows_by_id, f"error.{entry['name']}", lang)

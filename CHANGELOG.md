@@ -56,6 +56,30 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   `X-RateLimit-*` and `X-AlsoAsked-Credits`. A source that lists a reply header twice now expands to a repeated
   header (it replaced the first), and a reply that sets `Date` itself gets no other ("Scenario sources").
 
+- `decoding/timestamp-forms`, `decoding/unusable-timestamps`, `decoding/2xx-with-bom`,
+  `idempotency/replayed-header-values` and the `number` case of `decoding/2xx-without-id` (see Changed).
+
+- `contract/defaults.json` records the spec's `results_format` default, `tree`, among the server defaults
+  (`getSearch.resultsFormat`), since no SDK sends the parameter and every search decodes the tree form, and a new
+  `environments` block with the two key prefixes and inferred base URLs. `python tools/spec.py check` fails when a base
+  URL isn't the spec's server URL or a key prefix isn't named in its security scheme; CONTRACT.md's options and
+  defaults tables list them.
+
+- `requests/exact-duplicate-terms` pins that `performSearch(["a", "a"])` sends both terms unchanged and surfaces the
+  server's 422 as a `ValidationError` with one field error on `terms` ("terms: all array items must be unique.").
+
+- `requests/use-after-close` (not for Rust, which closes by dropping) and a new step call, `method.close`: a runner
+  that doesn't know it fails the scenario, so each runner adds it (CONTRACT.md, "Construction, arguments and forms").
+
+- `options/negative-client-options`, `options/non-finite-durations`, `options/wait-timeout-refused` and
+  `options/wait-timeout-non-finite` (see Changed). The scenario schema lets `maxRetries` be negative and
+  `maxRetryWait` take a negative or tagged `{"$number": "NaN"}` duration, as `requestTimeout` already could; a
+  duration's `seconds` may now be a `$number` tag, which a runner converts with its own arithmetic like any other.
+
+- `edge/untyped-403-without-content-type` pins the untyped-403 message for an empty 403 with no `Content-Type`: the
+  request was blocked before it reached the API, "(403, no content type)", with `contentType` absent. Every other 403
+  scenario sent `text/html`, and Python said "(403, None)".
+
 - `clock/429-sleep-returns-late-past-wait-timeout` pins that a 429 sleep which isn't cut by the bound but returns late,
   past it, still raises that 429's `RateLimitError` (CONTRACT.md, "Retries, timeouts and deadlines": whenever the bound
   has passed by the time the next attempt would start and the last response was a 429; other cases keep their classes).
@@ -423,6 +447,53 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   stack that joins repeats with a comma and a space gives a value the numeric headers and `Retry-After` refuse, and an
   `X-Request-Id` or `CF-Ray` value with a comma counts as missing. TypeScript saw the joined value; PHP and Python
   took the first.
+- CONTRACT.md, "Idempotency keys", states what the server fingerprints under a key, in place of "The server compares
+  terms in order": the terms as it searches them (trimmed, de-duplicated, in order), every option with its default
+  filled in, the coordinates to 7 decimal places and the API version, never `async`; the mismatch check comes before
+  any replay. "History" states that history is a rolling date window filtered by the team member's role, so a walk
+  that crosses the window's edge can miss its oldest items without an error; each SDK's search history docs page says
+  so. Wording only: no scenario changes.
+- **Correction:** a timestamp decodes only from an RFC 3339 date-time with `Z` or a numeric offset, converted to UTC,
+  with a fraction of any length truncated (never rounded) to the language's precision. A zone-less value, a date
+  alone, another format, a date that doesn't exist or a non-string decodes as if the field were missing: the epoch,
+  or null where nullable (CONTRACT.md, "Responses"). TypeScript read a zone-less time as local time. **For runners:**
+  the normalised dump truncates times to milliseconds, with no trailing zeros (CONTRACT.md, "Normalised values"); no
+  earlier scenario has a fraction, so only the new ones see it.
+- **Correction:** a 2xx body that starts with a UTF-8 BOM is an `UnexpectedResponseError` (TypeScript's
+  `TextDecoder` stripped it), and an `id` that isn't a JSON string fails like a missing one.
+- **Correction:** `meta.replayed` is `true` only when `Idempotent-Replayed`, trimmed of spaces and tabs, is `true`
+  compared ASCII case-insensitively; anything else, an absent header included, is `false`. The four built SDKs
+  compared case-sensitively, so `True` and `TRUE` change. CONTRACT.md no longer credits the OpenAPI spec with
+  `ResponseMeta`, which is `spec/models.json`'s.
+- **Correction:** base URL edges are specified (CONTRACT.md, "Requests"; `requests/base-url-refused`). After the one
+  trailing slash is removed, a base URL is a `ConfigurationError` at construction, whose message never contains the
+  key or the URL's userinfo, when its path's last segment is exactly `v1` (new template
+  `ConfigurationError.v1BasePath`, which says to use `/v1.1`: the API serves v1 there, with depth 3 by default and no
+  query status), its path has an empty segment, it has userinfo, a query or a fragment (empty ones included), its
+  host is empty or not ASCII, its port is outside 1 to 65535, or it has leading or trailing whitespace, which is never
+  trimmed (from `ALSOASKED_BASE_URL` either, `requests/from-env-non-loopback-http#trailing-newline`). Loopback for
+  plain `http` is decided on the host as written: `localhost`, a four-part dotted-decimal `127.x.y.z` or `[::1]`, so
+  `127.1` and `[::ffff:127.0.0.1]` are refused (`requests/plain-http-non-loopback`). The SDKs disagreed on most of
+  these, and every one of PHP, TypeScript and Python trimmed whitespace.
+- **Correction:** identical terms are a 422, not a merge. CONTRACT.md said the server merges terms that are equal
+  after trimming; it checks the body as sent against the spec's `uniqueItems` first, so only terms that become equal
+  after its trimming are merged ("Requests", and the credit-cost sentence of "Names"). The PHP, Go and TypeScript doc
+  comments that repeat the old claim change.
+- **Correction:** a negative `maxRetries` or `maxRetryWait`, or a NaN or infinite duration where the language takes a
+  plain number, is a `ConfigurationError` at construction; a negative, NaN or infinite `waitTimeout` is an
+  `InvalidArgumentError` naming it, and nothing is sent. An SDK that exposes `startSearchConflictBudget` or
+  `webhookTolerance` refuses a negative value the same way. Zero stays valid wherever it was.
+- **Correction:** after `close()` every call raises `ConfigurationError` before sending anything, with a message that
+  says the client is closed (CONTRACT.md, "Configuration and secrets"). Python raised a bare `RuntimeError`, and
+  TypeScript and PHP stayed usable.
+- **Correction:** every 429 is a `RateLimitError`, whatever its body: no type, an unknown type, or another known type
+  such as `not_found`. It is retryable and retried as a 429, and its `type` keeps the body's raw type (CONTRACT.md,
+  "Errors"; `errors.json` replaces `classification.statusFallbacks` with `statusClasses`, and the error types table
+  reads "any 429, whatever its type"). The prose said only an untyped 429 fell back to `RateLimitError` while the
+  class table said any 429, and .NET gave an unknown-typed 429 `ApiError` with `retryable` false yet retried it.
+  `errors/any-429-is-rate-limit` pins both cases.
+- `edge/html-502-on-get-search` is now `edge/html-502-on-get-account`: it repeated `edge/html-502` exactly, so it now
+  sends its HTML 502s to `GET /account`. A runner's skip or allow list that names the old ID names the new one.
 - The Q3 rule for a deadline outside `performSearch` is scoped to calls that send no POST /search and wait on no
   search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`). `startSearch`
   follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive
@@ -510,6 +581,12 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 - The reference checks now fail a script that ends on a typed 409 before the call would end: the next 409 sleep must
   pass `waitTimeout`, the deadline or startSearch's `startSearchConflictBudget`, which marks the step cut. A script
   that dropped its last two 409s used to pass when its IDs agreed.
+- The untyped-403 row of "Messages for untyped responses" held its note ("With no `Content-Type`, `{contentType}` reads
+  `no content type`") inside the message text, so the reference message carried the note itself. `errors.json` gives
+  the shape an `absent` value for `{contentType}` and a separate `note`.
+- `idempotency/keyed-sync-repeat-wait-fails-untyped-500` said its untyped 500 carries no credits. The app's own 500
+  does (the credits middleware runs inside the live route group); only nginx's `refuse()` 500 has none. The
+  description says so; the script and its outcome are unchanged.
 - The reference tools' derivation (and so the values written into expanded scenarios) had five gaps, none of which any
   committed scenario hit. A Ray ID comes from a Cloudflare JSON body's `ray_id` when the reply has no `CF-Ray`, and
   `rayIds` counts it. A reply delayed in time but answered is no longer treated as timed out because the step ends in

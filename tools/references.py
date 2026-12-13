@@ -35,10 +35,12 @@ from typing import TYPE_CHECKING, Any
 from tools import expand
 from tools.common import (
     ROOT,
+    duration_seconds,
     headers_delayed_out,
     is_idempotency_conflict,
     load_json,
     new_page,
+    replayed,
     reply_headers,
 )
 from tools.messages import MessageCheck, Messages, reply_ray_id
@@ -244,7 +246,7 @@ class ScenarioReferences:
         self.problems: list[str] = []
         seam = scenario.get("client", {}).get("seams", {}).get("bodyInactivityLimit")
         self.inactivity_limit: float = (
-            float(seam["seconds"])
+            duration_seconds(seam)
             if isinstance(seam, dict)
             else float(self.contract.limits["bodyInactivityLimit"])
         )
@@ -444,7 +446,7 @@ class ScenarioReferences:
         if not posts:
             return {**derived, "replayed": False}
         post = posts[-1]
-        derived["replayed"] = _headers(post["reply"]).get("idempotent-replayed") == "true"
+        derived["replayed"] = replayed(_headers(post["reply"]).get("idempotent-replayed"))
         key = post["request"].get("headers", {}).get("required", {}).get("Idempotency-Key")
         if _is_literal(key):
             derived["idempotencyKey"] = key
@@ -611,10 +613,10 @@ class ScenarioReferences:
                 f"{label}.absent lists idempotencyKey, but the call sent a POST that set it"
             )
         if "replayed" in meta:
-            replayed = _headers(post["reply"]).get("idempotent-replayed") == "true"
-            if meta["replayed"] != replayed:
+            sent = replayed(_headers(post["reply"]).get("idempotent-replayed"))
+            if meta["replayed"] != sent:
                 self.problem(
-                    f"{label}.replayed is {meta['replayed']}; the POST's reply says {replayed}"
+                    f"{label}.replayed is {meta['replayed']}; the POST's reply says {sent}"
                 )
         key = post["request"].get("headers", {}).get("required", {}).get("Idempotency-Key")
         expected = meta.get("idempotencyKey")
@@ -827,8 +829,10 @@ class _StepModel:
         options = refs.scenario.get("client", {}).get("options", {})
         self.max_retries = int(options.get("maxRetries", self.contract.options["maxRetries"]))
         wait = options.get("maxRetryWait")
-        self.max_retry_wait = float(
-            wait["seconds"] if wait is not None else self.contract.options["maxRetryWait"]
+        self.max_retry_wait = (
+            duration_seconds(wait)
+            if wait is not None
+            else float(self.contract.options["maxRetryWait"])
         )
         self.start: float | None = 0.0 if first else self._first_window()
         self.bound = self._bound()
@@ -842,11 +846,11 @@ class _StepModel:
         args = self.refs.call_defs.get(self.step, {}).get("args", {})
         bounds = []
         if isinstance(args.get("deadline"), dict):
-            bounds.append(float(args["deadline"]["seconds"]))
+            bounds.append(duration_seconds(args["deadline"]))
         if self.call in POLLING_CALLS:
             wait = args.get("waitTimeout")
             bounds.append(
-                float(wait["seconds"]) if wait is not None else self.contract.options["waitTimeout"]
+                duration_seconds(wait) if wait is not None else self.contract.options["waitTimeout"]
             )
         return min(bounds) if bounds else None
 

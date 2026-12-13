@@ -1,0 +1,91 @@
+{
+  "schemaVersion": "0.1",
+  "id": "requests/use-after-close",
+  "title": "Every call after close() is a ConfigurationError that says the client is closed, and nothing is sent",
+  "description": "CONTRACT.md, \"Configuration and secrets\": closing is optional, but after it every call on the client raises ConfigurationError before sending anything, with a message that says the client is closed. Python raised a bare RuntimeError, which `except AlsoAskedError` misses, and TypeScript and PHP stayed usable. The calls cover a GET, the keyed POST of performSearch and a DELETE. The injected-client case closes a client built on the stack's default client, which the SDK doesn't close but still refuses to use. Not for Rust, which has no close: dropping the client closes it.",
+  "contract": ["2.2", "2.5"],
+  "tags": ["local", "synthetic"],
+  "onlyFor": ["php", "typescript", "dotnet", "python", "go"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "method.close"
+    },
+    {
+      "id": "s2",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s3",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    },
+    {
+      "id": "s4",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": "$any"
+      },
+      "s2": {
+        "error": {
+          "class": "ConfigurationError",
+          "retryable": false,
+          "messageContains": ["closed"],
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s3": {
+        "error": {
+          "class": "ConfigurationError",
+          "retryable": false,
+          "messageContains": ["closed"],
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      },
+      "s4": {
+        "error": {
+          "class": "ConfigurationError",
+          "retryable": false,
+          "messageContains": ["closed"],
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        }
+      }
+    }
+  },
+  "cases": {
+    "sdk-client": {
+      "description": "The SDK's own client."
+    },
+    "injected-client": {
+      "description": "An injected default client: closing doesn't close it, but the SDK client still refuses every call.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "httpClient": "default"
+        }
+      }
+    }
+  }
+}
