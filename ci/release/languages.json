@@ -1,5 +1,5 @@
 {
-  "$comment": "Where each SDK keeps its version constant, read by release.py, and the CI jobs that run its conformance scenarios (conformanceJobs), every one of which ci_green.py requires to have succeeded before a release. A language without conformanceJobs can't release. Python's results check runs in the newest runtime's test job, TypeScript's in its conformance job; PHP's results check runs in its `php (8.5)` job (`mise run results`); .NET runs the scenarios inside its test suites until its `conformance results` job lands. Go and Rust name a job their CI doesn't have yet, so ci_green.py blocks a release from either until a runner and the results check exist. That gate only runs in a release workflow, and neither has one: for Go a pushed v* tag is the release (the module proxy serves it), so add a tag ruleset requiring the conformance job to the Go repo before its first tag.",
+  "$comment": "Where each SDK keeps its version constant, read by release.py, and the CI jobs that run its conformance scenarios (conformanceJobs), every one of which ci_green.py requires to have succeeded before a release. A language without conformanceJobs can't release. Python's results check runs in the newest runtime's test job, TypeScript's in its conformance job; PHP's results check runs in its `php (8.5)` job (`mise run results`); .NET's results check runs in its `conformance results` job. Go and Rust name a job their CI doesn't have yet, so ci_green.py blocks a release from either until a runner and the results check exist. That gate only runs in a release workflow, and neither has one: for Go a pushed v* tag is the release (the module proxy serves it), so add a tag ruleset requiring the conformance job to the Go repo before its first tag.",
   "languages": {
     "php": {
       "file": "src/Internal/Defaults.php",
@@ -14,7 +14,7 @@
     "dotnet": {
       "file": "Directory.Build.props",
       "pattern": "<Version>([^<]+)</Version>",
-      "conformanceJobs": ["test"]
+      "conformanceJobs": ["conformance results"]
     },
     "python": {
       "file": "src/alsoasked/_version.py",

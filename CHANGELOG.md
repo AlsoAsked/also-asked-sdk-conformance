@@ -8,6 +8,9 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- The release gate names .NET's `conformance results` job, which runs both builds and checks their results files, in
+  place of its `test` job.
+
 - `lifecycle/poll-fails-after-retried-post#three-resets` `requires` that the HTTP stack doesn't resend a request after
   a connection reset: Symfony's curl client resends a reset GET, so the three attempts never happen. The release gate
   names PHP's `php (8.5)` job, which runs `mise run results`, instead of its test job.
