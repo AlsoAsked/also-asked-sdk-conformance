@@ -6,6 +6,11 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+## [contract-v1.3.3] - 2026-12-13
+
+One scenario for text that was already there: `startSearch` has no wait bound. A patch (CONTRACT.md, "Versions"): no
+runner change is needed, and an SDK that already follows the text passes it.
+
 ### Added
 
 - `lifecycle/start-search-has-no-wait-bound` pins that `startSearch` has no wait bound: with `maxRetryWait` 3600 s, a
