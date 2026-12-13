@@ -762,10 +762,14 @@ class _Draws:
         self.values = [float(value) for value in values]
         self.count = 0
 
-    def take(self, *, consume: bool = True) -> float:
-        value = self.values[min(self.count, len(self.values) - 1)]
-        if consume:
-            self.count += 1
+    def peek(self) -> float:
+        """Return the next draw without taking it."""
+        return self.values[min(self.count, len(self.values) - 1)]
+
+    def take(self) -> float:
+        """Take the next draw."""
+        value = self.peek()
+        self.count += 1
         return value
 
 
@@ -866,7 +870,7 @@ class _StepModel:
             return "retry"
         return None
 
-    def run(self) -> None:  # noqa: C901, PLR0912 - one branch per timing rule
+    def run(self) -> None:  # noqa: C901, PLR0912, PLR0915 - one branch per timing rule
         """Walk the exchanges, checking windows, bounds and retry counts."""
         counted = conflicts = polls = 0
         previous, wait = self.start, 0.0
@@ -904,23 +908,35 @@ class _StepModel:
                 continue
             if kind == "conflict":
                 conflicts += 1
-                wait = self.contract.conflict(
-                    conflicts, seconds or 0.0, self.draws.take(consume=not last)
-                )
-                continue
+                # A typed 409 without a usable Retry-After counts it as 0 in the conflict formula.
+                wait = self.contract.conflict(conflicts, seconds or 0.0, self.draws.peek())
+                if not last:
+                    self.draws.take()
+                    continue
+                if self._sleeps(previous, kind, counted, counts=False, beyond=False):
+                    self.draws.take()
+                self._check_stopped(exchange, previous, wait, counted, kind=kind)
+                break
             # n counts the retries maxRetries covers, so a poll's 429 doesn't advance it.
             n = counted + 1
             if kind == "rate" and seconds is not None:
                 jitter = self.contract.limits["retryAfterJitter"][1]
-                wait = seconds + jitter * self.draws.take(consume=not last)
+                wait = seconds + jitter * self.draws.peek()
             else:
-                wait = self.contract.backoff(n, self.draws.take(consume=not last))
+                wait = self.contract.backoff(n, self.draws.peek())
             counts = not (kind == "rate" and poll)
             beyond = kind == "rate" and not poll and seconds is not None
             beyond = beyond and seconds > self.max_retry_wait  # type: ignore[operator]
             if last:
-                self._check_stopped(exchange, previous, wait, counted, counts=counts, beyond=beyond)
+                # A sleep cut at a bound or by a cancel still takes its draw; an attempt that
+                # ends the call takes none.
+                if self._sleeps(previous, kind, counted, counts=counts, beyond=beyond):
+                    self.draws.take()
+                self._check_stopped(
+                    exchange, previous, wait, counted, kind=kind, counts=counts, beyond=beyond
+                )
                 break
+            self.draws.take()
             if not self._same_request(index):
                 continue
             counted += counts
@@ -953,6 +969,49 @@ class _StepModel:
                     f"bound at {self.start + bound:g}; the SDK sleeps until the bound, then raises"
                 )
 
+    def _end(self, kind: str | None) -> float | None:
+        """Return when the call's bound for this kind of retry passes, or None without one.
+
+        `waitTimeout` and the deadline bound every retry; startSearch's 409 retries also stop at
+        `startSearchConflictBudget`.
+        """
+        bounds = [] if self.bound is None else [self.bound]
+        if kind == "conflict" and self.call == "op.startSearch":
+            bounds.append(self.contract.limits["startSearchConflictBudget"])
+        if not bounds or self.start is None:
+            return None
+        return self.start + min(bounds)
+
+    def _cancel_at(self) -> float | None:
+        """Return when a cancel step cancels this call, or None."""
+        return next(
+            (
+                float(s["at"])
+                for s in self.refs.scenario["steps"]
+                if s.get("cancel") == self.step and "at" in s
+            ),
+            None,
+        )
+
+    def _sleeps(
+        self, arrived: float | None, kind: str, counted: int, *, counts: bool, beyond: bool
+    ) -> bool:
+        """Whether the SDK starts a sleep after the call's last scripted response.
+
+        Not when the attempt ends the call: no retry remains, a 429 beyond `maxRetryWait`, the
+        bound already passed when the response arrived, or a cancel before it arrived. A sleep
+        that the bound or a cancel cuts short is still a sleep, and takes its draw.
+        """
+        if "error" not in self.outcome and "cancelled" not in self.outcome:
+            return False
+        if beyond or (counts and counted >= self.max_retries) or arrived is None:
+            return False
+        end = self._end(kind)
+        if end is not None and arrived >= end - EPSILON:
+            return False
+        cancel = self._cancel_at()
+        return cancel is None or cancel >= arrived - EPSILON
+
     def _check_stopped(
         self,
         exchange: dict[str, Any],
@@ -960,32 +1019,36 @@ class _StepModel:
         wait: float,
         counted: int,
         *,
-        counts: bool,
-        beyond: bool,
+        kind: str,
+        counts: bool = False,
+        beyond: bool = False,
     ) -> None:
-        """Report a call whose script ends where the SDK would still retry."""
+        """Report a call whose script ends where the SDK would still retry.
+
+        A script that ends on a retryable reply must end where the call does: no retry left, a
+        429 beyond `maxRetryWait`, a cancel, or a next sleep that a bound cuts (`waitTimeout`,
+        the deadline, or startSearch's 409 budget), which marks the step cut.
+        """
         if "error" not in self.outcome or beyond:
             return
         if counts and counted >= self.max_retries:
             return
+        end = self._end(kind)
         if (
             arrived is not None
-            and self.start is not None
-            and self.bound is not None
-            and arrived + wait > self.start + self.bound + EPSILON
-        ):
-            self.refs.cut_steps.add(self.step)
-            return
-        if (
-            arrived is not None
-            and self.start is not None
-            and self.bound is not None
-            and arrived + wait + self._lateness(arrived, wait) > self.start + self.bound + EPSILON
+            and end is not None
+            and arrived + wait + self._lateness(arrived, wait) > end + EPSILON
         ):
             self.refs.cut_steps.add(self.step)
             return
         cancelled = any(s.get("cancel") == self.step for s in self.refs.scenario["steps"])
         if cancelled or self.outcome["error"]["class"] == "SearchWaitTimeoutError":
+            return
+        if kind == "conflict":
+            self.refs.problem(
+                f"exchange {exchange['id']}: the script ends on a 409, but the SDK's next sleep "
+                "ends before the call's bound, so it sends another POST"
+            )
             return
         self.refs.problem(
             f"exchange {exchange['id']}: the script ends here, but the SDK retries "

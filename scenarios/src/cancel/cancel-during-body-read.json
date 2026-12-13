@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "0.1",
+  "id": "cancel/cancel-during-body-read",
+  "title": "Cancelling while the body is read ends the call with no retry",
+  "description": "Every call accepts the language's native cancellation (CONTRACT.md, \"Retries, timeouts and deadlines\"), during a body read too; PHP and sync Python use the runner's cancel seam. getSearch's 200 arrives at once, then its body pauses for 10 s (bodyGap), within the 30 s body inactivity limit; the cancel at 2 s ends the call as cancelled. An SDK that keeps reading, reports ApiTimeoutError or ApiConnectionError, or retries fails. The slow body keeps it out of the socket pass.",
+  "contract": ["2.6"],
+  "tags": ["synthetic", "in-process"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "review 2026-12-13 (SDK2-14); CONTRACT.md \"Retries, timeouts and deadlines\""
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "c1",
+      "cancel": "s1",
+      "at": 2
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search"
+        },
+        "bodyGap": 10
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "cancelled": true
+      }
+    },
+    "elapsed": {
+      "min": 2,
+      "max": 2.05
+    }
+  }
+}

@@ -8,6 +8,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Cancellation scenarios beyond the 429 sleep: `cancel/cancel-during-in-flight-request` (a GET waiting for its
+  headers), `cancel/cancel-during-body-read`, `cancel/cancel-during-conflict-sleep` and
+  `cancel/cancel-during-perform-search-poll-gap`. Each expects `cancelled` and no further request, and CONTRACT.md
+  ("Runners") says a cancelled step excuses neither an unconsumed reply nor an unexpected request.
+  `clock/cut-sleep-takes-its-jitter-draw` and `rate-limits/conflict-without-usable-retry-after` pin the two rules
+  below.
+
 - `rate-limits/retry-after-clamped-to-a-year` (a 400-digit value, 31536001 and a year-9999 date, each reported as
   `retryAfter` 31536000 with a `RateLimitError` at once), `rate-limits/retry-after-with-malformed-date-header` (an
   RFC 850, RFC 3339 or wrong-weekday `Date` counts as absent, so the local clock measures the Retry-After) and
@@ -312,6 +319,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- **Correction:** a jittered sleep that starts and is then cut, at a bound or by cancellation, takes its draw
+  (CONTRACT.md, "Retries, timeouts and deadlines", jitter): the SDK needs the jittered length to know whether the
+  sleep passes the bound. Only an attempt that ends the call draws nothing, now including one whose bound has
+  already passed, or that a cancel ended, when its response arrives. The reference timing model draws the same way;
+  no committed scenario relied on the old model, so none changed.
+- **Correction:** a typed 409 `idempotency_key_in_progress` without a usable `Retry-After` counts it as 0 in the
+  conflict formula, so `conflictMinimumWait` sets the floor; "Rate limits" said backoff applies, which the reference
+  checks never did.
 - **Correction:** `Retry-After` (CONTRACT.md, "Rate limits"): a delta-seconds value of any length is parsed without
   overflow or warning, and every delay, either form, is clamped to 0 … 31536000 s (365 days) before it is used and
   before it is reported as `retryAfter`; an IMF-fixdate whose weekday isn't its date's, or whose date doesn't exist,
@@ -365,6 +380,9 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Fixed
 
+- The reference checks now fail a script that ends on a typed 409 before the call would end: the next 409 sleep must
+  pass `waitTimeout`, the deadline or startSearch's `startSearchConflictBudget`, which marks the step cut. A script
+  that dropped its last two 409s used to pass when its IDs agreed.
 - The reference tools' derivation (and so the values written into expanded scenarios) had five gaps, none of which any
   committed scenario hit. A Ray ID comes from a Cloudflare JSON body's `ray_id` when the reply has no `CF-Ray`, and
   `rayIds` counts it. A reply delayed in time but answered is no longer treated as timed out because the step ends in

@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "0.1",
+  "id": "clock/cut-sleep-takes-its-jitter-draw",
+  "title": "A retry sleep cut at waitTimeout still takes its jitter draw, so a later call's sleep gets the next one",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\" (jitter): a sleep cut by a bound or by cancellation still takes its draw; only an attempt that ends the call draws nothing. random [0, 0.5]. s1: performSearch with waitTimeout 0.3 s (so the one-term POST is async) gets a typed internal_server 500, not ambiguous; its backoff, min(8, 1 x 2^0) x (0.5 + 0.5 x 0) = 0.5 s on the first draw, is cut at 0.3 s and the call raises ApiTimeoutError. s2 starts at 0.3 s: getAccount's 429 with Retry-After 0 sleeps 0 + 1 x 0.5 = 0.5 s on the second draw and retries at 0.8 s. An SDK that draws nothing for the cut sleep gives s2 the first draw and retries at once.",
+  "contract": ["2.6", "2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "review 2026-12-13 (INT-6); CONTRACT.md \"Retries, timeouts and deadlines\""
+  },
+  "random": [0, 0.5],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "waitTimeout": {
+          "seconds": 0.3
+        }
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0.3, 0.31]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:00 GMT"]]
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0.8, 0.81]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiTimeoutError",
+          "retryable": true,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "attempts": 1,
+          "secretsAbsent": true
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        }
+      }
+    },
+    "elapsed": {
+      "min": 0.8,
+      "max": 0.85
+    }
+  }
+}

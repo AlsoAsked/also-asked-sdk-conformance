@@ -1123,11 +1123,15 @@ The retry rule is by response class, not a closed status list.
   `Retry-After` sleep), in the order it sleeps, and never for a poll gap or for an attempt that ends the call. A
   scenario's `random` list gives the draws in turn; after it runs out, its last value repeats
   (`clock/jitter-draw-order`). An attempt that ends the call (no retry remains, a 429 beyond `maxRetryWait`, a
-  non-retryable status) draws nothing, so the next sleep of a later call gets the next unused draw, not the one after
-  it (`clock/no-jitter-draw-for-ending-attempt`).
+  non-retryable status, a bound already passed or a cancel when its response arrives) draws nothing, so the next
+  sleep of a later call gets the next unused draw, not the one after it (`clock/no-jitter-draw-for-ending-attempt`).
+  A sleep that starts and is then cut, at a bound or by cancellation, still takes its draw: the SDK needs the jittered
+  length to know whether the sleep passes the bound (`clock/cut-sleep-takes-its-jitter-draw`,
+  `cancel/cancel-during-conflict-sleep`).
 - A 409 whose body is a JSON object with `status` exactly `idempotency_key_in_progress` is counted separately from
   `maxRetries`: retry n waits `min(conflictIntervalCap, max(Retry-After,
-  conflictMinimumWait) × 2^(n−1))` plus the Retry-After jitter. `performSearch` keeps retrying a 409 until
+  conflictMinimumWait) × 2^(n−1))` plus the Retry-After jitter, where a missing or unusable `Retry-After` counts as
+  0, so `conflictMinimumWait` sets the floor; it is never backoff (`rate-limits/conflict-without-usable-retry-after`). `performSearch` keeps retrying a 409 until
   `waitTimeout` or the deadline; `startSearch` stops after `startSearchConflictBudget`, measured from the call's start
   like `waitTimeout`: its last sleep is cut at the budget, then it raises. When either runs out, the SDK
   raises `SearchOutcomeUnknownError`, whose message adds that the key becomes usable again within 6 minutes. Any
@@ -1179,7 +1183,10 @@ The retry rule is by response class, not a closed status list.
   iteration of `iterateSearches`, not one request. The `deadline` option of `iterateSearches` bounds each page
   request, since each page is a call; a caller who wants one bound on the walk wraps it in the language's native
   deadline.
-- Every call accepts the language's native cancellation; sleeps and polls honour it. Cancelling neither stops nor
+- Every call accepts the language's native cancellation; requests in flight, body reads, sleeps and polls honour it,
+  and a cancelled call sends nothing more (`cancel/cancel-during-in-flight-request`,
+  `cancel/cancel-during-body-read`, `cancel/cancel-during-conflict-sleep`, `cancel/cancel-during-rate-limit-sleep`,
+  `cancel/cancel-during-perform-search-poll-gap`, `lifecycle/cancel-during-poll-sleep`). Cancelling neither stops nor
   refunds a search, and an auto-generated key is lost on cancellation unless the caller read or supplied it.
 - A deadline that ends a 429 sleep raises the last response's `RateLimitError`, unless an earlier POST /search attempt
   was ambiguous (`SearchOutcomeUnknownError`) or the call is waiting on a known search ID (`SearchWaitTimeoutError`).
@@ -1360,7 +1367,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   `rate-limits/retry-after-with-malformed-date-header`). Every delay, either form, is clamped to 0 … 31536000 s
   (365 days) before it is used and before it is reported as `retryAfter`
   (`rate-limits/retry-after-clamped-to-a-year`). The raw value never goes to a lenient date or number parser.
-- An unparsable or missing `Retry-After` means backoff.
+- An unparsable or missing `Retry-After` on a 429 means backoff. On a typed 409 `idempotency_key_in_progress` it
+  counts as 0 in the conflict formula ("Retries, timeouts and deadlines"), so `conflictMinimumWait` sets the floor,
+  never backoff (`rate-limits/conflict-without-usable-retry-after`).
 - Sleep = delay + the Retry-After jitter. `maxRetryWait` is checked against the un-jittered delay; beyond it the SDK
   raises at once (429 only). Errors expose `retryAfter`. Classification never looks at `remaining`. The
   `RateLimitError` message states the wait in whole seconds and never mentions `resetAt`.
@@ -1707,7 +1716,7 @@ was due, not when the reply left: after a timeout fault or `delayHeaders` it is 
 which no scenario depends on.
 
 A runner fails on an unknown field or step kind (an unknown key in a step's expectation or at the top level of
-`expect` included), an unconsumed reply or an unexpected request. In process it
+`expect` included), an unconsumed reply or an unexpected request; a cancelled step excuses neither. In process it
 also checks what the socket pass checks on the wire, so a scenario that runs only in process isn't left
 unchecked: every listed header, the `Idempotency-Key` value of each request (the scenario's key, the same across
 `sameIdempotencyKeyAs`, different across `distinctIdempotencyKeys`), and `exactlyOnce` and `forbidden` headers. It
@@ -1816,8 +1825,9 @@ runner checks both. A runner that doesn't know a condition runs the scenario. Th
   through `spec/models.json` (`tools/normalise.py`), and a webhook step's error class and `reason` against its
   vector's. `tools/references.py` also replays each call's retries: no retry past `maxRetries` (a poll's 429s
   excepted) or past `maxRetryWait`, no reply retried that the table never retries, no script that ends where the SDK
-  would still retry, and no attempt sent past the call's bound (`waitTimeout`, the deadline, startSearch's 409
-  budget). The timing model sends each attempt when the previous response arrived (delayed headers and body gaps
+  would still retry (a typed 409 included: the script must end where the next sleep passes `waitTimeout`, the
+  deadline or startSearch's 409 budget), and no attempt sent past the call's bound (`waitTimeout`, the deadline,
+  startSearch's 409 budget). The timing model sends each attempt when the previous response arrived (delayed headers and body gaps
   included) plus its wait. `elapsed` isn't derived.
 - `python tools/spec.py check` also fails when `spec/openapi.json` differs from the canonical-JSON SHA-256 in
   `spec/SOURCE.json`, when a `serverDefaults` pointer in `defaults.json` doesn't resolve to its value, and when the
