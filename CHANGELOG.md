@@ -409,6 +409,19 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   same one.
 - CONTRACT.md's `Contract version:` line said `contract-v1.1.14` through the releases since. `python tools/contract.py
   check` now fails when the line isn't the newest release in this changelog, so a release commit updates both.
+- The mock server judged or served several things wrongly. `POST /_mock/deliver` reported a failed delivery when the
+  handler answered before the body was sent (a 413 on the `Content-Length`, or a final status to `Expect:
+  100-Continue`); it now reports the handler's status, and an unknown `kind` is a 400 instead of a valid delivery. An
+  eval session answered a repeat under a held key with a 409 and compared only the terms: it now compares the inputs
+  as the server does and replays the search, holding a synchronous repeat like the first POST, and its 429 says
+  `X-RateLimit-Remaining: 0`. A `timeScale` that isn't a number in (0, 1], or a session body that isn't an object, is
+  a 400; the session's placeholder values now include `$liveKey`, `$apiKey` and `$closedPortBaseUrl`. A
+  `reset-before-write` request's headers are now checked (only its body goes unchecked), an API key is redacted
+  wherever it occurs in the verdict (a target, a body, a failure), and `trickleHeaders` sends the reply's own header
+  lines one at a time instead of padding lines. A case's own `distinctIdempotencyKeys` now replaces the scenario's.
+  The self-test now checks each reply's `Date` and headers, that each negative control fails on its own key, and the
+  request checks that no scenario exercised. A runner adopts nothing; an LLM eval harness that expected the 409 on a
+  repeat now sees a replay.
 
 ## [contract-v1.1.23] - 2026-12-12
 

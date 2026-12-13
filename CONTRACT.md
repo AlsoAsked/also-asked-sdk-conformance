@@ -1584,8 +1584,10 @@ don't run them: their native deadline ends a call like a cancellation, which the
 - Replies: status, headers as ordered `[name, value]` pairs (casing and duplicates kept), and a body (`json`, `text`, a
   byte-exact `file` under `scenarios/bodies/`, or `generated`), or a pre-encoded body (`encoding`, whose `cut` with
   the `short-encoded-body` fault ends the compressed stream early under a matching Content-Length), plus `fault`
-  (`reset-before-write`, `reset-after-write`, `timeout`, `truncated-body`, `bad-encoding`, `short-encoded-body`),
-  `delayHeaders` (with `trickleHeaders`, the header block arrives a line at a time over those seconds) and
+  (`reset-before-write`, `reset-after-write`, `timeout`, `truncated-body`, `bad-encoding`, `short-encoded-body`; the
+  mock checks a `reset-before-write` request's line and headers, and only its body, never read, goes unchecked),
+  `delayHeaders` (with `trickleHeaders`, the reply's own header lines arrive one at a time, spread evenly over those
+  seconds) and
   `bodyGap`. A wire-only scenario's `expect.realTime.max` is a real-seconds ceiling for the call, which the runner
   measures on a monotonic clock; a reply that the SDK must cut short is only proved by it.
 - Seams: `random` is the sequence the randomness seam returns (default `[0]`); `keys` is the sequence the key seam
@@ -1905,12 +1907,12 @@ response carries `Connection: close`, so request counts and bodies are exact in 
 
 | Route | What it does |
 |---|---|
-| `POST /_mock/sessions` | `{"scenario": id, "case": name}`, `{"example": name}` or `{"eval": behaviour}`, with an optional `timeScale` in (0, 1] (default 1) that scales the server's real sleeps (`delayHeaders`, `bodyGap`, the timeout fault's hold, an eval session's waits); returns `id`, `prefix`, `baseUrl` and the placeholder values |
-| `GET /_mock/sessions/{id}` | The verdict: `passed`, `failures`, `unconsumed`, `unchecked` and the requests seen (API keys redacted, each with `t` and `duration`); an eval session adds `eval` |
+| `POST /_mock/sessions` | `{"scenario": id, "case": name}`, `{"example": name}` or `{"eval": behaviour}`, with an optional `timeScale`, a number in (0, 1] (default 1), that scales the server's real sleeps (`delayHeaders`, `bodyGap`, the timeout fault's hold, an eval session's waits); returns `id`, `prefix`, `baseUrl` and the values of every placeholder ("Placeholders"), `$apiKey` when the scenario's client has a key. Any other body is a 400 |
+| `GET /_mock/sessions/{id}` | The verdict: `passed`, `failures`, `unconsumed`, `unchecked` and the requests seen (each with `t` and `duration`); an eval session adds `eval`. An API key never appears in it: the request's own keys and the fixtures' are redacted wherever they occur, in a header, the target, a body or a failure |
 | `DELETE /_mock/sessions/{id}` | Forget a session |
 | `GET /_mock/closed-port` | A loopback port with nothing listening |
 | `GET /_mock/connects`, `DELETE /_mock/connects` | The proxy `CONNECT` lines seen, and clearing them |
-| `POST /_mock/deliver` | Sign and deliver a webhook: `{"url", "signingKey", "kind"}` with kind `valid`, `tampered`, `stale`, `empty`, `other-environment` or `large` (`bytes`; the padded body is its own event, its `event_id` differing from the valid delivery's, so a handler that queues each event ID once still queues it); a delivery that can't connect answers 502 with `error` |
+| `POST /_mock/deliver` | Sign and deliver a webhook: `{"url", "signingKey", "kind"}` with kind `valid`, `tampered`, `stale`, `empty`, `other-environment` or `large` (`bytes`; the padded body is its own event, its `event_id` differing from the valid delivery's, so a handler that queues each event ID once still queues it); the delivery answers with the handler's `status`, also when the handler answered before the body was sent (a final status to `Expect: 100-Continue`, or a 413 on the `Content-Length`); a delivery that can't connect answers 502 with `error`, and an unknown kind is a 400 |
 | `GET /_mock/health` | Liveness |
 | `CONNECT host:port` | Recorded, then the connection is closed (the proxy case) |
 
@@ -1926,8 +1928,13 @@ previous one.
 Eval sessions (`{"eval": behaviour}`, for the LLM eval of contract, `llm-eval/PROTOCOL.md`) are not
 scripted. They answer `getAccount`, `performSearch`, `getSearch`, `listSearches` and `deleteSearch` by behaviour, with
 real clocks (`timeScale` scales their waits) and the headers a reply carries. A POST creates a search once per
-`Idempotency-Key` and replays it after (`Idempotent-Replayed: true`; other terms under the key are a 422
-`idempotency_key_mismatch`; a synchronous replay while the first POST is still held is a 409). `async: true` is
+`Idempotency-Key` and replays it after (`Idempotent-Replayed: true`). The repeat's inputs are compared as the
+server compares them ("Idempotency": trimmed terms with repeats merged, every option with the server default filled
+in, coordinates to 7 decimal places, never `async`); other inputs under the key are a 422 `idempotency_key_mismatch`.
+A repeat while the first POST is still held is replayed too, an async one at once and a synchronous one held like the
+first, until the search completes or its own window ends. The mock creates the search as it claims the key, so it
+never answers the 409 `idempotency_key_in_progress` of the server's brief creation window; scripted scenarios cover
+that 409. `async: true` is
 answered at once with the running search; a synchronous POST is held until the search completes or the window ends
 (`serverSynchronousWait` from `contract/defaults.json`), and a client that hangs up leaves the search created. The
 error `status` strings are types of `contract/errors.json`. The verdict adds `eval`: `behaviour`, `searchesCreated`,
@@ -1944,7 +1951,7 @@ carries `eval` (`created` or `replayed`, and the `searchId`) and `reply` (the st
 | `unknown-status` | `GET /search/{id}` answers any ID with status `reviewing` and the queries set |
 | `history` | 250 searches in pages of `count`, 32-character IDs; three of every five are older than 30 days (31, 45 and 200 days), two recent (1 and 29 days), some deleted; `DELETE` answers 204 |
 | `untyped-500` | Every POST answers an nginx HTML 500 and creates nothing |
-| `error-402`, `error-429`, `error-422` | Every request answers that typed error (429 with `Retry-After: 900`) |
+| `error-402`, `error-429`, `error-422` | Every request answers that typed error (429 with `Retry-After: 900` and `X-RateLimit-Remaining: 0`) |
 
 ## Examples
 

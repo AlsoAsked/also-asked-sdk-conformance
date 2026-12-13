@@ -126,5 +126,60 @@ class ApiPrefixTest(unittest.TestCase):
         )
 
 
+class AcceptEncodingTest(unittest.TestCase):
+    def test_q_values_and_the_wildcard(self) -> None:
+        accepts = server.accepts_encoding
+        self.assertTrue(accepts("gzip, br", "gzip"))
+        self.assertFalse(accepts("gzip;q=0, br", "gzip"))
+        self.assertTrue(accepts("*", "zstd"))
+        self.assertFalse(accepts("*, zstd;q=0", "zstd"))
+        self.assertFalse(accepts("*;q=0", "gzip"))
+        self.assertTrue(accepts("gzip;q=0.5", "gzip"))
+        self.assertFalse(accepts("", "gzip"))
+
+
+class RequestCheckTest(unittest.TestCase):
+    def start(self) -> None:
+        """Open a session on operations/get-account (Python 3.11 has no @override for setUp)."""
+        self.mock = server.MockServer(("127.0.0.1", 0), server.Repository(ROOT))
+        self.addCleanup(self.mock.server_close)
+        self.session = server.Session(
+            self.mock, "0123456789abcdef", {"scenario": "operations/get-account"}
+        )
+
+    def failures(self, headers: list[tuple[str, str]], query: dict[str, list[str]]) -> list[str]:
+        self.start()
+        exchange = self.session.exchanges[0]
+        exchange.failures = []
+        request = server.Request("GET", "/account", headers, b"")
+        self.session.check_request(exchange, request, "/account", query)
+        return list(exchange.failures)
+
+    def headers(self) -> list[tuple[str, str]]:
+        return [
+            ("Accept", "application/json"),
+            ("User-Agent", "also-asked-go/1.0.0 (go/1.26)"),
+            ("X-Api-Key", server.SANDBOX_KEY),
+        ]
+
+    def test_a_correct_request_passes(self) -> None:
+        self.assertEqual(self.failures(self.headers(), {}), [])
+
+    def test_an_unexpected_query_fails_and_the_key_is_redacted(self) -> None:
+        failures = self.failures(self.headers(), {"api_key": [server.SANDBOX_KEY]})
+        self.assertEqual(len(failures), 1)
+        self.assertNotIn(server.SANDBOX_KEY, failures[0])
+
+    def test_a_repeated_required_header_fails(self) -> None:
+        failures = self.failures([*self.headers(), ("Accept", "application/json")], {})
+        self.assertEqual(failures, ["header Accept was sent 2 times, expected once"])
+
+    def test_date_is_the_window_start_or_the_last_earlier_one(self) -> None:
+        self.start()
+        exchange = self.session.exchanges[0]
+        window = exchange.spec["request"].get("window")
+        self.assertEqual(self.session.virtual_time(exchange), float(window[0]) if window else 0.0)
+
+
 if __name__ == "__main__":
     unittest.main()
