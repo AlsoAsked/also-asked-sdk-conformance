@@ -8,6 +8,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `lifecycle/poll-fails-after-retried-post#three-resets` `requires` that the HTTP stack doesn't resend a request after
+  a connection reset: Symfony's curl client resends a reset GET, so the three attempts never happen. The release gate
+  names PHP's `php (8.5)` job, which runs `mise run results`, instead of its test job.
+
 - A webhook vector's `onlyFor` narrows the languages that owe its `webhook-vector/<name>` result, as a scenario's does
   (the manifest's `vectors` are now `{name, onlyFor?}`), so the two TypeScript-only `request-over-cap-*` vectors need no
   skip entry in the other SDKs. `body-exactly-at-cap` and `body-over-cap` use the stream or request form, which PHP,

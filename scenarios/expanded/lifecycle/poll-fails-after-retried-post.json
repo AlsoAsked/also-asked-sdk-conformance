@@ -631,6 +631,7 @@
     },
     "three-resets": {
       "description": "The poll's connection is reset three times.",
+      "requires": "the HTTP stack doesn't resend a request after a connection reset",
       "exchanges": [
         {
           "id": "x1",

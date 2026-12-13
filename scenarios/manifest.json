@@ -1634,7 +1634,8 @@
           "name": "deleted"
         },
         {
-          "name": "three-resets"
+          "name": "three-resets",
+          "requires": "the HTTP stack doesn't resend a request after a connection reset"
         },
         {
           "name": "three-typed-500s"
