@@ -297,6 +297,10 @@ def _duplicate_signature(headers: list[list[str]]) -> list[list[str]]:
     return out
 
 
+def _comma_join_signature(headers: list[list[str]]) -> list[list[str]]:
+    return [[n, f"{v},{v}" if n == "X-Alsoasked-Signature" else v] for n, v in headers]
+
+
 def _upper_signature(headers: list[list[str]]) -> list[list[str]]:
     return [[n, v.upper() if n == "X-Alsoasked-Signature" else v] for n, v in headers]
 
@@ -629,6 +633,28 @@ RECIPES = [
         "v1.1-success",
         _error("WebhookVerificationError", "missing_header"),
         edit_headers=_without("X-Alsoasked-Timestamp"),
+    ),
+    Recipe(
+        "missing-signature-header",
+        "A missing signature header alone is missing_header",
+        "v1.1-success",
+        _error("WebhookVerificationError", "missing_header"),
+        edit_headers=_without("X-Alsoasked-Signature"),
+    ),
+    Recipe(
+        "signature-comma-joined",
+        "Two signatures joined by a comma in one header value are malformed, not a list",
+        "v1.1-success",
+        _error("WebhookVerificationError", SIGNATURE_FORMAT),
+        edit_headers=_comma_join_signature,
+    ),
+    Recipe(
+        "body-exactly-at-cap",
+        "A body exactly as long as the cap is read and verified through a stream or request form",
+        "v1.1-success",
+        {"event": EVENT},
+        forms=["stream", "request"],
+        max_body_bytes=6189,
     ),
     Recipe(
         "body-over-cap",

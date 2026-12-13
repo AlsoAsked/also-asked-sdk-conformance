@@ -8,6 +8,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Three webhook vectors for header and cap edges nothing exercised: `missing-signature-header` (a missing signature
+  header alone is `missing_header`, as a missing timestamp already was), `signature-comma-joined` (two signatures joined
+  by a comma in one value are malformed, not a list: the list-valued rule is for separate header values) and
+  `body-exactly-at-cap` (a body as long as the cap is read, through a stream or request form). A repeated JSON
+  property and a wrong-typed one are left out: CONTRACT.md doesn't say what each language's decoder does with them
+  (a lenient one reads `"id": 12345` as a string), so they need a rule first.
+
 - Scenarios for typed bodies on other statuses, polls after a retried poll and a few server behaviours no scenario sent:
   - `errors/typed-bodies-on-other-statuses`: the class follows the body's `status` and `statusCode` is the reply's, on a
     typed `not_found` 410, `invalid_api_key` 407, `missing_api_key` 400 and `internal_server` 503 (PHP had a hard-coded
