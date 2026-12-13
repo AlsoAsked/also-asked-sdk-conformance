@@ -61,6 +61,17 @@ def server_error_retryable(status: int | None) -> bool:
     return status is not None and status >= HTTP_SERVER and status not in NEVER_RETRIED
 
 
+def _succeeded_reply(reply: dict[str, Any]) -> bool:
+    """Whether a reply is a complete 2xx (a search ID is known from it)."""
+    status = reply.get("status")
+    return (
+        status is not None
+        and HTTP_OK <= status < HTTP_REDIRECT
+        and reply.get("fault") not in CUT_OFF
+        and "delayHeaders" not in reply
+    )
+
+
 WAIT_CALLS = {"op.performSearch", "helper.waitForSearch"}
 SEARCH_CALLS = {"op.getSearch", "op.performSearch", "op.startSearch", "helper.waitForSearch"}
 WEBHOOK_CALLS = {"helper.verifyWebhook", "helper.verifyWebhook.request"}
@@ -200,17 +211,45 @@ class Decisions:
             return str(typed)
         return str(self.errors["classification"]["statusFallbacks"].get(str(status), "ApiError"))
 
-    def _cut_by_deadline(self, step: str, error: dict[str, Any], last: dict[str, Any]) -> bool:
-        """Whether a deadline ended a backoff sleep after a retryable 5xx.
+    def _bound_cut(
+        self, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]
+    ) -> str | None:
+        """Return the class a bound that ended a sleep after a retryable 5xx calls for, or None.
 
-        The call raises ApiTimeoutError with that response's metadata (CONTRACT.md, "Retries,
-        timeouts and deadlines").
+        A `deadline` or `waitTimeout` that cuts a backoff sleep after a retryable 5xx raises
+        SearchWaitTimeoutError once the search ID is known (a 2xx POST or poll before, or
+        waitForSearch's own ID), and ApiTimeoutError with that response's metadata otherwise
+        (CONTRACT.md, "Retries, timeouts and deadlines"). After an ambiguous POST attempt it is
+        SearchOutcomeUnknownError, which the outcome rule above derives. None when the step has no
+        bound, or the error isn't one of those two classes.
         """
-        return (
-            error["class"] == "ApiTimeoutError"
-            and "deadline" in self.steps.get(step, {}).get("args", {})
-            and server_error_retryable(last.get("status"))
+        call = self.steps.get(step, {})
+        args = call.get("args", {})
+        last = exchanges[-1]["reply"]
+        if (
+            error["class"] not in {"ApiTimeoutError", "SearchWaitTimeoutError"}
+            or not ({"deadline", "waitTimeout"} & set(args))
+            or not server_error_retryable(last.get("status"))
+        ):
+            return None
+        known = call.get("call") == "helper.waitForSearch" or any(
+            _succeeded_reply(e["reply"]) for e in exchanges[:-1]
         )
+        return "SearchWaitTimeoutError" if known else "ApiTimeoutError"
+
+    def _bound_cut_checked(
+        self, label: str, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]
+    ) -> bool:
+        """Check the class of a bound-cut error; True when the step is one."""
+        bound = self._bound_cut(step, error, exchanges)
+        if bound is None:
+            return False
+        if error["class"] != bound:
+            self.refs.problem(
+                f"{label}.class is {error['class']}; a bound that cuts a sleep after a 5xx "
+                f"calls for {bound}"
+            )
+        return True
 
     def check_error(
         self, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]
@@ -259,9 +298,9 @@ class Decisions:
             ):
                 expected = "SearchOutcomeUnknownError"
         if (
-            expected is None
+            self._bound_cut_checked(label, step, error, exchanges)
+            or expected is None
             or error["class"] in {"SearchWaitTimeoutError", "SearchDeletedError"}
-            or self._cut_by_deadline(step, error, last)
         ):
             return
         if error["class"] != expected:

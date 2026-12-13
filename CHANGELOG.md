@@ -8,6 +8,12 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Bound-cut scenarios for the paths .NET was proven to break: `idempotency/lost-after-typed-500-wait-timeout` (a typed
+  500, a lost retry and a `waitTimeout` that cuts the next backoff: `SearchOutcomeUnknownError` with the 500's
+  metadata), `lifecycle/typed-500-wait-timeout-cut` (a typed 500 on the POST and the backoff cut: `ApiTimeoutError`,
+  whose `requestId` is the last of `requestIds`, with the 500's `rayId` and `credits`) and its `deadline` twin
+  `lifecycle/typed-500-deadline-cut` (PHP, Python's sync client, Rust and Go). Python passes them.
+
 - `wire/compressed-error-body` (wire only): a gzip-compressed typed 404 reaches `getSearch` and `waitForSearch` as a
   `NotFoundError` with the body's message. The real nginx gzips every 403 and 404 when the request allows it, and an
   SDK that decodes gzip only on a 2xx loses the type, which breaks "a 404 while waiting means the search is gone" and
@@ -81,17 +87,17 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   - `faults/deadline-after-answered-attempt` (PHP, Python's sync client, Rust and Go): a `deadline` that ends a backoff
     sleep outside `performSearch` raises `ApiTimeoutError` with the last response's metadata, and one that ends a 429
     sleep the 429's `RateLimitError`, for `getAccount`, `listSearches` and `getSearch`. CONTRACT.md, "Retries,
-    timeouts and deadlines", now says so (the owner's decision of 2026-12-13; PHP and Python already do it). With
-    Python's deadline error dropping `credits` and `rateLimit`, every earlier scenario still passed (PHP's 07ec37f
-    escaped the same way) and the typed-500 case fails.
+    timeouts and deadlines", now says so (the owner's decision of 2026-12-13; PHP and Python already do it). A mutated
+    Python SDK whose deadline error drops `credits` and `rateLimit` passed every earlier scenario (PHP's 07ec37f
+    escaped the same way); the typed-500 case fails it.
 
 - `lifecycle/wait-timeout-ends-perform-search` (in process): the `waitTimeout` counterpart of
   `lifecycle/deadline-option-error-carries-key`, which only PHP, Python's sync client, Rust and Go run because it
   passes the `deadline` option. A `waitTimeout` ends `performSearch` the same three ways in every SDK: after an
   ambiguous synchronous POST (`SearchOutcomeUnknownError`), in a 429 sleep (`RateLimitError`) and in a poll sleep
   (`SearchWaitTimeoutError` with the key and the last poll's metadata). TypeScript, .NET and async Python never saw
-  `waitTimeout` end a `performSearch`; with Python ignoring `waitTimeout` in bounded sleeps, the new 429-sleep case
-  fails in both lanes.
+  `waitTimeout` end a `performSearch`; a mutated Python SDK that ignores `waitTimeout` in bounded sleeps fails the new
+  429-sleep case in both lanes.
 
 - Five scenarios, one per request kind, for a failure after an answered attempt: `faults/failures-on-get-search`,
   `-list-searches`, `-delete-search`, `-iterate-searches-page-2` and `-perform-search-poll`. Each has cases for a
@@ -99,8 +105,8 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   typed 500s and three untyped 502s, and each expects the class the retry table gives and the metadata of the last
   response among that request's attempts (later pages and polls keep their own attempts, never the earlier request's).
   Before, a `GET` got only 200, 500 and a reset on a poll, 200 and 429 on a page, and so on, so a code path of its own
-  for one kind went unchecked. An error that carries the first attempt's Ray ID fails 20 of these cases in the Python
-  SDK's in-process pass.
+  for one kind went unchecked. A mutated Python SDK whose errors carry the first attempt's Ray ID fails 20 of these
+  cases in its in-process pass.
 
 - The expander also writes an error's `present` and `absent` lists from what its script gives it, so an author lists
   only the names where variants differ.
@@ -124,7 +130,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   typed 500s, an `ApiConnectionError` after three resets, `SearchDeletedError`) and its message never says a search
   may have been created and charged, since the caller would then resend a search that already exists. Python
   1.0.0-beta.1 had that bug and TypeScript's fix a8b91fc was unit-tested only: with Python's fix (c6239ed) reverted,
-  every other scenario still passed and these fail.
+  every other scenario still passed and these fail. `lifecycle/poll-cut-by-wait-timeout-after-retried-post` adds the
+  case where a `waitTimeout` ends the first poll after the retry (an attempt cut, or a retry sleep after a typed 500):
+  the error is `SearchWaitTimeoutError` with the ID, never `SearchOutcomeUnknownError`, and both cases fail with the
+  fix reverted.
 
 - The expander now writes into each expectation every value `tools/references.py` works out from the script
   (`tools/derive.py`). An error expectation gets `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` (the
@@ -135,7 +144,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   checks still compare it. Before, a runner compared only what a scenario typed: `rayId` was listed as present
   without a value in 108 of 128 error expectations, `credits` in 39 of 62, and `performSearch` success steps stated
   none of `rayId`, `credits` or `rateLimit` beyond one. A value shared by a scenario and its cases is written only
-  when every variant gives it. In the Python SDK's in-process pass, a `performSearch` that returns the first
+  when every variant gives it. In a mutated Python SDK's in-process pass, a `performSearch` that returns the first
   response's `credits`, Ray ID and rate limit instead of the final poll's passed all 512 results before and fails 15
   now, and an error that carries the first attempt's Ray ID fails 40, up from 14. An error expectation also gets its
   `retryable`, and its `statusCode` and `type` where the class has them and the last reply gives one. The two
@@ -162,6 +171,12 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- The Q3 rule for a deadline outside `performSearch` is scoped to calls that send no POST /search and wait on no
+  search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`). `startSearch`
+  follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive
+  the class of a deadline or `waitTimeout` that cuts a sleep after a retryable 5xx: `SearchWaitTimeoutError` once the
+  search ID is known, `ApiTimeoutError` otherwise; they used to accept `ApiTimeoutError` anywhere.
+- The `webhooks/signature-comma-joined` vector now expects the first element to verify (see Added).
 - **A release needs the SDK's conformance jobs to have succeeded.** `ci/release/ci_green.py`, which the release
   task and each release's verify job already run, now also requires each of the language's `conformanceJobs`
   (`ci/release/languages.json`) in the CI push run on the commit to have concluded success, and fails when a language

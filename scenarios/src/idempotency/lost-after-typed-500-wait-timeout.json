@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/lost-after-typed-500-wait-timeout",
+  "title": "A waitTimeout that cuts the backoff after a typed 500 and a lost response ends in SearchOutcomeUnknownError with the 500's metadata",
+  "description": "performSearch with waitTimeout 1.2 s: the POST gets a typed 500 (not ambiguous), is retried after 0.5 s and lost after the write (ambiguous), and the 1 s backoff is cut at the bound. The error is SearchOutcomeUnknownError and takes requestId, rayId, credits and rateLimit from the 500, the last response among the attempts (review). .NET's bound-cut path dropped them.",
+  "contract": ["2.4", "2.6", "2.8"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review; review"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "waitTimeout": {
+          "seconds": 1.2
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0.5, 0.51],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        },
+        "sameIdempotencyKeyAs": "x1"
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchOutcomeUnknownError",
+          "retryable": false,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "retryBefore": "2026-12-02T12:00:00Z",
+          "secretsAbsent": true
+        }
+      }
+    },
+    "elapsed": {
+      "min": 1.2,
+      "max": 1.25
+    }
+  }
+}
