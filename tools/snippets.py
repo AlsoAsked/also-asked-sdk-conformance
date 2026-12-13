@@ -312,6 +312,9 @@ def check_or_write(
                 problems.append(
                     f"{target}: a snippet differs from its example region; run `snippets.py write`"
                 )
+    # The retry comments are checked with or without coverage: every SDK runs the check with
+    # --no-coverage until its examples cover every concept.
+    problems.extend(retry_off_problems(regions, language))
     if not coverage:
         return problems
     covered = {concept for region in regions.values() for concept in region.concepts}
@@ -320,7 +323,6 @@ def check_or_write(
         for concept in required_concepts(language)
         if concept not in covered
     )
-    problems.extend(retry_off_problems(regions, language))
     return problems
 
 

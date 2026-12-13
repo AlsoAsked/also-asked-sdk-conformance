@@ -119,6 +119,20 @@ class RetryCommentTest(unittest.TestCase):
         code = "client = AlsoAskedClient.from_env(max_retries=3, max_retry_wait=60)"
         self.assertEqual(snippets.retry_off_problems(self.regions(code), "python"), [])
 
+    def test_the_check_runs_without_coverage(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "examples").mkdir()
+            (repo / "examples" / "errors.py").write_text(
+                "# snippet:start errors\nclient = AlsoAskedClient.from_env(max_retries=0)\n"
+                "# snippet:end\n",
+                encoding="utf-8",
+            )
+            (repo / "README.md").write_text("# SDK\n", encoding="utf-8")
+            problems = snippets.check_or_write(repo, "python", write=False, coverage=False)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("retries", problems[0])
+
 
 class ShipsTest(unittest.TestCase):
     def test_patterns(self) -> None:

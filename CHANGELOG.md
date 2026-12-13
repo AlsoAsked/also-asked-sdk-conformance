@@ -6,6 +6,12 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+### Fixed
+
+- `tools/snippets.py check` checked the comment that must explain an example's `maxRetries: 0` or `maxRetryWait: 0`
+  (contract-v1.1.19) only with concept coverage on, and every SDK runs it with `--no-coverage`, so the rule was never
+  enforced. It now runs either way. Every SDK's examples pass it at this commit.
+
 ## [contract-v1.3.0] - 2026-12-13
 
 The fixes and additions of the review of contract-v1.2.0. Most SDK-facing entries are **Correction:**
