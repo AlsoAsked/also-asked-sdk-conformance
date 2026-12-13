@@ -1,0 +1,363 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rate-limits/malformed-rate-limit-headers",
+  "title": "An unusable X-RateLimit-* or X-AlsoAsked-Credits header counts as missing",
+  "description": "CONTRACT.md, \"Rate limits\": a header that isn't ^[0-9]+$, or is beyond 2^53 - 1 (limit, remaining, credits) or 253402300799 (reset), is missing: the whole rateLimit is absent (no partial RateLimit, no zero, no Invalid Date) or credits is absent, and the call still succeeds. PHP and Python drop the rate limit, TypeScript 1.0.1 gave resetAt an Invalid Date.",
+  "contract": ["2.4", "2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        },
+        "headers": [["X-RateLimit-Limit", "abc"]],
+        "outsideSpec": "An unusable X-RateLimit-Limit: not digits. CONTRACT.md, \"Rate limits\", counts it as missing."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        },
+        "meta": {
+          "absent": ["rateLimit"]
+        }
+      }
+    }
+  },
+  "cases": {
+    "limit-not-a-number": {
+      "description": "X-RateLimit-Limit is `abc`.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-RateLimit-Limit", "abc"]],
+            "outsideSpec": "An unusable X-RateLimit-Limit: not digits. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["rateLimit"]
+            }
+          }
+        }
+      }
+    },
+    "limit-empty": {
+      "description": "X-RateLimit-Limit is empty.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-RateLimit-Limit", ""]],
+            "outsideSpec": "An unusable X-RateLimit-Limit: empty. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["rateLimit"]
+            }
+          }
+        }
+      }
+    },
+    "remaining-negative": {
+      "description": "X-RateLimit-Remaining is -1.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-RateLimit-Remaining", "-1"]],
+            "outsideSpec": "An unusable X-RateLimit-Remaining: a sign. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["rateLimit"]
+            }
+          }
+        }
+      }
+    },
+    "remaining-fractional": {
+      "description": "X-RateLimit-Remaining is 1.5.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-RateLimit-Remaining", "1.5"]],
+            "outsideSpec": "An unusable X-RateLimit-Remaining: not an integer. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["rateLimit"]
+            }
+          }
+        }
+      }
+    },
+    "limit-beyond-safe-integer": {
+      "description": "X-RateLimit-Limit is 2^53, one past the largest exact integer.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-RateLimit-Limit", "9007199254740992"]]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["rateLimit"]
+            }
+          }
+        }
+      }
+    },
+    "reset-beyond-year-9999": {
+      "description": "X-RateLimit-Reset is 253402300800, 10000-01-01T00:00:00Z, a date some languages can't format (TypeScript gave an Invalid Date).",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-RateLimit-Reset", "253402300800"]]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["rateLimit"]
+            }
+          }
+        }
+      }
+    },
+    "reset-far-beyond-range": {
+      "description": "X-RateLimit-Reset has 20 digits.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-RateLimit-Reset", "99999999999999999999"]]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["rateLimit"]
+            }
+          }
+        }
+      }
+    },
+    "credits-not-a-number": {
+      "description": "X-AlsoAsked-Credits is `many`.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-AlsoAsked-Credits", "many"]],
+            "outsideSpec": "An unusable X-AlsoAsked-Credits: not digits. CONTRACT.md, \"Rate limits\", counts it as missing."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["credits"]
+            }
+          }
+        }
+      }
+    },
+    "credits-beyond-safe-integer": {
+      "description": "X-AlsoAsked-Credits is 2^53.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            },
+            "headers": [["X-AlsoAsked-Credits", "9007199254740992"]]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+            },
+            "meta": {
+              "absent": ["credits"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -625,7 +625,8 @@ unlisted public member.
   `aa-sandbox-` gives `https://sandbox.alsoaskedapi.com/v1.1`. `environment` is an assertion: given and different
   from the key's, it is a `ConfigurationError`. A read-only `client.environment` is exposed. Tests pass
   `environment: sandbox`, so a live key in the environment fails locally.
-- An empty key, a key with whitespace or control characters (Unicode category Cc, DEL included), or an unknown
+- An empty key, a key with whitespace or control characters (Unicode category Cc, DEL included) or any character
+  outside printable ASCII, or an unknown
   prefix without `baseUrl` is a `ConfigurationError` at construction, whose message never contains the key. A custom
   `baseUrl` turns off base-URL inference and the prefix check, and nothing else: `environment` is still inferred from
   a known key prefix, and a given `environment` that differs from it is still a `ConfigurationError`
@@ -676,10 +677,15 @@ unlisted public member.
   never compressed. No request sends `Content-Encoding` or `X-Request-Id`.
 - Unset optional fields are omitted, never sent as null. `false` and `0` are sent when the caller set them. Integer
   fields (`depth`, `page`, `count`) are JSON integer tokens, never `2.0`. Golden request bodies compare parsed JSON.
-- Local validation covers only what would build a malformed request: the API key; `terms`; `coordinates` as a pair of
+- Local validation covers only what would build a malformed request: the API key; the `userAgentSuffix` (printable
+  ASCII only, U+0020 to U+007E: a CR, LF, other control character or non-ASCII character is a `ConfigurationError` at
+  construction, since it would split or corrupt the header, `requests/user-agent-suffix-invalid`); `terms`;
+  `coordinates` as a pair of
   finite numbers (NaN and ±Infinity raise `InvalidArgumentError` naming `coordinates`); the idempotency key format; the
   search ID. Everything else goes to the server, and its 422 is surfaced with `fieldErrors`. Failures raise
   `InvalidArgumentError` naming the parameter, and nothing is sent.
+- A `requestTimeout` of zero or below is a `ConfigurationError` at construction: it isn't a malformed request, but no
+  attempt could ever finish within it (`options/request-timeout-not-positive`).
 - `terms` is a non-empty ordered sequence of strings. A bare string is one term. Python rejects `set` and `frozenset`;
   .NET takes `IReadOnlyList<string>`. The SDK never trims, de-duplicates or rewrites terms; the server trims and merges
   terms that are equal after trimming, so there can be fewer queries than terms.
@@ -750,7 +756,8 @@ callers to set `AllowAutoRedirect = false`.
   itself, so the SDK decodes every encoding httpx2 asks for. A runner gates each encoding case on what the runtime
   asks for, as the API answers, never on what the SDK can decode. Rust enables reqwest's `gzip` feature only, and a
   response that still has `Content-Encoding` (a `br` 200, say) is an `UnexpectedResponseError`, never retried, whose
-  message names the encoding (`edge/rust-br-on-200`).
+  message names the encoding (`edge/rust-br-on-200`). Every SDK does the same for a 2xx whose `Content-Encoding` it
+  can't decode, whatever its stack does with the bytes (`edge/unknown-content-encoding-on-200`).
 - TypeScript can't see a gzip stream that is whole but for its trailer, because Node, Bun and Deno decode inside
   `fetch` with a lenient final flush, so `wire/compressed-body-short#gzip-no-trailer` isn't run for it. It still
   treats a compressed 2xx body that stops inside its JSON document as a cut-off transfer (`gzip-half`).
@@ -983,8 +990,8 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `rayIds` | list of string | response, connection and search errors | Every Ray ID of the failing request's attempts, in order |
 | `attempts` | integer | response, connection and search errors | Number of attempts of the failing request sent |
 | `retryAfter` | duration, optional | every error (contract), from the last response; absent when it lacks the header | The parsed `Retry-After`, skew-free, of any status (a 5xx's too, though only a 429's and a 409's set a wait) |
-| `rateLimit` | RateLimit, optional | every error (contract), from the last response; absent when it lacks the header | From the `X-RateLimit-*` headers; absent when any is missing |
-| `credits` | integer, optional | every error (contract), from the last response; absent when it lacks the header | From `X-AlsoAsked-Credits` |
+| `rateLimit` | RateLimit, optional | every error (contract), from the last response; absent when it lacks the header | From the `X-RateLimit-*` headers; absent when any is missing or unusable ("Rate limits") |
+| `credits` | integer, optional | every error (contract), from the last response; absent when it lacks the header | From `X-AlsoAsked-Credits`; absent when the header is unusable ("Rate limits") |
 | `idempotencyKey` | string, optional | every error from POST /search and the wait calls | The key the call sent |
 | `retryable` | boolean | every error | Sending this exact call again is safe |
 | `contentType` | string, optional | ApiError for untyped responses, UnexpectedResponseError | The response's `Content-Type` |
@@ -1313,7 +1320,14 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 ## Rate limits
 
 - `RateLimit {limit, remaining, resetAt}` comes from the `X-RateLimit-*` headers and is absent when any of the three
-  is missing. `resetAt` is the window end, not a retry time.
+  is missing or unusable. `resetAt` is the window end, not a retry time.
+- A header that can't be used counts as missing, never as a zero, a clamped value or an invalid date: `credits`
+  (`X-AlsoAsked-Credits`), `X-RateLimit-Limit` and `X-RateLimit-Remaining` must be `^[0-9]+$` and at most
+  9007199254740991 (2^53 − 1, the largest integer every language holds exactly), and `X-RateLimit-Reset` must be
+  `^[0-9]+$` and at most 253402300799 (9999-12-31T23:59:59Z, the last date every language formats). The whole
+  `rateLimit` is then absent, as it has no partial form, and `credits` is absent
+  (`rate-limits/malformed-rate-limit-headers`). Nothing else about the response changes: the call still succeeds or
+  fails by its status.
 - `Retry-After` for 429 and 409: `^[0-9]+$` is seconds from receipt; anything else is an IMF-fixdate (the form the
   server and the limiter send) minus the response's `Date` (the local clock only when `Date` is absent); otherwise it
   is unparsable and backoff applies. The obsolete RFC 850 and asctime date forms count as unparsable

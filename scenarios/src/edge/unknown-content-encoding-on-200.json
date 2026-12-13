@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "0.1",
+  "id": "edge/unknown-content-encoding-on-200",
+  "title": "A 200 with a Content-Encoding the SDK can't decode is an UnexpectedResponseError naming it",
+  "description": "The body is the plain search JSON, labelled `Content-Encoding: x-conformance-unknown`, which no stack decodes. Some stacks pass the bytes and the header through, others fail the read; either way the SDK raises UnexpectedResponseError (never retried), whose message names the encoding, with the 200's metadata. CONTRACT.md, \"Compression\".",
+  "contract": ["2.4", "2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/search.json"
+        },
+        "headers": [
+          ["Content-Type", "application/json"],
+          ["Content-Encoding", "x-conformance-unknown"]
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "UnexpectedResponseError",
+          "retryable": false,
+          "messageContains": ["x-conformance-unknown"]
+        }
+      }
+    }
+  }
+}

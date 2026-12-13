@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rate-limits/malformed-rate-limit-headers-on-error",
+  "title": "An error's rateLimit and credits are absent when their headers are unusable",
+  "description": "A 404 whose X-RateLimit-Reset is 253402300800 and X-AlsoAsked-Credits is `many`: the NotFoundError has requestId and rayId but no rateLimit and no credits, and its status classification is unchanged.",
+  "contract": ["2.4", "2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 404,
+        "body": {
+          "fixture": "not-found"
+        },
+        "headers": [["X-RateLimit-Reset", "253402300800"], ["X-AlsoAsked-Credits", "many"]],
+        "outsideSpec": "Unusable X-RateLimit-Reset and X-AlsoAsked-Credits values; CONTRACT.md, \"Rate limits\", counts them as missing."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "NotFoundError"
+        }
+      }
+    }
+  }
+}

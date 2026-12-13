@@ -209,6 +209,17 @@
         }
       }
     },
+    "signedDuration": {
+      "description": "A duration option that may be zero or negative, for the options a client must refuse at construction (`options/request-timeout-not-positive`).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seconds"],
+      "properties": {
+        "seconds": {
+          "type": "number"
+        }
+      }
+    },
     "binding": {
       "description": "A value taken from an earlier step: stepId.value.<path>, stepId.error.<path> or stepId.meta.<name> (the step's ResponseMeta), or a client value. A binding to a value the step didn't produce fails the run.",
       "type": "object",
@@ -328,7 +339,7 @@
               "type": "string"
             },
             "requestTimeout": {
-              "$ref": "#/$defs/duration"
+              "$ref": "#/$defs/signedDuration"
             },
             "maxRetries": {
               "type": "integer",

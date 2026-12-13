@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "0.1",
+  "id": "options/request-timeout-not-positive",
+  "title": "A requestTimeout of zero or below is a ConfigurationError",
+  "description": "CONTRACT.md, \"Requests\": no attempt could finish within it, so the client refuses it at construction. Python accepted 0 and TypeScript refused it.",
+  "contract": ["2.2", "2.5"],
+  "tags": ["local", "synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "client": {
+    "apiKey": "aa-sandbox-conformance0000000000000000000000000000",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "requestTimeout": {
+        "seconds": 0
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.newIdempotencyKey"
+    }
+  ],
+  "exchanges": [],
+  "expect": {
+    "construct": {
+      "error": {
+        "class": "ConfigurationError",
+        "retryable": false,
+        "messageNotContains": [],
+        "secretsAbsent": true,
+        "present": [],
+        "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+      }
+    },
+    "steps": {}
+  },
+  "cases": {
+    "zero": {
+      "description": "Zero seconds.",
+      "client": {
+        "apiKey": "aa-sandbox-conformance0000000000000000000000000000",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "requestTimeout": {
+            "seconds": 0
+          }
+        }
+      }
+    },
+    "negative": {
+      "description": "Minus one second.",
+      "client": {
+        "apiKey": "aa-sandbox-conformance0000000000000000000000000000",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "requestTimeout": {
+            "seconds": -1
+          }
+        }
+      }
+    },
+    "negative-fraction": {
+      "description": "Minus half a second.",
+      "client": {
+        "apiKey": "aa-sandbox-conformance0000000000000000000000000000",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "requestTimeout": {
+            "seconds": -0.5
+          }
+        }
+      }
+    }
+  }
+}

@@ -302,13 +302,13 @@
       "name": "rateLimit",
       "type": "RateLimit, optional",
       "on": "every error (contract), from the last response; absent when it lacks the header",
-      "meaning": "From the `X-RateLimit-*` headers; absent when any is missing"
+      "meaning": "From the `X-RateLimit-*` headers; absent when any is missing or unusable (\"Rate limits\")"
     },
     {
       "name": "credits",
       "type": "integer, optional",
       "on": "every error (contract), from the last response; absent when it lacks the header",
-      "meaning": "From `X-AlsoAsked-Credits`"
+      "meaning": "From `X-AlsoAsked-Credits`; absent when the header is unusable (\"Rate limits\")"
     },
     {
       "name": "idempotencyKey",

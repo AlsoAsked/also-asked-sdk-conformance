@@ -8,6 +8,23 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Rules and scenarios for three decisions of 2026-12-13, each of which at least one released SDK breaks:
+  - **Unusable rate-limit and credits headers are missing** (CONTRACT.md, "Rate limits"). A header that isn't
+    `^[0-9]+$`, or is beyond 9007199254740991 (limit, remaining, credits) or 253402300799 (reset, the last date every
+    language formats), leaves the whole `rateLimit` absent, or `credits` absent: no partial value, no zero, no Invalid
+    Date. `rate-limits/malformed-rate-limit-headers` (nine cases) and `-on-error`. TypeScript 1.0.1 gave `resetAt` an
+    Invalid Date; the Python SDK takes values beyond 2^53 - 1. The two bounds are the contract's choice, the widest
+    every language holds exactly.
+  - **Construction refuses what would corrupt a header or can't finish** (CONTRACT.md, "Configuration and secrets" and
+    "Requests"): an API key with any character outside printable ASCII (`requests/api-key-non-ascii`), a
+    `userAgentSuffix` with a control or non-ASCII character (`requests/user-agent-suffix-invalid`), and a
+    `requestTimeout` of zero or below (`options/request-timeout-not-positive`) are a `ConfigurationError`. The Python
+    SDK accepts a `requestTimeout` of 0.
+  - **A 2xx with a `Content-Encoding` the SDK can't decode is an `UnexpectedResponseError` naming it, in every SDK**
+    (`edge/unknown-content-encoding-on-200`); only Rust's `edge/rust-br-on-200` said so before. The Python SDK returns
+    the search.
+  The scenario schema takes a `signedDuration` for `requestTimeout`, so a case can give zero or a negative value.
+
 - Eight negative controls, one per expectation key a runner must compare (`retryable`, `requestIds`, `attempts`,
   `message` for `messageNotContains`, `elapsed`, `credits`, `rateLimit` and `replayed`), and a `negativeControlKey` on
   every control. `tools/check_results.py` now fails a control whose reported reason doesn't name its key as a whole

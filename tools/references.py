@@ -45,6 +45,15 @@ IMF_FIXDATE = re.compile(
     r"[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT"
 )
 META_NAMES = ("requestId", "rayId", "credits", "rateLimit", "retryAfter")
+MAX_SAFE_INTEGER = 2**53 - 1
+MAX_RESET_AT = 253402300799
+
+
+def _usable(value: str, maximum: int) -> bool:
+    """Whether a numeric header is `^[0-9]+$` and at most `maximum` (CONTRACT.md, "Rate limits")."""
+    return re.fullmatch(r"[0-9]+", value) is not None and int(value) <= maximum
+
+
 META_CALLS = {
     "op.getAccount",
     "op.listSearches",
@@ -410,10 +419,14 @@ class ScenarioReferences:
             derived["requestId"] = headers["x-request-id"]
         if "cf-ray" in headers:
             derived["rayId"] = headers["cf-ray"]
-        if headers.get("x-alsoasked-credits", "").isdigit():
+        if _usable(headers.get("x-alsoasked-credits", ""), MAX_SAFE_INTEGER):
             derived["credits"] = int(headers["x-alsoasked-credits"])
-        names = ("x-ratelimit-limit", "x-ratelimit-remaining", "x-ratelimit-reset")
-        if all(headers.get(name, "").isdigit() for name in names):
+        usable = (
+            _usable(headers.get("x-ratelimit-limit", ""), MAX_SAFE_INTEGER)
+            and _usable(headers.get("x-ratelimit-remaining", ""), MAX_SAFE_INTEGER)
+            and _usable(headers.get("x-ratelimit-reset", ""), MAX_RESET_AT)
+        )
+        if usable:
             derived["rateLimit"] = {
                 "limit": int(headers["x-ratelimit-limit"]),
                 "remaining": int(headers["x-ratelimit-remaining"]),
