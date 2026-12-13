@@ -1349,7 +1349,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   allows; TypeScript buffers once, because Web Crypto has no incremental HMAC.
 - Raw bytes only, where the language tells bytes from text. A parsed object raises a type error naming the framework
   fix (for example `express.raw()`).
-- Headers are looked up case-insensitively by scanning keys; a list-valued header uses its first value. Leading and
+- Headers are looked up case-insensitively by scanning keys; a list-valued header uses its first value, and so does a
+  single value that joins several with a comma, as Fetch's `Headers` does for a repeated header (`sig, other` is
+  `sig`; `webhooks/signature-comma-joined`). Leading and
   trailing ASCII space and tab are trimmed from values, nothing else, and the trimmed timestamp is fed to the MAC.
 - Check order, fixed: headers present and well-formed, signature, tolerance, JSON parse, format. Timestamp
   `^[0-9]{1,12}$`, ASCII only. Signature `^[0-9a-fA-F]{96}$`, compared case-insensitively as 48 bytes in constant time
@@ -1520,8 +1522,9 @@ don't run them: their native deadline ends a call like a cancellation, which the
   `negative-control` (wrong on purpose; it must be reported as failed), with `negativeControlKind`: `request` when a
   request expectation is wrong (the server's verdict fails) or `outcome` when the expected outcome is (the runner
   fails), and `negativeControlKey`, the expectation key it gets wrong (`retryable`, `requestIds`, `credits`, ...). A
-  runner's reason for a failed control names that key as a whole word, so a crash or a coarser check doesn't count
-  as catching it (`tools/check_results.py`).
+  runner's reason for a failed control opens with that key (after a step prefix such as `s1: `, and `meta.`,
+  `error.` or `expected `), so a crash such as `KeyError: 'credits'` or a coarser check doesn't count as catching it
+  (`tools/check_results.py`).
 - `onlyFor` limits a scenario to some languages; absent means all six.
 - `cases` are named variants. A case is the scenario with the case merged over it: its `client` one level deep (each
   of `construct`, `apiKey`, `env`, `options` and `seams` it gives replaces the scenario's whole), and its `exchanges`,

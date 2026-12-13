@@ -37,13 +37,15 @@ CHANGELOG = """# Changelog
 class ReleaseScriptsTest(unittest.TestCase):
     def test_a_release_needs_the_conformance_job_to_have_succeeded(self) -> None:
         self.assertEqual(
-            ci_green.conformance_job_of("AlsoAsked/also-asked-go"), "conformance results"
+            ci_green.conformance_jobs_of("AlsoAsked/also-asked-go"), ["conformance results"]
         )
         self.assertEqual(
-            ci_green.conformance_job_of("AlsoAsked/also-asked-python"),
-            "coverage and conformance results",
+            ci_green.conformance_jobs_of("AlsoAsked/also-asked-python"), ["test (3.15.2)"]
         )
-        self.assertIsNone(ci_green.conformance_job_of("AlsoAsked/also-asked-php"))
+        self.assertTrue(ci_green.conformance_jobs_of("AlsoAsked/also-asked-php"))
+        self.assertTrue(ci_green.conformance_jobs_of("AlsoAsked/also-asked-dotnet"))
+        with self.assertRaises(common.ReleaseError):
+            ci_green.conformance_jobs_of("AlsoAsked/also-asked-cobol")
 
         def fake(url: str) -> dict[str, object]:
             if "/jobs" in url:

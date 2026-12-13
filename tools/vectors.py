@@ -298,7 +298,7 @@ def _duplicate_signature(headers: list[list[str]]) -> list[list[str]]:
 
 
 def _comma_join_signature(headers: list[list[str]]) -> list[list[str]]:
-    return [[n, f"{v},{v}" if n == "X-Alsoasked-Signature" else v] for n, v in headers]
+    return [[n, f"{v}, {'0' * 96}" if n == "X-Alsoasked-Signature" else v] for n, v in headers]
 
 
 def _upper_signature(headers: list[list[str]]) -> list[list[str]]:
@@ -643,9 +643,9 @@ RECIPES = [
     ),
     Recipe(
         "signature-comma-joined",
-        "Two signatures joined by a comma in one header value are malformed, not a list",
+        "A signature header joined with another by `, ` (Fetch's join) uses its first element",
         "v1.1-success",
-        _error("WebhookVerificationError", SIGNATURE_FORMAT),
+        {"event": EVENT},
         edit_headers=_comma_join_signature,
     ),
     Recipe(

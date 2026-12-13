@@ -43,7 +43,7 @@ def _results(language: str, **overrides: dict[str, Any]) -> dict[str, Any]:
             key_name = item["entry"].get("negativeControlKey", "")
             results[key] = {
                 "status": "failed",
-                "reason": f"the control fails on {key_name}",
+                "reason": f"s1: {key_name} differs",
                 "pass": passes,
             }
         else:

@@ -67,11 +67,14 @@ def required_passes(tags: list[str], *, socket_pass: bool) -> list[str]:
 
 
 def _names_key(key: str, reason: str) -> bool:
-    """Whether a reason names the expectation key as a whole word, so `TypeError` isn't `error`."""
-    return (
-        re.search(rf"(?<![A-Za-z0-9]){re.escape(key)}(?![A-Za-z0-9])", reason, re.IGNORECASE)
-        is not None
-    )
+    """Whether a reason opens with the expectation key it failed on, after a step prefix.
+
+    `s1: attempts 3 != 2`, `s1: meta.replayed mismatch`, `s1: expected error X, got Y` and
+    `method GET != DELETE` name their key; a crash such as `KeyError: 'credits'` or
+    `s1: TypeError ...` doesn't, though it mentions the word.
+    """
+    prefix = r"^(?:[A-Za-z0-9_-]+: )?(?:expected )?(?:(?:meta|error)\.)?"
+    return re.search(prefix + re.escape(key) + r"(?![A-Za-z0-9])", reason) is not None
 
 
 def _check_one(  # noqa: C901, PLR0911 - one return per outcome

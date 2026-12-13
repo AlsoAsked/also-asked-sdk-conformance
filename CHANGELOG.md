@@ -15,8 +15,9 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   checks now read a complete encoded body through `bodies-provenance.json`.
 
 - Three webhook vectors for header and cap edges nothing exercised: `missing-signature-header` (a missing signature
-  header alone is `missing_header`, as a missing timestamp already was), `signature-comma-joined` (two signatures joined
-  by a comma in one value are malformed, not a list: the list-valued rule is for separate header values) and
+  header alone is `missing_header`, as a missing timestamp already was), `signature-comma-joined` (a signature joined
+  to another by `, `, which is what Fetch's `Headers` gives for a repeated header, uses its first element, like the
+  duplicated-header vector) and
   `body-exactly-at-cap` (a body as long as the cap is read, through a stream or request form). A repeated JSON
   property and a wrong-typed one are left out: CONTRACT.md doesn't say what each language's decoder does with them
   (a lenient one reads `"id": 12345` as a string), so they need a rule first.
@@ -67,11 +68,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 - Eight negative controls, one per expectation key a runner must compare (`retryable`, `requestIds`, `attempts`,
   `message` for `messageNotContains`, `elapsed`, `credits`, `rateLimit` and `replayed`), and a `negativeControlKey` on
-  every control. `tools/check_results.py` now fails a control whose reported reason doesn't name its key as a whole
-  word (`TypeError` doesn't name `error`), so a runner crash or the coarsest check no longer counts as catching it.
-  The two controls that existed name `error` and `method`. **Breaking for runners:** each runner's failure reason must
-  name the expectation key it failed on; the Python runner's reasons already do for all ten. A runner that can't
-  yet doesn't move its contract pin.
+  every control. `tools/check_results.py` now fails a control whose reported reason doesn't open with its key (after a
+  step prefix such as `s1: `), so a runner crash (`KeyError: 'credits'`) or the coarsest check no longer counts as
+  catching it. The two controls that existed name `error` and `method`. **Breaking for runners:** each runner's failure
+  reason must open with the expectation key it failed on; the Python runner's reasons already do for all ten. A runner
+  that can't yet doesn't move its contract pin.
 
 - Two scenarios for a bound that ends a call after an answered attempt, and the contract rule they rest on:
   - `lifecycle/wait-timeout-cuts-poll-retry-sleep` (every language): `performSearch` with a `waitTimeout` that cuts
@@ -161,12 +162,14 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
-- **A release needs the SDK's conformance results job to have succeeded.** `ci/release/ci_green.py`, which the release
-  task and each release's verify job already run, now also requires the language's `conformanceJob`
-  (`ci/release/languages.json`) in the CI push run on the commit to have concluded success. TypeScript and Python name
-  their existing jobs. Go and Rust name `conformance results`, a job their CI doesn't have, so neither can release until
-  it has a runner and the results check (both are signature-only stubs). PHP and .NET have no name yet: give each its
-  job's name once its CI names one.
+- **A release needs the SDK's conformance jobs to have succeeded.** `ci/release/ci_green.py`, which the release
+  task and each release's verify job already run, now also requires each of the language's `conformanceJobs`
+  (`ci/release/languages.json`) in the CI push run on the commit to have concluded success, and fails when a language
+  names none. They are the test job of Python's newest runtime (where it checks its results), TypeScript's conformance
+  job, PHP's and .NET's test jobs (which run the scenarios inside their test suites, with no results file), and for Go
+  and Rust `conformance results`, a job their CI doesn't have, so neither can release until it has a runner (both are
+  signature-only stubs). Neither has a release workflow: a release.yml built on `ci/release/template.yml` carries the
+  gate, because `check_template.py` requires its `ci-green` block.
 - **Breaking:** the `UnknownEndpointError` message is the body's message alone. The template appended "Check that
   the base URL includes the API version, for example `https://alsoaskedapi.com/v1.1`.", but the API's own message
   already says "Check that the URL includes the API version, for example `https://alsoaskedapi.com/v1.1/search`.", so
@@ -203,6 +206,9 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   naming a field its class doesn't have now fails the check; `idempotency/outcome-rule-last-validation` no longer
   expects `fieldErrors` on `IdempotencyKeyMismatchError`. No SDK result changes: the runners all ignored the
   invented field.
+- `faults/failures-on-*`: each untyped 502 now sends its own `X-Request-Id` (they all sent `req_…01`, the POST's and
+  page 1's included, so a stale ID passed), and the reference checks fail a scenario in which two exchanges send the
+  same one.
 - CONTRACT.md's `Contract version:` line said `contract-v1.1.14` through the releases since. `python tools/contract.py
   check` now fails when the line isn't the newest release in this changelog, so a release commit updates both.
 

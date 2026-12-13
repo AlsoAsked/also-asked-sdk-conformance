@@ -158,14 +158,13 @@ class CheckResultsTest(unittest.TestCase):
                 "controls/wrong-outcome-expectation": {
                     "status": "failed",
                     "pass": ["in-process"],
-                    "reason": "TypeError: 'NoneType' object is not subscriptable",
+                    "reason": "KeyError: 'error'",
                 }
             }
         )
         self.assertIn(
             "controls/wrong-outcome-expectation: a failed negative control's reason must name "
-            "`error`, the expectation it gets wrong, not just fail: "
-            "\"TypeError: 'NoneType' object is not subscriptable\"",
+            "`error`, the expectation it gets wrong, not just fail: \"KeyError: 'error'\"",
             run(crashed),
         )
 

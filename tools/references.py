@@ -294,6 +294,7 @@ class ScenarioReferences:
         """Run every reference check on the scenario."""
         decisions = self._decisions()
         self.check_defaults()
+        self.check_unique_request_ids()
         self.check_windows()
         decisions.check_time_to_headers(self.scenario["exchanges"])
         outcomes = self.scenario["expect"]["steps"]
@@ -375,6 +376,20 @@ class ScenarioReferences:
                 classification = decisions.classification(error_class, exchanges[-1]["reply"])
                 out[step] = {**derived, **reference, **classification}
         return out
+
+    def check_unique_request_ids(self) -> None:
+        """Each exchange sends its own X-Request-Id, so a stale ID can't pass for a later one."""
+        seen: dict[str, str] = {}
+        for exchange in self.scenario["exchanges"]:
+            value = _headers(exchange["reply"]).get("x-request-id")
+            if value is None:
+                continue
+            if value in seen:
+                self.problem(
+                    f"exchange {exchange['id']}: X-Request-Id {value} repeats "
+                    f"exchange {seen[value]}'s"
+                )
+            seen.setdefault(value, exchange["id"])
 
     def check_defaults(self) -> None:
         """Compare an expected defaults dump at construction with contract/defaults.json."""

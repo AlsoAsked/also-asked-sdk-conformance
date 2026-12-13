@@ -39,17 +39,20 @@ def push_run_conclusion(repo: str, sha: str, workflow: str = "ci.yml") -> str | 
 SMOKE_SKIPPED = "sandbox-smoke-skipped"
 
 
-def conformance_job_of(repo: str) -> str | None:
-    """Return the CI job that runs the SDK's conformance results check, or None when unnamed.
+def conformance_jobs_of(repo: str) -> list[str]:
+    """Return the CI jobs that run the SDK's conformance scenarios; none is an error.
 
-    `ci/release/languages.json` names it per language (`conformanceJob`). A language without a
+    `ci/release/languages.json` names them per language (`conformanceJobs`). A language without a
     runner, such as Go and Rust today, names a job that its CI doesn't have yet, so its release
-    stays blocked until the runner and the results check exist.
+    stays blocked until the runner exists. A language that names none can't release at all.
     """
     language = repo.rsplit("/", 1)[-1].removeprefix("also-asked-")
     languages = json.loads((HERE / "languages.json").read_text(encoding="utf-8"))["languages"]
-    job = languages.get(language, {}).get("conformanceJob")
-    return str(job) if job else None
+    jobs = languages.get(language, {}).get("conformanceJobs")
+    if not jobs:
+        msg = f"languages.json names no conformanceJobs for {language}, so it can't release"
+        raise ReleaseError(msg)
+    return [str(job) for job in jobs]
 
 
 def require_job_succeeded(repo: str, sha: str, job_name: str, workflow: str = "ci.yml") -> None:
@@ -100,8 +103,8 @@ def require_smoke_ran(repo: str, sha: str, job_name: str, workflow: str = "ci.ym
 def require_green(repo: str, sha: str, smoke_job: str | None = None) -> None:
     """Raise unless the CI push run on `sha` concluded success, and its named jobs ran.
 
-    The jobs are the smoke job, if named, and the language's conformance results job
-    (`conformanceJob` in languages.json), so an SDK can't release without conformance results.
+    The jobs are the smoke job, if named, and the language's conformance jobs
+    (`conformanceJobs` in languages.json), so an SDK can't release without conformance results.
     """
     conclusion = push_run_conclusion(repo, sha)
     if conclusion != "success":
@@ -109,9 +112,8 @@ def require_green(repo: str, sha: str, smoke_job: str | None = None) -> None:
         raise ReleaseError(msg)
     if smoke_job is not None:
         require_smoke_ran(repo, sha, smoke_job)
-    conformance_job = conformance_job_of(repo)
-    if conformance_job is not None:
-        require_job_succeeded(repo, sha, conformance_job)
+    for job in conformance_jobs_of(repo):
+        require_job_succeeded(repo, sha, job)
 
 
 def main(argv: list[str] | None = None) -> int:

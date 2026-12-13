@@ -1,27 +1,35 @@
 {
-  "$comment": "Where each SDK keeps its version constant, read by release.py, and the CI job that runs its conformance results check (conformanceJob), which ci_green.py requires to have succeeded before a release. Go and Rust name a job their CI doesn't have yet, so neither can release until a runner and the results check exist; PHP and .NET get a name once their CI names the job.",
+  "$comment": "Where each SDK keeps its version constant, read by release.py, and the CI jobs that run its conformance scenarios (conformanceJobs), every one of which ci_green.py requires to have succeeded before a release. A language without conformanceJobs can't release. Python's results check runs in the newest runtime's test job, TypeScript's in its conformance job; PHP and .NET run the scenarios inside their test suites. Go and Rust name a job their CI doesn't have yet, so neither can release until a runner and the results check exist.",
   "languages": {
-    "php": { "file": "src/Internal/Defaults.php", "pattern": "public const VERSION = '([^']+)';" },
+    "php": {
+      "file": "src/Internal/Defaults.php",
+      "pattern": "public const VERSION = '([^']+)';",
+      "conformanceJobs": ["test (PHP 8.5, highest)"]
+    },
     "typescript": {
       "file": "src/version.ts",
       "pattern": "export const VERSION = '([^']+)';",
-      "conformanceJob": "conformance and coverage"
+      "conformanceJobs": ["conformance and coverage"]
     },
-    "dotnet": { "file": "Directory.Build.props", "pattern": "<Version>([^<]+)</Version>" },
+    "dotnet": {
+      "file": "Directory.Build.props",
+      "pattern": "<Version>([^<]+)</Version>",
+      "conformanceJobs": ["test"]
+    },
     "python": {
       "file": "src/alsoasked/_version.py",
       "pattern": "^__version__ = \"([^\"]+)\"$",
-      "conformanceJob": "coverage and conformance results"
+      "conformanceJobs": ["test (3.15.2)"]
     },
     "rust": {
       "file": "Cargo.toml",
       "pattern": "^version = \"([^\"]+)\"$",
-      "conformanceJob": "conformance results"
+      "conformanceJobs": ["conformance results"]
     },
     "go": {
       "file": "version.go",
       "pattern": "const Version = \"([^\"]+)\"",
-      "conformanceJob": "conformance results"
+      "conformanceJobs": ["conformance results"]
     }
   }
 }

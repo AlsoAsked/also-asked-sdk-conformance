@@ -411,7 +411,7 @@
             "outsideSpec": "nginx's own 502 page: php-fpm closed the connection, so the app never answered.",
             "headers": [
               ["Content-Type", "text/html; charset=utf-8"],
-              ["X-Request-Id", "req_00000000000000000000000000000001"]
+              ["X-Request-Id", "req_00000000000000000000000000000002"]
             ]
           }
         },
@@ -432,7 +432,7 @@
             "outsideSpec": "nginx's own 502 page: php-fpm closed the connection, so the app never answered.",
             "headers": [
               ["Content-Type", "text/html; charset=utf-8"],
-              ["X-Request-Id", "req_00000000000000000000000000000001"]
+              ["X-Request-Id", "req_00000000000000000000000000000003"]
             ]
           }
         },
@@ -453,7 +453,7 @@
             "outsideSpec": "nginx's own 502 page: php-fpm closed the connection, so the app never answered.",
             "headers": [
               ["Content-Type", "text/html; charset=utf-8"],
-              ["X-Request-Id", "req_00000000000000000000000000000001"]
+              ["X-Request-Id", "req_00000000000000000000000000000004"]
             ]
           }
         }
