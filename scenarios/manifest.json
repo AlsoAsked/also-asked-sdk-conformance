@@ -17,6 +17,39 @@
     "controls/wrong-retryable",
     "controls/wrong-string-forms-omit"
   ],
+  "conditions": [
+    {
+      "requires": "the HTTP stack doesn't resend a request after a connection reset",
+      "passes": ["socket"]
+    },
+    {
+      "requires": "the HTTP stack gives the raw Retry-After header text",
+      "passes": ["socket"]
+    },
+    {
+      "requires": "the stack's default HTTP client doesn't follow a redirect",
+      "passes": ["socket"]
+    },
+    {
+      "requires": "the HTTP stack delivers a 407 response",
+      "passes": ["socket"]
+    },
+    {
+      "requires": "the SDK can bound an injected client's time to headers per request",
+      "passes": ["socket"],
+      "languages": ["php"]
+    },
+    {
+      "requires": "brotli is importable",
+      "passes": ["socket"],
+      "languages": ["python"]
+    },
+    {
+      "requires": "httpx2 asks for zstd: Python 3.14 or later, or backports.zstd",
+      "passes": ["socket"],
+      "languages": ["python"]
+    }
+  ],
   "vectors": [
     {
       "name": "api-key-as-signing-key"
@@ -283,7 +316,6 @@
       "tags": ["synthetic", "negative-control"],
       "calls": ["op.getAccount"],
       "cases": [],
-      "requires": "the HTTP stack doesn't resend a request after a connection reset",
       "negativeControlKey": "credits"
     },
     {
@@ -316,7 +348,6 @@
       "tags": ["synthetic", "negative-control"],
       "calls": ["op.getAccount"],
       "cases": [],
-      "requires": "the HTTP stack doesn't resend a request after a connection reset",
       "negativeControlKey": "rateLimit"
     },
     {
@@ -349,7 +380,6 @@
       "tags": ["synthetic", "negative-control"],
       "calls": ["op.getAccount"],
       "cases": [],
-      "requires": "the HTTP stack doesn't resend a request after a connection reset",
       "negativeControlKey": "retryable"
     },
     {
@@ -2763,7 +2793,8 @@
           "onlyFor": ["dotnet"]
         },
         {
-          "name": "request-timeout"
+          "name": "request-timeout",
+          "requires": "the SDK can bound an injected client's time to headers per request"
         },
         {
           "name": "stack-default-shorter",

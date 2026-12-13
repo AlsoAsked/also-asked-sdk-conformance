@@ -450,6 +450,23 @@ def _type_text(field_type: dict[str, Any]) -> str:
     return str(kind)
 
 
+def render_requires(requires: dict[str, Any]) -> str:
+    """Render the `requires` conditions: the passes each may leave out and who may claim it."""
+    rows = [
+        [
+            f"`{cell(item['requires'])}`",
+            ", ".join(f"`{name}`" for name in item["passes"]),
+            ", ".join(LANGUAGE_TITLES[lang] for lang in item["languages"])
+            if "languages" in item
+            else "any",
+            cell(item["where"]),
+        ]
+        for item in requires["conditions"]
+    ]
+    headers = ["`requires`", "Passes it may leave out", "Claimed by", "Where it doesn't hold"]
+    return table(headers, rows)
+
+
 def render_all() -> dict[str, str]:
     """Render every generated block, keyed by marker name."""
     defaults = load_json(ROOT / "contract" / "defaults.json")
@@ -459,6 +476,7 @@ def render_all() -> dict[str, str]:
         "defaults": render_defaults(defaults),
         "blocking-times": render_blocking(defaults),
         "decoding": render_decoding(load_json(ROOT / "spec" / "models.json")),
+        "requires": render_requires(load_json(ROOT / "contract" / "requires.json")),
     }
 
 

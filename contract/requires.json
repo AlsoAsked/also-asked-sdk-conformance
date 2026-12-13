@@ -1,0 +1,43 @@
+{
+  "$comment": "The runtime conditions a scenario or case may name in `requires` (CONTRACT.md, \"Runners\"). Source of truth: the conditions table in CONTRACT.md is generated from this file, the scenario manifest copies it, and tools/check_results.py enforces it. `passes` are the passes a result may leave out when the condition doesn't hold; every other pass still runs and must pass. `languages`, when given, are the only languages whose runners may claim the condition doesn't hold. A `requires` not listed here fails the scenario check.",
+  "conditions": [
+    {
+      "requires": "the HTTP stack doesn't resend a request after a connection reset",
+      "passes": ["socket"],
+      "where": "A stack that resends a request itself after a connection reset (\"Retries, timeouts and deadlines\"): the server sees more requests than the SDK made attempts. The in-process transport never resends."
+    },
+    {
+      "requires": "the HTTP stack gives the raw Retry-After header text",
+      "passes": ["socket"],
+      "where": "A stack that hands the SDK a parsed or normalised `Retry-After` instead of the header's own text, so an obsolete date form reads as a valid one. The in-process transport hands over the scripted text."
+    },
+    {
+      "requires": "the stack's default HTTP client doesn't follow a redirect",
+      "passes": ["socket"],
+      "where": "A default client that follows the 3xx before the SDK sees it (.NET's `HttpClient`). The in-process transport never follows one."
+    },
+    {
+      "requires": "the HTTP stack delivers a 407 response",
+      "passes": ["socket"],
+      "where": "A stack that turns a 407 into a network error before the SDK sees it (Node's `fetch`, per the Fetch spec). The in-process transport delivers it."
+    },
+    {
+      "requires": "the SDK can bound an injected client's time to headers per request",
+      "passes": ["socket"],
+      "languages": ["php"],
+      "where": "An injected client whose header phase the SDK can't bound per request: an injected Guzzle 7 client has no header-phase bound except the deadline (\"PHP timeout options per client\")."
+    },
+    {
+      "requires": "brotli is importable",
+      "passes": ["socket"],
+      "languages": ["python"],
+      "where": "Python without the brotli decoder, which httpx2 needs to ask for and decode `br`."
+    },
+    {
+      "requires": "httpx2 asks for zstd: Python 3.14 or later, or backports.zstd",
+      "passes": ["socket"],
+      "languages": ["python"],
+      "where": "Python without a zstd decoder, so httpx2 doesn't ask for `zstd`."
+    }
+  ]
+}

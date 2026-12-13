@@ -97,7 +97,8 @@
   },
   "cases": {
     "request-timeout": {
-      "description": "requestTimeout 1 s, headers at 2 s: ApiTimeoutError at about 1 s."
+      "description": "requestTimeout 1 s, headers at 2 s: ApiTimeoutError at about 1 s.",
+      "requires": "the SDK can bound an injected client's time to headers per request"
     },
     "stack-default-shorter": {
       "description": "Where the stack's own default is under 30 s (httpx2: 5 s): headers at 6 s under the default requestTimeout succeed.",

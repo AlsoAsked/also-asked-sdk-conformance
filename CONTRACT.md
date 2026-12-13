@@ -729,7 +729,9 @@ stream handlers, `allow_url_fopen` on and off; Symfony HttpClient 8.2.0 curl and
   runner on curl allows for that in the slow-body wire case.
 - An injected Guzzle client gets `connect_timeout`, `read_timeout` and `timeout` (the remaining deadline only), plus
   a throwing `progress` callback for the header phase on Guzzle 8; an injected Guzzle 7 client, on curl or on the stream
-  handler, therefore has no header-phase bound except the deadline, which the SDK's docs page says. Symfony native reports a header-phase timeout as a
+  handler, therefore has no header-phase bound except the deadline, which the SDK's docs page says, and a runner on
+  Guzzle 7 reports `wire/injected-client-timeouts#request-timeout` not-applicable under its `requires` ("Runners").
+  Symfony native reports a header-phase timeout as a
   plain `TransportException` and Guzzle 7 stream as a `ConnectException`, so the SDK maps a timeout by the elapsed
   time against the limit, not by the exception class.
 
@@ -1149,7 +1151,7 @@ The retry rule is by response class, not a closed status list.
   `HttpWebRequest` (under `HttpClientHandler`) for any request. Such a resend isn't an SDK attempt either, and the
   server sees more requests than the SDK made attempts. A keyed POST stays safe, because the resend carries the same
   `Idempotency-Key`. A scenario that counts the requests after a reset `requires` that the stack doesn't resend a
-  request after a connection reset, and a runner whose stack does reports it `not-applicable` ("Runners").
+  request after a connection reset, and a runner whose stack does leaves out only its socket pass ("Runners").
 - DELETE: a typed `not_found` on a retry that followed no response or a 5xx (never a 429 alone: any earlier attempt that
   had no response or a 5xx is enough, in either order with a 429) counts as success, after one
   GET confirms `deleted: true`. A 404 on the first attempt is always `NotFoundError`. The confirming GET isn't one
@@ -1719,7 +1721,8 @@ file:
     "operations/get-account": { "status": "passed", "pass": ["in-process", "socket"] },
     "controls/wrong-outcome-expectation": { "status": "failed", "pass": ["in-process"], "reason": "expected AuthenticationError" },
     "wire/compressed-body#gzip": { "status": "passed", "pass": ["socket"] },
-    "wire/compressed-body#zstd": { "status": "not-applicable", "reason": "httpx2 doesn't ask for zstd on this runtime" }
+    "wire/compressed-body#zstd": { "status": "not-applicable", "reason": "httpx2 doesn't ask for zstd on this runtime" },
+    "faults/reset-before-write": { "status": "passed", "pass": ["in-process"], "notApplicable": { "socket": "Symfony's curl client resends a request after a reset" } }
   }
 }
 ```
@@ -1759,22 +1762,37 @@ Every scenario or case for that language must be reported; a negative control mu
 what differed; any other `failed` fails; each result lists the passes it ran, and needs `in-process` unless the scenario
 is `wire-only`, `socket` for `wire-only` ones, and, in the cell that runs the socket pass (`--socket-pass`), `socket`
 for every scenario that isn't `in-process` or `local`; a `skipped` result must be in the SDK's committed skips file with
-a reason, and no skip is allowed from 1.0.0; `not-applicable`, with a reason, is only for a scenario or case whose `requires` names
-a runtime condition that doesn't hold. Outside CI, scenario tests skip with a message saying to run
+a reason, and no skip is allowed from 1.0.0. A runtime condition that doesn't hold leaves out only the passes it can
+affect, with a reason: the whole result is `not-applicable` when it affects every pass the result needs, as for a
+`wire-only` scenario, and otherwise the result reports the passes it ran as usual and names each pass it left out in
+`notApplicable`, with its reason, so the in-process pass of a scenario whose condition affects only the socket pass
+always runs and must pass. A negative control is never not-applicable, in whole or in part, and has no `requires`.
+Outside CI, scenario tests skip with a message saying to run
 `git submodule update --init`; in CI a test of each SDK's own fails when the conformance directory is empty or holds
 fewer scenarios than the manifest.
 
-A `requires` is free text, and a runner decides it for its own stack. The manifest carries a scenario's `requires` on
+A `requires` names one of the conditions below, `contract/requires.json`, which the scenario check holds every
+`requires` to; a runner decides whether it holds for its own stack. The manifest carries a scenario's `requires` on
 its entry and a case's on the case, and a case's doesn't replace the scenario's for the scenario's other cases, so a
-runner checks both. A runner that doesn't know a condition runs the scenario. The conditions in use:
+runner checks both. It also carries the conditions themselves (`conditions`): the passes each one may leave out and,
+where it names them, the only languages that may claim it, which `tools/check_results.py` enforces. Every condition
+in use concerns the real HTTP stack, so it can only affect the socket pass: the in-process transport never resends,
+never follows a redirect, delivers every status and hands over the scripted header text. A runner that doesn't know a
+condition runs the scenario.
 
-| `requires` | Where it doesn't hold |
-|---|---|
-| `the HTTP stack doesn't resend a request after a connection reset` | A stack that resends a request itself after a connection reset ("Retries, timeouts and deadlines"): the server sees more requests than the SDK made attempts. |
-| `the HTTP stack gives the raw Retry-After header text` | A stack that hands the SDK a parsed or normalised `Retry-After` instead of the header's own text, so an obsolete date form reads as a valid one. |
-| `the stack's default HTTP client doesn't follow a redirect` | A default client that follows the 3xx before the SDK sees it (.NET's `HttpClient`). |
-| `the HTTP stack delivers a 407 response` | A stack that turns a 407 into a network error before the SDK sees it (Node's `fetch`, per the Fetch spec). |
-| `brotli is importable`, `httpx2 asks for zstd: Python 3.14 or later, or backports.zstd` | Python without that decoder. |
+### Runtime conditions (generated)
+
+<!-- BEGIN generated: requires -->
+| `requires` | Passes it may leave out | Claimed by | Where it doesn't hold |
+|---|---|---|---|
+| `the HTTP stack doesn't resend a request after a connection reset` | `socket` | any | A stack that resends a request itself after a connection reset ("Retries, timeouts and deadlines"): the server sees more requests than the SDK made attempts. The in-process transport never resends. |
+| `the HTTP stack gives the raw Retry-After header text` | `socket` | any | A stack that hands the SDK a parsed or normalised `Retry-After` instead of the header's own text, so an obsolete date form reads as a valid one. The in-process transport hands over the scripted text. |
+| `the stack's default HTTP client doesn't follow a redirect` | `socket` | any | A default client that follows the 3xx before the SDK sees it (.NET's `HttpClient`). The in-process transport never follows one. |
+| `the HTTP stack delivers a 407 response` | `socket` | any | A stack that turns a 407 into a network error before the SDK sees it (Node's `fetch`, per the Fetch spec). The in-process transport delivers it. |
+| `the SDK can bound an injected client's time to headers per request` | `socket` | PHP | An injected client whose header phase the SDK can't bound per request: an injected Guzzle 7 client has no header-phase bound except the deadline ("PHP timeout options per client"). |
+| `brotli is importable` | `socket` | Python | Python without the brotli decoder, which httpx2 needs to ask for and decode `br`. |
+| `httpx2 asks for zstd: Python 3.14 or later, or backports.zstd` | `socket` | Python | Python without a zstd decoder, so httpx2 doesn't ask for `zstd`. |
+<!-- END generated: requires -->
 
 ### Fixtures
 

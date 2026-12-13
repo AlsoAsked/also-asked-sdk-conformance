@@ -304,6 +304,21 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- A `requires` condition can leave out only the passes it affects, and `not-applicable` is no longer self-certified.
+  The conditions live in `contract/requires.json` (the generated "Runtime conditions" table in CONTRACT.md,
+  "Runners", and the manifest's new `conditions`), each with the passes it may leave out and, where it names them, the
+  languages that may claim it; a `requires` the file doesn't list fails the scenario check. Every condition in use
+  concerns the real HTTP stack, so it affects only the socket pass. `tools/check_results.py` now refuses a wholly
+  `not-applicable` result unless its conditions cover every pass the result needs (a `wire-only` scenario), any
+  not-applicable negative control, and a pass left out that no claimable condition affects. The three negative
+  controls `controls/wrong-credits`, `wrong-rate-limit` and `wrong-retryable` lose their `requires`.
+  `wire/injected-client-timeouts#request-timeout` requires "the SDK can bound an injected client's time to headers
+  per request", which only PHP may claim (an injected Guzzle 7 client), so that cell reports it not-applicable instead
+  of dropping it. A runner must adopt this: apply a condition to the passes the manifest's `conditions` give (today
+  the socket pass only), run and pass the in-process pass of every scenario and negative control whatever its
+  `requires`, and in the socket-pass cell report a socket pass its stack can't run as
+  `{"status": "passed", "pass": ["in-process"], "notApplicable": {"socket": "<reason>"}}`. The .NET Framework runner
+  (32 cases, every `secrets-redaction` case among them) and TypeScript's 407 case now run in process.
 - The Q3 rule for a deadline outside `performSearch` is scoped to calls that send no POST /search and wait on no
   search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`). `startSearch`
   follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive
