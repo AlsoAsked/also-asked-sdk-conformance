@@ -1,0 +1,477 @@
+{
+  "schemaVersion": "0.1",
+  "id": "faults/failures-on-perform-search-poll",
+  "title": "performSearch poll: failures after an answered attempt end in the poll's own class, never SearchOutcomeUnknownError",
+  "description": "Each case ends the call without a usable response after an answered attempt (or none): the error carries the metadata of the last response among the request's attempts, its requestIds and rayIds, and the class the retry table calls for. maxRetries 2, backoff with random 0: 0.5 s, then 1 s; a 429's Retry-After of 1 s is the wait before the next attempt. The POST returns a pending search at once, so the ID is known; the polls start after the 5 s gap. A 429 shape is left out: a poll's 429s have their own scenarios.",
+  "contract": ["2.5", "2.6", "2.8"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [5, 5.01],
+        "query": {}
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [5.5, 5.51],
+        "query": {}
+      },
+      "reply": {
+        "fault": "reset-before-write"
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [6.5, 6.51],
+        "query": {}
+      },
+      "reply": {
+        "fault": "reset-before-write"
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiConnectionError"
+        }
+      }
+    },
+    "elapsed": {
+      "min": 6.5,
+      "max": 6.55
+    }
+  },
+  "cases": {
+    "typed-500-then-two-lost": {
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5, 5.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5.5, 5.51],
+            "query": {}
+          },
+          "reply": {
+            "fault": "reset-before-write"
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [6.5, 6.51],
+            "query": {}
+          },
+          "reply": {
+            "fault": "reset-before-write"
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiConnectionError"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 6.5,
+          "max": 6.55
+        }
+      }
+    },
+    "three-lost": {
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5, 5.01],
+            "query": {}
+          },
+          "reply": {
+            "fault": "reset-before-write"
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5.5, 5.51],
+            "query": {}
+          },
+          "reply": {
+            "fault": "reset-before-write"
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [6.5, 6.51],
+            "query": {}
+          },
+          "reply": {
+            "fault": "reset-before-write"
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiConnectionError"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 6.5,
+          "max": 6.55
+        }
+      }
+    },
+    "three-typed-500s": {
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5, 5.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5.5, 5.51],
+            "query": {}
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [6.5, 6.51],
+            "query": {}
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ServerError"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 6.5,
+          "max": 6.55
+        }
+      }
+    },
+    "three-untyped-502s": {
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5, 5.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 502,
+            "body": {
+              "text": "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+            },
+            "outsideSpec": "nginx's own 502 page: php-fpm closed the connection, so the app never answered.",
+            "headers": [
+              ["Content-Type", "text/html; charset=utf-8"],
+              ["X-Request-Id", "req_00000000000000000000000000000001"]
+            ]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5.5, 5.51],
+            "query": {}
+          },
+          "reply": {
+            "status": 502,
+            "body": {
+              "text": "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+            },
+            "outsideSpec": "nginx's own 502 page: php-fpm closed the connection, so the app never answered.",
+            "headers": [
+              ["Content-Type", "text/html; charset=utf-8"],
+              ["X-Request-Id", "req_00000000000000000000000000000001"]
+            ]
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [6.5, 6.51],
+            "query": {}
+          },
+          "reply": {
+            "status": 502,
+            "body": {
+              "text": "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<body>\r\n<center><h1>502 Bad Gateway</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
+            },
+            "outsideSpec": "nginx's own 502 page: php-fpm closed the connection, so the app never answered.",
+            "headers": [
+              ["Content-Type", "text/html; charset=utf-8"],
+              ["X-Request-Id", "req_00000000000000000000000000000001"]
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiError"
+            }
+          }
+        },
+        "elapsed": {
+          "min": 6.5,
+          "max": 6.55
+        }
+      }
+    }
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
+}

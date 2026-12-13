@@ -8,6 +8,26 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `lifecycle/wait-timeout-ends-perform-search` (in process): the `waitTimeout` counterpart of
+  `lifecycle/deadline-option-error-carries-key`, which only PHP, Python's sync client, Rust and Go run because it
+  passes the `deadline` option. A `waitTimeout` ends `performSearch` the same three ways in every SDK: after an
+  ambiguous synchronous POST (`SearchOutcomeUnknownError`), in a 429 sleep (`RateLimitError`) and in a poll sleep
+  (`SearchWaitTimeoutError` with the key and the last poll's metadata). TypeScript, .NET and async Python never saw
+  `waitTimeout` end a `performSearch`; with Python ignoring `waitTimeout` in bounded sleeps, the new 429-sleep case
+  fails in both lanes.
+
+- Five scenarios, one per request kind, for a failure after an answered attempt: `faults/failures-on-get-search`,
+  `-list-searches`, `-delete-search`, `-iterate-searches-page-2` and `-perform-search-poll`. Each has cases for a
+  typed 500 then two lost responses, a 429 then two lost responses (not on the poll), three lost responses, three
+  typed 500s and three untyped 502s, and each expects the class the retry table gives and the metadata of the last
+  response among that request's attempts (later pages and polls keep their own attempts, never the earlier request's).
+  Before, a `GET` got only 200, 500 and a reset on a poll, 200 and 429 on a page, and so on, so a code path of its own
+  for one kind went unchecked. An error that carries the first attempt's Ray ID fails 20 of these cases in the Python
+  SDK's in-process pass.
+
+- The expander also writes an error's `present` and `absent` lists from what its script gives it, so an author lists
+  only the names where variants differ.
+
 - Scenarios for `startSearch` and for a POST /search that times out or is cut off, none of which had any:
   - `idempotency/start-search-ends-without-2xx`, `idempotency/start-search-last-validation` and
     `idempotency/start-search-timeouts` (in process): the outcome-rule scenarios of `performSearch` run through

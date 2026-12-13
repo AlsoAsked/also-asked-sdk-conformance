@@ -36,6 +36,7 @@ ERROR_KEYS = (
     "retryable",
 )
 META_VALUES = ("requestId", "rayId", "credits", "rateLimit", "idempotencyKey", "replayed")
+ERROR_META = ("requestId", "rayId", "credits", "rateLimit", "retryAfter")
 META_OPTIONAL = ("requestId", "rayId", "credits", "rateLimit")
 MISSING = object()
 
@@ -101,6 +102,18 @@ def _fill_error(error: dict[str, Any], keys: dict[str, list[Any]], count: int) -
         value = _agreed(keys[key], count)
         if key not in error and value is not MISSING:
             error[key] = _plain(value)
+    present = list(error.get("present", []))
+    absent = list(error.get("absent", []))
+    for key in ERROR_META:
+        if key in present or key in absent:
+            continue
+        seen = keys[key]
+        if len(seen) == count and all(v is MISSING for v in seen):
+            absent.append(key)
+        elif _agreed(seen, count) is not MISSING:
+            present.append(key)
+    if present or absent:
+        error["present"], error["absent"] = present, absent
 
 
 def _fill_meta(outcome: dict[str, Any], keys: dict[str, list[Any]], count: int) -> None:
