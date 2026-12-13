@@ -328,6 +328,12 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- CONTRACT.md, "Idempotency keys", states what the server fingerprints under a key, in place of "The server compares
+  terms in order": the terms as it searches them (trimmed, de-duplicated, in order), every option with its default
+  filled in, the coordinates to 7 decimal places and the API version, never `async`; the mismatch check comes before
+  any replay. "History" states that history is a rolling date window filtered by the team member's role, so a walk
+  that crosses the window's edge can miss its oldest items without an error; each SDK's search history docs page says
+  so. Wording only: no scenario changes.
 - **Correction:** a timestamp decodes only from an RFC 3339 date-time with `Z` or a numeric offset, converted to UTC,
   with a fraction of any length truncated (never rounded) to the language's precision. A zone-less value, a date
   alone, another format, a date that doesn't exist or a non-string decodes as if the field were missing: the epoch,

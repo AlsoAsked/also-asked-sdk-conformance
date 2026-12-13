@@ -1344,7 +1344,13 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   CSPRNG, with the version and variant bits set; never a seeded generator, never derived from the terms. Callers pass
   their own for anything the SDK can't see.
 - The key is in `meta.idempotencyKey` and on every error from that call; `replayed` is in `meta.replayed`. `fresh:
-  true` doesn't refetch on a replay. The server compares terms in order.
+  true` doesn't refetch on a replay.
+- The server fingerprints a request under its key and checks the fingerprint before any replay, so a repeat that
+  differs is a 422 `idempotency_key_mismatch` even when the search exists. The fingerprint holds the terms as the
+  server searches them (trimmed, de-duplicated, in order), every option with the server's default filled in
+  (`language`, `region`, `depth`, `fresh`, `notifyWebhooks`), the coordinates rounded to 7 decimal places, and the
+  API version; never `async`. So `" a"` and `"a"` replay each other, as do a left-out `depth` and `depth: 2`, but
+  `"a"` and `"A"` don't, and neither do two values of `fresh` or `notifyWebhooks`.
 - Format, validated locally: 1 to 255 visible ASCII characters, no space, `"`, `,` or `\`, no CR or LF. The SDK sends
   it bare and never trims or rewrites it.
 - Scope, for the SDK's docs page: keys are per team member and per API (live or sandbox), shared across that member's API
@@ -1390,6 +1396,11 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   without `id` fails the whole call, `listSearches` and `iterateSearches` alike (`decoding/2xx-without-id`).
 - A 429 is honoured up to `maxRetryWait`; beyond it (or at once with `maxRetryWait: 0`) it raises `RateLimitError`
   carrying the page, so iteration can resume. Iterator items carry no `meta`.
+- History is a rolling date window, the account plan's history retention counted back from today, filtered by the
+  team member's role: a member sees their own searches, an admin everyone's but the owner's. When the window's edge
+  passes during a walk, the oldest items drop out, later items move to earlier pages, `total` shrinks, and the walk
+  can miss items with no error. The SDK can't detect it, so its docs page on search history says so. A search past
+  the window is `not_found` on GET and DELETE.
 - Rust's pager has an inherent `try_next()`; its `Stream` impl is behind the off-by-default `futures-03` feature.
 
 ## Rate limits
