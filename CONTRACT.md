@@ -1698,8 +1698,8 @@ Runners compare outcomes against a normalised dump of what the call returned:
   `newIdempotencyKey` a string; `verifyWebhook` the event; `signWebhookForTesting` an object of lowercase header names;
   construction (`expect.construct`) the object `{"environment": ..., "baseUrl": ..., "defaults": {...}}`, where
   `baseUrl` is the base URL the client sends to, `environment` is null when the client can't know it (Go's `""` dumps
-  as null), and `defaults` the dump of its defaults through an internal seam:
-  every option of `contract/defaults.json` that has a default, every limit and `iterateSearchesCount`, keyed by name,
+  as null), and `defaults` the constructed client's resolved options, read through an internal seam from that
+  client, never from module constants: every option of `contract/defaults.json` that has a default, every limit and `iterateSearchesCount`, keyed by name,
   durations in seconds. `tools/references.py` checks that an expected dump equals `defaults.json`.
 - Partial match: every key in the expected object must match the actual value recursively; lists must have the same
   length and match element by element; `$uuid4`, `$any` and `$absent` match as in the placeholder table.
@@ -1710,6 +1710,10 @@ SDKs have internal seams for transport, clock, sleep, randomness and key generat
 The transport seam takes each attempt's time-to-headers limit as a duration and returns the reply with a streaming
 body, so the body inactivity limit and the `truncated-body` fault work in process; a Go SDK never expresses
 `requestTimeout` as a context deadline, because that would also cut off the body read.
+A runner builds each client through the public constructor, or `fromEnv()` when the scenario's client is built from
+the environment, and passes only the options the scenario states; the seams attach through the internal seam API. It
+never passes a default itself, so a scenario that leaves an option out tests the constructor's own default
+(`requests/defaults-dump`, `requests/default-timeouts`, and every scenario that relies on the default retry count).
 Scenarios run in process on virtual time, then once through the mock server (the socket pass, in one matrix cell on
 the newest runtime), except `in-process` scenarios; `wire-only` scenarios and the wire cases run only through the
 server, in every matrix cell. In the socket pass the SDK keeps its virtual clock and sleep seams; the server checks

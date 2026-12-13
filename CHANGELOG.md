@@ -376,6 +376,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   task needs no change, and may delete them.
 - The weekly health workflow no longer has a `dotnet-net481` job. The .NET repo runs `net481.yml` on a push to `main`
   that touches code, tests, tools or build files, and in its release verify job.
+- CONTRACT.md "Runners": a runner builds each client through the public constructor (or `fromEnv()`), passes only
+  the options the scenario states and never a default of its own, and `expect.construct`'s `defaults` is the
+  constructed client's resolved options, not module constants (`requests/defaults-dump` and
+  `requests/default-timeouts` say so). A runner must adopt it: one that fills in `maxRetries` 2 or `maxRetryWait` 60
+  itself, builds its config without the constructor, or dumps constants hides a constructor whose default drifted.
 
 ### Removed
 
