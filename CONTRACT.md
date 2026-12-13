@@ -1165,7 +1165,10 @@ The retry rule is by response class, not a closed status list.
   was ambiguous (`SearchOutcomeUnknownError`) or the call is waiting on a known search ID (`SearchWaitTimeoutError`).
   Inside `performSearch` a deadline gives `SearchWaitTimeoutError` once the search ID is known,
   `SearchOutcomeUnknownError` after an ambiguous POST attempt, `RateLimitError` if it ended a 429 sleep, and
-  `ApiTimeoutError` otherwise.
+  `ApiTimeoutError` otherwise. For every other call a deadline that ends a backoff sleep or an attempt raises
+  `ApiTimeoutError` carrying the last response's metadata, and one that ends a 429 sleep the 429's `RateLimitError`
+  (`faults/deadline-after-answered-attempt`). A `waitTimeout` that cuts a poll's retry sleep raises
+  `SearchWaitTimeoutError` with the failed poll's metadata (`lifecycle/wait-timeout-cuts-poll-retry-sleep`).
 - TypeScript accepts any `requestTimeout`; on Node a value above 300 s needs an injected fetch with a custom undici
   Agent.
 

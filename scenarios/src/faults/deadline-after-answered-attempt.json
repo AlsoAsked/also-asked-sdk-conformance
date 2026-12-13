@@ -1,0 +1,292 @@
+{
+  "schemaVersion": "0.1",
+  "id": "faults/deadline-after-answered-attempt",
+  "title": "A deadline that ends a sleep after an answered attempt raises the class the contract gives, with that response's metadata",
+  "description": "Outside performSearch a deadline that ends a backoff sleep raises ApiTimeoutError, and one that ends a 429 sleep raises RateLimitError; either carries the metadata of the last response, never an earlier call's. getAccount, listSearches and getSearch each get a 0.3 s deadline from their own start. PHP, Python's sync client, Rust and Go run it: .NET, TypeScript and async Python end a call on their native deadline like a cancellation.",
+  "contract": ["2.4", "2.8"],
+  "tags": ["synthetic", "in-process"],
+  "onlyFor": ["php", "python", "rust", "go"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount",
+      "args": {
+        "deadline": {
+          "seconds": 0.3
+        }
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.listSearches",
+      "args": {
+        "deadline": {
+          "seconds": 0.3
+        }
+      }
+    },
+    {
+      "id": "s3",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "deadline": {
+          "seconds": 0.3
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "window": [0.0, 0.01],
+        "query": {}
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "window": [0.3, 0.31],
+        "query": {}
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [0.6, 0.61],
+        "query": {}
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiTimeoutError",
+          "retryable": true,
+          "secretsAbsent": true
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "ApiTimeoutError",
+          "retryable": true,
+          "secretsAbsent": true
+        }
+      },
+      "s3": {
+        "error": {
+          "class": "ApiTimeoutError",
+          "retryable": true,
+          "secretsAbsent": true
+        }
+      }
+    },
+    "elapsed": {
+      "min": 0.895,
+      "max": 0.95
+    }
+  },
+  "cases": {
+    "typed-500-backoff": {
+      "description": "A typed 500 whose 0.5 s backoff would end past the 0.3 s deadline: the sleep is cut at the deadline and the call raises ApiTimeoutError with the 500's metadata.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "window": [0.0, 0.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search",
+            "window": [0.3, 0.31],
+            "query": {}
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s3",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [0.6, 0.61],
+            "query": {}
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiTimeoutError",
+              "retryable": true,
+              "secretsAbsent": true
+            }
+          },
+          "s2": {
+            "error": {
+              "class": "ApiTimeoutError",
+              "retryable": true,
+              "secretsAbsent": true
+            }
+          },
+          "s3": {
+            "error": {
+              "class": "ApiTimeoutError",
+              "retryable": true,
+              "secretsAbsent": true
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0.895,
+          "max": 0.95
+        }
+      }
+    },
+    "429-sleep": {
+      "description": "A 429 whose 10 s Retry-After is within maxRetryWait but past the 0.3 s deadline: the sleep is cut and the call raises the 429's RateLimitError.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "window": [0.0, 0.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:10 GMT"]]
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search",
+            "window": [0.3, 0.31],
+            "query": {}
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:10 GMT"]]
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s3",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [0.6, 0.61],
+            "query": {}
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:10 GMT"]]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "RateLimitError",
+              "retryable": true,
+              "secretsAbsent": true
+            }
+          },
+          "s2": {
+            "error": {
+              "class": "RateLimitError",
+              "retryable": true,
+              "secretsAbsent": true
+            }
+          },
+          "s3": {
+            "error": {
+              "class": "RateLimitError",
+              "retryable": true,
+              "secretsAbsent": true
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0.895,
+          "max": 0.95
+        }
+      }
+    }
+  }
+}

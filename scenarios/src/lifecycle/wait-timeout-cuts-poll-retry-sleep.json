@@ -1,0 +1,221 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/wait-timeout-cuts-poll-retry-sleep",
+  "title": "A waitTimeout that cuts a poll's retry sleep raises SearchWaitTimeoutError with the failed poll's metadata",
+  "description": "performSearch with waitTimeout 5.2 s: the POST returns a pending search, the first poll at 5 s fails, and the sleep before its retry would pass the bound. The error is SearchWaitTimeoutError with the ID and key, and takes requestId, rayId, credits, rateLimit and retryAfter from the failed poll (the last response among that request's attempts, review), not from the POST: an SDK whose bound-cut path drops them (.NET's Deadline()) fails.",
+  "contract": ["2.4", "2.8"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "waitTimeout": {
+          "seconds": 5.2
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [5, 5.01],
+        "query": {}
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchWaitTimeoutError",
+          "retryable": false,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{call.waitForSearch}"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "elapsed": {
+      "min": 5.2,
+      "max": 5.25
+    }
+  },
+  "cases": {
+    "typed-500-backoff": {
+      "description": "The first poll gets a typed 500; its 0.5 s backoff would end at 5.5 s, past the 5.2 s bound, so the sleep is cut at the bound and the error carries the 500's metadata.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5, 5.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchWaitTimeoutError",
+              "retryable": false,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{call.waitForSearch}"],
+              "secretsAbsent": true
+            }
+          }
+        },
+        "elapsed": {
+          "min": 5.2,
+          "max": 5.25
+        }
+      }
+    },
+    "429-sleep": {
+      "description": "The first poll gets a 429 whose Retry-After is 10 s; a poll waits it out up to the bound, so the sleep is cut at 5.2 s and the error carries the 429's metadata and retryAfter.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5, 5.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:15 GMT"]]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchWaitTimeoutError",
+              "retryable": false,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{call.waitForSearch}"],
+              "secretsAbsent": true
+            }
+          }
+        },
+        "elapsed": {
+          "min": 5.2,
+          "max": 5.25
+        }
+      }
+    }
+  }
+}

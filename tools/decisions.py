@@ -196,6 +196,18 @@ class Decisions:
             return str(typed)
         return str(self.errors["classification"]["statusFallbacks"].get(str(status), "ApiError"))
 
+    def _cut_by_deadline(self, step: str, error: dict[str, Any], last: dict[str, Any]) -> bool:
+        """Whether a deadline ended a backoff sleep after a retryable 5xx.
+
+        The call raises ApiTimeoutError with that response's metadata (CONTRACT.md, "Retries,
+        timeouts and deadlines").
+        """
+        return (
+            error["class"] == "ApiTimeoutError"
+            and "deadline" in self.steps.get(step, {}).get("args", {})
+            and server_error_retryable(last.get("status"))
+        )
+
     def check_error(
         self, step: str, error: dict[str, Any], exchanges: list[dict[str, Any]]
     ) -> None:
@@ -242,7 +254,11 @@ class Decisions:
                 and not proved
             ):
                 expected = "SearchOutcomeUnknownError"
-        if expected is None or error["class"] in {"SearchWaitTimeoutError", "SearchDeletedError"}:
+        if (
+            expected is None
+            or error["class"] in {"SearchWaitTimeoutError", "SearchDeletedError"}
+            or self._cut_by_deadline(step, error, last)
+        ):
             return
         if error["class"] != expected:
             self.refs.problem(f"{label}.class is {error['class']}; the script calls for {expected}")

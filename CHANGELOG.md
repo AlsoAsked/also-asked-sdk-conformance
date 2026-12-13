@@ -8,6 +8,17 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- Two scenarios for a bound that ends a call after an answered attempt, and the contract rule they rest on:
+  - `lifecycle/wait-timeout-cuts-poll-retry-sleep` (every language): `performSearch` with a `waitTimeout` that cuts
+    the retry sleep of a first poll that got a typed 500 or a 429 raises `SearchWaitTimeoutError` with the ID, the key
+    and the failed poll's metadata. .NET's `Deadline()` path dropped it.
+  - `faults/deadline-after-answered-attempt` (PHP, Python's sync client, Rust and Go): a `deadline` that ends a backoff
+    sleep outside `performSearch` raises `ApiTimeoutError` with the last response's metadata, and one that ends a 429
+    sleep the 429's `RateLimitError`, for `getAccount`, `listSearches` and `getSearch`. CONTRACT.md, "Retries,
+    timeouts and deadlines", now says so (the owner's decision of 2026-12-13; PHP and Python already do it). With
+    Python's deadline error dropping `credits` and `rateLimit`, every earlier scenario still passed (PHP's 07ec37f
+    escaped the same way) and the typed-500 case fails.
+
 - `lifecycle/wait-timeout-ends-perform-search` (in process): the `waitTimeout` counterpart of
   `lifecycle/deadline-option-error-carries-key`, which only PHP, Python's sync client, Rust and Go run because it
   passes the `deadline` option. A `waitTimeout` ends `performSearch` the same three ways in every SDK: after an
