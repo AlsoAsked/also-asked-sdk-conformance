@@ -1,0 +1,313 @@
+{
+  "schemaVersion": "0.1",
+  "id": "faults/recovery-after-answered-attempt",
+  "title": "A call that recovers after a failed attempt returns the last response's metadata, and a typed 404 is one attempt",
+  "description": "getSearch after a typed 500, listSearches after a 429, getSearch after a 2xx body cut off, and deleteSearch after a typed 500 each succeed on the second attempt, and the value's meta is that response's, never the failed attempt's. A typed 404 on getSearch isn't retried: one attempt, NotFoundError.",
+  "contract": ["2.4", "2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.listSearches"
+    },
+    {
+      "id": "s3",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s4",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s5",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [0, 0.01],
+        "query": {}
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [0.5, 0.51],
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "window": [0.5, 0.51],
+        "query": {}
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:01 GMT"]]
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "window": [1.5, 1.51],
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-list"
+        }
+      }
+    },
+    {
+      "id": "x5",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [1.5, 1.51],
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search"
+        },
+        "fault": "truncated-body"
+      }
+    },
+    {
+      "id": "x6",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [2.0, 2.01],
+        "query": {}
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search"
+        }
+      }
+    },
+    {
+      "id": "x7",
+      "step": "s4",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [2.0, 2.01]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x8",
+      "step": "s4",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [2.5, 2.51]
+      },
+      "reply": {
+        "status": 204,
+        "body": null
+      }
+    },
+    {
+      "id": "x9",
+      "step": "s5",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [2.5, 2.51],
+        "query": {}
+      },
+      "reply": {
+        "status": 404,
+        "body": {
+          "fixture": "not-found"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "isDeleted": false,
+          "coordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          },
+          "createdAt": "2023-01-01T00:00:00Z",
+          "queries": [
+            {
+              "term": "When to plant out broad beans?",
+              "status": "success",
+              "isSuccess": true,
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            },
+            {
+              "term": "How to grow broad beans?",
+              "status": "no_results",
+              "isSuccess": false,
+              "resultsDepthFirst": []
+            },
+            {
+              "term": "When to harvest broad beans?",
+              "status": "error",
+              "isSuccess": false,
+              "resultsDepthFirst": []
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+        }
+      },
+      "s2": {
+        "value": {
+          "total": 32,
+          "page": 1,
+          "results": [
+            {
+              "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba",
+              "isDeleted": true,
+              "terms": [],
+              "status": null
+            },
+            {
+              "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+              "isDeleted": false,
+              "terms": ["What are the best pasta recipes?"]
+            },
+            {
+              "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL",
+              "isDeleted": false,
+              "terms": [
+                "Wie kann man Energie sparen?",
+                "Was sind die besten Tipps zum Energiesparen?",
+                "Wie senke ich meinen Energieverbrauch?"
+              ]
+            },
+            {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "isDeleted": false,
+              "terms": [
+                "When to plant out broad beans?",
+                "How to grow broad beans?",
+                "When to harvest broad beans?"
+              ]
+            }
+          ]
+        }
+      },
+      "s3": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "isDeleted": false,
+          "coordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          },
+          "createdAt": "2023-01-01T00:00:00Z",
+          "queries": [
+            {
+              "term": "When to plant out broad beans?",
+              "status": "success",
+              "isSuccess": true,
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            },
+            {
+              "term": "How to grow broad beans?",
+              "status": "no_results",
+              "isSuccess": false,
+              "resultsDepthFirst": []
+            },
+            {
+              "term": "When to harvest broad beans?",
+              "status": "error",
+              "isSuccess": false,
+              "resultsDepthFirst": []
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+        }
+      },
+      "s4": {
+        "value": {}
+      },
+      "s5": {
+        "error": {
+          "class": "NotFoundError",
+          "retryable": false
+        }
+      }
+    },
+    "elapsed": {
+      "min": 2.5,
+      "max": 2.55
+    }
+  }
+}

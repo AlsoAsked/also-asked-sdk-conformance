@@ -6,6 +6,7 @@
   "title": "Negative control: the error expects a rate limit that resets a minute late",
   "contract": ["2.15"],
   "tags": ["synthetic", "negative-control"],
+  "requires": "the HTTP stack doesn't resend a request after a connection reset",
   "negativeControl": "rateLimit.resetAt is wrong, so the runner must report a failure naming rateLimit.",
   "negativeControlKind": "outcome",
   "negativeControlKey": "rateLimit",

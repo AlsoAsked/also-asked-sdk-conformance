@@ -6,6 +6,7 @@
   "title": "Negative control: the error expects one credit too many",
   "contract": ["2.15"],
   "tags": ["synthetic", "negative-control"],
+  "requires": "the HTTP stack doesn't resend a request after a connection reset",
   "negativeControl": "credits is off by one from the last response's header, so the runner must report a failure naming it.",
   "negativeControlKind": "outcome",
   "negativeControlKey": "credits",

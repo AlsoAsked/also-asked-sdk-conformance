@@ -8,6 +8,22 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- More scenarios for the gaps the review's second round found:
+  - `idempotency/perform-search-typed-bodies-on-other-statuses`: the `performSearch` twin of the `startSearch` one (a
+    typed `invalid_body` on a 503, or `insufficient_credits` on a 404, after a lost POST leaves the outcome unknown).
+    The Python SDK raises the typed class there too, in the call most users make.
+  - `faults/post-undecodable-2xx-then-replay` (wire only): a corrupt gzip stream or one cut inside its encoding on a
+    2xx POST is ambiguous and retried with `async: true` and the same key, like a cut body. A body that stalls past the
+    inactivity limit isn't in it: the reference checks don't model that class yet.
+  - `faults/recovery-after-answered-attempt`: `getSearch` after a typed 500, `listSearches` after a 429, `getSearch`
+    after a cut 2xx body and `deleteSearch` after a typed 500 each return the second attempt's metadata, and a typed 404
+    is one attempt.
+  - `faults/timeouts-on-every-attempt` (in process): `getSearch`, `listSearches` and `deleteSearch` time out three
+    times and raise `ApiTimeoutError` with no metadata.
+  The reset cases of `faults/failures-on-*` and three negative controls now require "the HTTP stack doesn't resend a
+  request after a connection reset", as the other reset scenarios do (the .NET Framework socket pass can resend on a
+  reused connection; run its job before the next tag).
+
 - Bound-cut scenarios for the paths .NET was proven to break: `idempotency/lost-after-typed-500-wait-timeout` (a typed
   500, a lost retry and a `waitTimeout` that cuts the next backoff: `SearchOutcomeUnknownError` with the 500's
   metadata), `lifecycle/typed-500-wait-timeout-cut` (a typed 500 on the POST and the backoff cut: `ApiTimeoutError`,

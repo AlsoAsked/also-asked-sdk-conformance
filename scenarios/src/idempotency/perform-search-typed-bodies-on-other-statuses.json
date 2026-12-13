@@ -1,0 +1,259 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/perform-search-typed-bodies-on-other-statuses",
+  "title": "performSearch: what a typed body proves depends on its status as well as its type",
+  "description": "The performSearch twin of idempotency/start-search-typed-bodies-on-other-statuses, the call most users make: after a lost first POST, only the app's typed 400 invalid_body, 402 insufficient_credits and 422 prove that no search exists.",
+  "contract": ["2.4", "2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"]
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": false
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 130,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0.5, 0.51],
+        "timeToHeaders": 30,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        },
+        "sameIdempotencyKeyAs": "x1"
+      },
+      "reply": {
+        "status": 503,
+        "body": {
+          "json": {
+            "status": "invalid_body",
+            "message": "The request body is invalid."
+          }
+        },
+        "outsideSpec": "A typed invalid_body body on 503, a status the spec doesn't give it."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchOutcomeUnknownError",
+          "retryable": false,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "retryBefore": "2026-12-02T12:00:00Z",
+          "secretsAbsent": true
+        }
+      }
+    }
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 1
+    }
+  },
+  "cases": {
+    "lost-then-invalid-body-on-503": {
+      "description": "A typed invalid_body proves no search only on a 400: on a 503 the outcome stays unknown (PHP dc89bc6). maxRetries 1: the 503 is the last attempt.",
+      "client": {
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "$mockBaseUrl",
+          "maxRetries": 1
+        }
+      },
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            },
+            "sameIdempotencyKeyAs": "x1"
+          },
+          "reply": {
+            "status": 503,
+            "body": {
+              "json": {
+                "status": "invalid_body",
+                "message": "The request body is invalid."
+              }
+            },
+            "outsideSpec": "A typed invalid_body body on 503, a status the spec doesn't give it."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchOutcomeUnknownError",
+              "retryable": false,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "retryBefore": "2026-12-02T12:00:00Z",
+              "secretsAbsent": true
+            }
+          }
+        }
+      }
+    },
+    "lost-then-insufficient-credits-on-404": {
+      "description": "A typed insufficient_credits proves no search only on a 402.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0.5, 0.51],
+            "timeToHeaders": 30,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            },
+            "sameIdempotencyKeyAs": "x1"
+          },
+          "reply": {
+            "status": 404,
+            "body": {
+              "json": {
+                "status": "insufficient_credits",
+                "message": "You don't have enough credits."
+              }
+            },
+            "outsideSpec": "A typed insufficient_credits body on 404, a status the spec doesn't give it."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "SearchOutcomeUnknownError",
+              "retryable": false,
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "retryBefore": "2026-12-02T12:00:00Z",
+              "secretsAbsent": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

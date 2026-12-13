@@ -6,6 +6,7 @@
   "title": "Negative control: the error expects retryable false where an ApiConnectionError is retryable",
   "contract": ["2.15"],
   "tags": ["synthetic", "negative-control"],
+  "requires": "the HTTP stack doesn't resend a request after a connection reset",
   "negativeControl": "The retryable flag of the expected error is wrong, so the runner must report a failure naming it.",
   "negativeControlKind": "outcome",
   "negativeControlKey": "retryable",

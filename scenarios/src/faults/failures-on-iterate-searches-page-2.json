@@ -190,7 +190,8 @@
           "min": 1.5,
           "max": 1.55
         }
-      }
+      },
+      "requires": "the HTTP stack doesn't resend a request after a connection reset"
     },
     "429-then-two-lost": {
       "exchanges": [
@@ -278,7 +279,8 @@
           "min": 2.0,
           "max": 2.05
         }
-      }
+      },
+      "requires": "the HTTP stack doesn't resend a request after a connection reset"
     },
     "three-lost": {
       "exchanges": [
@@ -362,7 +364,8 @@
           "min": 1.5,
           "max": 1.55
         }
-      }
+      },
+      "requires": "the HTTP stack doesn't resend a request after a connection reset"
     },
     "three-typed-500s": {
       "exchanges": [
