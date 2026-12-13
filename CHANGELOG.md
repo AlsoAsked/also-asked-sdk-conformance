@@ -319,6 +319,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   `requires`, and in the socket-pass cell report a socket pass its stack can't run as
   `{"status": "passed", "pass": ["in-process"], "notApplicable": {"socket": "<reason>"}}`. The .NET Framework runner
   (32 cases, every `secrets-redaction` case among them) and TypeScript's 407 case now run in process.
+- Every request expectation has a `query`: expansion writes `{}` where the source gives none, and the scenario schema
+  requires it, so a query string on a POST /search or a DELETE fails (before, 259 POST and 48 DELETE expectations had
+  none, and the mock server compared the query only when one was given; it now treats a missing one as `{}`). A
+  header the scenario requires (`Accept`, `User-Agent`, `X-Api-Key`, a POST's `Content-Type` and `Idempotency-Key`)
+  fails when it is sent more than once, even when its first value is right (CONTRACT.md, "Scenario sources" and
+  "Runners"). A runner must adopt both in process: compare the request's query with `query` on every method, and fail
+  a required header that occurs more than once. An SDK that sends neither needs no change.
 - The Q3 rule for a deadline outside `performSearch` is scoped to calls that send no POST /search and wait on no
   search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`). `startSearch`
   follows the outcome rule and `waitForSearch` raises `SearchWaitTimeoutError`, as before. The reference checks derive

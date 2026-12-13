@@ -1521,8 +1521,9 @@ A source is an expanded scenario with the parts the spec or the contract already
 - Request expectations: each method's default headers are merged in: `Accept`, `User-Agent` (the form in
   "Requests"), `X-Api-Key`, and for POST a JSON `Content-Type`, with `Content-Encoding` and `X-Request-Id`
   forbidden, and `Idempotency-Key` sent exactly once on POST; GET and DELETE also forbid `Idempotency-Key` and
-  `Content-Type`, and expect no body. A deliberately wrong request expectation (a negative control) carries
-  `outsideSpec`.
+  `Content-Type`, and expect no body. A request without `query` gets an empty one on every method, so an SDK that
+  puts the key or an input in the URL of a POST or DELETE fails. A deliberately wrong request expectation (a negative
+  control) carries `outsideSpec`.
 - A scenario without `client` uses the sandbox key on the mock base URL; one without `clock` starts at
   `2026-12-01T12:00:00Z` (epoch 1796126400) with no server offset.
 
@@ -1560,9 +1561,10 @@ don't run them: their native deadline ends a call like a cancellation, which the
   `waitForSearch` GET) takes the lane whose next unconsumed exchange has its method and path, the search ID telling
   the calls apart, so concurrent calls give different search IDs (`parallel/concurrent-wait-for-search`). In process,
   the runner may instead bind a lane to the calling task; either way the same exchanges answer the same call.
-- Request expectations: method; path after the version path; exact `query` (an empty object means no query string);
-  required headers (exact value, `{"pattern": regex}`, `{"mediaType": type}`, a placeholder or a binding), forbidden
-  headers and headers sent exactly once; the JSON body, compared field by field with each field's JSON type from
+- Request expectations: method; path after the version path; exact `query` (an empty object means no query string;
+  every expanded request has one); required headers (exact value, `{"pattern": regex}`, `{"mediaType": type}`, a
+  placeholder or a binding), each of which must be sent exactly once, since a repeat fails even when its first value
+  is right; forbidden headers and other headers sent exactly once; the JSON body, compared field by field with each field's JSON type from
   `spec/requests.json` (`number` fields by value, so 0 equals 0.0; `integer` fields only as integers; elsewhere 2 and
   2.0 differ);
   `sameIdempotencyKeyAs` an earlier exchange; `window`, the virtual seconds since the start within which the request
@@ -1690,7 +1692,7 @@ body, so the body inactivity limit and the `truncated-body` fault work in proces
 Scenarios run in process on virtual time, then once through the mock server (the socket pass, in one matrix cell on
 the newest runtime), except `in-process` scenarios; `wire-only` scenarios and the wire cases run only through the
 server, in every matrix cell. In the socket pass the SDK keeps its virtual clock and sleep seams; the server checks
-order, method, path, headers and body, sends `Date` from the scenario's start plus the server offset plus the
+order, method, path, query, headers and body, sends `Date` from the scenario's start plus the server offset plus the
 exchange's window start (for an exchange without a window, the last earlier window's in script order, across steps,
 else the scenario's start; lanes are in script order too), and doesn't check windows
 or time-to-headers. In-process runners synthesise `Date` by the same rule, and neither sends one for a reply whose
@@ -1701,7 +1703,8 @@ which no scenario depends on.
 A runner fails on an unknown field or step kind (an unknown key in a step's expectation or at the top level of
 `expect` included), an unconsumed reply or an unexpected request. In process it
 also checks what the socket pass checks on the wire, so a scenario that runs only in process isn't left
-unchecked: every listed header, the `Idempotency-Key` value of each request (the scenario's key, the same across
+unchecked: the exact query, every listed header and that each required one is sent once (a repeated required header
+fails, whatever its first value), the `Idempotency-Key` value of each request (the scenario's key, the same across
 `sameIdempotencyKeyAs`, different across `distinctIdempotencyKeys`), and `exactlyOnce` and `forbidden` headers. It
 fails a message in which the same sentence occurs twice, because `messageContains` alone can't see a doubled
 sentence. Checks a correct SDK can't be made to fail by a negative control (a leaked key, a doubled header) are

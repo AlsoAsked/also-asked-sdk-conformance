@@ -17,7 +17,8 @@ A source differs from its expanded file in three ways (CONTRACT.md, "Scenario so
   `outsideSpec` with the reason; `defaultHeaders: false` sends the source headers exactly.
 - A request gets the default header expectations of its method, merged with the source's
   `headers` (a null value removes a required header); `defaultHeaders: false` turns them off. A
-  GET or DELETE without `body` expects none. A scenario without `client` or `clock` gets the
+  request without `query` expects no query string, on every method, and a GET or DELETE without
+  `body` expects none. A scenario without `client` or `clock` gets the
   sandbox client on the mock base URL and the default clock.
 
 Standard library only. The expanded files are generated: never edit them.
@@ -407,8 +408,19 @@ class Expander:
 
     @staticmethod
     def request(request: dict[str, Any]) -> dict[str, Any]:
-        """Expand one request's header expectations from its method's defaults."""
+        """Expand one request's header expectations from its method's defaults.
+
+        A request without `query` expects none, on every method, so a key or an input sent in the
+        URL fails the run.
+        """
         out = copy.deepcopy(request)
+        if "query" not in out:
+            ordered: dict[str, Any] = {}
+            for name, value in out.items():
+                ordered[name] = value
+                if name == "path":
+                    ordered["query"] = {}
+            out = ordered
         if request["method"] in {"GET", "DELETE"} and "body" not in out:
             out["body"] = None
         if request.get("defaultHeaders") is False:

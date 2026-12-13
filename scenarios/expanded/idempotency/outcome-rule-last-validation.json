@@ -45,6 +45,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": [
@@ -84,6 +85,7 @@
       "request": {
         "method": "POST",
         "path": "/search",
+        "query": {},
         "body": {
           "json": {
             "terms": [
@@ -190,6 +192,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": [
@@ -229,6 +232,7 @@
           "request": {
             "method": "POST",
             "path": "/search",
+            "query": {},
             "body": {
               "json": {
                 "terms": [

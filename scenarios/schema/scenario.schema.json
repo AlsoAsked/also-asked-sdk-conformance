@@ -522,7 +522,7 @@
     "request": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["method", "path"],
+      "required": ["method", "path", "query"],
       "properties": {
         "method": {
           "enum": ["GET", "POST", "DELETE", "PUT", "PATCH", "CONNECT"]
@@ -532,7 +532,7 @@
           "description": "Path after the base URL's version path, for example /account."
         },
         "query": {
-          "description": "Exact query parameters; an empty object means no query string.",
+          "description": "Exact query parameters; an empty object means no query string. Expansion writes an empty object when the source gives none, so every request on every method is checked for an unexpected query string.",
           "type": "object",
           "additionalProperties": {
             "type": "string"

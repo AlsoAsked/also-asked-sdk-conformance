@@ -47,8 +47,15 @@ from typing import TYPE_CHECKING, Any, BinaryIO, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from typing import TypeAlias
 
     from typing_extensions import override
+
+    # Changes one scripted request: (exchange, method, target, headers, body) -> the same, changed.
+    Tamper: TypeAlias = Callable[
+        [dict[str, Any], str, str, list[tuple[str, str]], bytes],
+        tuple[str, str, list[tuple[str, str]], bytes],
+    ]
 else:
 
     def override(func: object) -> object:
@@ -575,10 +582,15 @@ class Session(SessionBase):
     def check_header(  # noqa: C901, PLR0911 - one branch per contract rule; one return per case
         self, exchange: Exchange, request: Request, name: str, expected: object
     ) -> None:
-        """Check one required header."""
+        """Check one required header: sent once, with the expected value."""
         values = request.header(name)
         if not values:
             exchange.failures.append(f"missing header {name}")
+            return
+        if len(values) > 1:
+            # A repeated header is a fault even when its first value is right (CONTRACT.md,
+            # "Runners"): a server or proxy may read any of the values, or join them.
+            exchange.failures.append(f"header {name} was sent {len(values)} times, expected once")
             return
         actual = values[0]
         if isinstance(expected, dict) and "pattern" in expected:
@@ -623,10 +635,12 @@ class Session(SessionBase):
             exchange.failures.append(f"method {request.method}, expected {spec['method']}")
         if path != spec["path"]:
             exchange.failures.append(f"path {path}, expected {spec['path']}")
-        if "query" in spec:
-            expected_query = {k: [v] for k, v in spec["query"].items()}
-            if query != expected_query:
-                exchange.failures.append(f"query {query}, expected {expected_query}")
+        # A request without a `query` expects none (CONTRACT.md, "Scenario sources").
+        expected_query = {k: [v] for k, v in spec.get("query", {}).items()}
+        if query != expected_query:
+            exchange.failures.append(
+                f"query {_redact(str(query), self.client)}, expected {expected_query}"
+            )
         headers = spec.get("headers", {})
         for name, expected in headers.get("required", {}).items():
             self.check_header(exchange, request, name, expected)
@@ -1935,8 +1949,13 @@ class ScriptedClient:
         finally:
             conn.close()
 
-    def run(self, scenario: dict[str, Any], case: str | None) -> dict[str, Any]:  # noqa: C901, PLR0915 - one branch per contract rule; one test per feature
-        """Run a scenario's script through a session and return the verdict."""
+    def run(  # noqa: C901, PLR0912, PLR0915 - one branch per contract rule; one test per feature
+        self, scenario: dict[str, Any], case: str | None, tamper: Tamper | None = None
+    ) -> dict[str, Any]:
+        """Run a scenario's script through a session and return the verdict.
+
+        `tamper` may change each request before it is sent, so a test can prove a check fails.
+        """
         created = self.control(
             "POST", "/_mock/sessions", {"scenario": scenario["id"], "case": case, "timeScale": 0.01}
         )
@@ -2020,6 +2039,8 @@ class ScriptedClient:
                 sent_keys[exchange["id"]] = value
                 step_keys[exchange.get("step", "")] = value
                 body = json.dumps(request["body"]["json"]).encode()
+            if tamper is not None:
+                method, target, headers, body = tamper(exchange, method, target, headers, body)
             status, response_headers, data, error = self.raw(method, target, headers, body)
             self.check_reply(scenario, exchange, status, response_headers, data, error)
         return self.control("GET", f"/_mock/sessions/{created['id']}")
@@ -2307,6 +2328,44 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
         )
         verdict = client.control("GET", f"/_mock/sessions/{session['id']}")
         _check(verdict["unconsumed"] == [], f"{verdict['unconsumed']}")
+
+    def request_check_fails(
+        scenario_id: str, needle: str, tamper: Tamper, case: str | None = None
+    ) -> None:
+        """A request changed by `tamper` fails the verdict with a failure that says `needle`."""
+        verdict = client.run(repo.scenario(scenario_id), case, tamper)
+        text = " ".join(verdict["failures"])
+        _check(not verdict["passed"], f"{scenario_id}: the changed request passed")
+        _check(needle in text, f"{scenario_id}: no failure {needle!r} in {verdict['failures']}")
+        _check(SANDBOX_KEY not in text, "the verdict must not echo an API key")
+
+    def query_on_every_method() -> None:
+        # A key in the URL of a POST or a DELETE fails, though neither expectation names a query.
+        def leak(
+            _e: dict[str, Any],
+            method: str,
+            target: str,
+            headers: list[tuple[str, str]],
+            body: bytes,
+        ) -> tuple[str, str, list[tuple[str, str]], bytes]:
+            return method, f"{target}?api_key={SANDBOX_KEY}", headers, body
+
+        for scenario_id in ("operations/perform-search-one-term", "operations/delete-search"):
+            request_check_fails(scenario_id, "query {'api_key': ['<api key>']}", leak)
+
+    def repeated_required_header() -> None:
+        def twice(
+            _e: dict[str, Any],
+            method: str,
+            target: str,
+            headers: list[tuple[str, str]],
+            body: bytes,
+        ) -> tuple[str, str, list[tuple[str, str]], bytes]:
+            return method, target, [*headers, ("Accept", "text/html")], body
+
+        request_check_fails(
+            "operations/get-account", "header Accept was sent 2 times, expected once", twice
+        )
 
     def wrong_header() -> None:
         session = client.control("POST", "/_mock/sessions", {"scenario": "operations/get-account"})
@@ -2629,6 +2688,8 @@ def _feature_tests(server: MockServer, client: ScriptedClient) -> dict[str, Any]
         "feature unconsumed reply": unconsumed_reply,
         "feature polls take their lane by path": polls_take_their_lane_by_path,
         "feature wrong headers": wrong_header,
+        "feature query checked on every method": query_on_every_method,
+        "feature repeated required header": repeated_required_header,
         "feature redirect trap": redirect_trap,
         "feature proxy CONNECT": proxy_connect,
         "feature closed port": closed_port,

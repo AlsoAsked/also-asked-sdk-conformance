@@ -108,6 +108,16 @@ class RequestDefaultsTest(unittest.TestCase):
         self.assertEqual(request["headers"]["required"]["Idempotency-Key"], "$uuid4")
         self.assertNotIn("body", request)
 
+    def test_every_method_expects_no_query_unless_given(self) -> None:
+        for method in ("GET", "POST", "DELETE"):
+            request = expand.Expander.request({"method": method, "path": "/search"})
+            self.assertEqual(request["query"], {}, method)
+            self.assertEqual(list(request)[:3], ["method", "path", "query"], method)
+        given = expand.Expander.request(
+            {"method": "GET", "path": "/search", "query": {"page": "2"}}
+        )
+        self.assertEqual(given["query"], {"page": "2"})
+
     def test_a_get_expects_no_body_and_no_key(self) -> None:
         request = expand.Expander.request({"method": "GET", "path": "/account"})
         self.assertIsNone(request["body"])

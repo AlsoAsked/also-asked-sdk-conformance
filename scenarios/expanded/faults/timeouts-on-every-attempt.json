@@ -200,6 +200,7 @@
       "request": {
         "method": "DELETE",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
         "window": [183.0, 183.01],
         "timeToHeaders": 30,
         "body": null,
@@ -224,6 +225,7 @@
       "request": {
         "method": "DELETE",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
         "window": [213.5, 213.51],
         "timeToHeaders": 30,
         "body": null,
@@ -248,6 +250,7 @@
       "request": {
         "method": "DELETE",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
         "window": [244.5, 244.51],
         "timeToHeaders": 30,
         "body": null,
