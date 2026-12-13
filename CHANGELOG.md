@@ -8,6 +8,10 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `clock/no-jitter-draw-for-ending-attempt` makes the rule "never a draw for an attempt that ends the call"
+  observable: a call that ends on a 429 with no retry left must leave its draw for the next call's first jittered
+  sleep (0.5 s, not 0.75 s). An SDK that draws before it checks whether a retry remains fails it.
+
 - `lifecycle/wait-for-search-zero-timeout` pins `waitForSearch` with `waitTimeout` 0: one GET, then the complete search
   is returned (`complete`) or `SearchWaitTimeoutError` carries the last search (`running`), with no poll gap slept.
   CONTRACT.md, "Searching and waiting", states it.

@@ -1118,7 +1118,9 @@ The retry rule is by response class, not a closed status list.
 - Jitter: the SDK draws once from its randomness seam for each sleep that has jitter (a backoff, a 429's or a 409's
   `Retry-After` sleep), in the order it sleeps, and never for a poll gap or for an attempt that ends the call. A
   scenario's `random` list gives the draws in turn; after it runs out, its last value repeats
-  (`clock/jitter-draw-order`).
+  (`clock/jitter-draw-order`). An attempt that ends the call (no retry remains, a 429 beyond `maxRetryWait`, a
+  non-retryable status) draws nothing, so the next sleep of a later call gets the next unused draw, not the one after
+  it (`clock/no-jitter-draw-for-ending-attempt`).
 - A 409 whose body is a JSON object with `status` exactly `idempotency_key_in_progress` is counted separately from
   `maxRetries`: retry n waits `min(conflictIntervalCap, max(Retry-After,
   conflictMinimumWait) × 2^(n−1))` plus the Retry-After jitter. `performSearch` keeps retrying a 409 until
