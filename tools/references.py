@@ -35,7 +35,7 @@ from typing import TYPE_CHECKING, Any
 
 from tools import expand
 from tools.common import ROOT, headers_delayed_out, is_idempotency_conflict, load_json
-from tools.messages import MessageCheck, Messages
+from tools.messages import MessageCheck, Messages, reply_ray_id
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -364,6 +364,26 @@ class ScenarioReferences:
             derived["idempotencyKey"] = key
         return derived
 
+    def delete_value_references(self) -> dict[str, dict[str, Any]]:
+        """Return, per succeeding deleteSearch step, the DELETE's meta: its value (CONTRACT.md)."""
+        self._decisions()
+        out: dict[str, dict[str, Any]] = {}
+        for step, outcome in self.scenario["expect"]["steps"].items():
+            exchanges = self.outcome_exchanges(step)
+            if (
+                self.calls.get(step) == "op.deleteSearch"
+                and isinstance(outcome.get("value"), dict)
+                and exchanges
+                and step not in self.lane_calls
+            ):
+                derived = self._derived(exchanges)
+                out[step] = {
+                    name: derived[name]
+                    for name in ("requestId", "rayId", "credits", "rateLimit")
+                    if name in derived
+                }
+        return out
+
     def error_references(self) -> dict[str, dict[str, Any]]:
         """Return, per step that expects an error, the values the script gives it."""
         decisions = self._decisions()
@@ -393,6 +413,7 @@ class ScenarioReferences:
 
     def check_defaults(self) -> None:
         """Compare an expected defaults dump at construction with contract/defaults.json."""
+        self.check_construct_error()
         value = self.scenario["expect"].get("construct", {}).get("value")
         if not isinstance(value, dict) or "defaults" not in value:
             return
@@ -415,7 +436,9 @@ class ScenarioReferences:
         for index in range(len(exchanges) - 1, -1, -1):
             reply = exchanges[index]["reply"]
             if headers_received(
-                reply, timed_out=timed_out, limit=self.attempt_limit(exchanges[index])
+                reply,
+                timed_out=timed_out and index == len(exchanges) - 1,
+                limit=self.attempt_limit(exchanges[index]),
             ):
                 return index, reply
         return None
@@ -432,8 +455,8 @@ class ScenarioReferences:
         derived: dict[str, Any] = {}
         if "x-request-id" in headers:
             derived["requestId"] = headers["x-request-id"]
-        if "cf-ray" in headers:
-            derived["rayId"] = headers["cf-ray"]
+        if (ray := reply_ray_id(reply)) is not None:
+            derived["rayId"] = ray
         if _usable(headers.get("x-alsoasked-credits", ""), MAX_SAFE_INTEGER):
             derived["credits"] = int(headers["x-alsoasked-credits"])
         usable = (
@@ -512,12 +535,12 @@ class ScenarioReferences:
         if _is_literal(expected) and _is_literal(key) and expected != key:
             self.problem(f"{label}.idempotencyKey differs from the POST's Idempotency-Key {key}")
 
-    @staticmethod
-    def failing_attempts(exchanges: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    def failing_attempts(self, exchanges: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Return the attempts of the request an error is about.
 
         That is every exchange after the step's last success (an earlier poll or page) with the
-        last exchange's method and path. An error raised between requests (a bound reached in a
+        last exchange's method and path. A 2xx whose headers came after its limit isn't a success.
+        An error raised between requests (a bound reached in a
         poll gap, or SearchDeletedError on a 200) belongs to the request that got the step's last
         response, so its attempts end with that response.
         """
@@ -525,7 +548,13 @@ class ScenarioReferences:
             return []
         last = exchanges[-1]["request"]
         start = max(
-            (i + 1 for i, e in enumerate(exchanges[:-1]) if _succeeded(e["reply"])), default=0
+            (
+                i + 1
+                for i, e in enumerate(exchanges[:-1])
+                if _succeeded(e["reply"])
+                and headers_received(e["reply"], limit=self.attempt_limit(e))
+            ),
+            default=0,
         )
         return [
             e
@@ -578,11 +607,16 @@ class ScenarioReferences:
         fields = self.contract.fields.get(error_class, set())
         timed_out = error_class == "ApiTimeoutError"
         attempts = self.failing_attempts(exchanges)
-        sent = [
-            _headers(e["reply"])
-            for e in attempts
-            if headers_received(e["reply"], timed_out=timed_out, limit=self.attempt_limit(e))
+        received = [
+            e["reply"]
+            for i, e in enumerate(attempts)
+            if headers_received(
+                e["reply"],
+                timed_out=timed_out and i == len(attempts) - 1,
+                limit=self.attempt_limit(e),
+            )
         ]
+        sent = [_headers(reply) for reply in received]
         request_ids = [h["x-request-id"] for h in sent if "x-request-id" in h]
         derived = self._derived(attempts, timed_out=timed_out)
         derived.pop("requestId", None)
@@ -591,12 +625,19 @@ class ScenarioReferences:
         derived = {name: value for name, value in derived.items() if name in fields}
         reference: dict[str, Any] = {
             "requestIds": request_ids,
-            "rayIds": [h["cf-ray"] for h in sent if "cf-ray" in h],
+            "rayIds": [ray for ray in map(reply_ray_id, received) if ray is not None],
         }
         if exchanges:
             reference["attempts"] = len(attempts)
         reference = {name: value for name, value in reference.items() if name in fields}
         return derived, reference
+
+    def check_construct_error(self) -> None:
+        """An expected construct error names only fields its class has."""
+        error = self.scenario["expect"].get("construct", {}).get("error")
+        if isinstance(error, dict) and "class" in error:
+            fields = self.contract.fields.get(error["class"], set())
+            self._check_foreign_fields("expect.construct.error", error, fields)
 
     def _check_foreign_fields(self, label: str, error: dict[str, Any], fields: set[str]) -> None:
         for name in sorted(self.contract.field_names - fields):
@@ -683,16 +724,22 @@ class _StepModel:
         if reply.get("fault") == "timeout":
             return float(limit)
         delay = float(reply.get("delayHeaders", 0))
-        if delay and (self.timed_out or delay >= limit):
+        if delay and (self._timed_out(exchange) or delay >= limit):
             return float(limit)
         return delay + float(reply.get("bodyGap", 0))
+
+    def _timed_out(self, exchange: dict[str, Any]) -> bool:
+        """Whether the step's ApiTimeoutError ended on this exchange: its last attempt."""
+        return bool(self.timed_out and exchange["id"] == self.exchanges[-1]["id"])
 
     def kind(self, exchange: dict[str, Any]) -> str | None:
         """Return how the SDK treats a failed reply: retry, rate (429), conflict (409) or None."""
         reply = exchange["reply"]
         fault, status = reply.get("fault"), reply.get("status")
         limit = exchange["request"].get("timeToHeaders", self.refs.limit_of(exchange))
-        delayed = "delayHeaders" in reply and (self.timed_out or reply["delayHeaders"] >= limit)
+        delayed = "delayHeaders" in reply and (
+            self._timed_out(exchange) or reply["delayHeaders"] >= limit
+        )
         if fault in CONNECTION_FAULTS or delayed:
             return "retry"
         if fault in RETRY_FAULTS and (status is None or _is_success(status)):
@@ -851,8 +898,12 @@ def check(scenario: dict[str, Any], where: str, contract: Contract | None = None
     for name, case in scenario.get("cases", {}).items():
         merged = merge_case(scenario, case)
         problems.extend(ScenarioReferences(contract, merged, f"{where} case {name}").check())
-    key = scenario.get("negativeControlKey")
+    key = scenario.get("negativeControlProblem", scenario.get("negativeControlKey"))
     if key and "negative-control" in scenario.get("tags", []):
         # The control is wrong on purpose in this one key, and the checks rightly say so.
-        problems = [problem for problem in problems if f".{key}" not in problem]
+        problems = [
+            problem
+            for problem in problems
+            if re.search(rf"\.{re.escape(key)}(?![A-Za-z0-9])", problem) is None
+        ]
     return problems

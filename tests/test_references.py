@@ -335,6 +335,47 @@ class DecisionsTest(unittest.TestCase):
         self.assertEqual(_mutated(sid, _set(meta, False)), "")
         self.assertIn("replayed is True", _mutated(sid, _set(meta, True)))
 
+    def test_two_exchanges_that_send_one_request_id_fail(self) -> None:
+        def same_id(scenario: dict[str, Any]) -> None:
+            for exchange in scenario["exchanges"][:2]:
+                headers = [
+                    h for h in exchange["reply"].get("headers", []) if h[0] != "X-Request-Id"
+                ]
+                exchange["reply"]["headers"] = [*headers, ["X-Request-Id", "req_" + "0" * 31 + "1"]]
+
+        self.assertIn("repeats exchange x1's", _mutated("faults/failures-on-get-search", same_id))
+
+    def test_a_ray_id_comes_from_the_header_else_a_cloudflare_json_body(self) -> None:
+        from tools.messages import reply_ray_id  # noqa: PLC0415
+
+        body = {"json": {"ray_id": "8f0000000000ffff"}}
+        self.assertEqual(reply_ray_id({"headers": [], "body": body}), "8f0000000000ffff")
+        header = [["CF-Ray", "8f00000000000001-LHR"]]
+        self.assertEqual(reply_ray_id({"headers": header, "body": body}), "8f00000000000001-LHR")
+        self.assertIsNone(reply_ray_id({"headers": [], "body": {"json": {}}}))
+
+    def test_a_bound_that_cuts_a_sleep_calls_for_the_class_the_id_decides(self) -> None:
+        sid = "lifecycle/wait-timeout-cuts-poll-retry-sleep"
+        wrong = _mutated(sid, _set(["expect", "steps", "s1", "error", "class"], "ApiTimeoutError"))
+        self.assertIn("calls for SearchWaitTimeoutError", wrong)
+        sid = "lifecycle/typed-500-wait-timeout-cut"
+        wrong = _mutated(
+            sid, _set(["expect", "steps", "s1", "error", "class"], "SearchWaitTimeoutError")
+        )
+        self.assertIn("calls for ApiTimeoutError", wrong)
+
+    def test_a_stated_retryable_is_checked_on_every_path(self) -> None:
+        sid = "lifecycle/typed-500-wait-timeout-cut"
+        wrong = _mutated(sid, _set(["expect", "steps", "s1", "error", "retryable"], False))
+        self.assertIn("retryable is False", wrong)
+
+    def test_an_encoding_nothing_decodes_is_an_unexpected_response(self) -> None:
+        sid = "edge/unknown-content-encoding-on-200"
+        wrong = _mutated(
+            sid, _set(["expect", "steps", "s1", "error", "class"], "ApiConnectionError")
+        )
+        self.assertIn("calls for UnexpectedResponseError", wrong)
+
     def test_the_first_post_is_synchronous_only_for_one_term(self) -> None:
         one = ["exchanges", 0, "request", "body", "json", "async"]
         self.assertIn(

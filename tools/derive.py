@@ -37,6 +37,7 @@ ERROR_KEYS = (
 )
 META_VALUES = ("requestId", "rayId", "credits", "rateLimit", "idempotencyKey", "replayed")
 ERROR_META = ("requestId", "rayId", "credits", "rateLimit", "retryAfter")
+DELETE_KEYS = ("requestId", "rayId", "credits", "rateLimit")
 META_OPTIONAL = ("requestId", "rayId", "credits", "rateLimit")
 MISSING = object()
 
@@ -81,18 +82,32 @@ def fill(scenario: dict[str, Any], contract: Contract | None = None) -> None:
         for kind, derived in (
             ("error", references.error_references()),
             ("meta", references.meta_references()),
+            ("delete", references.delete_value_references()),
         ):
-            names = ERROR_KEYS if kind == "error" else META_VALUES
+            names = {"error": ERROR_KEYS, "meta": META_VALUES, "delete": DELETE_KEYS}[kind]
             for step, values in derived.items():
                 slot = found.setdefault((where, step, kind), {})
                 for key in names:
                     slot.setdefault(key, []).append(values.get(key, MISSING))
+    _write(scenario, variants, found)
+
+
+def _write(
+    scenario: dict[str, Any],
+    variants: list[dict[str, Any] | None],
+    found: dict[tuple[tuple[str, ...], str, str], dict[str, list[Any]]],
+) -> None:
     for (where, step, kind), keys in found.items():
         holder = scenario if where == ("scenario",) else scenario["cases"][where[1]]
         count = sum(1 for case in variants if _expectation(case) == where)
         outcome = holder["expect"]["steps"][step]
         if kind == "error":
             _fill_error(outcome["error"], keys, count)
+        elif kind == "delete":
+            for key in DELETE_KEYS:
+                value = _agreed(keys[key], count)
+                if key not in outcome["value"] and value is not MISSING:
+                    outcome["value"][key] = _plain(value)
         else:
             _fill_meta(outcome, keys, count)
 

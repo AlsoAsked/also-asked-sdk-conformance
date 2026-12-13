@@ -90,6 +90,7 @@ SCENARIO_KEYS = (
     "negativeControl",
     "negativeControlKind",
     "negativeControlKey",
+    "negativeControlProblem",
     "provenance",
     "client",
     "clock",

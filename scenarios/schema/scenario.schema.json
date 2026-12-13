@@ -89,6 +89,11 @@
       "type": "string",
       "minLength": 1
     },
+    "negativeControlProblem": {
+      "description": "The expectation key the reference checks report for this control, when it differs from the key a runner's reason opens with (`messageNotContains` for `message`). The checks drop problems about that key only.",
+      "type": "string",
+      "minLength": 1
+    },
     "provenance": {
       "$ref": "#/$defs/provenance"
     },
@@ -162,17 +167,7 @@
         }
       },
       "then": {
-        "required": ["negativeControl", "negativeControlKind"],
-        "if": {
-          "properties": {
-            "negativeControlKind": {
-              "const": "outcome"
-            }
-          }
-        },
-        "then": {
-          "required": ["negativeControlKey"]
-        }
+        "required": ["negativeControl", "negativeControlKind", "negativeControlKey"]
       }
     }
   ],

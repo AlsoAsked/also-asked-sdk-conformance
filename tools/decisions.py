@@ -116,6 +116,16 @@ def _text_not_json(reply: dict[str, Any]) -> bool:
     return False
 
 
+def _undecodable_encoding(reply: dict[str, Any]) -> bool:
+    """Whether a complete 2xx names a Content-Encoding that no SDK's stack decodes."""
+    if reply.get("fault") is not None or "encoding" in reply:
+        return False
+    for name, value in reply.get("headers", []):
+        if name.lower() == "content-encoding":
+            return str(value).strip().lower() not in {"identity", "gzip", "br", "zstd", "deflate"}
+    return False
+
+
 def _seconds(value: object) -> float | None:
     if isinstance(value, dict) and "seconds" in value:
         return float(value["seconds"])
@@ -203,7 +213,11 @@ class Decisions:
         if fault in NO_RESPONSE or (fault in CUT_OFF and (status or 0) < HTTP_REDIRECT):
             return "ApiConnectionError"
         if status is None or status < HTTP_REDIRECT:
-            return "UnexpectedResponseError" if _text_not_json(reply) else None
+            return (
+                "UnexpectedResponseError"
+                if _text_not_json(reply) or _undecodable_encoding(reply)
+                else None
+            )
         if status < HTTP_ERROR:
             return "UnexpectedResponseError"
         typed = self.errors["types"].get(_status_type(reply) or "")
@@ -290,7 +304,9 @@ class Decisions:
             if (
                 any(
                     self.ambiguous(
-                        e["reply"], timed_out=timed_out, limit=self.refs.attempt_limit(e)
+                        e["reply"],
+                        timed_out=timed_out and e is exchanges[-1],
+                        limit=self.refs.attempt_limit(e),
                     )
                     for e in posts
                 )
@@ -302,6 +318,7 @@ class Decisions:
             or expected is None
             or error["class"] in {"SearchWaitTimeoutError", "SearchDeletedError"}
         ):
+            self._check_classification(label, error, last)
             return
         if error["class"] != expected:
             self.refs.problem(f"{label}.class is {error['class']}; the script calls for {expected}")
@@ -395,7 +412,9 @@ class Decisions:
                         f"the contract gives {expected}"
                     )
             ambiguous = ambiguous or self.ambiguous(
-                attempt["reply"], timed_out=timed_out, limit=self.refs.attempt_limit(attempt)
+                attempt["reply"],
+                timed_out=timed_out and attempt is exchanges[-1],
+                limit=self.refs.attempt_limit(attempt),
             )
 
     def expected_async(

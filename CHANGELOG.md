@@ -214,6 +214,16 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Fixed
 
+- The reference tools' derivation (and so the values written into expanded scenarios) had five gaps, none of which any
+  committed scenario hit. A Ray ID comes from a Cloudflare JSON body's `ray_id` when the reply has no `CF-Ray`, and
+  `rayIds` counts it. A reply delayed in time but answered is no longer treated as timed out because the step ends in
+  `ApiTimeoutError`: only the last attempt, the one the timeout ended, is. A 2xx whose headers came after its limit isn't
+  the step's last success, so `attempts` counts the attempts before it. A stated `retryable`, `statusCode` and `type`
+  are checked on every path, including the early returns for a bound-cut error and `SearchWaitTimeoutError`. A
+  succeeding `deleteSearch`'s value gets its `rayId`, `credits` and `rateLimit` like other meta. The checks now also
+  fail a complete 2xx with a `Content-Encoding` no stack decodes unless it is an `UnexpectedResponseError`, a construct
+  error that names a field its class lacks, and a negative control without `negativeControlKey`; a control hides only
+  the problems about its own key, not any key that starts with it.
 - The reference checks judged three things wrongly. A POST /search whose headers outlast its time-to-headers limit is a
   timeout whatever the step ends in, so the retry sends `async: true` and the attempt is ambiguous (before, only a step
   ending in `ApiTimeoutError` did, and the checks rejected a correct retry). A poll's 429 no longer counts towards the

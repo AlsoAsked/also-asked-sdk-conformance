@@ -141,6 +141,11 @@ def _ray_id(headers: dict[str, str], body: object) -> str | None:
     return ray
 
 
+def reply_ray_id(reply: dict[str, Any]) -> str | None:
+    """Return a reply's Ray ID: its CF-Ray header, else a Cloudflare JSON body's `ray_id`."""
+    return _ray_id(_headers(reply), _json(reply))
+
+
 class MessageCheck:
     """Renders the message one error expectation calls for and checks its message parts."""
 

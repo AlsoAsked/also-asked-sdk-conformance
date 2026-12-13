@@ -9,6 +9,7 @@
   "negativeControl": "messageNotContains names a substring the message holds, so the runner must report a failure about the message.",
   "negativeControlKind": "outcome",
   "negativeControlKey": "message",
+  "negativeControlProblem": "messageNotContains",
   "provenance": {
     "kind": "synthetic",
     "source": "contract; review"
