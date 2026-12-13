@@ -1,0 +1,261 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/delete-confirming-get-retried",
+  "title": "The GET that confirms a DELETE's not_found is retried like any GET",
+  "description": "After a lost DELETE and a typed not_found on its retry, the confirming GET gets a 5xx or a reset first. The GET follows the GET retry policy, with its own maxRetries budget and the usual backoff (maxRetries 2, random 0: 0.5 s, then 1 s), and isn't one of the DELETE's attempts. A later GET showing deleted: true confirms the deletion; when the budget runs out first, deleteSearch raises the DELETE's NotFoundError with the DELETE's two attempts.",
+  "contract": ["2.6", "2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "owner decision 2026-12-13 (confirming GET retry policy)"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.deleteSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "fault": "reset-after-write"
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "DELETE",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "status": 404,
+        "body": {
+          "fixture": "not-found"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [1, 1.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-deleted"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {}
+      }
+    },
+    "elapsed": {
+      "min": 1,
+      "max": 1.05
+    }
+  },
+  "cases": {
+    "get-500-then-deleted": {
+      "description": "The confirming GET gets a typed 500, then shows deleted: true: the deletion is confirmed."
+    },
+    "get-reset-then-deleted": {
+      "description": "The confirming GET is reset before the write, then shows deleted: true.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "DELETE",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "DELETE",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 404,
+            "body": {
+              "fixture": "not-found"
+            }
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "fault": "reset-before-write"
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [1, 1.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-deleted"
+            }
+          }
+        }
+      ]
+    },
+    "get-budget-exhausted": {
+      "description": "Three 5xx answers use up the GET's own maxRetries budget: deleteSearch raises the DELETE's NotFoundError, with the DELETE's two attempts and IDs.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "DELETE",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "fault": "reset-after-write"
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "DELETE",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 404,
+            "body": {
+              "fixture": "not-found"
+            }
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [1, 1.01]
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        },
+        {
+          "id": "x5",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [2, 2.01]
+          },
+          "reply": {
+            "status": 500,
+            "body": {
+              "fixture": "internal-server"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "NotFoundError",
+              "type": "not_found",
+              "statusCode": 404,
+              "retryable": false,
+              "attempts": 2,
+              "requestId": "req_00000000000000000000000000000002",
+              "requestIds": ["req_00000000000000000000000000000002"],
+              "rayIds": ["8f00000000000002-LHR"],
+              "secretsAbsent": true
+            }
+          }
+        },
+        "elapsed": {
+          "min": 2,
+          "max": 2.05
+        }
+      }
+    }
+  }
+}

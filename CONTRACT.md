@@ -1148,7 +1148,10 @@ The retry rule is by response class, not a closed status list.
   GET confirms `deleted: true`. A 404 on the first attempt is always `NotFoundError`. The confirming GET isn't one
   of the DELETE's attempts: `deleteSearch` returns the ResponseMeta of the DELETE's last response, and when the GET
   doesn't show `deleted: true`, or fails itself, it raises the DELETE's `NotFoundError`, with the DELETE's attempts and
-  IDs (`lifecycle/delete-not-found-after-lost-response-unconfirmed`).
+  IDs (`lifecycle/delete-not-found-after-lost-response-unconfirmed`). The GET follows the GET retry policy, with its own
+  `maxRetries` budget, backoff and the call's `deadline`: a 5xx or a reset on it is retried, and a later GET that shows
+  `deleted: true` confirms the deletion. Only when its attempts run out does the DELETE's `NotFoundError` stand
+  (`lifecycle/delete-confirming-get-retried`).
 - `requestTimeout` is measured to the response headers per attempt, in total: a server that sends the headers a few
   bytes at a time doesn't extend it (`wire/trickled-headers`). PHP's inactivity limit (below) and an injected sync
   Python client's per-read limit are the exceptions, and each SDK's docs page says so; the Python exception covers `deadline`

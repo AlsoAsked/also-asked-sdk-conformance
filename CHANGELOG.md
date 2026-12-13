@@ -8,6 +8,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `lifecycle/delete-confirming-get-retried`: the GET that confirms a DELETE's `not_found` follows the GET retry policy
+  (CONTRACT.md, "Retries, timeouts and deadlines"), with its own `maxRetries` budget. A 5xx or a reset on it is retried
+  and a later `deleted: true` confirms the deletion; three 5xx answers leave the DELETE's `NotFoundError`. The Python
+  SDK, which sends the GET once, fails all three cases.
+
 - The reference checks model a stalled body: a reply whose `bodyGap` reaches the body inactivity limit (30 s, or the
   scenario's seam) fails the read with a timeout, so a stalled 2xx POST is ambiguous and its retry sends `async: true`.
   `faults/post-undecodable-2xx-then-replay` has the `stalled-body` case, and the checks derive `ApiTimeoutError` for a
