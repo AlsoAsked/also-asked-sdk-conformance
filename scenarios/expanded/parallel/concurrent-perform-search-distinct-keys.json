@@ -575,7 +575,14 @@
           "isComplete": true
         },
         "meta": {
-          "idempotencyKey": "$uuid4"
+          "idempotencyKey": "$uuid4",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
         }
       },
       "p2": {
@@ -583,7 +590,14 @@
           "isComplete": true
         },
         "meta": {
-          "idempotencyKey": "$uuid4"
+          "idempotencyKey": "$uuid4",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
         }
       },
       "p3": {
@@ -591,7 +605,14 @@
           "isComplete": true
         },
         "meta": {
-          "idempotencyKey": "$uuid4"
+          "idempotencyKey": "$uuid4",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
         }
       }
     },

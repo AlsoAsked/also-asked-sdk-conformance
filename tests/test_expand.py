@@ -166,6 +166,48 @@ class DeriveTest(unittest.TestCase):
         derive.fill(scenario)
         self.assertNotIn("rayId", error)
 
+    def test_a_parallel_call_gets_what_every_lane_it_could_take_gives(self) -> None:
+        scenario: dict[str, Any] = load_json(
+            ROOT
+            / "scenarios"
+            / "expanded"
+            / "parallel"
+            / "concurrent-perform-search-distinct-keys.json"
+        )
+        for step in ("p1", "p2", "p3"):
+            scenario["expect"]["steps"][step]["meta"] = {"idempotencyKey": "$uuid4"}
+        derive.fill(scenario)
+        meta = scenario["expect"]["steps"]["p1"]["meta"]
+        # Each lane sends its own request ID and Ray ID, so neither is derived nor absent.
+        self.assertNotIn("requestId", meta)
+        self.assertNotIn("rayId", meta)
+        self.assertNotIn("absent", meta)
+        self.assertEqual((meta["credits"], meta["replayed"]), (995, False))
+
+    def test_a_lane_its_search_id_fixes_gets_its_own_values(self) -> None:
+        scenario: dict[str, Any] = load_json(
+            ROOT / "scenarios" / "expanded" / "parallel" / "concurrent-wait-for-search.json"
+        )
+        for step in ("p1", "p2"):
+            del scenario["expect"]["steps"][step]["meta"]
+        derive.fill(scenario)
+        self.assertEqual(
+            scenario["expect"]["steps"]["p2"]["meta"]["requestId"],
+            "req_00000000000000000000000000000003",
+        )
+
+    def test_a_header_given_twice_is_repeated(self) -> None:
+        reply = expand.expander().reply(
+            {**ACCOUNT_REPLY, "headers": [["X-Request-Id", "req_a"], ["X-Request-Id", "req_b"]]},
+            method="GET",
+            path="/account",
+            n=1,
+            server_now=0,
+            where="test",
+        )
+        ids = [value for name, value in reply["headers"] if name == "X-Request-Id"]
+        self.assertEqual(ids, ["req_a", "req_b"])
+
 
 if __name__ == "__main__":
     unittest.main()

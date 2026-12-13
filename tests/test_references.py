@@ -6,7 +6,7 @@ import unittest
 from typing import Any
 
 from tools import references
-from tools.common import ROOT, load_json
+from tools.common import ROOT, load_json, reply_headers
 
 
 def _scenario(scenario_id: str) -> dict[str, Any]:
@@ -573,6 +573,180 @@ class DecisionsTest(unittest.TestCase):
     def test_a_webhook_event_follows_its_vector(self) -> None:
         event = ["expect", "steps", "s1", "value", "eventId"]
         self.assertIn("eventId", _mutated("helpers/verify-webhook", _set(event, "x")))
+
+
+ERROR_CLASS = ["expect", "steps", "s1", "error", "class"]
+
+
+def _window(exchange: int, start: float) -> Any:  # noqa: ANN401 - an edit callable
+    return _set(["exchanges", exchange, "request", "window"], [start, start + 0.01])
+
+
+class TimingModelTest(unittest.TestCase):
+    def test_a_sleep_overrun_moves_every_later_window(self) -> None:
+        sid = "faults/reset-before-write"
+        late = _mutated(
+            sid, _set(["clock"], {"start": "2026-12-01T12:00:00Z", "sleepOverrun": 0.005})
+        )
+        self.assertIn("timing model gives 0.505", late)
+
+    def test_without_the_overrun_a_late_429_sleep_isnt_a_cut(self) -> None:
+        sid = "clock/429-sleep-returns-late-past-wait-timeout"
+        wrong = _mutated(sid, _set(["clock", "sleepOverrun"], 0))
+        self.assertIn("the script ends here, but the SDK retries", wrong)
+
+    def test_a_sleep_cut_at_the_bound_returns_on_time(self) -> None:
+        # The overrun applies only to a sleep the bound doesn't cut: the cut one ends at the bound.
+        scenario = _scenario("lifecycle/typed-500-wait-timeout-cut")
+        scenario["clock"] = {"start": "2026-12-01T12:00:00Z", "sleepOverrun": 0.005}
+        steps = references.ScenarioReferences(references.Contract(), scenario, "test")
+        model = references._StepModel(steps, "s1", references._Draws([0]), first=True)  # noqa: SLF001
+        self.assertEqual(model._lateness(0.0, 10_000.0), 0.0)  # noqa: SLF001
+        self.assertEqual(model._lateness(0.0, 0.2), 0.005)  # noqa: SLF001
+
+    def test_an_attempt_that_ends_the_call_draws_nothing(self) -> None:
+        # Drawing for s1's last 429 would give s2 the draw 0.5: a 0.75 s backoff.
+        wrong = _mutated("clock/no-jitter-draw-for-ending-attempt", _window(3, 1.75))
+        self.assertIn("timing model gives 1.5", wrong)
+
+    def test_a_sleep_cut_at_a_bound_takes_its_draw(self) -> None:
+        wrong = _mutated("clock/cut-sleep-takes-its-jitter-draw", _window(2, 0.3))
+        self.assertIn("timing model gives 0.8", wrong)
+
+    def test_a_sleep_cut_by_a_cancel_takes_its_draw(self) -> None:
+        wrong = _mutated("cancel/cancel-during-conflict-sleep", _window(2, 1.0))
+        self.assertIn("timing model gives 1.5", wrong)
+
+    def test_a_script_that_ends_on_a_409_must_end_where_the_call_does(self) -> None:
+        def truncate(scenario: dict[str, Any]) -> None:
+            del scenario["exchanges"][-2:]
+
+        for sid in (
+            "idempotency/conflict-exhaustion-start-search",
+            "safety/conflict-until-wait-timeout",
+        ):
+            with self.subTest(sid=sid):
+                self.assertIn("the script ends on a 409", _mutated(sid, truncate))
+
+    def test_a_409_without_a_usable_retry_after_counts_it_as_zero(self) -> None:
+        # Backoff would retry at 0.5 s; the conflict formula with 0 waits conflictMinimumWait.
+        wrong = _mutated("rate-limits/conflict-without-usable-retry-after", _window(1, 0.5))
+        self.assertIn("timing model gives 1", wrong)
+
+    def test_the_deadline_of_iterate_searches_counts_from_each_page(self) -> None:
+        def drop_last(scenario: dict[str, Any]) -> None:
+            scenario["exchanges"].pop()
+
+        sid = "faults/deadline-on-iterate-searches-page"
+        self.assertEqual(_mutated(sid, lambda _: None), "")
+        self.assertIn("the SDK retries", _mutated(sid, drop_last))
+
+
+class LateSleepClassTest(unittest.TestCase):
+    def test_a_late_429_sleep_raises_the_429_without_an_exception(self) -> None:
+        sid = "clock/429-sleep-returns-late-past-wait-timeout"
+        wrong = _mutated(sid, _set(ERROR_CLASS, "ApiTimeoutError"))
+        self.assertIn("calls for RateLimitError", wrong)
+
+    def test_a_late_429_sleep_after_an_ambiguous_post_is_outcome_unknown(self) -> None:
+        sid = "clock/429-sleep-returns-late-after-ambiguous-post"
+        wrong = _mutated(sid, _set(ERROR_CLASS, "RateLimitError"))
+        self.assertIn("calls for SearchOutcomeUnknownError", wrong)
+
+    def test_a_late_429_sleep_with_a_known_search_id_is_a_wait_timeout(self) -> None:
+        sid = "clock/429-sleep-returns-late-with-known-search-id"
+        wrong = _mutated(sid, _set(ERROR_CLASS, "RateLimitError"))
+        self.assertIn("calls for SearchWaitTimeoutError", wrong)
+
+    def test_start_search_cut_by_a_deadline_gives_the_outcome_rule_class(self) -> None:
+        scenario = _scenario("lifecycle/start-search-deadline")
+        for name, wanted in (
+            ("lost-then-typed-500", "SearchOutcomeUnknownError"),
+            ("typed-500", "ApiTimeoutError"),
+            ("429-sleep", "RateLimitError"),
+            ("lost-then-429", "SearchOutcomeUnknownError"),
+        ):
+            with self.subTest(case=name):
+                merged = references.merge_case(scenario, scenario["cases"][name])
+                merged["expect"]["steps"]["s1"]["error"]["class"] = "ServerError"
+                found = references.ScenarioReferences(references.Contract(), merged, "t").check()
+                self.assertIn(f"calls for {wanted}", "\n".join(found))
+
+
+class TimeToHeadersTest(unittest.TestCase):
+    def test_the_first_wait_for_search_get_isnt_capped_by_wait_timeout(self) -> None:
+        tth = ["exchanges", 0, "request", "timeToHeaders"]
+        wrong = _mutated("lifecycle/wait-for-search-zero-timeout", _set(tth, 0))
+        self.assertIn("the options give 30", wrong)
+
+    def test_a_later_wait_for_search_get_is_capped(self) -> None:
+        scenario = _scenario("lifecycle/wait-for-search-deadline")
+        scenario["steps"][0]["args"] = {
+            "searchId": scenario["steps"][0]["args"]["searchId"],
+            "waitTimeout": {"seconds": 12},
+            "deadline": {"seconds": 40},
+        }
+        scenario["exchanges"][0]["request"]["timeToHeaders"] = 30
+        scenario["exchanges"][1]["request"]["timeToHeaders"] = 30
+        problems = _problems(scenario)
+        self.assertNotIn("exchange x1: timeToHeaders", problems)
+        self.assertIn("exchange x2: timeToHeaders is 30; the options give 7", problems)
+
+
+class HeaderParsingTest(unittest.TestCase):
+    NOW = 1796126400
+
+    def test_lenient_number_forms_are_unusable(self) -> None:
+        for value in ("+30", "0x1e", "1e1", "3_0", " 30", "30 "):
+            with self.subTest(value=value):
+                self.assertIsNone(references.retry_after_seconds(value, 0))
+
+    def test_a_delay_is_clamped_to_a_year_without_overflow(self) -> None:
+        year = references.MAX_RETRY_AFTER
+        self.assertEqual(references.retry_after_seconds("9" * 400, 0), year)
+        self.assertEqual(references.retry_after_seconds("0" * 400 + "30", 0), 30)
+        self.assertEqual(references.retry_after_seconds(str(year + 1), 0), year)
+        self.assertEqual(references.retry_after_seconds(str(year), 0), year)
+        self.assertEqual(
+            references.retry_after_seconds("Fri, 31 Dec 9999 23:59:59 GMT", self.NOW), year
+        )
+
+    def test_a_wrong_weekday_or_a_date_that_doesnt_exist_is_unusable(self) -> None:
+        self.assertEqual(
+            references.retry_after_seconds("Tue, 01 Dec 2026 12:00:30 GMT", self.NOW), 30
+        )
+        for value in ("Mon, 01 Dec 2026 12:00:30 GMT", "Tue, 31 Feb 2026 12:00:30 GMT"):
+            with self.subTest(value=value):
+                self.assertIsNone(references.retry_after_seconds(value, self.NOW))
+
+    def test_a_malformed_date_header_counts_as_absent(self) -> None:
+        sid = "rate-limits/retry-after-with-malformed-date-header"
+        # Read as 12:00:05, the Date would give a 5 s wait; the local clock gives 10 s.
+        self.assertIn("timing model gives 10", _mutated(sid, _window(1, 5)))
+
+    def test_a_repeated_header_counts_as_missing(self) -> None:
+        reply = {
+            "headers": [
+                ["Retry-After", "5"],
+                ["retry-after", "5"],
+                ["X-Request-Id", "req_a, req_b"],
+                ["CF-Ray", "8f1-LHR"],
+                ["X-AlsoAsked-Credits", "5, 5"],
+            ]
+        }
+        self.assertEqual(reply_headers(reply), {"cf-ray": "8f1-LHR", "x-alsoasked-credits": "5, 5"})
+        sid = "rate-limits/repeated-response-headers"
+        wrong = _mutated(sid, _set(["expect", "steps", "s1", "meta", "absent"], []))
+        self.assertEqual(wrong, "")
+        wrong = _mutated(
+            sid,
+            _set(
+                ["expect", "steps", "s1", "meta", "requestId"],
+                "req_0000000000000000000000000000000a",
+            ),
+        )
+        self.assertIn("meta.requestId is expected, but the last response doesn't send it", wrong)
+        self.assertIn("timing model gives 0.5", _mutated(sid, _window(1, 5)))
 
 
 if __name__ == "__main__":

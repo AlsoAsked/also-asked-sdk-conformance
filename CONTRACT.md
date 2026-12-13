@@ -1826,7 +1826,9 @@ runner checks both. A runner that doesn't know a condition runs the scenario. Th
   an error's `requestIds`, `rayIds` and `attempts` from the failing request's attempts, its `requestId` as the last of
   those request IDs, and its `rayId`, `credits`, `rateLimit` and `retryAfter` from the last response among them; `present` and `absent` against the class's fields in `errors.json`; `retryBefore` as the first attempt
   plus `idempotencyKeyRetention`; and every `window` against the timing model of "Retries, timeouts and deadlines"
-  (backoff, the 429 and 409 waits with jitter from `random`, the poll gaps, and a timeout's time to headers).
+  (backoff, the 429 and 409 waits with jitter from `random`, the poll gaps, and a timeout's time to headers). A
+  parallel call's values come from its lane; where the runner's interleaving decides which lane a call takes, only
+  the values every lane it could take gives are written into the expectation (`tools/derive.py`).
   `tools/decisions.py` adds the decisions behind them: the error class, `type`, `statusCode` and `retryable` the last
   reply calls for (with SearchOutcomeUnknownError after an ambiguous POST /search attempt, an untyped class for a
   non-2xx body cut off or failing to decompress, UnexpectedResponseError for a complete 2xx text body that isn't

@@ -260,7 +260,11 @@ class ScenarioReferences:
             for step in scenario["steps"]
             for call in [step, *step.get("parallel", [])]
         }
+        # Parallel calls whose lane the runner's interleaving decides, so their values are only
+        # derived where every lane they could take agrees (`lane_assignments`).
+        self.unfixed_lane_calls: list[list[str]] = []
         self.lane_calls = self._lanes()
+        self.all_lanes = False
         # Steps whose script ends where a bound cuts the SDK's next retry sleep.
         self.cut_steps: set[str] = set()
 
@@ -297,7 +301,32 @@ class ScenarioReferences:
                     free.remove(call)
             for lane, call in zip(unmatched, free, strict=False):
                 out[call["id"]] = lanes[lane]
+            taking = [call["id"] for call in free[: len(unmatched)]]
+            if len(taking) > 1:
+                self.unfixed_lane_calls.append(taking)
         return out
+
+    def lane_assignments(self) -> list[dict[str, list[dict[str, Any]]]]:
+        """Return every way the runner may hand the free lanes to the calls that take them.
+
+        A lane matched by its search ID belongs to its call; the other lanes go to the remaining
+        calls in whatever order they send their first request, so each such call may take any of
+        them. One assignment per rotation of each step's free lanes gives every call every lane.
+        """
+        rounds = max((len(group) for group in self.unfixed_lane_calls), default=1)
+        out = []
+        for shift in range(rounds):
+            assignment = dict(self.lane_calls)
+            for group in self.unfixed_lane_calls:
+                lanes = [self.lane_calls[call] for call in group]
+                for index, call in enumerate(group):
+                    assignment[call] = lanes[(index + shift) % len(group)]
+            out.append(assignment)
+        return out
+
+    def _lane_decided(self, step: str) -> bool:
+        """Whether a step's exchanges are fixed: not a parallel call whose lane can vary."""
+        return self.all_lanes or not any(step in group for group in self.unfixed_lane_calls)
 
     def body_stalled(self, reply: dict[str, Any]) -> bool:
         """Whether a reply's body stalls for the inactivity limit, so the read times out."""
@@ -397,8 +426,8 @@ class ScenarioReferences:
         out: dict[str, dict[str, Any]] = {}
         for step, outcome in self.scenario["expect"]["steps"].items():
             exchanges = self.outcome_exchanges(step)
-            # Which reply a parallel call gets depends on how the runner interleaves the lanes.
-            if step in self.lane_calls:
+            # Which reply a parallel call gets can depend on how the runner interleaves the lanes.
+            if not self._lane_decided(step):
                 continue
             if "value" in outcome and self.calls.get(step) in META_CALLS and exchanges:
                 out[step] = self.meta_reference(exchanges)
@@ -431,7 +460,7 @@ class ScenarioReferences:
                 self.calls.get(step) == "op.deleteSearch"
                 and isinstance(outcome.get("value"), dict)
                 and exchanges
-                and step not in self.lane_calls
+                and self._lane_decided(step)
             ):
                 derived = self._derived(exchanges)
                 out[step] = {
@@ -447,7 +476,7 @@ class ScenarioReferences:
         out: dict[str, dict[str, Any]] = {}
         for step, outcome in self.scenario["expect"]["steps"].items():
             exchanges = self.outcome_exchanges(step)
-            if "error" in outcome and exchanges and step not in self.lane_calls:
+            if "error" in outcome and exchanges and self._lane_decided(step):
                 error_class = outcome["error"]["class"]
                 derived, reference = self.error_reference(error_class, exchanges)
                 classification = decisions.classification(error_class, exchanges[-1]["reply"])

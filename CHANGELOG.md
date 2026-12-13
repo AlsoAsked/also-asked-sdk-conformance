@@ -328,6 +328,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Changed
 
+- `tools/derive.py` covers parallel lanes: a call whose lane its search ID fixes gets every derived value, and one
+  whose lane the runner's interleaving decides gets the values every lane it could take gives (`credits`,
+  `rateLimit`, `replayed` in `parallel/concurrent-perform-search-distinct-keys`). `tests/` covers `clock.sleepOverrun`,
+  the draw rules, the late-429 classes, the 409 end check, the Retry-After parsing and the first-GET time-to-headers
+  rule directly.
 - **Correction:** the first GET of `waitForSearch` isn't capped by `waitTimeout`: its time-to-headers limit is the
   smaller of `requestTimeout` (or its default) and the remaining deadline, and `waitTimeout` doesn't cut its body
   read, so `lifecycle/wait-for-search-zero-timeout` (whose GET now states `timeToHeaders` 30) is reachable on every
