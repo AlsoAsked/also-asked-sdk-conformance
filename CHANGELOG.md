@@ -8,6 +8,11 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `errors/typed-bodies-on-other-statuses#invalid-api-key-on-407` `requires` "the HTTP stack delivers a 407 response":
+  Node's `fetch` turns a 407 into a network error before the SDK sees it, as the Fetch spec has it. The reference
+  `secretsAbsent` matcher ignores a whitespace-only secret (`blank-secret-is-not-a-leak`): its raw form is in any text,
+  so the `whitespace-signing-key` vector could never pass.
+
 - **Breaking for runners:** every webhook vector is now a result, `webhook-vector/<name>` (the manifest's new
   `vectors`, with the `in-process` pass), so a runner that only ran the vectors a scenario names fails
   `check_results.py`: PHP and Python skipped 34 of 61. `$absent` matches a missing key as well as null at any depth

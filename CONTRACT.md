@@ -1756,6 +1756,7 @@ runner checks both. A runner that doesn't know a condition runs the scenario. Th
 | `the HTTP stack doesn't resend a request after a connection reset` | A stack that resends a request itself after a connection reset ("Retries, timeouts and deadlines"): the server sees more requests than the SDK made attempts. |
 | `the HTTP stack gives the raw Retry-After header text` | A stack that hands the SDK a parsed or normalised `Retry-After` instead of the header's own text, so an obsolete date form reads as a valid one. |
 | `the stack's default HTTP client doesn't follow a redirect` | A default client that follows the 3xx before the SDK sees it (.NET's `HttpClient`). |
+| `the HTTP stack delivers a 407 response` | A stack that turns a 407 into a network error before the SDK sees it (Node's `fetch`, per the Fetch spec). |
 | `brotli is importable`, `httpx2 asks for zstd: Python 3.14 or later, or backports.zstd` | Python without that decoder. |
 
 ### Fixtures

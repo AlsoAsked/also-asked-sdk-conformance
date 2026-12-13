@@ -51,6 +51,15 @@
       "mustFail": false
     },
     {
+      "id": "blank-secret-is-not-a-leak",
+      "key": "secretsAbsent",
+      "description": "A whitespace-only signing key (the whitespace-signing-key vector) has no leak to find: its raw form is in any text.",
+      "secrets": ["  "],
+      "expect": { "secretsAbsent": true },
+      "actual": { "strings": ["The signing key is invalid."] },
+      "mustFail": false
+    },
+    {
       "id": "string-form-shows-omitted-field",
       "key": "stringFormsOmit",
       "description": "A repr that shows the account's email, which a string form must omit.",

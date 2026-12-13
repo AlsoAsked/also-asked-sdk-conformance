@@ -140,6 +140,7 @@
     },
     "invalid-api-key-on-407": {
       "description": "A typed invalid_api_key body on a 407.",
+      "requires": "the HTTP stack delivers a 407 response",
       "exchanges": [
         {
           "id": "x1",

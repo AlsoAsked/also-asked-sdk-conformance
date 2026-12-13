@@ -55,6 +55,8 @@ def _compare(  # noqa: C901, PLR0911, PLR0912 - one branch per key
 ) -> str | None:
     if key == "secretsAbsent" and wanted:
         for secret in secrets:
+            if not secret.strip():
+                continue
             for form in {secret, secret.strip()}:
                 if form and any(form in text for text in strings):
                     return "a secret appears in a message or string form"

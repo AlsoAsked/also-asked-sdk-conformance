@@ -584,7 +584,8 @@
           "name": "internal-server-on-503"
         },
         {
-          "name": "invalid-api-key-on-407"
+          "name": "invalid-api-key-on-407",
+          "requires": "the HTTP stack delivers a 407 response"
         },
         {
           "name": "missing-api-key-on-400"
