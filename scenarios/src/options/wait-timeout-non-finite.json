@@ -68,7 +68,7 @@
           "class": "InvalidArgumentError",
           "retryable": false,
           "argument": {
-            "pattern": "(?i)wait_?timeout"
+            "pattern": "[Ww]ait_?[Tt]imeout"
           },
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
@@ -79,7 +79,7 @@
           "class": "InvalidArgumentError",
           "retryable": false,
           "argument": {
-            "pattern": "(?i)wait_?timeout"
+            "pattern": "[Ww]ait_?[Tt]imeout"
           },
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
@@ -90,7 +90,7 @@
           "class": "InvalidArgumentError",
           "retryable": false,
           "argument": {
-            "pattern": "(?i)wait_?timeout"
+            "pattern": "[Ww]ait_?[Tt]imeout"
           },
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
@@ -101,7 +101,7 @@
           "class": "InvalidArgumentError",
           "retryable": false,
           "argument": {
-            "pattern": "(?i)wait_?timeout"
+            "pattern": "[Ww]ait_?[Tt]imeout"
           },
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]

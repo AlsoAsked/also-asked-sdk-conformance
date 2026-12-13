@@ -576,6 +576,37 @@ def _check_conditions(manifest: dict[str, Any]) -> list[str]:
     return problems
 
 
+# Pattern syntax outside what RE2 and ECMAScript share (CONTRACT.md, "Construction, arguments and
+# forms"): group extensions such as inline flags, lookaround and named groups, the anchors and
+# quoting only one of them has, Unicode classes and POSIX brackets.
+FOREIGN_PATTERN = re.compile(r"\(\?|\\[AzZQEpP]|\[\[:")
+
+
+def _patterns(value: Any) -> Iterator[str]:  # noqa: ANN401 - any JSON value
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key == "pattern" and isinstance(item, str):
+                yield item
+            else:
+                yield from _patterns(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _patterns(item)
+
+
+def _check_patterns() -> list[str]:
+    """Return a problem for each pattern outside the syntax RE2 and ECMAScript share."""
+    problems = []
+    for path in [*scenario_files(), *sorted(expand.EXAMPLE_EXPANDED.glob("*.json"))]:
+        for pattern in _patterns(load_json(path)):
+            if FOREIGN_PATTERN.search(pattern):
+                problems.append(
+                    f"{path.relative_to(ROOT)}: pattern {pattern!r} uses syntax RE2 and ECMAScript "
+                    "don't share (write a case-insensitive match as [Aa], not (?i))"
+                )
+    return problems
+
+
 def check() -> list[str]:
     """Return every problem with the scenarios, the manifest and the backlog."""
     problems = _check_fixtures()
@@ -597,6 +628,7 @@ def check() -> list[str]:
             "scenarios/manifest.json is out of date; run `python tools/scenarios.py expand`"
         )
     problems.extend(_check_conditions(manifest))
+    problems.extend(_check_patterns())
     problems.extend(_check_bodies())
     problems.extend(_check_backlog({entry["id"] for entry in manifest["scenarios"]}))
     return problems

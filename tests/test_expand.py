@@ -6,7 +6,7 @@ import copy
 import unittest
 from typing import Any
 
-from tools import derive, expand, references
+from tools import derive, expand, references, scenarios
 from tools.common import ROOT, load_json
 
 ACCOUNT_REPLY: dict[str, Any] = {"status": 200, "body": {"fixture": "account"}}
@@ -286,3 +286,15 @@ class DeriveTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PatternSyntaxTest(unittest.TestCase):
+    def test_only_the_shared_syntax_passes(self) -> None:
+        foreign = ["(?i)wait_?timeout", "(?<name>x)", r"\Aalso", r"x\z", r"\p{L}", "[[:alpha:]]"]
+        shared = ["[Ww]ait_?[Tt]imeout", "^also-asked-python/[0-9]+", r"\(python/3\)"]
+        for pattern in foreign:
+            with self.subTest(pattern=pattern):
+                self.assertIsNotNone(scenarios.FOREIGN_PATTERN.search(pattern))
+        for pattern in shared:
+            with self.subTest(pattern=pattern):
+                self.assertIsNone(scenarios.FOREIGN_PATTERN.search(pattern))

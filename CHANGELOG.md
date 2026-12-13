@@ -8,6 +8,11 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Fixed
 
+- `options/wait-timeout-refused` and `options/wait-timeout-non-finite` matched the argument with `(?i)wait_?timeout`,
+  an inline flag ECMAScript's `RegExp` refuses, although CONTRACT.md ("Construction, arguments and forms") limits
+  patterns to the syntax RE2 and ECMAScript share. They now use `[Ww]ait_?[Tt]imeout`, and `tools/scenarios.py check`
+  fails a pattern with a group extension (`(?`), `\A`, `\z`, `\Z`, `\Q`, `\E`, `\p`, `\P` or a POSIX bracket.
+
 - `tools/snippets.py check` checked the comment that must explain an example's `maxRetries: 0` or `maxRetryWait: 0`
   (contract-v1.1.19) only with concept coverage on, and every SDK runs it with `--no-coverage`, so the rule was never
   enforced. It now runs either way. Every SDK's examples pass it at this commit.
