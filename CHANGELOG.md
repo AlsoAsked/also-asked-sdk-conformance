@@ -26,6 +26,15 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
   The Go, Rust and .NET SDKs haven't run them: a contract tag that includes them needs each SDK to pass them before it
   moves its pin.
 
+### Changed
+
+- The memory budget is gone: no SDK decodes a generated 1,000-term depth-3 body in a weekly run or a release verify
+  job, and the weekly health workflow has no `memory-budget` job or `health:memory` task. The figure each docs page
+  states stays, as a measurement taken once. Release tooling and wording only: an SDK that still has the job and the
+  task needs no change, and may delete them.
+- The weekly health workflow no longer has a `dotnet-net481` job. The .NET repo runs `net481.yml` on a push to `main`
+  that touches code, tests, tools or build files, and in its release verify job.
+
 ### Fixed
 
 - CONTRACT.md's `Contract version:` line said `contract-v1.1.14` through the releases since. `python tools/contract.py

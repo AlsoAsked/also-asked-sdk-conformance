@@ -8,7 +8,7 @@
 # locale constants and Go's internal/ packages. The webhook, retry and error files need 100 %, and any exclusion
 # there carries its reason in a comment beside it. The `coverage-floor` block below carries these numbers into the job.
 #
-# Every job sets timeout-minutes (15 by default; 30 for net481, the Windows Rust job and the memory budget). No job
+# Every job sets timeout-minutes (15 by default; 30 for net481 and the Windows Rust job). No job
 # uses a cache. Every checkout sets persist-credentials: false and submodules: true, and the missing-fixtures test fails
 # when the conformance directory is empty.
 

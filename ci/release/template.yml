@@ -5,8 +5,8 @@
 # the gh download below equals the repo's mise.lock entry. The publish job stays inline in each repo's release.yml,
 # because PyPI rejects a reusable workflow as the trusted publisher and NuGet needs job_workflow_ref in the repo.
 #
-# Jobs: build (unprivileged, builds once, writes SHA256SUMS) -> verify (CI green on the tag, artefact checks, smoke,
-# memory budget) -> attest (no checkout; attestation and the draft release) -> publish (registry environment, registry
+# Jobs: build (unprivileged, builds once, writes SHA256SUMS) -> verify (CI green on the tag, artefact checks, smoke)
+# -> attest (no checkout; attestation and the draft release) -> publish (registry environment, registry
 # client only, no checkout except Rust) -> finish (same bytes, then publish the draft) -> post-publish (non-blocking).
 # Tag-is-publish SDKs (Go, PHP) use only `top`, `tag-form`, `install-mise`, `ci-green` and `finish-notes`.
 

@@ -1372,11 +1372,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   the signature check, so they have `webhookMaxBodyBytes`, changed per call with a trailing optional `maxBodyBytes`
   (Go: a `WebhookOption`). Past the cap the form stops reading and raises `WebhookBodyTooLargeError`. The TypeScript
   request overload rejects a `Content-Length` over the cap, then counts while reading.
-- Memory budget: each SDK except Go and PHP decodes a generated 1,000-term depth-3 body in its weekly run and
-  upload-registry release verify job, records peak memory and time, and states the figure and the runtime setting
-  needed on its docs page. It fails a release only if the decode doesn't complete. Go and PHP have no memory-budget job
-  and no release check for it; PHP states its figure on its docs page from a local run. Large bodies are generated at test
-  time, never committed.
+- Memory budget: each SDK states the peak memory and the runtime setting needed to decode a 1,000-term depth-3 body
+  (about 250 MB) on its docs page, from a measurement taken once; nothing re-runs it. PHP's `memory_limit` is the
+  example. Large bodies are generated at test time, never committed.
 
 ## v1 surface budget
 

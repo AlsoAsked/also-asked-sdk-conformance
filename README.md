@@ -112,7 +112,7 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 | `ci.yml` | push to `main`, dispatch | `lint` (`mise run lint`), `test` (`mise run test`), `ci-passed` |
 | `codeql.yml` | push to `main`, weekly, dispatch | CodeQL for `actions` and `python` (advisory) |
 | `sandbox.yml` | push touching `sandbox/`, weekly (Monday 06:47 UTC), dispatch | The replay and mismatch tests in the `sandbox` environment |
-| `sdk-health.yml` | weekly (Monday 06:17 UTC), dispatch | The central weekly schedule of contract: the repo checks, each public SDK's `health:*` tasks, the memory budget (`health:memory`, for every SDK with a release workflow except Go and PHP, .NET included) |
+| `sdk-health.yml` | weekly (Monday 06:17 UTC), dispatch | The central weekly schedule of contract: the repo checks, each public SDK's `health:*` tasks |
 
 ### Environments of this repo
 

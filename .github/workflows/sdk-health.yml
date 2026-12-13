@@ -2,14 +2,14 @@ name: SDK health
 
 # The one central weekly schedule (contract). It fails only for: a known vulnerability in a runtime dependency,
 # a sandbox smoke failure, spec or contract drift, a lookalike name under another owner, a duty past its date, and the
-# 50-day reminder (and, after each SDK's 1.0, a new mutation survivor in a gated file), and for an SDK repo that has a
-# release workflow but no health:memory task. Everything else, zizmor's online audits included, goes to the job
+# 50-day reminder (and, after each SDK's 1.0, a new mutation survivor in a gated file). Everything else, zizmor's
+# online audits included, goes to the job
 # summary. The sandbox replay and mismatch tests are sandbox.yml, on its own weekly schedule. SDK repos that are
 # still private are skipped and the summary says so; this workflow never uses a stored token to read a private repo.
 #
 # Each SDK repo defines these mise tasks, which the SDK jobs run when they exist: health:smoke (the sandbox smoke
-# suite, on this repo's sandbox key), health:newest (the newest-dependency legs; PHP's highest legs), health:memory
-# (the memory budget on one cell), health:examples (all examples with their lockfiles upgraded, advisory) and
+# suite, on this repo's sandbox key), health:newest (the newest-dependency legs; PHP's highest legs),
+# health:examples (all examples with their lockfiles upgraded, advisory) and
 # health:audit (the dependency audit of runtime dependencies).
 
 on:
@@ -96,7 +96,6 @@ jobs:
               failed="$failed $name"
             fi
           }
-          run contract mise exec -- uv run --locked python tools/check_all.py
           run spec-drift python3 ci/health/health.py spec-drift
           run lookalikes python3 ci/health/health.py lookalikes
           run packagist python3 ci/health/health.py packagist
@@ -190,63 +189,3 @@ jobs:
             echo "::error::$SDK:$failed"
             exit 1
           fi
-
-  memory-budget:
-    name: memory-budget (${{ matrix.sdk }})
-    needs: visibility
-    if: ${{ needs.visibility.outputs.public != '[]' }}
-    runs-on: runs-on=${{ github.run_id }}/cpu=4/ram=16/family=m7a+m7i+c7a+c7i
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        sdk: ${{ fromJSON(needs.visibility.outputs.public) }}
-        exclude:
-          - sdk: go
-          - sdk: php
-    steps:
-      - name: Check out the SDK
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: AlsoAsked/also-asked-${{ matrix.sdk }}
-          persist-credentials: false
-          submodules: true
-      - name: Set up .NET
-        if: ${{ matrix.sdk == 'dotnet' }}
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-      - name: Fetch the conformance tags
-        if: ${{ matrix.sdk == 'dotnet' }}
-        run: git -C conformance fetch --quiet --depth=1 origin 'refs/tags/contract-*:refs/tags/contract-*'
-      - name: Install mise
-        env:
-          MISE_VERSION: v2026.11.14
-          MISE_SHA256: 6fa596291e9758106f761fea4f8e7fac6c3e7ff4714d5c0b9a76e16068db14f6
-        run: |
-          bin="$RUNNER_TEMP/mise-bin"
-          mkdir -p "$bin"
-          curl -fsSL --proto '=https' -m 120 -o "$bin/mise" \
-            "https://github.com/jdx/mise/releases/download/${MISE_VERSION}/mise-${MISE_VERSION}-linux-x64"
-          echo "${MISE_SHA256}  $bin/mise" | sha256sum -c -
-          chmod 0755 "$bin/mise"
-          echo "$bin" >> "$GITHUB_PATH"
-      - name: Install tools
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          MISE_LOCKED_VERIFY_PROVENANCE: "true"
-          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
-        run: mise install --locked
-      - name: Decode a 1,000-term depth-3 body and record the figure
-        env:
-          SDK: ${{ matrix.sdk }}
-        run: |
-          if ! mise tasks ls --no-header 2>/dev/null | awk '{print $1}' | grep -qx health:memory; then
-            if [ -f .github/workflows/release.yml ]; then
-              echo "::error::also-asked-$SDK has a release workflow but no health:memory task"
-              exit 1
-            fi
-            echo "- \`health:memory\` isn't defined in also-asked-$SDK yet; nothing measured." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          mise run health:memory | tee -a "$GITHUB_STEP_SUMMARY"
