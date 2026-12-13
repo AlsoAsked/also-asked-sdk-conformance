@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING, Any
 from tools.common import (
     ROOT,
     CheckError,
+    encoded_json,
     headers_delayed_out,
     is_idempotency_conflict,
     load_json,
@@ -77,6 +78,9 @@ def _json_body(reply: dict[str, Any]) -> object:
         return body["json"]
     if isinstance(body, dict) and "file" in body and str(body["file"]).endswith(".json"):
         return load_json(ROOT / "scenarios" / body["file"])
+    encoding = reply.get("encoding")
+    if isinstance(encoding, dict):
+        return encoded_json(reply)
     return None
 
 

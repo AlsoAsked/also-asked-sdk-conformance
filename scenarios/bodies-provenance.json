@@ -25,6 +25,16 @@
       "fixture": "rate-limit-exceeded",
       "made": "Copied byte for byte from the 429 ngx.print call in also-asked-web docker-images/also-asked-web-server-template/nginx/default.conf (web commit 22c6fedc06247bc25bfcfca6ce2606e1ef9a259b), Lua string escapes undone, no trailing newline (ngx.print adds none)",
       "sha256": "3c3a78a10808e75aea79a064028b1500f0132bb4a090ef0457216fec592a7825"
+    },
+    "not-found.json": {
+      "fixture": "not-found",
+      "made": "PHP 8.5.13 json_encode with default flags of the typed not_found body, no trailing newline",
+      "sha256": "dff0fea6f15f6976a8436663a659a32881e3d5b852ad9815a0aeba6a834c6903"
+    },
+    "encoded/not-found.json.gz.b64": {
+      "of": "not-found.json",
+      "made": "gzip -9 -n, then base64 -w 76",
+      "sha256": "17836dd24c161debedf639740b070f15f0353b0cc9a7a60320062558bda66cf1"
     }
   }
 }

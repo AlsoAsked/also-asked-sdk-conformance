@@ -52,6 +52,25 @@ def is_idempotency_conflict(reply: dict[str, Any]) -> bool:
     return isinstance(payload, dict) and payload.get("status") == "idempotency_key_in_progress"
 
 
+def encoded_json(reply: dict[str, Any]) -> Any:  # noqa: ANN401 - JSON documents have no fixed type
+    """Return the JSON a complete encoded reply body decodes to, or None.
+
+    The body file's entry in `scenarios/bodies-provenance.json` says which plain file it is of.
+    """
+    encoding = reply.get("encoding")
+    if not isinstance(encoding, dict) or reply.get("fault") in {
+        "truncated-body",
+        "bad-encoding",
+        "short-encoded-body",
+    }:
+        return None
+    name = str(encoding.get("file", "")).removeprefix("bodies/")
+    plain = (
+        load_json(ROOT / "scenarios" / "bodies-provenance.json")["files"].get(name, {}).get("of")
+    )
+    return None if plain is None else load_json(ROOT / "scenarios" / "bodies" / plain)
+
+
 def headers_delayed_out(
     reply: dict[str, Any], *, timed_out: bool = False, limit: float | None = None
 ) -> bool:

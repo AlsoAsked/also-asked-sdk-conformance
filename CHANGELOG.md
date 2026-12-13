@@ -8,6 +8,12 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- `wire/compressed-error-body` (wire only): a gzip-compressed typed 404 reaches `getSearch` and `waitForSearch` as a
+  `NotFoundError` with the body's message. The real nginx gzips every 403 and 404 when the request allows it, and an
+  SDK that decodes gzip only on a 2xx loses the type, which breaks "a 404 while waiting means the search is gone" and
+  the DELETE confirmation. `scenarios/bodies/not-found.json` and its gzip form are new, with provenance. The reference
+  checks now read a complete encoded body through `bodies-provenance.json`.
+
 - Three webhook vectors for header and cap edges nothing exercised: `missing-signature-header` (a missing signature
   header alone is `missing_header`, as a missing timestamp already was), `signature-comma-joined` (two signatures joined
   by a comma in one value are malformed, not a list: the list-valued rule is for separate header values) and

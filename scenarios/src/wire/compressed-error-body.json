@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "0.1",
+  "id": "wire/compressed-error-body",
+  "title": "A gzip-compressed typed 404 is decoded like a plain one",
+  "description": "The real nginx gzips every 403 and 404 it sends when the request allows it, the app's typed JSON ones included. An SDK that decodes gzip only on a 2xx reads the compressed bytes as text, loses the type and raises an untyped ApiError, which breaks `a 404 while waiting means the search is gone` and the DELETE confirmation. getSearch and waitForSearch both raise NotFoundError with the body's message.",
+  "contract": ["2.4", "2.5"],
+  "tags": ["synthetic", "wire-only"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; review"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 404,
+        "encoding": {
+          "contentEncoding": "gzip",
+          "file": "bodies/encoded/not-found.json.gz.b64"
+        },
+        "headers": [["Vary", "Accept-Encoding"]]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 404,
+        "encoding": {
+          "contentEncoding": "gzip",
+          "file": "bodies/encoded/not-found.json.gz.b64"
+        },
+        "headers": [["Vary", "Accept-Encoding"]]
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "NotFoundError",
+          "messageContains": ["The requested resource could not be found."],
+          "retryable": false
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "NotFoundError",
+          "messageContains": ["The requested resource could not be found."],
+          "retryable": false
+        }
+      }
+    }
+  }
+}

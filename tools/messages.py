@@ -17,7 +17,7 @@ import re
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-from tools.common import ROOT, is_idempotency_conflict, load_json
+from tools.common import ROOT, encoded_json, is_idempotency_conflict, load_json
 
 if TYPE_CHECKING:
     from tools.references import ScenarioReferences
@@ -130,7 +130,7 @@ def _json(reply: dict[str, Any]) -> object:
         return body["json"]
     if isinstance(body, dict) and str(body.get("file", "")).endswith(".json"):
         return load_json(ROOT / "scenarios" / body["file"])
-    return None
+    return encoded_json(reply)
 
 
 def _ray_id(headers: dict[str, str], body: object) -> str | None:
