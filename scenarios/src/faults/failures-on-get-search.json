@@ -399,6 +399,41 @@
           "max": 1.55
         }
       }
+    },
+    "typed-404": {
+      "description": "A typed 404 isn't retried: one attempt, NotFoundError, and its own metadata.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [0, 0.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 404,
+            "body": {
+              "fixture": "not-found"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "NotFoundError",
+              "retryable": false
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.05
+        }
+      }
     }
   }
 }

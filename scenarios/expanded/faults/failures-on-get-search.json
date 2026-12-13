@@ -765,6 +765,79 @@
           "max": 1.55
         }
       }
+    },
+    "typed-404": {
+      "description": "A typed 404 isn't retried: one attempt, NotFoundError, and its own metadata.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [0, 0.01],
+            "query": {},
+            "body": null,
+            "headers": {
+              "required": {
+                "Accept": "application/json",
+                "User-Agent": {
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
+                },
+                "X-Api-Key": "$apiKey"
+              },
+              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+            }
+          },
+          "reply": {
+            "status": 404,
+            "body": {
+              "json": {
+                "status": "not_found",
+                "message": "The requested resource could not be found."
+              }
+            },
+            "headers": [
+              ["Content-Type", "application/json"],
+              ["X-Request-Id", "req_00000000000000000000000000000001"],
+              ["X-AlsoAsked-Credits", "995"],
+              ["X-RateLimit-Limit", "200"],
+              ["X-RateLimit-Remaining", "199"],
+              ["X-RateLimit-Reset", "1796126700"],
+              ["CF-Ray", "8f00000000000001-LHR"]
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "NotFoundError",
+              "retryable": false,
+              "requestId": "req_00000000000000000000000000000001",
+              "rayId": "8f00000000000001-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:00Z"
+              },
+              "requestIds": ["req_00000000000000000000000000000001"],
+              "rayIds": ["8f00000000000001-LHR"],
+              "attempts": 1,
+              "statusCode": 404,
+              "type": "not_found",
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.05
+        }
+      }
     }
   }
 }

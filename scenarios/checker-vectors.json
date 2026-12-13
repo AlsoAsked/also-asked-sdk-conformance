@@ -131,6 +131,67 @@
       "expect": { "requestIds": ["req_1", "req_2"] },
       "actual": { "requestIds": ["req_2", "req_1"] },
       "mustFail": true
+    },
+    {
+      "id": "outcome-unknown-without-cause",
+      "key": "hasCause",
+      "description": "A SearchOutcomeUnknownError that dropped its cause (the last response, or the connection error).",
+      "expect": { "hasCause": true },
+      "actual": { "cause": null },
+      "mustFail": true
+    },
+    {
+      "id": "outcome-unknown-with-cause",
+      "key": "hasCause",
+      "description": "A cause that is kept passes.",
+      "expect": { "hasCause": true },
+      "actual": { "cause": "connection reset" },
+      "mustFail": false
+    },
+    {
+      "id": "serialised-error-loses-a-field",
+      "key": "serialisedKeeps",
+      "description": "A serialised error that dropped attempts: queued resends need the fields (contract C5).",
+      "expect": { "serialisedKeeps": ["requestId", "attempts", "searchId"] },
+      "actual": { "serialised": { "requestId": "req_1", "searchId": "9J1V" } },
+      "mustFail": true
+    },
+    {
+      "id": "serialised-error-keeps-its-fields",
+      "key": "serialisedKeeps",
+      "description": "A serialised error with every listed field passes.",
+      "expect": { "serialisedKeeps": ["requestId", "attempts"] },
+      "actual": { "serialised": { "requestId": "req_1", "attempts": 3 } },
+      "mustFail": false
+    },
+    {
+      "id": "serialised-error-keeps-its-cause",
+      "key": "serialisedDrops",
+      "description": "A serialised error that still holds the transport cause, which it must drop.",
+      "expect": { "serialisedDrops": ["cause"] },
+      "actual": { "serialised": { "requestId": "req_1", "cause": "connection reset" } },
+      "mustFail": true
+    },
+    {
+      "id": "search-inputs-hold-the-key",
+      "key": "searchInputsOmit",
+      "description": "SearchOutcomeUnknownError.searchInputs that carries the idempotency key (PHP 2684bfe).",
+      "expect": { "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"] },
+      "actual": {
+        "searchInputs": {
+          "terms": ["a"],
+          "options": { "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e" }
+        }
+      },
+      "mustFail": true
+    },
+    {
+      "id": "search-inputs-omit-the-key",
+      "key": "searchInputsOmit",
+      "description": "searchInputs with only the terms and options as sent pass.",
+      "expect": { "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"] },
+      "actual": { "searchInputs": { "terms": ["a"], "options": { "depth": 3 } } },
+      "mustFail": false
     }
   ]
 }

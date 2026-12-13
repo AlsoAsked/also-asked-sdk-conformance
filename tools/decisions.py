@@ -163,6 +163,7 @@ class Decisions:
             fault in NO_RESPONSE
             or (fault in CUT_OFF and status < HTTP_REDIRECT)
             or headers_delayed_out(reply, timed_out=timed_out, limit=limit)
+            or self.refs.body_stalled(reply)
         ):
             return True
         if is_idempotency_conflict(reply):
@@ -206,6 +207,7 @@ class Decisions:
             fault == "timeout"
             or headers_delayed_out(reply, timed_out=timed_out, limit=limit)
             or (timed_out and "bodyGap" in reply)
+            or self.refs.body_stalled(reply)
         ):
             return "ApiTimeoutError"
         # A 2xx body cut off or failing to decompress is a broken transfer; a non-2xx one keeps its

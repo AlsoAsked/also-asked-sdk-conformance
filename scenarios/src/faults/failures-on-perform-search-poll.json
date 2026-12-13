@@ -473,6 +473,68 @@
           "max": 6.55
         }
       }
+    },
+    "typed-404": {
+      "description": "A typed 404 isn't retried: one attempt, NotFoundError, and its own metadata.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?"],
+                "async": false
+              }
+            },
+            "window": [0, 0.01],
+            "timeToHeaders": 130,
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "window": [5, 5.01],
+            "query": {}
+          },
+          "reply": {
+            "status": 404,
+            "body": {
+              "fixture": "not-found"
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "NotFoundError",
+              "retryable": false
+            }
+          }
+        },
+        "elapsed": {
+          "min": 5,
+          "max": 5.05
+        }
+      }
     }
   },
   "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]

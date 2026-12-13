@@ -8,6 +8,19 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), and br
 
 ### Added
 
+- The reference checks model a stalled body: a reply whose `bodyGap` reaches the body inactivity limit (30 s, or the
+  scenario's seam) fails the read with a timeout, so a stalled 2xx POST is ambiguous and its retry sends `async: true`.
+  `faults/post-undecodable-2xx-then-replay` has the `stalled-body` case, and the checks derive `ApiTimeoutError` for a
+  stalled final reply. `typed-404` cases join `faults/failures-on-get-search` and `-perform-search-poll` (a poll's
+  404 is one attempt, `NotFoundError`; the history has no 404 in the spec, so not `listSearches` or the pages).
+
+- `fields.searchInputs.terms` is derived into every `SearchOutcomeUnknownError` expectation (the terms of the call's
+  first POST), so a resend that drops or reorders the terms fails. The checker vectors cover what the scenario schema
+  can't say: an error that dropped its `cause` (`hasCause`), a serialised error that lost a field or kept the
+  transport cause (`serialisedKeeps`, `serialisedDrops`; CONTRACT.md's "serialised error keeps the fields and drops
+  the transport cause"), and `searchInputs` that holds the idempotency key (`searchInputsOmit`; PHP 2684bfe). Each
+  runner feeds them to its own matcher, as with the other vectors.
+
 - `lifecycle/wait-timeout-in-first-poll-gap`: a `waitTimeout` that ends in the first poll gap (3 s of a 5 s gap, no poll
   sent) raises `SearchWaitTimeoutError` with the POST's metadata, the last response of the call. The Python SDK passes.
 

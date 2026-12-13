@@ -86,7 +86,11 @@ def fill(scenario: dict[str, Any], contract: Contract | None = None) -> None:
             ("meta", references.meta_references()),
             ("delete", references.delete_value_references()),
         ):
-            names = {"error": ERROR_KEYS, "meta": META_VALUES, "delete": DELETE_KEYS}[kind]
+            names = {
+                "error": (*ERROR_KEYS, "searchInputs"),
+                "meta": META_VALUES,
+                "delete": DELETE_KEYS,
+            }[kind]
             for step, values in derived.items():
                 slot = found.setdefault((where, step, kind), {})
                 for key in names:
@@ -119,6 +123,9 @@ def _fill_error(error: dict[str, Any], keys: dict[str, list[Any]], count: int) -
         value = _agreed(keys[key], count)
         if key not in error and value is not MISSING:
             error[key] = _plain(value)
+    inputs = _agreed(keys["searchInputs"], count)
+    if inputs is not MISSING and "searchInputs" not in error.get("fields", {}):
+        error.setdefault("fields", {})["searchInputs"] = inputs
     present = list(error.get("present", []))
     absent = list(error.get("absent", []))
     for key in ERROR_META:

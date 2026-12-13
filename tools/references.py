@@ -199,6 +199,12 @@ class ScenarioReferences:
         self.start: int = expand.epoch(clock["start"])
         self.server_start: float = self.start + float(clock.get("serverOffset", 0))
         self.problems: list[str] = []
+        seam = scenario.get("client", {}).get("seams", {}).get("bodyInactivityLimit")
+        self.inactivity_limit: float = (
+            float(seam["seconds"])
+            if isinstance(seam, dict)
+            else float(self.contract.limits["bodyInactivityLimit"])
+        )
         # The time-to-headers limit of an attempt that doesn't state one (tools/decisions.py).
         self.limit_of: Callable[[dict[str, Any]], float] = lambda _exchange: 0.0
         self.calls = {
@@ -247,6 +253,10 @@ class ScenarioReferences:
             for lane, call in zip(unmatched, free, strict=False):
                 out[call["id"]] = lanes[lane]
         return out
+
+    def body_stalled(self, reply: dict[str, Any]) -> bool:
+        """Whether a reply's body stalls for the inactivity limit, so the read times out."""
+        return float(reply.get("bodyGap", 0)) >= self.inactivity_limit
 
     def attempt_limit(self, exchange: dict[str, Any]) -> float:
         """Return an attempt's time-to-headers limit: its stated one, else the contract's."""
@@ -552,6 +562,7 @@ class ScenarioReferences:
                 i + 1
                 for i, e in enumerate(exchanges[:-1])
                 if _succeeded(e["reply"])
+                and not self.body_stalled(e["reply"])
                 and headers_received(e["reply"], limit=self.attempt_limit(e))
             ),
             default=0,
@@ -586,6 +597,7 @@ class ScenarioReferences:
         for name, value in reference.items():
             if name in error and error[name] != value:
                 self.problem(f"{label}.{name} is {error[name]!r}; the script gives {value!r}")
+        self._check_search_inputs(label, error, reference)
         if error["class"] == "SearchOutcomeUnknownError" and exchanges:
             window = exchanges[0]["request"].get("window")
             first = self.start + (window[0] if window else 0)
@@ -633,8 +645,24 @@ class ScenarioReferences:
             first = self.start + (window[0] if window else 0)
             reference["firstSentAt"] = iso(first)
             reference["retryBefore"] = iso(first + self.contract.limits["idempotencyKeyRetention"])
+            body = (exchanges[0]["request"].get("body") or {}).get("json")
+            if exchanges[0]["request"]["method"] == "POST" and isinstance(body, dict):
+                reference["searchInputs"] = {"terms": body.get("terms")}
         reference = {name: value for name, value in reference.items() if name in fields}
         return derived, reference
+
+    def _check_search_inputs(
+        self, label: str, error: dict[str, Any], reference: dict[str, Any]
+    ) -> None:
+        """A stated `fields.searchInputs.terms` is the terms of the call's first POST."""
+        stated = error.get("fields", {}).get("searchInputs")
+        if isinstance(stated, dict) and "searchInputs" in reference:
+            wanted = reference["searchInputs"]["terms"]
+            if stated.get("terms") != wanted:
+                self.problem(
+                    f"{label}.fields.searchInputs.terms is {stated.get('terms')!r}; "
+                    f"the first POST sent {wanted!r}"
+                )
 
     def check_construct_error(self) -> None:
         """An expected construct error names only fields its class has."""
@@ -730,6 +758,8 @@ class _StepModel:
         delay = float(reply.get("delayHeaders", 0))
         if delay and (self._timed_out(exchange) or delay >= limit):
             return float(limit)
+        if self.refs.body_stalled(reply):
+            return delay + self.refs.inactivity_limit
         return delay + float(reply.get("bodyGap", 0))
 
     def _timed_out(self, exchange: dict[str, Any]) -> bool:
@@ -744,7 +774,7 @@ class _StepModel:
         delayed = "delayHeaders" in reply and (
             self._timed_out(exchange) or reply["delayHeaders"] >= limit
         )
-        if fault in CONNECTION_FAULTS or delayed:
+        if fault in CONNECTION_FAULTS or delayed or self.refs.body_stalled(reply):
             return "retry"
         if fault in RETRY_FAULTS and (status is None or _is_success(status)):
             return "retry"

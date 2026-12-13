@@ -146,7 +146,12 @@
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:00Z"
           },
-          "firstSentAt": "2026-12-01T12:00:00Z"
+          "firstSentAt": "2026-12-01T12:00:00Z",
+          "fields": {
+            "searchInputs": {
+              "terms": ["When to plant out broad beans?"]
+            }
+          }
         }
       }
     },
@@ -271,7 +276,12 @@
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
               },
-              "firstSentAt": "2026-12-01T12:00:00Z"
+              "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"]
+                }
+              }
             }
           }
         },
@@ -399,7 +409,12 @@
                 "remaining": 0,
                 "resetAt": "2026-12-01T12:05:00Z"
               },
-              "firstSentAt": "2026-12-01T12:00:00Z"
+              "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"]
+                }
+              }
             }
           }
         },
@@ -520,7 +535,12 @@
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
               "retryBefore": "2026-12-02T12:00:00Z",
               "rayId": "8f00000000000002-LHR",
-              "firstSentAt": "2026-12-01T12:00:00Z"
+              "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"]
+                }
+              }
             }
           }
         },
@@ -638,7 +658,12 @@
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
               "retryBefore": "2026-12-02T12:00:00Z",
               "rayId": "8f00000000000002-LHR",
-              "firstSentAt": "2026-12-01T12:00:00Z"
+              "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"]
+                }
+              }
             }
           }
         },
@@ -884,7 +909,12 @@
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
               },
-              "firstSentAt": "2026-12-01T12:00:00Z"
+              "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"]
+                }
+              }
             }
           }
         },
@@ -1139,7 +1169,12 @@
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
               },
-              "firstSentAt": "2026-12-01T12:00:00Z"
+              "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"]
+                }
+              }
             }
           }
         },
@@ -1307,7 +1342,12 @@
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
               "retryBefore": "2026-12-02T12:00:00Z",
               "rayId": "8f00000000000003-LHR",
-              "firstSentAt": "2026-12-01T12:00:00Z"
+              "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"]
+                }
+              }
             }
           }
         },
@@ -1469,7 +1509,12 @@
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
               },
-              "firstSentAt": "2026-12-01T12:00:00Z"
+              "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"]
+                }
+              }
             }
           }
         },
@@ -1608,7 +1653,12 @@
               "requestIds": [],
               "rayIds": [],
               "attempts": 3,
-              "firstSentAt": "2026-12-01T12:00:00Z"
+              "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"]
+                }
+              }
             }
           }
         },

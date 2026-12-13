@@ -657,6 +657,9 @@
           "name": "three-untyped-502s"
         },
         {
+          "name": "typed-404"
+        },
+        {
           "name": "typed-500-then-two-lost",
           "requires": "the HTTP stack doesn't resend a request after a connection reset"
         }
@@ -731,6 +734,9 @@
           "name": "three-untyped-502s"
         },
         {
+          "name": "typed-404"
+        },
+        {
           "name": "typed-500-then-two-lost",
           "requires": "the HTTP stack doesn't resend a request after a connection reset"
         }
@@ -761,6 +767,9 @@
         },
         {
           "name": "short-encoded-body"
+        },
+        {
+          "name": "stalled-body"
         }
       ]
     },

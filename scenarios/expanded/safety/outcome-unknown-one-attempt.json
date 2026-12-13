@@ -89,7 +89,12 @@
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
           "retryBefore": "2026-12-02T12:00:00Z",
-          "firstSentAt": "2026-12-01T12:00:00Z"
+          "firstSentAt": "2026-12-01T12:00:00Z",
+          "fields": {
+            "searchInputs": {
+              "terms": ["When to plant out broad beans?"]
+            }
+          }
         }
       }
     },

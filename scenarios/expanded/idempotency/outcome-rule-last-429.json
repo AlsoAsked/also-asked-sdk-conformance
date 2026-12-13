@@ -149,7 +149,12 @@
             "remaining": 0,
             "resetAt": "2026-12-01T12:05:00Z"
           },
-          "firstSentAt": "2026-12-01T12:00:00Z"
+          "firstSentAt": "2026-12-01T12:00:00Z",
+          "fields": {
+            "searchInputs": {
+              "terms": ["When to plant out broad beans?"]
+            }
+          }
         }
       }
     },

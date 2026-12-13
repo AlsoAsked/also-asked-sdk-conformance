@@ -127,6 +127,11 @@
           "rayIds": ["8f00000000000002-LHR"],
           "attempts": 2,
           "firstSentAt": "2026-12-01T12:00:00Z",
+          "fields": {
+            "searchInputs": {
+              "terms": ["When to plant out broad beans?"]
+            }
+          },
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
         }
@@ -236,6 +241,11 @@
               "rayIds": ["8f00000000000002-LHR"],
               "attempts": 2,
               "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"]
+                }
+              },
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
@@ -338,6 +348,11 @@
               "rayIds": ["8f00000000000002-LHR"],
               "attempts": 2,
               "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"]
+                }
+              },
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }

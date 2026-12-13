@@ -9,6 +9,7 @@ only.
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -23,6 +24,10 @@ KEYS = {
     "uuid4",
     "replayed",
     "requestIds",
+    "hasCause",
+    "serialisedKeeps",
+    "serialisedDrops",
+    "searchInputsOmit",
 }
 UUID4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 
@@ -74,6 +79,20 @@ def _compare(  # noqa: C901, PLR0911, PLR0912 - one branch per key
             return "meta.replayed differs"
     elif key == "requestIds" and actual.get("requestIds") != wanted:
         return "requestIds differ, or are in another order"
+    elif key == "hasCause" and wanted and actual.get("cause") is None:
+        return "the error dropped its cause"
+    elif key == "serialisedKeeps":
+        missing = [name for name in wanted if name not in actual.get("serialised", {})]
+        if missing:
+            return f"the serialised error lost {missing}"
+    elif key == "serialisedDrops":
+        kept = [name for name in wanted if name in actual.get("serialised", {})]
+        if kept:
+            return f"the serialised error still holds {kept}"
+    elif key == "searchInputsOmit":
+        text = json.dumps(actual.get("searchInputs", {}))
+        if any(item in text for item in wanted):
+            return "searchInputs holds a value it must omit"
     return None
 
 
