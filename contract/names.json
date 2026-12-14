@@ -6255,7 +6255,7 @@
         "go": {
           "symbol": "Unwrap",
           "kind": "method",
-          "note": "*SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field"
+          "note": "*SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field. *SearchWaitTimeoutError's Unwrap returns the same two, when the caller's context ended the wait, and nil when WithWaitTimeout did"
         }
       }
     },
@@ -6803,6 +6803,19 @@
         }
       },
       "note": "Go only: the last attempt's error, the cause the other SDKs chain. Unwrap doesn't return it, so errors.Is(err, alsoasked.ErrServer) and errors.As to *APIError never match an outcome-unknown error, and an idiomatic retry loop doesn't resend without the key."
+    },
+    {
+      "id": "member.SearchWaitTimeoutError.unwrap",
+      "kind": "method",
+      "section": "2.6",
+      "owner": "error.SearchWaitTimeoutError",
+      "cells": {
+        "go": {
+          "symbol": "Unwrap",
+          "signature": "func (e *SearchWaitTimeoutError) Unwrap() error"
+        }
+      },
+      "note": "Go only: returns context.Canceled or context.DeadlineExceeded when the caller's context ended the wait, and nil when WithWaitTimeout ended it, so errors.Is(err, context.DeadlineExceeded) holds for a context deadline, as call.deadline says."
     },
     {
       "id": "member.Account.format",

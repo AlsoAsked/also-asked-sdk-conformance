@@ -29,6 +29,13 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   derived expectations), and `tools/decisions.py`, `tools/messages.py` and `tools/derive.py` model it.
   `{searchId}` joins the placeholder table, and the error table has a note under its `retryable` column.
 
+- **Correction:** Go's `*SearchWaitTimeoutError` wraps the context error. `call.deadline` already said a Go deadline
+  gives the deadline option's error classes, wrapping `context.DeadlineExceeded`, but `SearchWaitTimeoutError` had no
+  `Unwrap`, so `errors.Is(err, context.DeadlineExceeded)` was false when a context deadline ended a `PerformSearch` or
+  `WaitForSearch` wait. The new Go-only names row `member.SearchWaitTimeoutError.unwrap` gives it: `Unwrap` returns
+  `context.Canceled` or `context.DeadlineExceeded` when the caller's context ended the wait, and nil when
+  `WithWaitTimeout` ended it. CONTRACT.md's Go names bullet and the `errorField.cause` note say so.
+
 ## [contract-v1.5.0] - 2026-12-14
 
 A correction found by the independent review of the Go SDK. A minor (CONTRACT.md, "Versions"): each SDK ships it in at
