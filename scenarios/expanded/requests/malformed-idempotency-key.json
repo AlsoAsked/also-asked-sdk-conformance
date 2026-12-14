@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "requests/malformed-idempotency-key",
   "title": "A malformed idempotency key is InvalidArgumentError and nothing is sent",
-  "description": "CONTRACT.md, \"Idempotency keys\": the key format is validated locally: 1 to 255 visible ASCII characters, no space, double quote, comma or backslash, no CR or LF (interface-footguns#10). Each step breaks one rule: empty, 256 characters, a space, a double quote, a comma, a backslash, a trailing line feed, a tab (not visible ASCII) and non-ASCII letters. Each raises InvalidArgumentError naming the idempotencyKey input in the SDK's own spelling, and sends nothing. The SDK never trims or rewrites a key, so the trailing line feed isn't removed to make it valid.",
+  "description": "CONTRACT.md, \"Idempotency keys\": the key format is validated locally: 1 to 255 visible ASCII characters, no space, double quote, comma or backslash, no CR or LF (interface-footguns#10). Each step breaks one rule: 256 characters, a space, a double quote, a comma, a backslash, a trailing line feed, a tab (not visible ASCII) and non-ASCII letters. Each raises InvalidArgumentError naming the idempotencyKey input in the SDK's own spelling, and sends nothing. The SDK never trims or rewrites a key, so the trailing line feed isn't removed to make it valid.",
   "contract": ["2.7", "2.3"],
   "tags": ["local", "synthetic"],
   "provenance": {
@@ -28,7 +28,7 @@
       "call": "op.performSearch",
       "args": {
         "terms": ["When to plant out broad beans?"],
-        "idempotencyKey": ""
+        "idempotencyKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
       }
     },
     {
@@ -36,19 +36,11 @@
       "call": "op.performSearch",
       "args": {
         "terms": ["When to plant out broad beans?"],
-        "idempotencyKey": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
-      }
-    },
-    {
-      "id": "s3",
-      "call": "op.performSearch",
-      "args": {
-        "terms": ["When to plant out broad beans?"],
         "idempotencyKey": "retry key 1"
       }
     },
     {
-      "id": "s4",
+      "id": "s3",
       "call": "op.startSearch",
       "args": {
         "terms": ["When to plant out broad beans?"],
@@ -56,7 +48,7 @@
       }
     },
     {
-      "id": "s5",
+      "id": "s4",
       "call": "op.startSearch",
       "args": {
         "terms": ["When to plant out broad beans?"],
@@ -64,7 +56,7 @@
       }
     },
     {
-      "id": "s6",
+      "id": "s5",
       "call": "op.startSearch",
       "args": {
         "terms": ["When to plant out broad beans?"],
@@ -72,7 +64,7 @@
       }
     },
     {
-      "id": "s7",
+      "id": "s6",
       "call": "op.performSearch",
       "args": {
         "terms": ["When to plant out broad beans?"],
@@ -80,7 +72,7 @@
       }
     },
     {
-      "id": "s8",
+      "id": "s7",
       "call": "op.performSearch",
       "args": {
         "terms": ["When to plant out broad beans?"],
@@ -88,7 +80,7 @@
       }
     },
     {
-      "id": "s9",
+      "id": "s8",
       "call": "op.startSearch",
       "args": {
         "terms": ["When to plant out broad beans?"],
@@ -170,16 +162,6 @@
         }
       },
       "s8": {
-        "error": {
-          "class": "InvalidArgumentError",
-          "retryable": false,
-          "argument": "{input.idempotencyKey}",
-          "messageContains": ["{input.idempotencyKey}"],
-          "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
-        }
-      },
-      "s9": {
         "error": {
           "class": "InvalidArgumentError",
           "retryable": false,

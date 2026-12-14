@@ -6485,7 +6485,7 @@
           "signature": "new SearchOptions { ... } (parameterless; settable properties, C# 7.3 compatible)"
         },
         "go": {
-          "note": "none: a struct literal, &alsoasked.SearchOptions{Depth: 3}; nil for no options"
+          "note": "none: a struct literal, &alsoasked.SearchOptions{Depth: new(3)}; nil for no options"
         }
       },
       "note": "How callers build the search options where the language has a named type."
@@ -6812,7 +6812,7 @@
       "cells": {
         "go": {
           "symbol": "Format",
-          "signature": "func (a *Account) Format(f fmt.State, verb rune)"
+          "signature": "func (a Account) Format(f fmt.State, verb rune)"
         }
       },
       "note": "Keeps email and name out of %v, %+v and %#v (contract)."

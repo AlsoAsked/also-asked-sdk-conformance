@@ -10,6 +10,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -52,7 +53,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repo", required=True)
     parser.add_argument("--changelog", type=Path, default=Path("CHANGELOG.md"))
     parser.add_argument("--sums", type=Path)
-    parser.add_argument("--go-sum")
+    parser.add_argument(
+        "--go-sum",
+        default=os.environ.get("GO_SUM") or None,
+        help="the module's h1: hash (Go); defaults to $GO_SUM, which the Go release job sets",
+    )
     args = parser.parse_args(argv)
     try:
         text = render(

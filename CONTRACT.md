@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.3.3`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.3.4`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -131,7 +131,7 @@ unlisted public member.
 | `ctor.builder` | static method | `type.AlsoAskedClient` |  |  |  |  | `builder` |  |
 | `prop.environment` | property | `type.AlsoAskedClient` | `environment` (method) | `environment` | `Environment` | `environment` | `environment` (method) | `Environment` (method) |
 | `method.close` | method | `type.AlsoAskedClient` | `close` | `close` | `Dispose`; IDisposable | `close`; the client is also a context manager | dropping the client closes it | `Close` |
-| `ctor.SearchOptions` | constructor | `type.SearchOptions` | `__construct` |  | `.ctor` |  |  | none: a struct literal, &alsoasked.SearchOptions{Depth: 3}; nil for no options |
+| `ctor.SearchOptions` | constructor | `type.SearchOptions` | `__construct` |  | `.ctor` |  |  | none: a struct literal, &alsoasked.SearchOptions{Depth: new(3)}; nil for no options |
 | `ctor.ClientOptions` | constructor | `type.ClientOptions` |  |  | `.ctor` |  |  |  |
 | `ctor.Coordinates` | constructor | `model.Coordinates` | `__construct` | an object literal, { latitude, longitude } | `.ctor` | the dataclass constructor, Coordinates(latitude=..., longitude=...), keyword-only | `new` (static method) | a struct literal, &alsoasked.Coordinates{Latitude: 51.5, Longitude: -0.12} |
 
@@ -505,7 +505,7 @@ unlisted public member.
 | `member.v1Client.create` | PHP | `Client::create(mixed ...$arguments): never` |
 | `member.APIError.is` | Go | `func (e *APIError) Is(target error) bool` |
 | `member.SearchOutcomeUnknownError.cause` | Go | `Cause error` |
-| `member.Account.format` | Go | `func (a *Account) Format(f fmt.State, verb rune)` |
+| `member.Account.format` | Go | `func (a Account) Format(f fmt.State, verb rune)` |
 | `member.ClientBuilder.build` | Rust | `build(self) -> Result<Client, Error>` |
 | `member.Transport.send` | Rust | `fn send(&self, request: http::Request<Bytes>, timeout: Duration) -> Pin<Box<dyn Future<Output = Result<http::Response<Bytes>, Box<dyn std::error::Error + Send + Sync>>> + Send + '_>>` |
 | `member.SearchPager.tryNext` | Rust | `async fn try_next(&mut self) -> Result<Option<SearchSummary>, Error>` |

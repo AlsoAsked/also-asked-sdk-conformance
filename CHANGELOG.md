@@ -6,6 +6,23 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+## [contract-v1.3.4] - 2026-12-14
+
+Fixes found while building the Go SDK. A patch (CONTRACT.md, "Versions"): the new scenario runs for the five other
+SDKs, which already follow the text, and no SDK must act on the rest.
+
+### Fixed
+
+- `requests/malformed-idempotency-key` no longer has the empty key as its first step: Go's `SearchOptions.IdempotencyKey`
+  `""` means that the SDK generates a key, so Go can't send an empty one. The step is its own scenario,
+  `requests/empty-idempotency-key`, for the five other SDKs (`onlyFor`), and the other steps are renumbered s1 to s8.
+- The Go names table's informative text: the `ctor.SearchOptions` note writes `Depth: new(3)`, since `Depth` is a
+  pointer, and `member.Account.format` is `func (a Account) Format(...)`, a value receiver, so that an `Account` value
+  and not only a pointer leaves out its email and name.
+- The tag-is-publish SDKs' release notes carry the module's `h1:` hash: the shared `finish-notes` block passes
+  `$GO_SUM` to `notes.py` (`--go-sum` defaults to it), which the Go release job sets from `same_bytes.py go`. Other
+  SDKs leave it unset. Go's `release.yml` also uses the shared `install-gh` block, so it runs the `gh` of `mise.lock`.
+
 ### Changed
 
 - The README's SDK table is regenerated: PHP, TypeScript, .NET and Python pin contract-v1.3.3.
