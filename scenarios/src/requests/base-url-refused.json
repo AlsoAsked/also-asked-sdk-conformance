@@ -262,6 +262,26 @@
       },
       "onlyFor": ["php", "typescript", "python", "rust", "go"]
     },
+    "empty-port": {
+      "description": "https://api.example.test:/v1.1: a colon with no port is refused, not read as the default port. .NET runs it too: System.Uri accepts the text and reports port 443, so the SDK must read Uri.OriginalString.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "https://api.example.test:/v1.1"
+        }
+      }
+    },
+    "empty-port-http-loopback": {
+      "description": "http://127.0.0.1:/v1.1: the same for a loopback host that may use plain http. .NET runs it too: System.Uri accepts the text and reports port 80, so the SDK must read Uri.OriginalString.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "http://127.0.0.1:/v1.1"
+        }
+      }
+    },
     "leading-space": {
       "description": "\" https://api.example.test/v1.1\": never trimmed.",
       "client": {

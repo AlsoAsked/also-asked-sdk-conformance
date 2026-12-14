@@ -2762,6 +2762,12 @@
           "onlyFor": ["php", "typescript", "python", "rust", "go"]
         },
         {
+          "name": "empty-port"
+        },
+        {
+          "name": "empty-port-http-loopback"
+        },
+        {
           "name": "empty-query"
         },
         {

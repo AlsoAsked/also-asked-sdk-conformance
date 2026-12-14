@@ -8,6 +8,9 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Added
 
+- `requests/base-url-refused#empty-port` and `#empty-port-http-loopback`: `https://api.example.test:/v1.1` and
+  `http://127.0.0.1:/v1.1` are refused as a `ConfigurationError`, with no request, for every SDK that runs the other
+  port cases, .NET included.
 - `lifecycle/deadline-passed-before-first-attempt`: `getAccount` with a deadline of 0 s sends no request and raises
   `ApiTimeoutError` with `attempts` 0, `retryable: true` and the `suffix.notSent` sentence, not `suffix.noResponse`.
   PHP, sync Python and Go run it (Rust's `getAccount` has no deadline option).
@@ -43,6 +46,11 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   context had already passed before the first attempt) is the new template `suffix.notSent` ("No request was sent: the
   call's time limit had passed, {method} {path}.") instead of `suffix.noResponse`, which would claim a last attempt
   was sent. `tools/messages.py` checks the sentence of a step with no exchanges and `attempts` 0.
+
+- **Correction:** a base URL with an empty port (`https://api.example.test:/v1.1`, `http://127.0.0.1:/v1.1`) is a
+  `ConfigurationError` at construction, like port 0 or 65536, and not the scheme's default port. CONTRACT.md,
+  "Requests", lists it with the other port refusals. .NET runs these cases: `System.Uri` accepts the text, so its SDK
+  must read `Uri.OriginalString`.
 
 ## [contract-v1.5.0] - 2026-12-14
 
