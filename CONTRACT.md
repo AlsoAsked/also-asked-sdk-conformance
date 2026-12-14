@@ -75,10 +75,12 @@ unlisted public member.
   its context, and nil otherwise, and the last attempt's error is its `Cause` field. So `errors.Is(err,
   alsoasked.ErrServer)` and `errors.As` to `*APIError` never match an outcome-unknown error, and a retry loop built on
   the sentinels doesn't resend, without the key, a search that may have been created and charged.
-  `*SearchWaitTimeoutError` wraps the context error too: its `Unwrap` returns `context.Canceled` or
-  `context.DeadlineExceeded` when the caller's context ended the wait, and nil when `WithWaitTimeout` ended it, so
+  `*SearchWaitTimeoutError` wraps the context error too: its `Unwrap` returns `context.DeadlineExceeded` when the
+  caller's context deadline ended the wait, and nil when `WithWaitTimeout` ended it, so
   `errors.Is(err, context.DeadlineExceeded)` holds for a context deadline that ended a `PerformSearch` or
-  `WaitForSearch` wait, as "Retries, timeouts and deadlines" says.
+  `WaitForSearch` wait, as "Retries, timeouts and deadlines" says. A cancel never makes a `SearchWaitTimeoutError`:
+  the call ends with the context's own error (plain `context.Canceled`), or with `*SearchOutcomeUnknownError` after
+  an ambiguous POST.
 - Go's `SearchOptions.Depth`, `Fresh` and `NotifyWebhooks` are pointers, so nil leaves the input out and a set `0` or
   `false` is sent. `ListSearches` and `IterateSearches` take `page` and `count` as plain `int`s, where 0 leaves the
   input out: the server rejects 0 for both, so no caller needs to send it.
@@ -414,7 +416,7 @@ unlisted public member.
 | `errorField.location` | error field | `error.*` | `location` | `location` | `Location` | `location` | `location` (method) | `Location` |
 | `errorField.maxBodyBytes` | error field | `error.*` | `maxBodyBytes` | `maxBodyBytes` | `MaxBodyBytes` | `max_body_bytes` | `max_body_bytes` (method) | `MaxBodyBytes` |
 | `errorField.argument` | error field | `error.*` | `argument` | `argument` | `Argument` | `argument` | `argument` (method) | `Argument` |
-| `errorField.cause` | error field | `error.*` | `getPrevious` (method) | `cause` | `InnerException` | `__cause__` | `source` (method); std::error::Error::source | `Unwrap` (method); *SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field. *SearchWaitTimeoutError's Unwrap returns the same two, when the caller's context ended the wait, and nil when WithWaitTimeout did |
+| `errorField.cause` | error field | `error.*` | `getPrevious` (method) | `cause` | `InnerException` | `__cause__` | `source` (method); std::error::Error::source | `Unwrap` (method); *SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field. *SearchWaitTimeoutError's Unwrap returns context.DeadlineExceeded, when the caller's context deadline ended the wait, and nil when WithWaitTimeout did |
 
 #### Other members
 
@@ -641,7 +643,7 @@ unlisted public member.
 | `member.v1Client.create` | Throws with a pointer to UPGRADE.md [review]. |
 | `member.APIError.is` | Lets errors.Is(err, alsoasked.ErrRateLimit) match an *APIError by its class. |
 | `member.SearchOutcomeUnknownError.cause` | Go only: the last attempt's error, the cause the other SDKs chain. Unwrap doesn't return it, so errors.Is(err, alsoasked.ErrServer) and errors.As to *APIError never match an outcome-unknown error, and an idiomatic retry loop doesn't resend without the key. |
-| `member.SearchWaitTimeoutError.unwrap` | Go only: returns context.Canceled or context.DeadlineExceeded when the caller's context ended the wait, and nil when WithWaitTimeout ended it, so errors.Is(err, context.DeadlineExceeded) holds for a context deadline, as call.deadline says. |
+| `member.SearchWaitTimeoutError.unwrap` | Go only: returns context.DeadlineExceeded when the caller's context deadline ended the wait, and nil when WithWaitTimeout did, so errors.Is(err, context.DeadlineExceeded) holds for a context deadline, as call.deadline says. A cancel never makes a SearchWaitTimeoutError: the call ends with the context's own error (context.Canceled), or with *SearchOutcomeUnknownError after an ambiguous POST. |
 | `member.Account.format` | Keeps email and name out of %v, %+v and %#v (contract). |
 | `member.ClientBuilder.build` | The builder's fallible finish. |
 | `member.Transport.send` | The Transport trait's one method; it must not follow redirects. |

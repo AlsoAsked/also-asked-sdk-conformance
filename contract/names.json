@@ -6255,7 +6255,7 @@
         "go": {
           "symbol": "Unwrap",
           "kind": "method",
-          "note": "*SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field. *SearchWaitTimeoutError's Unwrap returns the same two, when the caller's context ended the wait, and nil when WithWaitTimeout did"
+          "note": "*SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field. *SearchWaitTimeoutError's Unwrap returns context.DeadlineExceeded, when the caller's context deadline ended the wait, and nil when WithWaitTimeout did"
         }
       }
     },
@@ -6815,7 +6815,7 @@
           "signature": "func (e *SearchWaitTimeoutError) Unwrap() error"
         }
       },
-      "note": "Go only: returns context.Canceled or context.DeadlineExceeded when the caller's context ended the wait, and nil when WithWaitTimeout ended it, so errors.Is(err, context.DeadlineExceeded) holds for a context deadline, as call.deadline says."
+      "note": "Go only: returns context.DeadlineExceeded when the caller's context deadline ended the wait, and nil when WithWaitTimeout did, so errors.Is(err, context.DeadlineExceeded) holds for a context deadline, as call.deadline says. A cancel never makes a SearchWaitTimeoutError: the call ends with the context's own error (context.Canceled), or with *SearchOutcomeUnknownError after an ambiguous POST."
     },
     {
       "id": "member.Account.format",

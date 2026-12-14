@@ -22,6 +22,12 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   over once the two were joined. `lifecycle/deadline-passed-before-first-attempt` and `tools/messages.py`
   (`check_not_sent`) follow.
 
+- **Correction:** Go's `(*SearchWaitTimeoutError).Unwrap` returns `context.DeadlineExceeded` when the caller's context
+  deadline ended the wait, and nil when `WithWaitTimeout` did; it never returns `context.Canceled`, because a cancel
+  ends the call with the context's own error (and `*SearchOutcomeUnknownError` after an ambiguous POST), not with a
+  `SearchWaitTimeoutError`. This corrects the v1.6.0 row `member.SearchWaitTimeoutError.unwrap`, its generated table
+  and CONTRACT.md's Go names bullet.
+
 ## [contract-v1.6.0] - 2026-12-14
 
 Four corrections from the owner-triaged independent review of the Go SDK: a `performSearch` error after the search
