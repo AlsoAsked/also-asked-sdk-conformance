@@ -319,7 +319,8 @@
         "steps": {
           "s1": {
             "error": {
-              "retryable": true,
+              "retryable": false,
+              "messageContains": ["was created", "{call.waitForSearch}", "don't perform it again"],
               "messageNotContains": ["may have been created"],
               "secretsAbsent": true,
               "class": "ServerError",
@@ -439,7 +440,8 @@
         "steps": {
           "s1": {
             "error": {
-              "retryable": true,
+              "retryable": false,
+              "messageContains": ["was created", "{call.waitForSearch}", "don't perform it again"],
               "messageNotContains": ["may have been created"],
               "secretsAbsent": true,
               "class": "ApiConnectionError",

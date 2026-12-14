@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/poll-three-typed-500",
   "title": "A poll that gets three typed 500s under maxRetries 2 raises ServerError carrying the search ID",
-  "description": "review: a poll follows the normal GET retries. The poll at 5 s and its two retries (backoff 0.5 s and 1 s with random 0) all get internal_server, so performSearch raises that ServerError with the search ID and the key; attempts counts the poll's three attempts only.",
+  "description": "review: a poll follows the normal GET retries. The poll at 5 s and its two retries (backoff 0.5 s and 1 s with random 0) all get internal_server, so performSearch raises that ServerError with the search ID and the key; attempts counts the poll's three attempts only. The search exists, so the error is not retryable and its message says to call waitForSearch rather than perform the search again (`lifecycle/perform-search-poll-error-is-not-retryable`).",
   "contract": ["2.8", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
@@ -219,7 +219,14 @@
           "class": "ServerError",
           "type": "internal_server",
           "statusCode": 500,
-          "retryable": true,
+          "retryable": false,
+          "messageContains": [
+            "was created",
+            "{call.waitForSearch}",
+            "don't perform it again",
+            "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
+            "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
+          ],
           "attempts": 3,
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
@@ -239,10 +246,7 @@
             "limit": 200,
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:06Z"
-          },
-          "messageContains": [
-            "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
-          ]
+          }
         }
       }
     },

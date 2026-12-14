@@ -1294,7 +1294,14 @@
           "s1": {
             "error": {
               "class": "ServerError",
-              "retryable": true,
+              "retryable": false,
+              "messageContains": [
+                "was created",
+                "{call.waitForSearch}",
+                "don't perform it again",
+                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
+                "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
+              ],
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "requestId": "req_00000000000000000000000000000004",
               "rayId": "8f00000000000004-LHR",
@@ -1313,9 +1320,6 @@
               "attempts": 3,
               "statusCode": 500,
               "type": "internal_server",
-              "messageContains": [
-                "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
-              ],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }

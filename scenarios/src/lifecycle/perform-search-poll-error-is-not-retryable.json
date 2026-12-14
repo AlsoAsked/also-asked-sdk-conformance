@@ -1,0 +1,633 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/perform-search-poll-error-is-not-retryable",
+  "title": "A poll's error from performSearch is not retryable and says the search was created; waitForSearch's keeps the class's own",
+  "description": "retryable means \"sending this exact call again is safe\". Once the POST's 2xx has given the search ID, a failed poll leaves a created and charged search, and calling performSearch again generates a new key and creates a second one. So s1, performSearch, raises the poll's error with retryable false whatever its class, and its message adds the searchKnown sentence (the search was created; call waitForSearch with its ID and don't perform it again) before the request-ID sentence. s2, waitForSearch on the same ID, fails the same way and keeps the class's own retryable, with no such sentence: calling waitForSearch again is safe. maxRetries 2, backoff with random 0: 0.5 s, then 1 s. The base script is three typed 500s; the cases are three untyped 502s (ApiError), three resets, a poll that times out three times and a 200 that isn't JSON (UnexpectedResponseError, never retried). In process, the runner's transport seam advances the virtual clock by each timed-out attempt's limit.",
+  "contract": ["2.5", "2.8"],
+  "tags": ["synthetic", "in-process"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "independent review of the Go SDK (2026-12-14); contract"
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?", "How to grow broad beans?"]
+      }
+    },
+    {
+      "id": "s2",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?", "How to grow broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01]
+      },
+      "reply": { "status": 500, "body": { "fixture": "internal-server" } }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5.5, 5.51]
+      },
+      "reply": { "status": 500, "body": { "fixture": "internal-server" } }
+    },
+    {
+      "id": "x4",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [6.5, 6.51]
+      },
+      "reply": { "status": 500, "body": { "fixture": "internal-server" } }
+    },
+    {
+      "id": "x5",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [6.5, 6.51]
+      },
+      "reply": { "status": 500, "body": { "fixture": "internal-server" } }
+    },
+    {
+      "id": "x6",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [7, 7.01]
+      },
+      "reply": { "status": 500, "body": { "fixture": "internal-server" } }
+    },
+    {
+      "id": "x7",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [8, 8.01]
+      },
+      "reply": { "status": 500, "body": { "fixture": "internal-server" } }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ServerError",
+          "retryable": false,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "messageContains": ["was created", "{call.waitForSearch}", "don't perform it again"]
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "ServerError",
+          "retryable": true,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "messageNotContains": ["was created", "don't perform it again"]
+        }
+      }
+    },
+    "elapsed": { "min": 8, "max": 8.05 }
+  },
+  "cases": {
+    "untyped-502s": {
+      "description": "Every poll attempt gets an untyped 502: an ApiError with status 502, retryable for waitForSearch only.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?", "How to grow broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5, 5.01]
+          },
+          "reply": {
+            "status": 502,
+            "body": { "json": { "message": "Bad gateway." } },
+            "outsideSpec": "A gateway's 502 in front of the API."
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5.5, 5.51]
+          },
+          "reply": {
+            "status": 502,
+            "body": { "json": { "message": "Bad gateway." } },
+            "outsideSpec": "A gateway's 502 in front of the API."
+          }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [6.5, 6.51]
+          },
+          "reply": {
+            "status": 502,
+            "body": { "json": { "message": "Bad gateway." } },
+            "outsideSpec": "A gateway's 502 in front of the API."
+          }
+        },
+        {
+          "id": "x5",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [6.5, 6.51]
+          },
+          "reply": {
+            "status": 502,
+            "body": { "json": { "message": "Bad gateway." } },
+            "outsideSpec": "A gateway's 502 in front of the API."
+          }
+        },
+        {
+          "id": "x6",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [7, 7.01]
+          },
+          "reply": {
+            "status": 502,
+            "body": { "json": { "message": "Bad gateway." } },
+            "outsideSpec": "A gateway's 502 in front of the API."
+          }
+        },
+        {
+          "id": "x7",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [8, 8.01]
+          },
+          "reply": {
+            "status": 502,
+            "body": { "json": { "message": "Bad gateway." } },
+            "outsideSpec": "A gateway's 502 in front of the API."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiError",
+              "statusCode": 502,
+              "retryable": false,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "messageContains": ["was created", "{call.waitForSearch}", "don't perform it again"]
+            }
+          },
+          "s2": {
+            "error": {
+              "class": "ApiError",
+              "statusCode": 502,
+              "retryable": true,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "messageNotContains": ["was created", "don't perform it again"]
+            }
+          }
+        },
+        "elapsed": { "min": 8, "max": 8.05 }
+      }
+    },
+    "resets": {
+      "description": "Every poll attempt's connection is reset: an ApiConnectionError, retryable for waitForSearch only.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?", "How to grow broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5, 5.01]
+          },
+          "reply": { "fault": "reset-before-write" }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5.5, 5.51]
+          },
+          "reply": { "fault": "reset-before-write" }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [6.5, 6.51]
+          },
+          "reply": { "fault": "reset-before-write" }
+        },
+        {
+          "id": "x5",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [6.5, 6.51]
+          },
+          "reply": { "fault": "reset-before-write" }
+        },
+        {
+          "id": "x6",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [7, 7.01]
+          },
+          "reply": { "fault": "reset-before-write" }
+        },
+        {
+          "id": "x7",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [8, 8.01]
+          },
+          "reply": { "fault": "reset-before-write" }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiConnectionError",
+              "retryable": false,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "messageContains": ["was created", "{call.waitForSearch}", "don't perform it again"]
+            }
+          },
+          "s2": {
+            "error": {
+              "class": "ApiConnectionError",
+              "retryable": true,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "messageNotContains": ["was created", "don't perform it again"]
+            }
+          }
+        },
+        "elapsed": { "min": 8, "max": 8.05 }
+      }
+    },
+    "timeouts": {
+      "description": "Every poll attempt times out at its 30 s limit: an ApiTimeoutError, retryable for waitForSearch only.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?", "How to grow broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5, 5.01],
+            "timeToHeaders": 30
+          },
+          "reply": { "fault": "timeout" }
+        },
+        {
+          "id": "x3",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [35.5, 35.51],
+            "timeToHeaders": 30
+          },
+          "reply": { "fault": "timeout" }
+        },
+        {
+          "id": "x4",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [66.5, 66.51],
+            "timeToHeaders": 30
+          },
+          "reply": { "fault": "timeout" }
+        },
+        {
+          "id": "x5",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [96.5, 96.51],
+            "timeToHeaders": 30
+          },
+          "reply": { "fault": "timeout" }
+        },
+        {
+          "id": "x6",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [127, 127.01],
+            "timeToHeaders": 30
+          },
+          "reply": { "fault": "timeout" }
+        },
+        {
+          "id": "x7",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [158, 158.01],
+            "timeToHeaders": 30
+          },
+          "reply": { "fault": "timeout" }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiTimeoutError",
+              "retryable": false,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "messageContains": ["was created", "{call.waitForSearch}", "don't perform it again"]
+            }
+          },
+          "s2": {
+            "error": {
+              "class": "ApiTimeoutError",
+              "retryable": true,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "messageNotContains": ["was created", "don't perform it again"]
+            }
+          }
+        },
+        "elapsed": { "min": 188, "max": 188.05 }
+      }
+    },
+    "not-json-200": {
+      "description": "The poll gets a 200 whose body isn't JSON: an UnexpectedResponseError, which is never retried. performSearch's still names the created search; waitForSearch's doesn't.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "json": {
+                "terms": ["When to plant out broad beans?", "How to grow broad beans?"],
+                "async": true
+              }
+            },
+            "window": [0, 0.01],
+            "headers": {
+              "required": {
+                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              }
+            }
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search-pending"
+            }
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5, 5.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": { "text": "<html><body><p>Sign in to continue.</p></body></html>" },
+            "headers": [["Content-Type", "text/html; charset=utf-8"]],
+            "omitHeaders": [
+              "X-Request-Id",
+              "X-AlsoAsked-Credits",
+              "X-RateLimit-Limit",
+              "X-RateLimit-Remaining",
+              "X-RateLimit-Reset",
+              "CF-Ray"
+            ],
+            "outsideSpec": "An HTML 200 from an intermediary, not the API."
+          }
+        },
+        {
+          "id": "x3",
+          "step": "s2",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [5, 5.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": { "text": "<html><body><p>Sign in to continue.</p></body></html>" },
+            "headers": [["Content-Type", "text/html; charset=utf-8"]],
+            "omitHeaders": [
+              "X-Request-Id",
+              "X-AlsoAsked-Credits",
+              "X-RateLimit-Limit",
+              "X-RateLimit-Remaining",
+              "X-RateLimit-Reset",
+              "CF-Ray"
+            ],
+            "outsideSpec": "An HTML 200 from an intermediary, not the API."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "UnexpectedResponseError",
+              "retryable": false,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "messageContains": ["was created", "{call.waitForSearch}", "don't perform it again"]
+            }
+          },
+          "s2": {
+            "error": {
+              "class": "UnexpectedResponseError",
+              "retryable": false,
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "messageNotContains": ["was created", "don't perform it again"]
+            }
+          }
+        },
+        "elapsed": { "min": 5, "max": 5.05 }
+      }
+    }
+  }
+}

@@ -448,7 +448,8 @@
           "s1": {
             "error": {
               "class": "ServerError",
-              "retryable": true,
+              "retryable": false,
+              "messageContains": ["was created", "{call.waitForSearch}", "don't perform it again"],
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
             }
           }

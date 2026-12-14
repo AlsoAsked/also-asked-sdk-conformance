@@ -42,6 +42,17 @@ NO_TEMPLATE = {
 }
 HTTP_REDIRECT = 300
 HTTP_ERROR = 400
+# Classes whose own message names the search already (CONTRACT.md, "Message templates").
+SEARCH_NAMED = {"SearchWaitTimeoutError", "SearchDeletedError"}
+# Errors of a call that sent no request, or that no search belongs to.
+NO_SEARCH_SENTENCE = {
+    "ConfigurationError",
+    "InvalidArgumentError",
+    "SearchOutcomeUnknownError",
+    "WebhookVerificationError",
+    "WebhookMalformedBodyError",
+    "WebhookBodyTooLargeError",
+}
 SEARCH_ID_OR_RAY = re.compile(r"^(req_|8f|Request IDs: |No request ID; |No response; )")
 
 
@@ -163,21 +174,25 @@ class MessageCheck:
         attempts = self.refs.failing_attempts(exchanges)
         values = self.values(error, exchanges, attempts)
         suffix = self.suffix(values, attempts)
+        known = self.search_known_sentence(step, error, exchanges, values)
+        tail = suffix if known is None else f"{known} {suffix}"
         main = self.main(error, exchanges, values)
         label = f"expect.steps.{step}.error"
         if main is None:
-            # No template for this situation: only the request-ID sentence is known.
+            # No template for this situation: only the closing sentences are known.
             for part in wants:
                 filled = self.messages.fill(part, values)
-                if SEARCH_ID_OR_RAY.match(filled) and filled not in suffix:
+                if (
+                    SEARCH_ID_OR_RAY.match(filled)
+                    or (known is not None and filled.startswith("Search "))
+                ) and filled not in tail:
                     self.refs.problem(
-                        f"{label}.messageContains {part!r} isn't in the request-ID sentence "
-                        f"{suffix!r}"
+                        f"{label}.messageContains {part!r} isn't in the closing sentences {tail!r}"
                     )
             return
         # One attempt reads "1 attempt" (CONTRACT.md, "Message rules"); only the message is
         # rewritten, never an expectation's parts.
-        message = re.sub(r"\b1 attempts\b", "1 attempt", f"{main} {suffix}")
+        message = re.sub(r"\b1 attempts\b", "1 attempt", f"{main} {tail}")
         for part in wants:
             filled = self.messages.fill(part, values)
             if filled not in message:
@@ -233,12 +248,55 @@ class MessageCheck:
             values["idempotencyKey"] = sent_key
         if "searchId" in error:
             values["searchId"] = error["searchId"]
-        elif isinstance(body, dict) and isinstance(body.get("id"), str):
-            values["searchId"] = body["id"]
+        elif (found := self.found_search_id(body, exchanges)) is not None:
+            values["searchId"] = found
         first = exchanges[0]["request"].get("window")
         start = self.refs.start + (first[0] if first else 0)
         values["retryBefore"] = iso(start + self.refs.contract.limits["idempotencyKeyRetention"])
         return values
+
+    def found_search_id(self, body: object, exchanges: list[dict[str, Any]]) -> str | None:
+        """Return the last reply's body ID, else the ID of the call's 2xx POST /search."""
+        if isinstance(body, dict) and isinstance(body.get("id"), str):
+            return str(body["id"])
+        return self.created_search_id(exchanges)
+
+    @staticmethod
+    def created_search_id(exchanges: list[dict[str, Any]]) -> str | None:
+        """Return the ID in the 2xx body of the call's POST /search, when the script has one."""
+        for exchange in exchanges:
+            reply = exchange["reply"]
+            status = reply.get("status")
+            if exchange["request"]["method"] != "POST" or status is None or status >= HTTP_REDIRECT:
+                continue
+            body = _json(reply)
+            if isinstance(body, dict) and isinstance(body.get("id"), str):
+                return str(body["id"])
+        return None
+
+    def search_known_sentence(
+        self,
+        step: str,
+        error: dict[str, Any],
+        exchanges: list[dict[str, Any]],
+        values: dict[str, Any],
+        *,
+        keep_call: bool = False,
+    ) -> str | None:
+        """Return `suffix.searchKnown` for a performSearch error raised once the search ID is known.
+
+        `keep_call` leaves `{call.waitForSearch}` unfilled, as an expectation's part carries it.
+        None for any other error, and for the two classes whose own messages already name the
+        search.
+        """
+        from tools.decisions import Decisions  # noqa: PLC0415 - imports references
+
+        if error["class"] in SEARCH_NAMED or error["class"] in NO_SEARCH_SENTENCE:
+            return None
+        if not Decisions(self.refs).search_known(step, exchanges) or "searchId" not in values:
+            return None
+        filled = {**values, "call.waitForSearch": "{call.waitForSearch}"} if keep_call else values
+        return self.messages.fill(self.messages.templates["suffix.searchKnown"], filled)
 
     def hosts(self, headers: dict[str, str]) -> dict[str, str]:
         """Return the redirect hosts the script names literally; the others stay placeholders."""

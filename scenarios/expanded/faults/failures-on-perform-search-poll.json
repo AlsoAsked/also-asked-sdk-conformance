@@ -199,11 +199,14 @@
           "requestIds": ["req_00000000000000000000000000000002"],
           "rayIds": ["8f00000000000002-LHR"],
           "attempts": 3,
-          "retryable": true,
+          "retryable": false,
           "hasCause": true,
           "serialisedKeeps": ["requestIds", "attempts"],
           "serialisedDrops": ["cause"],
-          "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
+          "messageContains": [
+            "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
+            "Request IDs: req_00000000000000000000000000000002."
+          ],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }
@@ -382,11 +385,14 @@
               "requestIds": ["req_00000000000000000000000000000002"],
               "rayIds": ["8f00000000000002-LHR"],
               "attempts": 3,
-              "retryable": true,
+              "retryable": false,
               "hasCause": true,
               "serialisedKeeps": ["requestIds", "attempts"],
               "serialisedDrops": ["cause"],
-              "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
+              "messageContains": [
+                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
+                "Request IDs: req_00000000000000000000000000000002."
+              ],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }
@@ -543,11 +549,12 @@
               "requestIds": [],
               "rayIds": [],
               "attempts": 3,
-              "retryable": true,
+              "retryable": false,
               "hasCause": true,
               "serialisedKeeps": ["requestIds", "attempts"],
               "serialisedDrops": ["cause"],
               "messageContains": [
+                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
                 "No response; last attempt sent at 2026-12-01T12:00:06Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
               ],
               "present": [],
@@ -765,8 +772,9 @@
               "attempts": 3,
               "statusCode": 500,
               "type": "internal_server",
-              "retryable": true,
+              "retryable": false,
               "messageContains": [
+                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
                 "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
               ],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
@@ -958,8 +966,9 @@
               "rayIds": ["8f00000000000002-LHR", "8f00000000000003-LHR", "8f00000000000004-LHR"],
               "attempts": 3,
               "statusCode": 502,
-              "retryable": true,
+              "retryable": false,
               "messageContains": [
+                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
                 "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
               ],
               "present": ["requestId", "rayId"],
@@ -1096,7 +1105,10 @@
               "attempts": 1,
               "statusCode": 404,
               "type": "not_found",
-              "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
+              "messageContains": [
+                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
+                "Request IDs: req_00000000000000000000000000000002."
+              ],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }

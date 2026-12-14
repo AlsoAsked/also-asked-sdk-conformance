@@ -968,6 +968,16 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 - `retryable` means "sending this exact call again is safe". It is false on `SearchOutcomeUnknownError`, because a
   second `performSearch` generates a new key and can create and charge a second search; its message, doc comment and
   the README show the safe resend with `error.idempotencyKey`, the terms in the same order, within 24 hours.
+- The same reasoning makes `retryable` false on every error `performSearch` raises once the search ID is known: a
+  poll failed after the POST's 2xx, so the search exists and is charged, and a second `performSearch` generates a new
+  key and creates another. This holds whatever the class (`ServerError`, `RateLimitError`, `ApiError`,
+  `ApiConnectionError`, `ApiTimeoutError`, `UnexpectedResponseError`); the class, its parent, `type` and `statusCode`
+  stay what the failed poll gives, and the error carries `searchId`. The message adds `suffix.searchKnown` ("Message
+  templates") after the class's message and before the request-ID sentence, which stays the last sentence: the search
+  was created, to keep waiting call `waitForSearch` with its ID and don't perform it again. The errors of
+  `waitForSearch` and of every other call keep the class's own `retryable`, because calling `waitForSearch(id)` again
+  is safe; `SearchWaitTimeoutError` and `SearchDeletedError` are already false and keep their own messages
+  (`lifecycle/poll-three-typed-500`, `lifecycle/perform-search-poll-error-is-not-retryable`).
 - `ServerError` (a typed `internal_server`) means the request created no charged search, or had its incomplete terms
   set to `error` and refunded; its doc comment says so. An untyped 500 is ambiguous on POST /search.
 - A non-2xx response whose body is cut off or fails to decompress keeps its status, headers and metadata and has no
@@ -988,7 +998,8 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
   and `suffix.*` templates below): `Request IDs: a, b.` with every request ID of the failing request's attempts in
   order; with none, the Ray ID, the time the last response arrived and the endpoint, `No request ID; Ray ID x, last
   response at 2026-12-01T12:00:01Z, GET /account.`; with no response at all, the time the last attempt was sent. The
-  string form is the message. Expansion derives the sentence into the message parts of every error a call that sent
+  string form is the message. An error `performSearch` raises once the search ID is known has `suffix.searchKnown`
+  just before it. Expansion derives the sentence into the message parts of every error a call that sent
   a request raises ("Scenario sources"), so the scenarios assert it throughout (`edge/html-502`, `edge/alb-503`,
   `errors/200-not-json`, `lifecycle/poll-faults-after-success`).
 - Times in messages are RFC 3339 in UTC, to the second (`2026-12-02T12:00:00Z`).
@@ -1041,6 +1052,8 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `WebhookVerificationError` | `AlsoAskedError` | Plan section 2.11, with a `reason` | `false` | message, reason, retryable |
 | `WebhookMalformedBodyError` | `AlsoAskedError` | Authentic body that is empty, not a JSON object, or undecodable | `false` | message, retryable |
 | `WebhookBodyTooLargeError` | `AlsoAskedError` | A webhook stream or request overload read more than its body cap | `false` | message, maxBodyBytes, retryable |
+
+The `retryable` column is the class's own. An error `performSearch` raises once the search ID is known (a poll failed after the POST's 2xx) has `retryable` false whatever its class, because calling `performSearch` again would create and charge a second search; the errors of `waitForSearch` and of every other call keep the class's own.
 
 #### Error types
 
@@ -1117,6 +1130,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 - Every message ends with the action, in the docs' words for API concepts and the SDK's own names for calls (names.json), and calls are written in the SDK's call form (callForms).
 - A typed response's message is the body's `message`, extended by its class's template where the class has one; an untyped one's is the first shape in "Messages for untyped responses" that matches.
 - The message of every error from a call that sent a request ends with one more sentence after a space, the request-ID sentence: `suffix.requestIds` with every request ID of the failing request's attempts in order, joined by ", "; without any, `suffix.noRequestId` (the Ray ID, the time the last response arrived and the endpoint), `suffix.noRequestOrRayId` without a Ray ID either, or `suffix.noResponse` when no attempt got a response. The string form is the message.
+- An error raised by `performSearch` once the search ID is known (a poll failed after the POST's 2xx; the error carries `searchId`) has `retryable` false whatever its class, and its message has `suffix.searchKnown` after a space, after the class's message and before the request-ID sentence, which stays the last sentence. `SearchWaitTimeoutError` and `SearchDeletedError` are already false and keep their own messages, without it. The errors of `waitForSearch` and of every other call keep the class's own `retryable` and message.
 - Times in messages are RFC 3339 in UTC, to the second (2026-12-02T12:00:00Z); the endpoint is the method and the path after the base URL, without the query (GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba).
 - A template's `{attempts} attempts` reads `1 attempt` for one attempt.
 - RateLimitError states the wait in whole seconds, rounded up; `resetAt` never appears in a message.
@@ -1140,6 +1154,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `ConfigurationError.v1BasePath` | `The base URL {baseUrl} points at API v1, which this SDK doesn't support. Use /v1.1 instead, for example https://alsoaskedapi.com/v1.1.` Used when the path's last segment, after the one trailing slash is removed, is exactly v1. |
 | `WebhookVerificationError.signature_mismatch` | `The webhook signature doesn't match the body. The usual cause is a body that was parsed and serialised again: verify the raw request body.` |
 | `WebhookVerificationError.signature_mismatch.apiKeyHint` | `The webhook signature doesn't match the body, and the signing key doesn't look like a webhook signing key (96 hex characters); this looks like an API key.` |
+| `suffix.searchKnown` | `Search {searchId} was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.` Appended after a space to the message of every error `performSearch` raises once the search ID is known, except SearchWaitTimeoutError and SearchDeletedError: after the class's message, before the request-ID sentence. |
 | `suffix.requestIds` | `Request IDs: {requestIds}.` |
 | `suffix.noRequestId` | `No request ID; Ray ID {rayId}, last response at {lastResponseAt}, {method} {path}.` |
 | `suffix.noRequestOrRayId` | `No request ID; last response at {lastResponseAt}, {method} {path}.` |
@@ -1156,6 +1171,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
 | `{call.performSearchWithKey}` | the SDK's call form below that resends with the key, the error's key filled in |
 | `{call.waitForSearch}` | the SDK's call form below that keeps waiting, the error's search ID filled in |
 | `{requestIds}` | the failing request's request IDs in order, joined by ", " |
+| `{searchId}` | the error's search ID |
 | `{lastResponseAt}` | when the last response arrived, RFC 3339 UTC to the second |
 | `{lastAttemptAt}` | when the last attempt was sent, RFC 3339 UTC to the second |
 | `{method}` | the request's HTTP method |
@@ -1442,7 +1458,8 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   poll's after its retries, so a slow synchronous POST moves every later poll (`lifecycle/poll-gap-from-slow-response`).
   Polls wait out `Retry-After` up to `waitTimeout` or the deadline, not bounded by `maxRetryWait`, and a poll's 429
   doesn't count against `maxRetries` (`rate-limits/429-during-wait`). A poll that still fails after the normal GET
-  retries raises its error, which carries the search ID.
+  retries raises its error, which carries the search ID. In `performSearch` that error has `retryable` false and
+  the `suffix.searchKnown` sentence ("Errors"); in `waitForSearch` it keeps the class's own `retryable`.
 - `waitTimeout` is measured from the start of the call. Stop rules: a complete status returns; `deleted: true` raises
   `SearchDeletedError`; a 404 raises `NotFoundError`; an unknown status counts as complete if `queries` is non-null;
   the bound raises `SearchWaitTimeoutError`, which carries the ID. The stop rules apply to the POST's own 200 as
@@ -1682,11 +1699,13 @@ A source is an expanded scenario with the parts the spec or the contract already
   `2026-12-01T12:00:00Z` (epoch 1796126400) with no server offset.
 - Derived expectations (`tools/derive.py`): every value the reference checks work out from the script is written
   into the expectations that leave it out, so the expanded file states it and a runner compares it. On an error
-  these are the metadata, IDs, `attempts`, the class's decisions (`statusCode`, `type`, `retryable`) and a
+  these are the metadata, IDs, `attempts`, the class's decisions (`statusCode`, `type`, `retryable`, which is false for
+  an error `performSearch` raises once the search ID is known) and a
   SearchOutcomeUnknownError's `firstSentAt`, `retryBefore` and `fields.searchInputs`; the request-ID sentence that
   ends the message of every error from a call that sent a request, as one more `messageContains` part (left out
   when the script doesn't fix its time to the second: the `No request ID` and `No response` forms need the attempt
-  they name to have a window inside one second); and the cause and serialisation keys below, on every
+  they name to have a window inside one second); the `suffix.searchKnown` sentence of such an error of `performSearch`
+  (with its search ID and `{call.waitForSearch}`); and the cause and serialisation keys below, on every
   SearchOutcomeUnknownError whose last attempt got a response or a reset (with `searchInputsOmit` holding its
   idempotency key) and every ApiConnectionError a reset ended. A negative control is left as written.
 

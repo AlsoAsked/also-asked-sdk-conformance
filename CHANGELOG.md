@@ -6,6 +6,29 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+### Added
+
+- `lifecycle/perform-search-poll-error-is-not-retryable`: the same failing poll under `performSearch` (s1) and
+  `waitForSearch` (s2), for three typed 500s, three untyped 502s, three resets, three timeouts and a 200 that isn't
+  JSON. s1's error is `retryable: false` and its message holds `suffix.searchKnown`; s2's keeps the class's own
+  `retryable` and has no such sentence.
+
+### Changed
+
+- **Correction:** an error `performSearch` raises once the search ID is known (a poll failed after the POST's 2xx, so
+  the error carries `searchId`) has `retryable: false` whatever its class (`ServerError`, `RateLimitError`,
+  `ApiError`, `ApiConnectionError`, `ApiTimeoutError`, `UnexpectedResponseError`), because calling `performSearch`
+  again generates a new key and creates and charges a second search. The class, its parent, `type` and `statusCode`
+  are unchanged, and the errors of `waitForSearch` and of every other call keep the class's own `retryable`
+  (calling `waitForSearch(id)` again is safe). The message gains the new template `suffix.searchKnown` ("Search
+  {searchId} was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.") after the
+  class's message and before the request-ID sentence, which stays the last; `SearchWaitTimeoutError` and
+  `SearchDeletedError` keep their own messages. `lifecycle/poll-three-typed-500`,
+  `lifecycle/poll-fails-after-retried-post` (`three-typed-500s`, `three-resets`), `lifecycle/poll-faults-after-success`,
+  `lifecycle/poll-after-retried-poll` and `faults/failures-on-perform-search-poll` now expect it (the last through
+  derived expectations), and `tools/decisions.py`, `tools/messages.py` and `tools/derive.py` model it.
+  `{searchId}` joins the placeholder table, and the error table has a note under its `retryable` column.
+
 ## [contract-v1.5.0] - 2026-12-14
 
 A correction found by the independent review of the Go SDK. A minor (CONTRACT.md, "Versions"): each SDK ships it in at

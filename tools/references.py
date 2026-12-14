@@ -481,7 +481,11 @@ class ScenarioReferences:
             if "error" in outcome and exchanges and self._lane_decided(step):
                 error_class = outcome["error"]["class"]
                 derived, reference = self.error_reference(error_class, exchanges)
-                classification = decisions.classification(error_class, exchanges[-1]["reply"])
+                classification = decisions.classification(
+                    error_class,
+                    exchanges[-1]["reply"],
+                    search_known=decisions.search_known(step, exchanges),
+                )
                 out[step] = {**derived, **reference, **classification}
         return out
 

@@ -266,7 +266,9 @@ def render_errors(errors: dict[str, Any]) -> str:
     return "\n\n".join(
         [
             "#### Classes\n\n"
-            + table(["Class", "Parent", "Chosen when", "`retryable`", "Fields"], classes),
+            + table(["Class", "Parent", "Chosen when", "`retryable`", "Fields"], classes)
+            + "\n\n"
+            + cell(errors["retryableNote"]),
             "#### Error types\n\n" + table(["Body `status`", "Class"], types),
             "#### Fields\n\n" + table(["Field", "Type", "On", "Meaning"], fields),
             "#### Webhook verification reasons\n\n"

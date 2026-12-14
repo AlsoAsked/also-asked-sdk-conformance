@@ -347,19 +347,42 @@ class Decisions:
                 and not proved
             ):
                 expected = "SearchOutcomeUnknownError"
+        known = self.search_known(step, exchanges)
         if (
             self._bound_cut_checked(label, step, error, exchanges)
             or expected is None
             or error["class"] in {"SearchWaitTimeoutError", "SearchDeletedError"}
         ):
-            self._check_classification(label, error, last)
+            self._check_classification(label, error, last, known=known)
             return
         if error["class"] != expected:
             self.refs.problem(f"{label}.class is {error['class']}; the script calls for {expected}")
             return
-        self._check_classification(label, error, last)
+        self._check_classification(label, error, last, known=known)
 
-    def classification(self, error_class: str, last: dict[str, Any]) -> dict[str, Any]:
+    def search_known(self, step: str, exchanges: list[dict[str, Any]]) -> bool:
+        """Whether the step's error is performSearch's, raised once the search ID is known.
+
+        True when the call's POST /search got its 2xx before the failing request.
+        """
+        return self._search_id_known(step, exchanges[:-1])
+
+    def retryable(self, error_class: str, status: int | None, *, search_known: bool) -> bool:
+        """Return the `retryable` an error of this class gets.
+
+        The class's own, unless performSearch raises it once the search ID is known: calling
+        performSearch again would create and charge a second search (CONTRACT.md, "Errors").
+        """
+        if search_known:
+            return False
+        retryable = self.classes[error_class]["retryable"]
+        if isinstance(retryable, bool):
+            return retryable
+        return server_error_retryable(status)
+
+    def classification(
+        self, error_class: str, last: dict[str, Any], *, search_known: bool = False
+    ) -> dict[str, Any]:
         """Return the `retryable`, `statusCode` and `type` an error of this class gets.
 
         `statusCode` and `type` only when the class has the field and the last reply gives one;
@@ -367,10 +390,9 @@ class Decisions:
         """
         fields = self.refs.contract.fields.get(error_class, set())
         status = last.get("status")
-        retryable = self.classes[error_class]["retryable"]
-        if not isinstance(retryable, bool):
-            retryable = server_error_retryable(status)
-        out: dict[str, Any] = {"retryable": retryable}
+        out: dict[str, Any] = {
+            "retryable": self.retryable(error_class, status, search_known=search_known)
+        }
         if "statusCode" in fields and status is not None:
             out["statusCode"] = status
         wire_type = _status_type(last)
@@ -379,13 +401,11 @@ class Decisions:
         return out
 
     def _check_classification(
-        self, label: str, error: dict[str, Any], last: dict[str, Any]
+        self, label: str, error: dict[str, Any], last: dict[str, Any], *, known: bool
     ) -> None:
         fields = self.refs.contract.fields.get(error["class"], set())
         status = last.get("status")
-        retryable = self.classes[error["class"]]["retryable"]
-        if not isinstance(retryable, bool):
-            retryable = server_error_retryable(status)
+        retryable = self.retryable(error["class"], status, search_known=known)
         if error["retryable"] != retryable:
             self.refs.problem(
                 f"{label}.retryable is {error['retryable']}; {error['class']} gives {retryable}"

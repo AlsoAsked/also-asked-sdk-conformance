@@ -223,7 +223,7 @@
       "s1": {
         "error": {
           "class": "ApiConnectionError",
-          "retryable": true,
+          "retryable": false,
           "attempts": 3,
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
@@ -233,7 +233,11 @@
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
           "secretsAbsent": true,
           "messageContains": [
-            "No response; last attempt sent at 2026-12-01T12:00:16Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
+            "was created",
+            "{call.waitForSearch}",
+            "don't perform it again",
+            "No response; last attempt sent at 2026-12-01T12:00:16Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba.",
+            "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again."
           ],
           "hasCause": true,
           "serialisedKeeps": ["requestIds", "attempts"],

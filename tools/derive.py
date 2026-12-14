@@ -119,7 +119,13 @@ def fill(scenario: dict[str, Any], contract: Contract | None = None) -> None:
             ScenarioReferences(contract, merged, scenario["id"]), merged
         ):
             names = {
-                "error": (*ERROR_KEYS, "searchInputs", "messageSuffix", *CAUSE_KEYS),
+                "error": (
+                    *ERROR_KEYS,
+                    "searchInputs",
+                    "messageSuffix",
+                    "messageSearchKnown",
+                    *CAUSE_KEYS,
+                ),
                 "meta": META_VALUES,
                 "delete": DELETE_KEYS,
             }[kind]
@@ -171,8 +177,25 @@ def _error_references(
     for step, values in errors.items():
         error = merged["expect"]["steps"][step]["error"]
         values.update(_message_suffix(references, step, error))
+        values.update(_search_known_sentence(references, step, error))
         values.update(_cause_rules(references, step, error))
     return errors
+
+
+def _search_known_sentence(
+    references: ScenarioReferences, step: str, error: dict[str, Any]
+) -> dict[str, Any]:
+    """Return the sentence a performSearch error carries once the search ID is known."""
+    if error["class"] in LOCAL_ERRORS:
+        return {}
+    exchanges = references.outcome_exchanges(step)
+    attempts = references.failing_attempts(exchanges)
+    if not attempts:
+        return {}
+    check = MessageCheck(references, references.contract.messages)
+    values = check.values(error, exchanges, attempts)
+    sentence = check.search_known_sentence(step, error, exchanges, values, keep_call=True)
+    return {} if sentence is None else {"messageSearchKnown": sentence}
 
 
 def _message_suffix(
@@ -291,10 +314,12 @@ def _fill_message_and_cause(error: dict[str, Any], keys: dict[str, list[Any]], c
         value = _agreed(keys[key], count)
         if key not in error and value is not MISSING:
             error[key] = value
-    suffix = _agreed(keys["messageSuffix"], count)
     parts = error.get("messageContains", [])
-    if suffix is not MISSING and not any(suffix in part for part in parts):
-        error["messageContains"] = [*parts, suffix]
+    for key in ("messageSearchKnown", "messageSuffix"):
+        sentence = _agreed(keys[key], count)
+        if sentence is not MISSING and not any(sentence in part for part in parts):
+            parts = [*parts, sentence]
+            error["messageContains"] = parts
 
 
 def _fill_meta(outcome: dict[str, Any], keys: dict[str, list[Any]], count: int) -> None:

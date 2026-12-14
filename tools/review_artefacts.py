@@ -62,6 +62,8 @@ PACKAGE_DENY = (
     re.compile(r"(^|/)(scenarios|fixtures|mock|examples)/"),
 )
 CONTENT_TYPE = re.compile(r"^application/json(; ?charset=utf-8)?$", re.IGNORECASE)
+# The words of `suffix.searchKnown` (errors.json) that follow the search ID in a message part.
+SEARCH_KNOWN_STEM = " was created. To keep waiting for it"
 
 
 def _json(value: object) -> str:
@@ -220,10 +222,26 @@ def render_defaults(
     return "\n".join([*lines, "", *problems_section(problems)]) + "\n", problems
 
 
+def _says_search_known(node: dict[str, Any]) -> bool:
+    """Whether an error expectation carries `suffix.searchKnown` (performSearch, ID known)."""
+    return any(
+        isinstance(part, str) and SEARCH_KNOWN_STEM in part
+        for part in node.get("messageContains", [])
+    )
+
+
 def _collect_retryable(node: Any, out: list[tuple[str, bool, int | None]]) -> None:  # noqa: ANN401
-    """Collect (class, retryable, statusCode) from the error expectations of an `expect`."""
+    """Collect (class, retryable, statusCode) from the error expectations of an `expect`.
+
+    An error `performSearch` raises once the search ID is known is false whatever its class
+    (CONTRACT.md, "Errors"), so it says nothing about the class's own `retryable`.
+    """
     if isinstance(node, dict):
-        if isinstance(node.get("class"), str) and isinstance(node.get("retryable"), bool):
+        if (
+            isinstance(node.get("class"), str)
+            and isinstance(node.get("retryable"), bool)
+            and not _says_search_known(node)
+        ):
             out.append((node["class"], node["retryable"], node.get("statusCode")))
         for child in node.values():
             _collect_retryable(child, out)
