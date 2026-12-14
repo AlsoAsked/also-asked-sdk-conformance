@@ -6,6 +6,13 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+## [contract-v1.6.0] - 2026-12-14
+
+Four corrections from the owner-triaged independent review of the Go SDK: a `performSearch` error after the search
+exists is not retryable, Go's `SearchWaitTimeoutError` wraps the context error, a call that sent nothing says so, and
+an empty port in a base URL is refused. A minor (CONTRACT.md, "Versions"): each SDK ships it in at least a minor
+release.
+
 ### Added
 
 - `requests/base-url-refused#empty-port` and `#empty-port-http-loopback`: `https://api.example.test:/v1.1` and
