@@ -179,8 +179,8 @@ def check_pins(workflows: Path) -> list[str]:
 def tag_is_publish(repo: Path) -> bool:
     """Whether the repo's language has a `smokeJob` in languages.json: its tag is the publish.
 
-    That is Go and PHP. The language comes from the directory name `also-asked-<lang>`; any other name (a
-    scratch clone or a worktree) isn't checked for the extra block.
+    That is Go and PHP. The language comes from the directory name `also-asked-<lang>`; any
+    other name (a scratch clone or a worktree) isn't checked for the extra block.
     """
     match = re.fullmatch(r"also-asked-(?P<lang>[a-z]+)", repo.resolve().name)
     if match is None:
