@@ -6,6 +6,13 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+## [contract-v1.7.0] - 2026-12-14
+
+Three corrections from the independent reviewer's feedback on contract-v1.6.0: a `NotFoundError` from `performSearch`
+isn't told to wait for a search that is gone, `suffix.notSent` no longer repeats the time limit, and Go's
+`SearchWaitTimeoutError.Unwrap` never returns `context.Canceled`. A minor (CONTRACT.md, "Versions"): each SDK ships it
+in at least a minor release.
+
 ### Changed
 
 - **Correction:** a `NotFoundError` that `performSearch` raises once the search ID is known (a typed `not_found` on a
