@@ -8,6 +8,9 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Added
 
+- `lifecycle/deadline-passed-before-first-attempt`: `getAccount` with a deadline of 0 s sends no request and raises
+  `ApiTimeoutError` with `attempts` 0, `retryable: true` and the `suffix.notSent` sentence, not `suffix.noResponse`.
+  PHP, sync Python and Go run it (Rust's `getAccount` has no deadline option).
 - `lifecycle/perform-search-poll-error-is-not-retryable`: the same failing poll under `performSearch` (s1) and
   `waitForSearch` (s2), for three typed 500s, three untyped 502s, three resets, three timeouts and a 200 that isn't
   JSON. s1's error is `retryable: false` and its message holds `suffix.searchKnown`; s2's keeps the class's own
@@ -35,6 +38,11 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   `WaitForSearch` wait. The new Go-only names row `member.SearchWaitTimeoutError.unwrap` gives it: `Unwrap` returns
   `context.Canceled` or `context.DeadlineExceeded` when the caller's context ended the wait, and nil when
   `WithWaitTimeout` ended it. CONTRACT.md's Go names bullet and the `errorField.cause` note say so.
+
+- **Correction:** the request-ID sentence of a call that ended with no request sent (`attempts` 0: its deadline or
+  context had already passed before the first attempt) is the new template `suffix.notSent` ("No request was sent: the
+  call's time limit had passed, {method} {path}.") instead of `suffix.noResponse`, which would claim a last attempt
+  was sent. `tools/messages.py` checks the sentence of a step with no exchanges and `attempts` 0.
 
 ## [contract-v1.5.0] - 2026-12-14
 

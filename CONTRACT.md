@@ -1001,10 +1001,13 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
   (`lifecycle/poll-faults-after-success`). An error raised between requests (a bound reached in a poll gap, or
   `SearchDeletedError` on a 200) belongs to the request that got the call's last response.
   `CF-Ray` is captured as `rayId` from the header or the Cloudflare JSON `ray_id`. The SDK doesn't send `X-Request-Id`.
-- Every message of an error from a call that sent a request ends with the request-ID sentence (the "Message rules"
+- Every message of an error from a call that sent a request, or that was cut before it could, ends with the request-ID sentence (the "Message rules"
   and `suffix.*` templates below): `Request IDs: a, b.` with every request ID of the failing request's attempts in
   order; with none, the Ray ID, the time the last response arrived and the endpoint, `No request ID; Ray ID x, last
-  response at 2026-12-01T12:00:01Z, GET /account.`; with no response at all, the time the last attempt was sent. The
+  response at 2026-12-01T12:00:01Z, GET /account.`; with no response at all, the time the last attempt was sent; with
+  no request sent at all (`attempts` 0: the call's deadline or context had already passed before its first attempt),
+  `No request was sent: the call's time limit had passed, GET /account.`, with the method and path of the request it
+  would have sent first (`lifecycle/deadline-passed-before-first-attempt`). The
   string form is the message. An error `performSearch` raises once the search ID is known has `suffix.searchKnown`
   just before it. Expansion derives the sentence into the message parts of every error a call that sent
   a request raises ("Scenario sources"), so the scenarios assert it throughout (`edge/html-502`, `edge/alb-503`,
@@ -1136,7 +1139,7 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 
 - Every message ends with the action, in the docs' words for API concepts and the SDK's own names for calls (names.json), and calls are written in the SDK's call form (callForms).
 - A typed response's message is the body's `message`, extended by its class's template where the class has one; an untyped one's is the first shape in "Messages for untyped responses" that matches.
-- The message of every error from a call that sent a request ends with one more sentence after a space, the request-ID sentence: `suffix.requestIds` with every request ID of the failing request's attempts in order, joined by ", "; without any, `suffix.noRequestId` (the Ray ID, the time the last response arrived and the endpoint), `suffix.noRequestOrRayId` without a Ray ID either, or `suffix.noResponse` when no attempt got a response. The string form is the message.
+- The message of every error from a call that sent a request ends with one more sentence after a space, the request-ID sentence: `suffix.requestIds` with every request ID of the failing request's attempts in order, joined by ", "; without any, `suffix.noRequestId` (the Ray ID, the time the last response arrived and the endpoint), `suffix.noRequestOrRayId` without a Ray ID either, or `suffix.noResponse` when no attempt got a response. A call that sent no request at all (`attempts` 0: its deadline or context had already passed before the first attempt) has `suffix.notSent` instead of `suffix.noResponse`, with the method and path of the request it would have sent first. The string form is the message.
 - An error raised by `performSearch` once the search ID is known (a poll failed after the POST's 2xx; the error carries `searchId`) has `retryable` false whatever its class, and its message has `suffix.searchKnown` after a space, after the class's message and before the request-ID sentence, which stays the last sentence. `SearchWaitTimeoutError` and `SearchDeletedError` are already false and keep their own messages, without it. The errors of `waitForSearch` and of every other call keep the class's own `retryable` and message.
 - Times in messages are RFC 3339 in UTC, to the second (2026-12-02T12:00:00Z); the endpoint is the method and the path after the base URL, without the query (GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba).
 - A template's `{attempts} attempts` reads `1 attempt` for one attempt.
@@ -1166,6 +1169,7 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 | `suffix.noRequestId` | `No request ID; Ray ID {rayId}, last response at {lastResponseAt}, {method} {path}.` |
 | `suffix.noRequestOrRayId` | `No request ID; last response at {lastResponseAt}, {method} {path}.` |
 | `suffix.noResponse` | `No response; last attempt sent at {lastAttemptAt}, {method} {path}.` |
+| `suffix.notSent` | `No request was sent: the call's time limit had passed, {method} {path}.` Used instead of suffix.noResponse when the call ended with attempts 0: its deadline or context had already passed before the first attempt. {method} {path} are the request it would have sent first. |
 
 #### Placeholders
 
@@ -1322,7 +1326,10 @@ The retry rule is by response class, not a closed status list.
   `faults/deadline-on-iterate-searches-page`). `startSearch` follows the outcome rule: after an ambiguous attempt
   the error is `SearchOutcomeUnknownError`; otherwise a deadline that ends a 429 sleep gives that 429's
   `RateLimitError`, and anything else `ApiTimeoutError` (`lifecycle/start-search-deadline`). `waitForSearch` raises
-  `SearchWaitTimeoutError` (`lifecycle/wait-for-search-deadline`). A `waitTimeout` that cuts a poll's retry sleep after a 5xx raises
+  `SearchWaitTimeoutError` (`lifecycle/wait-for-search-deadline`). A deadline (or a Go context) that has already passed
+  when a call other than `waitForSearch` would make its first attempt sends no request: the call raises `ApiTimeoutError` with `attempts` 0, no
+  request IDs and none of the optional response fields, and its message ends with `suffix.notSent`
+  (`lifecycle/deadline-passed-before-first-attempt`). A `waitTimeout` that cuts a poll's retry sleep after a 5xx raises
   `SearchWaitTimeoutError` with the failed poll's metadata (`lifecycle/wait-timeout-cuts-poll-retry-sleep`); the
   reference checks derive these classes.
 - TypeScript accepts any `requestTimeout`; on Node a value above 300 s needs an injected fetch with a custom undici

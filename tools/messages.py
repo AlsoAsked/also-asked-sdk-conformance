@@ -42,6 +42,14 @@ NO_TEMPLATE = {
 }
 HTTP_REDIRECT = 300
 HTTP_ERROR = 400
+# The first request each call sends, for the message of a call that sent none.
+CALL_REQUESTS = {
+    "op.getAccount": ("GET", "/account"),
+    "op.listSearches": ("GET", "/search"),
+    "op.getSearch": ("GET", "/search/{searchId}"),
+    "op.deleteSearch": ("DELETE", "/search/{searchId}"),
+    "helper.waitForSearch": ("GET", "/search/{searchId}"),
+}
 # Classes whose own message names the search already (CONTRACT.md, "Message templates").
 SEARCH_NAMED = {"SearchWaitTimeoutError", "SearchDeletedError"}
 # Errors of a call that sent no request, or that no search belongs to.
@@ -169,7 +177,10 @@ class MessageCheck:
         """Compare an error's messageContains and messageNotContains with its message."""
         wants = error.get("messageContains", [])
         refuses = error.get("messageNotContains", [])
-        if not exchanges or not (wants or refuses):
+        if not exchanges:
+            self.check_not_sent(step, error)
+            return
+        if not (wants or refuses):
             return
         attempts = self.refs.failing_attempts(exchanges)
         values = self.values(error, exchanges, attempts)
@@ -206,6 +217,34 @@ class MessageCheck:
                 self.refs.problem(
                     f"{label}.messageNotContains {part!r} is in the message errors.json gives: "
                     f"{message!r}"
+                )
+
+    def check_not_sent(self, step: str, error: dict[str, Any]) -> None:
+        """Check the message of a call that sent nothing: `attempts` 0 ends in `suffix.notSent`."""
+        from tools.decisions import Decisions  # noqa: PLC0415 - imports references
+
+        if error.get("attempts") != 0:
+            return
+        call = Decisions(self.refs).steps.get(step, {})
+        request = CALL_REQUESTS.get(call.get("call", ""))
+        if request is None:
+            return
+        try:
+            path = request[1].format(**call.get("args", {}))
+        except KeyError:
+            return
+        sentence = self.messages.fill(
+            self.messages.templates["suffix.notSent"], {"method": request[0], "path": path}
+        )
+        label = f"expect.steps.{step}.error"
+        for part in error.get("messageContains", []):
+            if part.startswith("No request was sent") and part != sentence:
+                self.refs.problem(f"{label}.messageContains {part!r} isn't {sentence!r}")
+        for part in error.get("messageNotContains", []):
+            if part in sentence:
+                self.refs.problem(
+                    f"{label}.messageNotContains {part!r} is in the sentence errors.json gives: "
+                    f"{sentence!r}"
                 )
 
     def values(
