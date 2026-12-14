@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.4.0`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.5.0`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -1199,7 +1199,10 @@ The retry rule is by response class, not a closed status list.
   synchronous server wait. Retries reuse the key and the body; only `async` may change.
 - Backoff without `Retry-After`: retry n waits `min(backoffCap, backoffBase × 2^(n−1))` times a factor drawn
   uniformly from [0.5, 1.0]. n counts that request's retries so far, the ones `maxRetries` covers (no response, 5xx
-  and 429), this one included; 409 retries keep their own count below.
+  and 429), this one included; 409 retries keep their own count below. A poll's 429 isn't one of those, so for it n
+  counts the 429s that poll has had in a row, this one included, and starts again after any other response, which
+  keeps a poll that is answered with 429 over and over from being retried about once a second for the whole wait
+  (`rate-limits/poll-429-backoff-grows`).
 - Jitter: the SDK draws once from its randomness seam for each sleep that has jitter (a backoff, a 429's or a 409's
   `Retry-After` sleep), in the order it sleeps, and never for a poll gap or for an attempt that ends the call. A
   scenario's `random` list gives the draws in turn; after it runs out, its last value repeats

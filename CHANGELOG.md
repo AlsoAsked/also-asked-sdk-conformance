@@ -6,6 +6,24 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+## [contract-v1.5.0] - 2026-12-14
+
+A correction found by the independent review of the Go SDK. A minor (CONTRACT.md, "Versions"): each SDK ships it in at
+least a minor release.
+
+### Added
+
+- `rate-limits/poll-429-backoff-grows`: a poll that gets three 429s without `Retry-After` waits 0.5 s, 1.5 s and 3 s
+  (random 0, 0.5, 0.5), so the polls are at 5, 5.5, 7 and 10 s.
+
+### Changed
+
+- **Correction:** the backoff of a poll's 429 without a usable `Retry-After` grows with the 429s that poll has had in a
+  row. A poll's 429 doesn't count against `maxRetries`, so the old text, which counted only the retries `maxRetries`
+  covers, left n at 1 for every one of them, and an SDK that followed it retried the poll about once a second for the
+  whole 20-minute wait (about 1,600 requests against a limit of 200 per 5 minutes). `tools/references.py` models it.
+  A poll's 429 with a usable `Retry-After` is unchanged.
+
 ## [contract-v1.4.0] - 2026-12-14
 
 The release check of the tag-is-publish SDKs, and a correction of the class of contract-v1.3.4. A minor

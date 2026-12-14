@@ -919,7 +919,7 @@ class _StepModel:
 
     def run(self) -> None:  # noqa: C901, PLR0912, PLR0915 - one branch per timing rule
         """Walk the exchanges, checking windows, bounds and retry counts."""
-        counted = conflicts = polls = 0
+        counted = conflicts = polls = streak = 0
         previous, wait = self.start, 0.0
         for index, exchange in enumerate(self.exchanges):
             request, reply = exchange["request"], exchange["reply"]
@@ -940,6 +940,8 @@ class _StepModel:
             last = index == len(self.exchanges) - 1
             kind = self.kind(exchange)
             poll = self.call in POLLING_CALLS and request["method"] == "GET"
+            # A poll's 429s don't advance `counted`, so its own run of 429s sets n for the backoff.
+            streak = streak + 1 if kind == "rate" and poll else 0
             seconds = retry_after_seconds(
                 _headers(reply).get("retry-after"), self.refs.server_time(self.exchanges, index)
             )
@@ -967,8 +969,9 @@ class _StepModel:
                     self.draws.take()
                 self._check_stopped(exchange, previous, wait, counted, kind=kind)
                 break
-            # n counts the retries maxRetries covers, so a poll's 429 doesn't advance it.
-            n = counted + 1
+            # n counts the retries maxRetries covers. A poll's 429 doesn't advance that count,
+            # so its backoff counts the 429s the poll has had in a row instead.
+            n = streak if kind == "rate" and poll else counted + 1
             if kind == "rate" and seconds is not None:
                 jitter = self.contract.limits["retryAfterJitter"][1]
                 wait = seconds + jitter * self.draws.peek()

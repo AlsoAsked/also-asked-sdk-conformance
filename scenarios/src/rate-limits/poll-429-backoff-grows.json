@@ -1,0 +1,154 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rate-limits/poll-429-backoff-grows",
+  "title": "A poll's 429s without Retry-After back off longer each time",
+  "description": "A poll's 429 doesn't count against maxRetries, but its backoff still grows: retry n of the poll's run of 429s waits min(8, 1 x 2^(n-1)) x (0.5 + 0.5 r) (CONTRACT.md, \"Retries, timeouts and deadlines\"). Without it, a poll that keeps getting 429s with no Retry-After would be retried about once a second for the whole wait, which is far more requests than the limit allows. The poll at 5 s gets three 429s with no Retry-After, then the search. With random 0, then 0.5 (and 0.5 again), the three waits are 0.5 s, 1.5 s and 3 s, so the polls are at 5, 5.5, 7 and 10 s.",
+  "contract": ["2.8", "2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract"
+  },
+  "random": [0, 0.5],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "omitHeaders": ["Retry-After"]
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5.5, 5.51]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "omitHeaders": ["Retry-After"]
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [7, 7.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "omitHeaders": ["Retry-After"]
+      }
+    },
+    {
+      "id": "x5",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [10, 10.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "isDeleted": false,
+          "coordinates": {
+            "latitude": 51.5072,
+            "longitude": -0.1276
+          },
+          "createdAt": "2023-01-01T00:00:00Z",
+          "queries": [
+            {
+              "term": "When to plant out broad beans?",
+              "status": "success",
+              "isSuccess": true,
+              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+            },
+            {
+              "term": "How to grow broad beans?",
+              "status": "no_results",
+              "isSuccess": false,
+              "resultsDepthFirst": []
+            },
+            {
+              "term": "When to harvest broad beans?",
+              "status": "error",
+              "isSuccess": false,
+              "resultsDepthFirst": []
+            }
+          ],
+          "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000005",
+          "replayed": false,
+          "absent": ["idempotencyKey"]
+        }
+      }
+    },
+    "elapsed": {
+      "min": 10,
+      "max": 10.05
+    }
+  }
+}
