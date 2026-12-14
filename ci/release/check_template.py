@@ -16,6 +16,7 @@ across the repos). Standard library only.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import textwrap
@@ -175,6 +176,19 @@ def check_pins(workflows: Path) -> list[str]:
     return problems
 
 
+def tag_is_publish(repo: Path) -> bool:
+    """Whether the repo's language has a `smokeJob` in languages.json: its tag is the publish.
+
+    That is Go and PHP. The language comes from the directory name `also-asked-<lang>`; any other name (a
+    scratch clone or a worktree) isn't checked for the extra block.
+    """
+    match = re.fullmatch(r"also-asked-(?P<lang>[a-z]+)", repo.resolve().name)
+    if match is None:
+        return False
+    languages = json.loads((HERE / "languages.json").read_text(encoding="utf-8"))["languages"]
+    return "smokeJob" in languages.get(match.group("lang"), {})
+
+
 def check_repo(repo: Path) -> list[str]:
     """Return every problem of a repo's workflows."""
     workflows = repo / ".github" / "workflows"
@@ -182,7 +196,8 @@ def check_repo(repo: Path) -> list[str]:
     problems += check_ci_passed_needs(workflows / "ci.yml")
     release = workflows / "release.yml"
     if release.exists():
-        problems += check_file(release, RELEASE_TEMPLATE, REQUIRED["release.yml"])
+        required = REQUIRED["release.yml"] | ({"install-gh"} if tag_is_publish(repo) else set())
+        problems += check_file(release, RELEASE_TEMPLATE, required)
     problems += check_gh_pin(repo / "mise.lock")
     problems += check_pins(workflows)
     return problems

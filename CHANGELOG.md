@@ -6,6 +6,23 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+## [contract-v1.4.0] - 2026-12-14
+
+The release check of the tag-is-publish SDKs, and a correction of the class of contract-v1.3.4. A minor
+(CONTRACT.md, "Versions"): an SDK whose tag is the publish (Go and PHP) must add a block to its `release.yml`.
+
+contract-v1.3.4 was released as a patch, but its new scenario `requests/empty-idempotency-key` is a result that PHP,
+TypeScript, .NET, Python and Rust must now report, and it renumbers the steps of `requests/malformed-idempotency-key`
+to s1 to s8, which a runner reads. That is a minor (a newly required result), and an SDK that pins this release
+takes both as one.
+
+### Changed
+
+- `ci/release/check_template.py` requires the shared `install-gh` block in the `release.yml` of an SDK whose tag is
+  the publish (the languages with a `smokeJob` in `ci/release/languages.json`: Go and PHP), so that its `gh` is the
+  release `mise.lock` pins and not the runner image's. Go's `release.yml` has it. PHP's has not: the PHP SDK adds it
+  before it moves its pin to this release.
+
 ## [contract-v1.3.4] - 2026-12-14
 
 Fixes found while building the Go SDK. A patch (CONTRACT.md, "Versions"): the new scenario runs for the five other

@@ -123,6 +123,29 @@ class ReleaseScriptsTest(unittest.TestCase):
     def test_this_repo_matches_the_templates(self) -> None:
         self.assertEqual(check_template.check_repo(ROOT), [])
 
+    def test_a_tag_is_publish_release_needs_the_pinned_gh(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "also-asked-go"
+            workflows = repo / ".github" / "workflows"
+            workflows.mkdir(parents=True)
+            ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+            (workflows / "ci.yml").write_text(ci, encoding="utf-8")
+            template = (ROOT / "ci" / "release" / "template.yml").read_text(encoding="utf-8")
+            blocks = check_template.blocks(template)
+            names = ["top", "tag-form", "install-mise", "ci-green", "finish-notes"]
+            release = "".join(
+                f"# BEGIN template: {name}\n{blocks[name]}# END template: {name}\n"
+                for name in names
+            )
+            (workflows / "release.yml").write_text(release, encoding="utf-8")
+            (repo / "mise.lock").write_text((ROOT / "mise.lock").read_text(encoding="utf-8"))
+            problems = check_template.check_repo(repo)
+            self.assertTrue(any("missing the `install-gh` block" in p for p in problems), problems)
+            other = Path(tmp) / "also-asked-typescript"
+            repo.rename(other)
+            problems = check_template.check_repo(other)
+            self.assertFalse(any("install-gh" in p for p in problems), problems)
+
     def test_a_changed_block_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
