@@ -50,8 +50,9 @@ CALL_REQUESTS = {
     "op.deleteSearch": ("DELETE", "/search/{searchId}"),
     "helper.waitForSearch": ("GET", "/search/{searchId}"),
 }
-# Classes whose own message names the search already (CONTRACT.md, "Message templates").
-SEARCH_NAMED = {"SearchWaitTimeoutError", "SearchDeletedError"}
+# Classes whose own message names the search already, or that prove it gone: no sentence sending
+# the caller to waitForSearch (CONTRACT.md, "Message templates").
+SEARCH_NAMED = {"SearchWaitTimeoutError", "SearchDeletedError", "NotFoundError"}
 # Errors of a call that sent no request, or that no search belongs to.
 NO_SEARCH_SENTENCE = {
     "ConfigurationError",
@@ -325,8 +326,8 @@ class MessageCheck:
         """Return `suffix.searchKnown` for a performSearch error raised once the search ID is known.
 
         `keep_call` leaves `{call.waitForSearch}` unfilled, as an expectation's part carries it.
-        None for any other error, and for the two classes whose own messages already name the
-        search.
+        None for any other error, and for the classes whose own messages already name the search or
+        that prove it gone (`SEARCH_NAMED`).
         """
         from tools.decisions import Decisions  # noqa: PLC0415 - imports references
 

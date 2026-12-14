@@ -96,7 +96,7 @@
       "s1": {
         "error": {
           "retryable": false,
-          "messageNotContains": ["may have been created"],
+          "messageNotContains": ["may have been created", "was created"],
           "secretsAbsent": true,
           "class": "NotFoundError",
           "type": "not_found",
@@ -192,7 +192,7 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageNotContains": ["may have been created"],
+              "messageNotContains": ["may have been created", "was created"],
               "secretsAbsent": true,
               "class": "NotFoundError",
               "type": "not_found",
@@ -638,7 +638,7 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageNotContains": ["may have been created"],
+              "messageNotContains": ["may have been created", "was created"],
               "secretsAbsent": true,
               "class": "NotFoundError",
               "type": "not_found",

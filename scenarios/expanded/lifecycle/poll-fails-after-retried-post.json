@@ -177,7 +177,7 @@
       "s1": {
         "error": {
           "retryable": false,
-          "messageNotContains": ["may have been created"],
+          "messageNotContains": ["may have been created", "was created"],
           "secretsAbsent": true,
           "class": "NotFoundError",
           "type": "not_found",
@@ -196,10 +196,7 @@
           },
           "requestIds": ["req_00000000000000000000000000000003"],
           "rayIds": ["8f00000000000003-LHR"],
-          "messageContains": [
-            "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-            "Request IDs: req_00000000000000000000000000000003."
-          ]
+          "messageContains": ["Request IDs: req_00000000000000000000000000000003."]
         }
       }
     },
@@ -355,7 +352,7 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageNotContains": ["may have been created"],
+              "messageNotContains": ["may have been created", "was created"],
               "secretsAbsent": true,
               "class": "NotFoundError",
               "type": "not_found",
@@ -374,10 +371,7 @@
               },
               "requestIds": ["req_00000000000000000000000000000003"],
               "rayIds": ["8f00000000000003-LHR"],
-              "messageContains": [
-                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-                "Request IDs: req_00000000000000000000000000000003."
-              ]
+              "messageContains": ["Request IDs: req_00000000000000000000000000000003."]
             }
           }
         },
@@ -1195,7 +1189,7 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageNotContains": ["may have been created"],
+              "messageNotContains": ["may have been created", "was created"],
               "secretsAbsent": true,
               "class": "NotFoundError",
               "type": "not_found",
@@ -1214,10 +1208,7 @@
               },
               "requestIds": ["req_00000000000000000000000000000003"],
               "rayIds": ["8f00000000000003-LHR"],
-              "messageContains": [
-                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-                "Request IDs: req_00000000000000000000000000000003."
-              ]
+              "messageContains": ["Request IDs: req_00000000000000000000000000000003."]
             }
           }
         },

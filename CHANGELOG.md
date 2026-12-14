@@ -6,6 +6,17 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+### Changed
+
+- **Correction:** a `NotFoundError` that `performSearch` raises once the search ID is known (a typed `not_found` on a
+  poll) no longer gets `suffix.searchKnown`: the search is gone from the history, so the sentence's advice to call
+  `waitForSearch` would only 404 again. Its `retryable` stays false (`NotFoundError`'s own); only the message changes,
+  and it keeps just the class's message and the request-ID sentence. `SearchDeletedError` and
+  `SearchWaitTimeoutError` already had their own messages. `lifecycle/poll-fails-after-retried-post` (base,
+  `typed-404`, `untyped-502-first-post`) and `faults/failures-on-perform-search-poll#typed-404` assert
+  `messageNotContains: ["was created"]`, and their derived message parts lose the sentence. `tools/messages.py`
+  models it.
+
 ## [contract-v1.6.0] - 2026-12-14
 
 Four corrections from the owner-triaged independent review of the Go SDK: a `performSearch` error after the search

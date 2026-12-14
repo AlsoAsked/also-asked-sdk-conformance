@@ -985,8 +985,11 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
   templates") after the class's message and before the request-ID sentence, which stays the last sentence: the search
   was created, to keep waiting call `waitForSearch` with its ID and don't perform it again. The errors of
   `waitForSearch` and of every other call keep the class's own `retryable`, because calling `waitForSearch(id)` again
-  is safe; `SearchWaitTimeoutError` and `SearchDeletedError` are already false and keep their own messages
-  (`lifecycle/poll-three-typed-500`, `lifecycle/perform-search-poll-error-is-not-retryable`).
+  is safe; `SearchWaitTimeoutError` and `SearchDeletedError` are already false and keep their own messages, and a
+  `NotFoundError` (a typed `not_found`: the search is gone from the history, so waiting would 404 again) is false by
+  its own `retryable` and has no `suffix.searchKnown`, since its message mustn't send the caller to `waitForSearch`
+  (`lifecycle/poll-three-typed-500`, `lifecycle/perform-search-poll-error-is-not-retryable`,
+  `lifecycle/poll-fails-after-retried-post`).
 - `ServerError` (a typed `internal_server`) means the request created no charged search, or had its incomplete terms
   set to `error` and refunded; its doc comment says so. An untyped 500 is ambiguous on POST /search.
 - A non-2xx response whose body is cut off or fails to decompress keeps its status, headers and metadata and has no
@@ -1142,7 +1145,7 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 - Every message ends with the action, in the docs' words for API concepts and the SDK's own names for calls (names.json), and calls are written in the SDK's call form (callForms).
 - A typed response's message is the body's `message`, extended by its class's template where the class has one; an untyped one's is the first shape in "Messages for untyped responses" that matches.
 - The message of every error from a call that sent a request ends with one more sentence after a space, the request-ID sentence: `suffix.requestIds` with every request ID of the failing request's attempts in order, joined by ", "; without any, `suffix.noRequestId` (the Ray ID, the time the last response arrived and the endpoint), `suffix.noRequestOrRayId` without a Ray ID either, or `suffix.noResponse` when no attempt got a response. A call that sent no request at all (`attempts` 0: its deadline or context had already passed before the first attempt) has `suffix.notSent` instead of `suffix.noResponse`, with the method and path of the request it would have sent first. The string form is the message.
-- An error raised by `performSearch` once the search ID is known (a poll failed after the POST's 2xx; the error carries `searchId`) has `retryable` false whatever its class, and its message has `suffix.searchKnown` after a space, after the class's message and before the request-ID sentence, which stays the last sentence. `SearchWaitTimeoutError` and `SearchDeletedError` are already false and keep their own messages, without it. The errors of `waitForSearch` and of every other call keep the class's own `retryable` and message.
+- An error raised by `performSearch` once the search ID is known (a poll failed after the POST's 2xx; the error carries `searchId`) has `retryable` false whatever its class, and its message has `suffix.searchKnown` after a space, after the class's message and before the request-ID sentence, which stays the last sentence. `SearchWaitTimeoutError` and `SearchDeletedError` are already false and keep their own messages, without it. `NotFoundError` is false by its own `retryable` and has no such sentence either: the search is gone, so waiting for it would 404 again. The errors of `waitForSearch` and of every other call keep the class's own `retryable` and message.
 - Times in messages are RFC 3339 in UTC, to the second (2026-12-02T12:00:00Z); the endpoint is the method and the path after the base URL, without the query (GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba).
 - A template's `{attempts} attempts` reads `1 attempt` for one attempt.
 - RateLimitError states the wait in whole seconds, rounded up; `resetAt` never appears in a message.
@@ -1166,7 +1169,7 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 | `ConfigurationError.v1BasePath` | `The base URL {baseUrl} points at API v1, which this SDK doesn't support. Use /v1.1 instead, for example https://alsoaskedapi.com/v1.1.` Used when the path's last segment, after the one trailing slash is removed, is exactly v1. |
 | `WebhookVerificationError.signature_mismatch` | `The webhook signature doesn't match the body. The usual cause is a body that was parsed and serialised again: verify the raw request body.` |
 | `WebhookVerificationError.signature_mismatch.apiKeyHint` | `The webhook signature doesn't match the body, and the signing key doesn't look like a webhook signing key (96 hex characters); this looks like an API key.` |
-| `suffix.searchKnown` | `Search {searchId} was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.` Appended after a space to the message of every error `performSearch` raises once the search ID is known, except SearchWaitTimeoutError and SearchDeletedError: after the class's message, before the request-ID sentence. |
+| `suffix.searchKnown` | `Search {searchId} was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.` Appended after a space to the message of every error `performSearch` raises once the search ID is known, except SearchWaitTimeoutError and SearchDeletedError (their own messages name the search) and NotFoundError (the search is gone, so waiting would 404 again): after the class's message, before the request-ID sentence. |
 | `suffix.requestIds` | `Request IDs: {requestIds}.` |
 | `suffix.noRequestId` | `No request ID; Ray ID {rayId}, last response at {lastResponseAt}, {method} {path}.` |
 | `suffix.noRequestOrRayId` | `No request ID; last response at {lastResponseAt}, {method} {path}.` |
