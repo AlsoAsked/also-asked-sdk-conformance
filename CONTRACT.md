@@ -1011,7 +1011,7 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
   order; with none, the Ray ID, the time the last response arrived and the endpoint, `No request ID; Ray ID x, last
   response at 2026-12-01T12:00:01Z, GET /account.`; with no response at all, the time the last attempt was sent; with
   no request sent at all (`attempts` 0: the call's deadline or context had already passed before its first attempt),
-  `No request was sent: the call's time limit had passed, GET /account.`, with the method and path of the request it
+  `No request was sent, GET /account.`, with the method and path of the request it
   would have sent first (`lifecycle/deadline-passed-before-first-attempt`). The
   string form is the message. An error `performSearch` raises once the search ID is known has `suffix.searchKnown`
   just before it. Expansion derives the sentence into the message parts of every error a call that sent
@@ -1174,7 +1174,7 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 | `suffix.noRequestId` | `No request ID; Ray ID {rayId}, last response at {lastResponseAt}, {method} {path}.` |
 | `suffix.noRequestOrRayId` | `No request ID; last response at {lastResponseAt}, {method} {path}.` |
 | `suffix.noResponse` | `No response; last attempt sent at {lastAttemptAt}, {method} {path}.` |
-| `suffix.notSent` | `No request was sent: the call's time limit had passed, {method} {path}.` Used instead of suffix.noResponse when the call ended with attempts 0: its deadline or context had already passed before the first attempt. {method} {path} are the request it would have sent first. |
+| `suffix.notSent` | `No request was sent, {method} {path}.` Used instead of suffix.noResponse when the call ended with attempts 0: its deadline or context had already passed before the first attempt, which the class's own message (ApiTimeoutError's) already says. {method} {path} are the request it would have sent first. |
 
 #### Placeholders
 

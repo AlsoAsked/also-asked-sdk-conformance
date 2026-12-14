@@ -17,6 +17,11 @@ and corrections (a minor release, "Versions") start with **Correction:**.
   `messageNotContains: ["was created"]`, and their derived message parts lose the sentence. `tools/messages.py`
   models it.
 
+- **Correction:** `suffix.notSent` reads "No request was sent, {method} {path}." and no longer repeats the time limit:
+  the class's own message (`ApiTimeoutError`'s, for a passed deadline) already says it, and the old text read twice
+  over once the two were joined. `lifecycle/deadline-passed-before-first-attempt` and `tools/messages.py`
+  (`check_not_sent`) follow.
+
 ## [contract-v1.6.0] - 2026-12-14
 
 Four corrections from the owner-triaged independent review of the Go SDK: a `performSearch` error after the search

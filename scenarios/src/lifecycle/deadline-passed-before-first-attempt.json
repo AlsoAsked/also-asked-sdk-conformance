@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/deadline-passed-before-first-attempt",
   "title": "A call whose deadline has passed before its first attempt sends nothing and raises ApiTimeoutError with attempts 0",
-  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\" and \"Errors\": getAccount gets a deadline of 0 s, which ends at the call's start, so the call has no time for an attempt. Nothing is sent: the script has no exchanges. The call raises ApiTimeoutError, retryable, with attempts 0, no request IDs and none of the five optional fields. Its message ends with suffix.notSent (\"No request was sent: the call's time limit had passed, GET /account.\") and not with the suffix.noResponse sentence, which says when the last attempt was sent: there was none. PHP, Python's sync client and Go run it (Go: a context whose deadline is the step's start); Rust's getAccount has no deadline option, and .NET, TypeScript and async Python end a call on their native deadline like a cancellation.",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\" and \"Errors\": getAccount gets a deadline of 0 s, which ends at the call's start, so the call has no time for an attempt. Nothing is sent: the script has no exchanges. The call raises ApiTimeoutError, retryable, with attempts 0, no request IDs and none of the five optional fields. Its message ends with suffix.notSent (\"No request was sent, GET /account.\") and not with the suffix.noResponse sentence, which says when the last attempt was sent: there was none. PHP, Python's sync client and Go run it (Go: a context whose deadline is the step's start); Rust's getAccount has no deadline option, and .NET, TypeScript and async Python end a call on their native deadline like a cancellation.",
   "contract": ["2.4", "2.5", "2.6"],
   "tags": ["local", "synthetic"],
   "onlyFor": ["php", "python", "go"],
@@ -33,9 +33,7 @@
           "rayIds": [],
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
-          "messageContains": [
-            "No request was sent: the call's time limit had passed, GET /account."
-          ],
+          "messageContains": ["No request was sent, GET /account."],
           "messageNotContains": ["last attempt sent", "No response"],
           "secretsAbsent": true
         }

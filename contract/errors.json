@@ -563,8 +563,8 @@
       "source": "review"
     },
     "suffix.notSent": {
-      "text": "No request was sent: the call's time limit had passed, {method} {path}.",
-      "note": "Used instead of suffix.noResponse when the call ended with attempts 0: its deadline or context had already passed before the first attempt. {method} {path} are the request it would have sent first."
+      "text": "No request was sent, {method} {path}.",
+      "note": "Used instead of suffix.noResponse when the call ended with attempts 0: its deadline or context had already passed before the first attempt, which the class's own message (ApiTimeoutError's) already says. {method} {path} are the request it would have sent first."
     }
   },
   "callForms": {
