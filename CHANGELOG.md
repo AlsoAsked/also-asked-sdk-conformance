@@ -8,7 +8,8 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Fixed
 
-- Format the Python conformance checker tools and tests to satisfy the shared formatting checks.
+- Format and type-check the Python conformance checker tools and tests to satisfy the shared
+  checks.
 
 ## [contract-v1.10.1] - 2026-12-15
 

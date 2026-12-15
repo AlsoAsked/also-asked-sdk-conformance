@@ -45,7 +45,7 @@ PASSED_SOCKET = {"status": "passed", "pass": ["in-process", "socket"]}
 WIRE = {"status": "passed", "pass": ["socket"]}
 
 
-def results(*, socket: bool = False, **overrides: dict[str, Any]) -> dict[str, Any]:
+def results(socket: bool = False, /, **overrides: dict[str, Any]) -> dict[str, Any]:
     passed = PASSED_SOCKET if socket else PASSED
     base: dict[str, Any] = {
         "operations/get-account": passed,
@@ -135,17 +135,17 @@ class CheckResultsTest(unittest.TestCase):
             "pass": ["in-process"],
             "notApplicable": {"socket": "the HTTP client resends a GET itself"},
         }
-        ok = results(socket=True, **{"edge/resends-get": partly})
+        ok = results(True, **{"edge/resends-get": partly})
         self.assertEqual(run(ok, "python", "1.0.0", socket_pass=True), [])
         no_reason = results(
-            socket=True, **{"edge/resends-get": {**partly, "notApplicable": {"socket": ""}}}
+            True, **{"edge/resends-get": {**partly, "notApplicable": {"socket": ""}}}
         )
         self.assertIn(
             "edge/resends-get: notApplicable.socket needs a reason",
             run(no_reason, "python", "1.0.0", socket_pass=True),
         )
         in_process = results(
-            socket=True,
+            True,
             **{
                 "edge/resends-get": {
                     "status": "passed",
@@ -158,7 +158,7 @@ class CheckResultsTest(unittest.TestCase):
             "notApplicable leaves out the in-process pass",
             "\n".join(run(in_process, "python", "1.0.0", socket_pass=True)),
         )
-        unconditioned = results(socket=True, **{"operations/get-account": partly})
+        unconditioned = results(True, **{"operations/get-account": partly})
         self.assertIn(
             "notApplicable leaves out the socket pass",
             "\n".join(run(unconditioned, "python", "1.0.0", socket_pass=True)),
@@ -196,7 +196,7 @@ class CheckResultsTest(unittest.TestCase):
             problems,
         )
         partly = results(
-            socket=True,
+            True,
             **{
                 "controls/wrong-outcome-expectation": {
                     "status": "failed",
@@ -226,7 +226,7 @@ class CheckResultsTest(unittest.TestCase):
         )
 
     def test_a_result_has_a_valid_shape(self) -> None:
-        cases = {
+        cases: dict[str, tuple[dict[str, Any], str]] = {
             "pass is a string": ({"status": "passed", "pass": "in-process"}, "pass must be a list"),
             "unknown pass name": (
                 {"status": "passed", "pass": ["in-process", "bogus"]},
