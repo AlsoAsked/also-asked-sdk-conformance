@@ -6,6 +6,11 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+## [contract-v1.8.0] - 2026-12-15
+
+The shared body Ray ID rules are stated in the contract, with scenarios covering per-attempt IDs, redirects and
+invalid values. A minor (CONTRACT.md, "Versions"): each SDK ships it in at least a minor release.
+
 ### Added
 
 - `edge/cloudflare-body-ray-id-per-attempt` (`body-only-then-body` and `header-then-body`) and
