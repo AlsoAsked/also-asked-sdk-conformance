@@ -11,6 +11,11 @@ scripted replies and compare it with the expectation:
   `rateLimit` and `retryAfter` in one of them, consistently with the class's fields in errors.json
   and the last response's headers.
 - `retryBefore` of SearchOutcomeUnknownError is the first attempt plus idempotencyKeyRetention.
+- Hand-authored error fields: `fieldErrors` from the typed validation body, `contentType` and
+  `location` from the last response's headers, `bodyExcerptLength` from the response body and the
+  default body excerpt bound, `searchId` from the call argument or POST reply, `page` from the
+  failing iterateSearches request, and `argument` from the call arguments the contract makes
+  locally invalid; `stringFormsOmit` and `secretsAbsent` are shape- and consistency-checked.
 - A defaults dump expected at construction (`expect.construct.value.defaults`) equals
   contract/defaults.json: every option with a default, every limit and iterateSearchesCount.
 - Windows follow the timing model of CONTRACT.md, "Retries, timeouts and deadlines": backoff
@@ -27,6 +32,7 @@ Standard library only.
 from __future__ import annotations
 
 import importlib.util
+import json
 import math
 import re
 from datetime import UTC, datetime
@@ -34,6 +40,7 @@ from typing import TYPE_CHECKING, Any
 
 from tools import expand
 from tools.common import (
+    LANGUAGES,
     ROOT,
     duration_seconds,
     headers_delayed_out,
@@ -59,6 +66,7 @@ MAX_RETRY_AFTER = 31536000
 META_NAMES = ("requestId", "rayId", "credits", "rateLimit", "retryAfter")
 MAX_SAFE_INTEGER = 2**53 - 1
 MAX_RESET_AT = 253402300799
+IDEMPOTENCY_KEY_MAX_LENGTH = 255
 
 
 def _usable(value: str, maximum: int) -> bool:
@@ -141,6 +149,13 @@ class Contract:
         self.messages = Messages()
         errors = load_json(ROOT / "contract" / "errors.json")
         classes = {entry["name"]: entry for entry in errors["classes"]}
+        names = load_json(ROOT / "contract" / "names.json")
+        self.names: dict[str, dict[str, Any]] = {row["id"]: row for row in names["rows"]}
+        models = load_json(ROOT / "spec" / "models.json")["models"]
+        self.model_fields: dict[str, set[str]] = {
+            name: {field["concept"] for field in model.get("fields", [])}
+            for name, model in models.items()
+        }
         # The names errors.json lists as error fields, apart from the base-class members.
         self.field_names: set[str] = {entry["name"] for entry in errors["fields"]} - {
             "message",
@@ -230,6 +245,97 @@ def retry_after_seconds(value: str | None, server_now: float) -> float | None:
     if epoch is None:
         return None
     return min(float(MAX_RETRY_AFTER), max(0.0, epoch - server_now))
+
+
+_UNKNOWN = object()
+
+
+def _has_non_finite(value: Any) -> bool:  # noqa: ANN401 - JSON values have no fixed type
+    """Whether a scenario value is or contains a tagged or plain non-finite number."""
+    if isinstance(value, dict):
+        if "$number" in value and value["$number"] in {"NaN", "Infinity", "-Infinity"}:
+            return True
+        return any(_has_non_finite(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_has_non_finite(item) for item in value)
+    if isinstance(value, float):
+        return not math.isfinite(value)
+    return False
+
+
+def _invalid_argument_concepts(args: dict[str, Any]) -> list[str]:  # noqa: C901
+    """Return the names.json rows of the call arguments this script makes locally invalid."""
+    found: list[str] = []
+    if "terms" in args:
+        terms = args["terms"]
+        empty = isinstance(terms, list) and not terms
+        unordered = isinstance(terms, dict) and ("$set" in terms or "$frozenset" in terms)
+        if empty or unordered:
+            found.append("input.terms")
+    if "coordinates" in args and _has_non_finite(args["coordinates"]):
+        found.append("input.coordinates")
+    if "idempotencyKey" in args and isinstance(args["idempotencyKey"], str):
+        key = args["idempotencyKey"]
+        bad_length = not key or len(key) > IDEMPOTENCY_KEY_MAX_LENGTH
+        bad_char = any(not "!" <= char <= "~" or char in '"\\,' for char in key)
+        if bad_length or bad_char:
+            found.append("input.idempotencyKey")
+    if (
+        "searchId" in args
+        and isinstance(args["searchId"], str)
+        and not re.fullmatch(r"[A-Za-z0-9]+", args["searchId"])
+    ):
+        found.append("arg.searchId")
+    for name, concept in (("waitTimeout", "call.waitTimeout"), ("deadline", "call.deadline")):
+        if name not in args:
+            continue
+        duration = args[name]
+        if not isinstance(duration, dict) or "seconds" not in duration:
+            continue
+        seconds = duration["seconds"]
+        invalid = isinstance(seconds, dict) and seconds.get("$number") in {
+            "NaN",
+            "Infinity",
+            "-Infinity",
+        }
+        if isinstance(seconds, (int, float)) and not isinstance(seconds, bool):
+            invalid = not math.isfinite(float(seconds)) or seconds < 0
+        if invalid:
+            found.append(concept)
+    return found
+
+
+def _reply_body_bytes(reply: dict[str, Any]) -> bytes | None:  # noqa: C901
+    """Return the reply bytes the mock server sends, or None when they aren't derivable."""
+    body = reply.get("body")
+    if body is None:
+        data = b""
+    elif isinstance(body, dict) and "json" in body:
+        data = json.dumps(body["json"], separators=(",", ":")).encode()
+    elif isinstance(body, dict) and "text" in body:
+        data = str(body["text"]).encode()
+    elif isinstance(body, dict) and "file" in body:
+        path = ROOT / "scenarios" / str(body["file"])
+        if not path.is_file():
+            return None
+        data = path.read_bytes()
+    elif isinstance(body, dict) and "generated" in body:
+        generated = body["generated"]
+        kind = generated.get("kind")
+        size = int(generated.get("bytes", 0))
+        if kind == "filler-html":
+            data = (b"<html><body>" + b"<p>Bad gateway.</p>" * (size // 19 + 1))[:size]
+        elif kind == "filler-bytes":
+            data = b"x" * size
+        else:
+            return None
+    else:
+        return None
+    if reply.get("encoding"):
+        return None
+    if reply.get("fault") == "truncated-body":
+        data = data[: len(data) // 2]
+    return data
 
 
 class ScenarioReferences:
@@ -382,6 +488,7 @@ class ScenarioReferences:
         """Run every reference check on the scenario."""
         decisions = self._decisions()
         self.check_defaults()
+        self.check_shapes()
         self.check_unique_request_ids()
         self.check_windows()
         decisions.check_time_to_headers(self.scenario["exchanges"])
@@ -689,6 +796,7 @@ class ScenarioReferences:
                 self.problem(
                     f"{label}.retryBefore must be {expected}, the first attempt plus 24 hours"
                 )
+        self._check_error_expectations(label, step, error, exchanges)
 
     def error_reference(
         self, error_class: str, exchanges: list[dict[str, Any]]
@@ -758,6 +866,348 @@ class ScenarioReferences:
                     self.problem(f"{label}.{key} names {name}, which {cls} doesn't have")
         if "searchInputsOmit" in error and "searchInputs" not in fields:
             self.problem(f"{label}.searchInputsOmit is stated, but {cls} has no searchInputs")
+
+    def check_shapes(self) -> None:
+        """Check the target fields that only have a shape or a consistency rule."""
+        expect = self.scenario["expect"]
+        construct = expect.get("construct")
+        if isinstance(construct, dict):
+            self._check_outcome_shape("expect.construct", construct, None)
+        for step, outcome in expect["steps"].items():
+            if isinstance(outcome, dict):
+                self._check_outcome_shape(f"expect.steps.{step}", outcome, step)
+                error = outcome.get("error")
+                if isinstance(error, dict) and "class" in error:
+                    self._check_error_shape(
+                        f"expect.steps.{step}.error",
+                        error,
+                        self.contract.fields.get(error["class"], set()),
+                        step,
+                    )
+        if isinstance(construct, dict):
+            error = construct.get("error")
+            if isinstance(error, dict) and "class" in error:
+                self._check_error_shape(
+                    "expect.construct.error",
+                    error,
+                    self.contract.fields.get(error["class"], set()),
+                    None,
+                )
+
+    def _check_outcome_shape(self, label: str, outcome: dict[str, Any], step: str | None) -> None:  # noqa: C901
+        if "secretsAbsent" in outcome:
+            if not isinstance(outcome["secretsAbsent"], bool):
+                self.problem(
+                    f"{label}.secretsAbsent is {outcome['secretsAbsent']!r}; it is a boolean"
+                )
+            if "value" not in outcome:
+                self.problem(
+                    f"{label}.secretsAbsent is on an outcome without a value "
+                    "(an error uses error.secretsAbsent)"
+                )
+        if "stringFormsOmit" not in outcome:
+            return
+        names = outcome["stringFormsOmit"]
+        if not isinstance(names, list) or not names:
+            self.problem(f"{label}.stringFormsOmit must be a non-empty list of field names")
+            return
+        if "value" not in outcome:
+            self.problem(f"{label}.stringFormsOmit is on an outcome without a value")
+        value = outcome.get("value")
+        allowed: set[str] = set(value) if isinstance(value, dict) else set()
+        if step is not None:
+            from tools.decisions import MODEL_OF_CALL  # noqa: PLC0415 - circular import
+
+            model = MODEL_OF_CALL.get(self.calls.get(step, ""))
+            if model is not None:
+                allowed |= self.contract.model_fields.get(model, set())
+        seen: set[str] = set()
+        for name in names:
+            if not isinstance(name, str) or not name:
+                self.problem(f"{label}.stringFormsOmit names {name!r}, not a field name")
+                continue
+            if name in seen:
+                self.problem(f"{label}.stringFormsOmit lists {name} more than once")
+            seen.add(name)
+            if allowed and name not in allowed:
+                self.problem(
+                    f"{label}.stringFormsOmit names {name}, which isn't a field of the value"
+                )
+
+    def _check_error_shape(
+        self, label: str, error: dict[str, Any], fields: set[str], step: str | None
+    ) -> None:
+        if "secretsAbsent" in error and not isinstance(error["secretsAbsent"], bool):
+            self.problem(f"{label}.secretsAbsent is {error['secretsAbsent']!r}; it is a boolean")
+        for name in ("contentType", "location", "searchId"):
+            if name in error and not isinstance(error[name], str):
+                self.problem(f"{label}.{name} is {error[name]!r}, not a string")
+        for name in ("page", "bodyExcerptLength"):
+            if name in error and (
+                not isinstance(error[name], int) or isinstance(error[name], bool)
+            ):
+                self.problem(f"{label}.{name} is {error[name]!r}, not an integer")
+        if "fieldErrors" in error and not isinstance(error["fieldErrors"], list):
+            self.problem(f"{label}.fieldErrors is {error['fieldErrors']!r}, not a list")
+        if "bodyExcerptLength" in error and "bodyExcerpt" not in fields:
+            self.problem(
+                f"{label}.bodyExcerptLength is expected, but {error.get('class')} "
+                "has no bodyExcerpt"
+            )
+        if "argument" in error:
+            candidates = (
+                _invalid_argument_concepts(self.call_defs.get(step, {}).get("args", {}))
+                if step is not None and error.get("class") == "InvalidArgumentError"
+                else []
+            )
+            self._check_argument(label, error, candidates)
+
+    def _argument_symbols(self, row_id: str, languages: tuple[str, ...]) -> list[str]:
+        row = self.contract.names.get(row_id, {})
+        cells = row.get("cells", {})
+        return [
+            symbol
+            for language in languages
+            if isinstance((cell := cells.get(language)), dict)
+            and isinstance(symbol := cell.get("symbol"), str)
+        ]
+
+    def _check_argument(  # noqa: C901, PLR0911, PLR0912
+        self, label: str, error: dict[str, Any], candidates: list[str]
+    ) -> None:
+        argument = error["argument"]
+        languages = tuple(self.scenario.get("onlyFor", LANGUAGES))
+        if isinstance(argument, str):
+            placeholder = re.fullmatch(r"\{([^{}]+)\}", argument)
+            if placeholder is not None:
+                concept = placeholder.group(1)
+                if concept not in self.contract.names:
+                    self.problem(f"{label}.argument names {{{concept}}}, which isn't in names.json")
+                elif candidates and concept not in candidates:
+                    self.problem(
+                        f"{label}.argument is {argument}; the call's arguments make "
+                        f"{', '.join(candidates)} the invalid parameter"
+                    )
+                return
+            if not candidates:
+                return
+            for candidate in candidates:
+                symbols = self._argument_symbols(candidate, languages)
+                if symbols and all(argument == symbol for symbol in symbols):
+                    return
+            wanted = sorted(
+                {
+                    symbol
+                    for candidate in candidates
+                    for symbol in self._argument_symbols(candidate, languages)
+                }
+            )
+            self.problem(
+                f"{label}.argument is {argument!r}; the call's invalid arguments give "
+                f"{', '.join(candidates)} (spellings {wanted})"
+            )
+            return
+        if not isinstance(argument, dict) or set(argument) != {"pattern"}:
+            self.problem(f"{label}.argument has an invalid shape")
+            return
+        pattern = argument["pattern"]
+        if not isinstance(pattern, str):
+            self.problem(f"{label}.argument.pattern is {pattern!r}, not a string")
+            return
+        try:
+            compiled = re.compile(pattern)
+        except re.error as error_text:
+            self.problem(f"{label}.argument.pattern {pattern!r} doesn't compile: {error_text}")
+            return
+        if not candidates:
+            return
+        for candidate in candidates:
+            symbols = self._argument_symbols(candidate, languages)
+            if symbols and all(compiled.search(symbol) for symbol in symbols):
+                return
+        wanted = sorted(
+            {
+                symbol
+                for candidate in candidates
+                for symbol in self._argument_symbols(candidate, languages)
+            }
+        )
+        self.problem(
+            f"{label}.argument.pattern {pattern!r} doesn't match the SDK spellings of "
+            f"{', '.join(candidates)}: {wanted}"
+        )
+
+    def _last_error_reply(
+        self, error_class: str, exchanges: list[dict[str, Any]]
+    ) -> dict[str, Any] | None:
+        attempts = self.failing_attempts(exchanges)
+        timed_out = error_class == "ApiTimeoutError"
+        found = self._last_response(attempts, timed_out=timed_out)
+        return None if found is None else found[1]
+
+    def _complete_json(self, reply: dict[str, Any]) -> object:
+        if reply.get("fault") is not None or self.body_stalled(reply):
+            return _UNKNOWN
+        body = reply.get("body")
+        if isinstance(body, dict) and "json" in body:
+            return body["json"]
+        if isinstance(body, dict) and "file" in body and str(body["file"]).endswith(".json"):
+            path = ROOT / "scenarios" / str(body["file"])
+            if path.is_file():
+                return load_json(path)
+        return _UNKNOWN
+
+    def _body_excerpt(self, reply: dict[str, Any]) -> str | None:
+        data = _reply_body_bytes(reply)
+        if data is None:
+            return None
+        limit = int(self.contract.limits["bodyExcerptLength"])
+        return data.decode("utf-8", "replace")[:limit]
+
+    def _known_search_id(self, step: str, exchanges: list[dict[str, Any]]) -> object:  # noqa: C901
+        call = self.calls.get(step)
+        if call == "helper.waitForSearch":
+            search_id = self.call_defs.get(step, {}).get("args", {}).get("searchId")
+            if isinstance(search_id, str) and not search_id.startswith("$"):
+                return search_id
+            return _UNKNOWN
+        if call != "op.performSearch":
+            return _UNKNOWN
+        for exchange in exchanges:
+            reply = exchange["reply"]
+            if exchange["request"]["method"] != "POST":
+                continue
+            if reply.get("fault") is not None or not _succeeded(reply) or self.body_stalled(reply):
+                continue
+            body = self._complete_json(reply)
+            if isinstance(body, dict) and isinstance(body.get("id"), str):
+                return body["id"]
+        for exchange in exchanges:
+            request = exchange["request"]
+            if request["method"] == "GET" and request["path"].startswith("/search/"):
+                search_id = request["path"].removeprefix("/search/")
+                if search_id and "/" not in search_id:
+                    return search_id
+        return _UNKNOWN
+
+    def _check_error_expectations(  # noqa: C901, PLR0912, PLR0915
+        self,
+        label: str,
+        step: str,
+        error: dict[str, Any],
+        exchanges: list[dict[str, Any]],
+    ) -> None:
+        reply = self._last_error_reply(error["class"], exchanges)
+        if reply is None:
+            content_type: object = _UNKNOWN
+            location: object = _UNKNOWN
+        else:
+            headers = _headers(reply)
+            content_type = headers.get("content-type")
+            location = headers.get("location")
+
+        if "contentType" in error and isinstance(error["contentType"], str):
+            if content_type is _UNKNOWN:
+                self.problem(
+                    f"{label}.contentType is expected, but the failing request got no response"
+                )
+            elif content_type is None:
+                self.problem(
+                    f"{label}.contentType is expected, but the last response has no Content-Type"
+                )
+            elif error["contentType"] != content_type:
+                self.problem(
+                    f"{label}.contentType is {error['contentType']!r}; the last response's "
+                    f"Content-Type is {content_type!r}"
+                )
+        stated_content = error.get("fields", {}).get("contentType", _UNKNOWN)
+        if stated_content is not _UNKNOWN and content_type is not _UNKNOWN:
+            if stated_content == "$absent":
+                if content_type is not None:
+                    self.problem(
+                        f"{label}.fields.contentType is $absent, but the last response sends "
+                        f"{content_type!r}"
+                    )
+            elif isinstance(stated_content, str) and stated_content != content_type:
+                self.problem(
+                    f"{label}.fields.contentType is {stated_content!r}; the last response's "
+                    f"Content-Type is {content_type!r}"
+                )
+
+        if "location" in error and isinstance(error["location"], str):
+            if location is _UNKNOWN:
+                self.problem(
+                    f"{label}.location is expected, but the failing request got no response"
+                )
+            elif location is None:
+                self.problem(
+                    f"{label}.location is expected, but the last response has no Location header"
+                )
+            elif error["location"] != location:
+                self.problem(
+                    f"{label}.location is {error['location']!r}; the last response's Location "
+                    f"is {location!r}"
+                )
+
+        if "fieldErrors" in error and error.get("class") == "ValidationError" and reply is not None:
+            body = self._complete_json(reply)
+            if isinstance(body, dict) and body.get("status") == "validation":
+                errors = body.get("errors")
+                if errors is None:
+                    derived_field_errors: object = []
+                elif isinstance(errors, list):
+                    derived_field_errors = [
+                        {"field": item.get("field"), "message": item.get("message")}
+                        if isinstance(item, dict)
+                        else item
+                        for item in errors
+                    ]
+                else:
+                    derived_field_errors = errors
+                if error["fieldErrors"] != derived_field_errors:
+                    self.problem(
+                        f"{label}.fieldErrors is {error['fieldErrors']!r}; the last response's "
+                        f"validation body gives {derived_field_errors!r}"
+                    )
+
+        if "bodyExcerptLength" in error and reply is not None:
+            excerpt = self._body_excerpt(reply)
+            if excerpt is not None and error["bodyExcerptLength"] != len(excerpt):
+                self.problem(
+                    f"{label}.bodyExcerptLength is {error['bodyExcerptLength']}; the body gives "
+                    f"an excerpt of length {len(excerpt)}"
+                )
+
+        if "searchId" in error and isinstance(error["searchId"], str):
+            search_id = self._known_search_id(step, exchanges)
+            if search_id is _UNKNOWN:
+                if self.calls.get(step) == "op.performSearch":
+                    self.problem(
+                        f"{label}.searchId is expected, but the script gives no known search ID"
+                    )
+            elif error["searchId"] != search_id:
+                self.problem(
+                    f"{label}.searchId is {error['searchId']!r}; the script gives {search_id!r}"
+                )
+
+        if (
+            "page" in error
+            and error.get("class") == "RateLimitError"
+            and self.calls.get(step) == "helper.iterateSearches"
+        ):
+            attempts = self.failing_attempts(exchanges)
+            last = attempts[-1] if attempts else (exchanges[-1] if exchanges else None)
+            if last is not None:
+                page = (last["request"].get("query") or {}).get("page")
+                if (
+                    isinstance(page, str)
+                    and re.fullmatch(r"[0-9]+", page)
+                    and error["page"] != int(page)
+                ):
+                    self.problem(
+                        f"{label}.page is {error['page']}; the failing request asks for "
+                        f"page {int(page)}"
+                    )
 
     def check_construct_error(self) -> None:
         """An expected construct error names only fields its class has."""

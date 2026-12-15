@@ -768,10 +768,19 @@
           "name": "2xx-decode-failure-ignores-body-ray-id"
         },
         {
+          "name": "array-body"
+        },
+        {
+          "name": "boolean-body"
+        },
+        {
           "name": "comma-body"
         },
         {
           "name": "empty-body"
+        },
+        {
+          "name": "empty-header-uses-body"
         },
         {
           "name": "fractional-body"
@@ -780,7 +789,16 @@
           "name": "header-wins"
         },
         {
+          "name": "null-body"
+        },
+        {
           "name": "numeric-body"
+        },
+        {
+          "name": "object-body"
+        },
+        {
+          "name": "repeated-header-uses-body"
         },
         {
           "name": "unusable-header-uses-body"

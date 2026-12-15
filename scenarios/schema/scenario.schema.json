@@ -385,10 +385,6 @@
           "properties": {
             "bodyInactivityLimit": {
               "$ref": "#/$defs/duration"
-            },
-            "webhookNow": {
-              "type": "integer",
-              "minimum": 0
             }
           }
         }
@@ -1127,6 +1123,13 @@
         },
         "distinctIdempotencyKeys": {
           "description": "Exchange ids whose Idempotency-Key values must all differ.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "distinctSteps": {
+          "description": "Step ids whose returned values must all differ.",
           "type": "array",
           "items": {
             "type": "string"

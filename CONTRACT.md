@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.9.0`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.10.0`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -1802,7 +1802,7 @@ don't run them: their native deadline ends a call like a cancellation, which the
 - Seams: `random` is the sequence the randomness seam returns (default `[0]`); `keys` is the sequence the key seam
   returns (absent: the real generator); an SDK that asks for more keys than the list holds fails the run, and keys
   left unused are fine. `client.seams.bodyInactivityLimit` sets the body inactivity limit (wire cases use 1 s);
-  `client.seams.webhookNow` sets the webhook clock. `clock.sleepOverrun` (seconds, default 0) is timer slack: the
+  the webhook clock is an internal SDK seam, not a client option. `clock.sleepOverrun` (seconds, default 0) is timer slack: the
   runner's sleep seam returns every sleep of positive length that many seconds after the requested end on the virtual
   clock, except a sleep cut at a wait or deadline bound, which returns at the bound. The timing windows and
   `elapsed` include it.
@@ -1818,7 +1818,7 @@ don't run them: their native deadline ends a call like a cancellation, which the
   them), `retryBefore` for SearchOutcomeUnknownError, message substrings with `{concept}` placeholders filled from the
   SDK's names and `{call.<name>}` placeholders filled with its call form and the error's `searchId` or
   `idempotencyKey`, `secretsAbsent`, and the cause and serialisation keys), or `cancelled`; plus `elapsed` (total
-  virtual seconds) and `distinctIdempotencyKeys`. `meta.present` and `meta.absent` may name any of six fields: the five above and
+  virtual seconds), `distinctIdempotencyKeys` and `distinctSteps` (step ids whose returned values must all differ). `meta.present` and `meta.absent` may name any of six fields: the five above and
   `idempotencyKey` (absent on a call that sent
   no POST, `rate-limits/429-during-wait`). `replayed` is a boolean on every `ResponseMeta`, so a scenario states it as a
   value, `false` on a call that sent no POST, and never in `present` or `absent`. An error's

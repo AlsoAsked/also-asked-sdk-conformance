@@ -4,7 +4,34 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
-## [Unreleased]
+## [contract-v1.10.0] - 2026-12-15
+
+A minor (CONTRACT.md, "Versions"): conformance-review additions to the scenarios and test tooling. No SDK
+behaviour must change.
+
+### Added
+
+- `helpers/new-idempotency-key` states `distinctSteps`, so runners check that both returned values
+  differ.
+- `edge/cloudflare-body-ray-id-rules` adds boolean, null, array and object body `ray_id` cases,
+  and empty and repeated `CF-Ray` headers falling back to a usable body Ray ID.
+
+### Changed
+
+- The `helpers/sign-webhook-for-testing` scenario now expects the exact timestamp and signature
+  from each vector, and includes a vector whose signed timestamp differs from its `now`.
+- `tools/check_results.py` validates result entry shape, pass names, cell pass claims, and a
+  wire-only result that left out all needed passes.
+- `tools/check_results.py` validates the optional `trace` shape.
+- Case-level scenario references are checked like top-level ones, and the mock server fails an
+  unknown exchange in `distinctIdempotencyKeys`.
+- The scenario checker validates step argument names and the remaining hand-authored expectations
+  (`fieldErrors`, `argument`, `contentType`, `location`, `bodyExcerptLength`, `searchId`, `page`,
+  `stringFormsOmit`, `secretsAbsent`).
+- Removed the unused `client.seams.webhookNow` field from the scenario schema and contract text;
+  the webhook clock is an internal SDK seam.
+- Rust names no conformance job while its SDK is a signature-only stub, so the release gate refuses
+  a Rust release until a conformance runner exists.
 
 ## [contract-v1.9.0] - 2026-12-15
 

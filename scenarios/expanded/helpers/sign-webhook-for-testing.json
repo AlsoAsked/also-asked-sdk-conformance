@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "helpers/sign-webhook-for-testing",
   "title": "signWebhookForTesting returns the headers openssl computes",
-  "description": "The runner signs the vector's body with its key and timestamp and compares both headers with the vector's (lowercase names).",
+  "description": "The runner signs each vector's body with its key and timestamp and compares both headers with the vector's (lowercase names). The second vector's signed timestamp differs from its now field, so a runner that reads now instead of signedTimestamp fails.",
   "contract": ["2.11"],
   "tags": ["local", "synthetic"],
   "provenance": {
@@ -29,6 +29,13 @@
       "args": {
         "vector": "valid-v1-1"
       }
+    },
+    {
+      "id": "s2",
+      "call": "helper.signWebhookForTesting",
+      "args": {
+        "vector": "tolerance-300-past"
+      }
     }
   ],
   "exchanges": [],
@@ -36,8 +43,14 @@
     "steps": {
       "s1": {
         "value": {
-          "x-alsoasked-timestamp": "$any",
-          "x-alsoasked-signature": "$any"
+          "x-alsoasked-timestamp": "1796126400",
+          "x-alsoasked-signature": "6849990f67263a19decd0bd938d0208338d2e5d18fb288247b98184746a92f00ef6f69b33687853c78348f0977412b85"
+        }
+      },
+      "s2": {
+        "value": {
+          "x-alsoasked-timestamp": "1796126100",
+          "x-alsoasked-signature": "b090e9d3d78a2d1498ab09d6021353705632bbcdf7d77ae1fccef69fe51552cbc9a2b334578d93d909f3a901b19b16f2"
         }
       }
     }

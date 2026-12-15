@@ -40,17 +40,19 @@ MANIFEST: dict[str, Any] = {
         },
     ],
 }
-PASSED = {"status": "passed", "pass": ["in-process", "socket"]}
+PASSED = {"status": "passed", "pass": ["in-process"]}
+PASSED_SOCKET = {"status": "passed", "pass": ["in-process", "socket"]}
 WIRE = {"status": "passed", "pass": ["socket"]}
 
 
-def results(**overrides: dict[str, Any]) -> dict[str, Any]:
+def results(*, socket: bool = False, **overrides: dict[str, Any]) -> dict[str, Any]:
+    passed = PASSED_SOCKET if socket else PASSED
     base: dict[str, Any] = {
-        "operations/get-account": PASSED,
-        "edge/resends-get": PASSED,
+        "operations/get-account": passed,
+        "edge/resends-get": passed,
         "controls/wrong-outcome-expectation": {
             "status": "failed",
-            "pass": ["in-process", "socket"],
+            "pass": ["in-process", "socket"] if socket else ["in-process"],
             "reason": "expected error AuthenticationError, got a value",
         },
         "wire/compressed-body#gzip": WIRE,
@@ -133,14 +135,17 @@ class CheckResultsTest(unittest.TestCase):
             "pass": ["in-process"],
             "notApplicable": {"socket": "the HTTP client resends a GET itself"},
         }
-        ok = results(**{"edge/resends-get": partly})
+        ok = results(socket=True, **{"edge/resends-get": partly})
         self.assertEqual(run(ok, "python", "1.0.0", socket_pass=True), [])
-        no_reason = results(**{"edge/resends-get": {**partly, "notApplicable": {"socket": ""}}})
+        no_reason = results(
+            socket=True, **{"edge/resends-get": {**partly, "notApplicable": {"socket": ""}}}
+        )
         self.assertIn(
             "edge/resends-get: notApplicable.socket needs a reason",
             run(no_reason, "python", "1.0.0", socket_pass=True),
         )
         in_process = results(
+            socket=True,
             **{
                 "edge/resends-get": {
                     "status": "passed",
@@ -153,7 +158,7 @@ class CheckResultsTest(unittest.TestCase):
             "notApplicable leaves out the in-process pass",
             "\n".join(run(in_process, "python", "1.0.0", socket_pass=True)),
         )
-        unconditioned = results(**{"operations/get-account": partly})
+        unconditioned = results(socket=True, **{"operations/get-account": partly})
         self.assertIn(
             "notApplicable leaves out the socket pass",
             "\n".join(run(unconditioned, "python", "1.0.0", socket_pass=True)),
@@ -191,6 +196,7 @@ class CheckResultsTest(unittest.TestCase):
             problems,
         )
         partly = results(
+            socket=True,
             **{
                 "controls/wrong-outcome-expectation": {
                     "status": "failed",
@@ -218,6 +224,106 @@ class CheckResultsTest(unittest.TestCase):
             "wire/compressed-body#gzip: the result lacks the socket pass",
             run(no_socket, "python", "1.0.0"),
         )
+
+    def test_a_result_has_a_valid_shape(self) -> None:
+        cases = {
+            "pass is a string": ({"status": "passed", "pass": "in-process"}, "pass must be a list"),
+            "unknown pass name": (
+                {"status": "passed", "pass": ["in-process", "bogus"]},
+                "pass names not known: bogus",
+            ),
+            "repeated pass": (
+                {"status": "passed", "pass": ["in-process", "in-process"]},
+                "pass names repeated: in-process",
+            ),
+            "unknown field": (
+                {"status": "passed", "pass": ["in-process"], "unexpected": 1},
+                "unknown result fields: unexpected",
+            ),
+            "bad status": (
+                {"status": "banana", "pass": ["in-process"]},
+                "status 'banana' isn't one of",
+            ),
+            "missing pass": ({"status": "passed"}, "a passed result must list its pass"),
+            "bad reason type": (
+                {"status": "passed", "pass": ["in-process"], "reason": 1},
+                "reason must be a string",
+            ),
+            "bad trace type": (
+                {"status": "passed", "pass": ["in-process"], "trace": []},
+                "trace must be an object",
+            ),
+        }
+        for label, (bad, message) in cases.items():
+            with self.subTest(label=label):
+                problems = run(results(**{"operations/get-account": bad}))
+                self.assertIn(message, "\n".join(problems), msg=label)
+
+    def test_a_result_cannot_claim_a_pass_the_cell_did_not_run(self) -> None:
+        claims_socket = results(
+            **{"operations/get-account": {"status": "passed", "pass": ["in-process", "socket"]}}
+        )
+        self.assertIn(
+            "the socket pass is reported in a cell without --socket-pass",
+            "\n".join(run(claims_socket)),
+        )
+        wire_in_process = results(
+            **{"wire/compressed-body#gzip": {"status": "passed", "pass": ["in-process"]}}
+        )
+        self.assertIn(
+            "a wire-only scenario cannot report the in-process pass",
+            "\n".join(run(wire_in_process)),
+        )
+
+    def test_a_wire_only_result_left_out_in_full_is_not_applicable(self) -> None:
+        left_out = {
+            "status": "passed",
+            "pass": [],
+            "notApplicable": {"socket": "Python 3.11 has no zstd"},
+        }
+        problems = run(results(**{"wire/compressed-body#zstd": left_out}), "python", "1.0.0")
+        self.assertIn(
+            "every pass it needs is not-applicable; report the result as not-applicable",
+            "\n".join(problems),
+        )
+
+    def test_an_optional_trace_has_a_valid_shape(self) -> None:
+        good = {
+            "status": "passed",
+            "pass": ["in-process"],
+            "trace": {
+                "elapsed": 1.5,
+                "requests": [{"request": "GET /account", "at": 0}],
+                "steps": {
+                    "s1": {"ok": True},
+                    "s2": {"cancelled": True},
+                    "s3": {"error": "RateLimitError", "retryable": True, "attempts": None},
+                },
+            },
+        }
+        self.assertEqual(run(results(**{"operations/get-account": good})), [])
+        bad = [
+            ({"elapsed": "0", "requests": [], "steps": {}}, "trace.elapsed must be a number"),
+            (
+                {"elapsed": 0, "requests": [{"request": "GET /account"}], "steps": {}},
+                "trace.requests[0] must be",
+            ),
+            (
+                {"elapsed": 0, "requests": [], "steps": {"s1": {"error": "RateLimitError"}}},
+                "trace.steps.s1 must be ok, cancelled, or an error outcome",
+            ),
+            (
+                {"elapsed": 0, "requests": [], "steps": {}, "extra": True},
+                "trace has unknown fields: extra",
+            ),
+        ]
+        for trace, message in bad:
+            with self.subTest(message=message):
+                bad_result = {"status": "passed", "pass": ["in-process"], "trace": trace}
+                self.assertIn(
+                    message,
+                    "\n".join(run(results(**{"operations/get-account": bad_result}))),
+                )
 
     def test_the_contract_must_be_the_pinned_one(self) -> None:
         problems = run(results(), "python", "1.0.0", contract="contract-v1.1.0")
@@ -353,15 +459,26 @@ class DotnetRequirementsTest(unittest.TestCase):
             "sdkVersion": "1.0.0",
             "contract": "contract-v1.0.0",
             "results": {
-                key: {
-                    "status": "passed",
-                    "pass": [
-                        name
+                key: (
+                    {
+                        "status": "not-applicable",
+                        "reason": "the stack does",
+                        "pass": [],
+                    }
+                    if all(
+                        name == "socket"
                         for name in required_passes(item["entry"]["tags"], socket_pass=True)
-                        if name != "socket"
-                    ],
-                    "notApplicable": {"socket": "the stack does"},
-                }
+                    )
+                    else {
+                        "status": "passed",
+                        "pass": [
+                            name
+                            for name in required_passes(item["entry"]["tags"], socket_pass=True)
+                            if name != "socket"
+                        ],
+                        "notApplicable": {"socket": "the stack does"},
+                    }
+                )
                 for key, item in keys.items()
                 if "negative-control" not in item["entry"]["tags"]
             },

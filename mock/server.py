@@ -548,6 +548,12 @@ class Session(SessionBase):
                     if not exchange.consumed:
                         unconsumed.append(exchange.id)
                 distinct = self.document["expect"].get("distinctIdempotencyKeys", [])
+                known = {exchange.id for exchange in self.exchanges}
+                missing = [exchange_id for exchange_id in distinct if exchange_id not in known]
+                if missing:
+                    failures.append(
+                        f"distinctIdempotencyKeys names unknown exchange {', '.join(missing)}"
+                    )
                 keys = [e.key for e in self.exchanges if e.id in distinct]
                 if len(keys) != len(set(keys)):
                     failures.append(

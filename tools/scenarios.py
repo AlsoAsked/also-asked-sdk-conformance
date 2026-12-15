@@ -67,6 +67,56 @@ STANDARD_HEADERS = {
 }
 TYPED_OUTSIDE_SPEC = {"unknown_endpoint": 404, "method_not_allowed": 405}
 CONNECTION_FAULTS = {"reset-before-write", "reset-after-write", "timeout"}
+CALL_CONCEPTS = ("op.", "helper.", "method.")
+WEBHOOK_VECTOR_CONCEPTS = {
+    "helper.verifyWebhook",
+    "helper.verifyWebhook.request",
+    "helper.signWebhookForTesting",
+}
+
+
+def step_arguments() -> dict[str, set[str]]:
+    """Derive each callable concept's scenario arguments from the names contract.
+
+    The webhook helpers take a vector name rather than the concept-level raw
+    body, headers, signing key and timestamp, so those three override the
+    names-table arguments with `vector`.
+    """
+    rows = load_json(ROOT / "contract" / "names.json")["rows"]
+
+    def callable_concept(name: object) -> bool:
+        return isinstance(name, str) and name.startswith(CALL_CONCEPTS)
+
+    arguments: dict[str, set[str]] = {
+        row["id"]: set() for row in rows if callable_concept(row["id"])
+    }
+    for row in rows:
+        if not row["id"].startswith(("input.", "arg.", "call.")):
+            continue
+        name = row["id"].split(".", 1)[1]
+        if name == "cancellation":
+            continue
+        owners = set()
+        if callable_concept(row.get("owner")):
+            owners.add(row["owner"])
+        owners.update(
+            owner for owner in row.get("alsoOwners", []) if callable_concept(owner)
+        )
+        for cell in row.get("cells", {}).values():
+            if callable_concept(cell.get("owner")):
+                owners.add(cell["owner"])
+            owners.update(
+                owner for owner in cell.get("alsoOwners", []) if callable_concept(owner)
+            )
+        for owner in owners:
+            if owner in arguments:
+                arguments[owner].add(name)
+    for concept in WEBHOOK_VECTOR_CONCEPTS:
+        arguments[concept] = {"vector"}
+    return arguments
+
+
+STEP_ARGUMENTS = step_arguments()
 IMF_FIXDATE = re.compile(
     r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun), [0-9]{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) "
     r"[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2} GMT"
@@ -221,6 +271,7 @@ class Checker:
         if scenario["id"] != expected_id:
             self.problem(where, f"id must be {expected_id}, the file's path")
         self._check_references(where, scenario)
+        self._check_case_references(where, scenario)
         self._check_requires(where, scenario)
         self.problems.extend(references.check(scenario, where, self.contract))
         for exchanges in [
@@ -240,6 +291,13 @@ class Checker:
                 concept = call.get("call")
                 if concept and concept not in self.concepts:
                     self.problem(where, f"step {call['id']}: {concept} isn't a names.json concept")
+                if concept in STEP_ARGUMENTS:
+                    unknown = sorted(set(call.get("args", {})) - STEP_ARGUMENTS[concept])
+                    if unknown:
+                        self.problem(
+                            where,
+                            f"step {call['id']}: unknown argument(s) {', '.join(unknown)}",
+                        )
                 vector = call.get("args", {}).get("vector")
                 if vector is not None and vector not in self.vectors:
                     self.problem(where, f"step {call['id']}: no webhook vector {vector}")
@@ -272,6 +330,14 @@ class Checker:
         for exchange_id in scenario["expect"].get("distinctIdempotencyKeys", []):
             if exchange_id not in seen:
                 self.problem(where, f"distinctIdempotencyKeys names unknown exchange {exchange_id}")
+        for step_id in scenario["expect"].get("distinctSteps", []):
+            if step_id not in step_ids:
+                self.problem(where, f"distinctSteps names unknown step {step_id}")
+
+    def _check_case_references(self, where: str, scenario: dict[str, Any]) -> None:
+        """Check each case's merged exchanges and expectations like the scenario's own."""
+        for name, case in scenario.get("cases", {}).items():
+            self._check_references(f"{where} case {name}", references.merge_case(scenario, case))
 
     def _check_requires(self, where: str, scenario: dict[str, Any]) -> None:
         """Each `requires` is a condition of contract/requires.json a language it runs in may claim.

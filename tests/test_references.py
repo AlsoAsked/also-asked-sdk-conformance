@@ -19,6 +19,55 @@ def _problems(scenario: dict[str, Any]) -> str:
 
 
 class ReferencesTest(unittest.TestCase):
+    def test_unknown_step_arguments_are_checked(self) -> None:
+        from tools import scenarios  # noqa: PLC0415 - jsonschema is a dev dependency
+
+        scenario = _scenario("operations/get-account")
+        scenario["steps"][0]["args"] = {"waitTimout": {"seconds": 1}}
+        checker = scenarios.Checker()
+        checker._check_references("x", scenario)  # noqa: SLF001 - the rule under test
+        self.assertIn(
+            "x: step s1: unknown argument(s) waitTimout",
+            "\n".join(checker.problems),
+        )
+
+    def test_case_level_references_are_checked(self) -> None:
+        from tools import scenarios  # noqa: PLC0415 - jsonschema is a dev dependency
+
+        scenario = _scenario("operations/get-account")
+        scenario["cases"] = {
+            "unknown-step": {"expect": {"steps": {"s9": {}}}},
+            "unknown-distinct": {
+                "expect": {
+                    "steps": scenario["expect"]["steps"],
+                    "distinctIdempotencyKeys": ["ghost"],
+                }
+            },
+            "unknown-keyed-exchange": {
+                "exchanges": [
+                    {
+                        "id": "x1",
+                        "step": "s1",
+                        "request": {"sameIdempotencyKeyAs": "nope"},
+                    }
+                ],
+                "expect": scenario["expect"],
+            },
+        }
+        checker = scenarios.Checker()
+        checker._check_case_references("x", scenario)  # noqa: SLF001 - the rule under test
+        problems = "\n".join(checker.problems)
+        self.assertIn("x case unknown-step: expect.steps names unknown step s9", problems)
+        self.assertIn(
+            "x case unknown-distinct: distinctIdempotencyKeys names unknown exchange ghost",
+            problems,
+        )
+        self.assertIn(
+            "x case unknown-keyed-exchange: exchange x1: sameIdempotencyKeyAs nope "
+            "isn't an earlier exchange",
+            problems,
+        )
+
     def test_the_committed_scenarios_pass(self) -> None:
         for path in sorted((ROOT / "scenarios" / "expanded").rglob("*.json")):
             with self.subTest(path=path.name):
@@ -747,6 +796,192 @@ class HeaderParsingTest(unittest.TestCase):
         )
         self.assertIn("meta.requestId is expected, but the last response doesn't send it", wrong)
         self.assertIn("timing model gives 0.5", _mutated(sid, _window(1, 5)))
+
+
+class HandAuthoredExpectationsTest(unittest.TestCase):
+    def test_field_errors_follow_the_validation_body(self) -> None:
+        error = ["expect", "steps", "s1", "error"]
+        wrong = _mutated(
+            "wire/identity-on-error",
+            _set(
+                [*error, "fieldErrors"],
+                [{"field": "count", "message": "value 101 must be zero."}],
+            ),
+        )
+        self.assertIn("error.fieldErrors", wrong)
+        self.assertIn("the last response's validation body gives", wrong)
+
+    def test_content_type_follows_the_response_header(self) -> None:
+        wrong = _mutated(
+            "edge/html-502",
+            _set(["expect", "steps", "s1", "error", "contentType"], "text/plain"),
+        )
+        self.assertIn("error.contentType is 'text/plain'", wrong)
+        self.assertIn("text/html; charset=utf-8", wrong)
+        wrong_header = _mutated(
+            "edge/html-502",
+            _set(["exchanges", 2, "reply", "headers", 1], ["Content-Type", "text/plain"]),
+        )
+        self.assertIn("error.contentType", wrong_header)
+        self.assertIn("the last response's Content-Type is 'text/plain'", wrong_header)
+
+    def test_fields_content_type_absent_is_checked(self) -> None:
+        def send_type(scenario: dict[str, Any]) -> None:
+            headers = scenario["exchanges"][2]["reply"]["headers"]
+            headers.append(["Content-Type", "text/html"])
+
+        wrong = _mutated("edge/empty-error-body", send_type)
+        self.assertIn("fields.contentType is $absent", wrong)
+
+    def test_location_follows_the_response_header(self) -> None:
+        wrong = _mutated(
+            "safety/redirect-not-followed",
+            _set(
+                ["expect", "steps", "s1", "error", "location"],
+                "https://elsewhere.example/v1.1/search",
+            ),
+        )
+        self.assertIn("error.location", wrong)
+        self.assertIn("https://elsewhere.example/v1.1/account", wrong)
+
+    def test_body_excerpt_length_follows_the_body_and_the_default_bound(self) -> None:
+        wrong = _mutated(
+            "edge/html-502",
+            _set(["expect", "steps", "s1", "error", "bodyExcerptLength"], 151),
+        )
+        self.assertIn("error.bodyExcerptLength is 151", wrong)
+        self.assertIn("excerpt of length 150", wrong)
+        capped = _mutated(
+            "requests/html-502-body-excerpt-bound",
+            _set(["expect", "steps", "s1", "error", "bodyExcerptLength"], 499),
+        )
+        self.assertIn("error.bodyExcerptLength is 499", capped)
+        self.assertIn("excerpt of length 500", capped)
+
+    def test_search_id_follows_the_call_argument_or_the_post_reply(self) -> None:
+        wrong = _mutated(
+            "lifecycle/not-found-while-waiting",
+            _set(
+                ["expect", "steps", "s1", "error", "searchId"],
+                "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+            ),
+        )
+        self.assertIn("error.searchId is", wrong)
+        self.assertIn("9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", wrong)
+        poll = _mutated(
+            "clock/429-sleep-returns-late-with-known-search-id",
+            _set(
+                ["expect", "steps", "s1", "error", "searchId"],
+                "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
+            ),
+        )
+        self.assertIn("error.searchId is", poll)
+        self.assertIn("9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", poll)
+
+        def add_search_id(scenario: dict[str, Any]) -> None:
+            scenario["expect"]["steps"]["s1"]["error"]["searchId"] = (
+                "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+            )
+
+        unknown = _mutated("safety/outcome-unknown-after-ambiguous-post", add_search_id)
+        self.assertIn("no known search ID", unknown)
+
+    def test_page_follows_the_failing_iteration_request(self) -> None:
+        wrong = _mutated(
+            "rate-limits/429-on-page-n-beyond",
+            _set(["expect", "steps", "s1", "error", "page"], 3),
+        )
+        self.assertIn("error.page is 3", wrong)
+        self.assertIn("asks for page 2", wrong)
+
+    def test_argument_placeholder_names_the_invalid_argument(self) -> None:
+        wrong = _mutated(
+            "requests/bad-search-ids",
+            _set(["expect", "steps", "s1", "error", "argument"], "{input.terms}"),
+        )
+        self.assertIn("error.argument is {input.terms}", wrong)
+        self.assertIn("arg.searchId", wrong)
+        unknown = _mutated(
+            "requests/bad-search-ids",
+            _set(["expect", "steps", "s1", "error", "argument"], "{arg.nope}"),
+        )
+        self.assertIn("isn't in names.json", unknown)
+
+    def test_argument_literal_must_be_an_sdk_spelling(self) -> None:
+        self.assertEqual(
+            _mutated(
+                "requests/empty-terms",
+                _set(["expect", "steps", "s1", "error", "argument"], "terms"),
+            ),
+            "",
+        )
+        wrong = _mutated(
+            "requests/empty-terms",
+            _set(["expect", "steps", "s1", "error", "argument"], "Terms"),
+        )
+        self.assertIn("error.argument is 'Terms'", wrong)
+        self.assertIn("input.terms", wrong)
+
+    def test_argument_pattern_must_match_the_sdk_spellings(self) -> None:
+        wrong = _mutated(
+            "options/wait-timeout-non-finite",
+            _set(
+                ["expect", "steps", "s1", "error", "argument"],
+                {"pattern": "^waitTimeout$"},
+            ),
+        )
+        self.assertIn("error.argument.pattern", wrong)
+        self.assertIn("wait_timeout", wrong)
+        bad = _mutated(
+            "options/wait-timeout-non-finite",
+            _set(["expect", "steps", "s1", "error", "argument"], {"pattern": "[unclosed"}),
+        )
+        self.assertIn("doesn't compile", bad)
+
+    def test_string_forms_omit_names_a_field_of_the_value(self) -> None:
+        wrong = _mutated(
+            "requests/account-string-forms",
+            _set(["expect", "steps", "s1", "stringFormsOmit"], ["emial", "name"]),
+        )
+        self.assertIn("stringFormsOmit names emial", wrong)
+        duplicate = _mutated(
+            "requests/account-string-forms",
+            _set(["expect", "steps", "s1", "stringFormsOmit"], ["email", "email"]),
+        )
+        self.assertIn("lists email more than once", duplicate)
+
+    def test_string_forms_omit_needs_a_value_outcome(self) -> None:
+        def move(scenario: dict[str, Any]) -> None:
+            outcome = scenario["expect"]["steps"]["s1"]
+            outcome["stringFormsOmit"] = ["id"]
+            outcome["error"] = {
+                "class": "ServerError",
+                "retryable": True,
+                "present": [],
+                "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+            }
+            del outcome["value"]
+
+        self.assertIn("without a value", _mutated("requests/account-string-forms", move))
+
+    def test_secrets_absent_is_a_boolean_on_values_and_errors(self) -> None:
+        wrong = _mutated(
+            "errors/api-access-disabled",
+            _set(["expect", "steps", "s1", "error", "secretsAbsent"], "yes"),
+        )
+        self.assertIn("error.secretsAbsent is 'yes'; it is a boolean", wrong)
+        construct = _mutated(
+            "requests/secrets-redaction",
+            _set(["expect", "construct", "secretsAbsent"], "yes"),
+        )
+        self.assertIn("expect.construct.secretsAbsent is 'yes'; it is a boolean", construct)
+
+    def test_secrets_absent_on_an_error_outcome_is_misplaced(self) -> None:
+        def misplace(scenario: dict[str, Any]) -> None:
+            scenario["expect"]["steps"]["s1"]["secretsAbsent"] = True
+
+        wrong = _mutated("errors/api-access-disabled", misplace)
+        self.assertIn("secretsAbsent is on an outcome without a value", wrong)
 
 
 if __name__ == "__main__":

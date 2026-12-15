@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "edge/cloudflare-body-ray-id-rules",
   "title": "Only a usable CF-Ray header or a 300+ string body ray_id is a Ray ID",
-  "description": "A usable CF-Ray header wins; without one, a Cloudflare JSON error body's ray_id counts only for a response of 300 or above and only when it is a non-empty string without a comma. Cases: empty-body, comma-body, fractional-body, numeric-body, unusable-header-uses-body, header-wins, 2xx-body-ignored and 2xx-decode-failure-ignores-body-ray-id.",
+  "description": "A usable CF-Ray header wins; without one, a Cloudflare JSON error body's ray_id counts only for a response of 300 or above and only when it is a non-empty string without a comma. Cases: 2xx-body-ignored, 2xx-decode-failure-ignores-body-ray-id, array-body, boolean-body, comma-body, empty-body, empty-header-uses-body, fractional-body, header-wins, null-body, numeric-body, object-body, repeated-header-uses-body, unusable-header-uses-body.",
   "contract": ["2.4", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
@@ -172,6 +172,112 @@
         }
       }
     },
+    "array-body": {
+      "description": "An array body ray_id counts as absent; only strings are usable.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 502,
+            "body": {
+              "json": {
+                "status": 502,
+                "error_code": 502,
+                "ray_id": ["body-ray"]
+              }
+            },
+            "headers": [["Content-Type", "application/json"]],
+            "defaultHeaders": false,
+            "outsideSpec": "A Cloudflare-style RFC 9457 JSON body with an array ray_id and no CF-Ray header."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiError",
+              "type": null,
+              "statusCode": 502,
+              "retryable": true,
+              "attempts": 1,
+              "requestIds": [],
+              "rayIds": [],
+              "contentType": "application/json",
+              "messageContains": [
+                "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
+              ],
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.01
+        }
+      }
+    },
+    "boolean-body": {
+      "description": "A boolean body ray_id counts as absent; only strings are usable.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 502,
+            "body": {
+              "json": {
+                "status": 502,
+                "error_code": 502,
+                "ray_id": true
+              }
+            },
+            "headers": [["Content-Type", "application/json"]],
+            "defaultHeaders": false,
+            "outsideSpec": "A Cloudflare-style RFC 9457 JSON body with a boolean ray_id and no CF-Ray header."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiError",
+              "type": null,
+              "statusCode": 502,
+              "retryable": true,
+              "attempts": 1,
+              "requestIds": [],
+              "rayIds": [],
+              "contentType": "application/json",
+              "messageContains": [
+                "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
+              ],
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.01
+        }
+      }
+    },
     "comma-body": {
       "description": "A comma-joined body ray_id counts as absent.",
       "exchanges": [
@@ -227,6 +333,61 @@
     },
     "empty-body": {
       "description": "An empty body ray_id counts as absent."
+    },
+    "empty-header-uses-body": {
+      "description": "An empty CF-Ray header counts as unusable, so the usable body ray_id is reported.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 502,
+            "body": {
+              "json": {
+                "status": 502,
+                "error_code": 502,
+                "ray_id": "body-ray"
+              }
+            },
+            "headers": [["Content-Type", "application/json"], ["CF-Ray", ""]],
+            "defaultHeaders": false,
+            "outsideSpec": "A Cloudflare-style RFC 9457 JSON body with an empty CF-Ray header and a usable body ray_id."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiError",
+              "type": null,
+              "statusCode": 502,
+              "retryable": true,
+              "attempts": 1,
+              "rayId": "body-ray",
+              "requestIds": [],
+              "rayIds": ["body-ray"],
+              "contentType": "application/json",
+              "messageContains": [
+                "Cloudflare returned error 502 (502). Ray ID body-ray.",
+                "No request ID; Ray ID body-ray, last response at 2026-12-01T12:00:00Z, GET /account."
+              ],
+              "present": ["rayId"],
+              "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.01
+        }
+      }
     },
     "fractional-body": {
       "description": "A fractional number ray_id counts as absent.",
@@ -336,6 +497,59 @@
         }
       }
     },
+    "null-body": {
+      "description": "A null body ray_id counts as absent; only strings are usable.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 502,
+            "body": {
+              "json": {
+                "status": 502,
+                "error_code": 502,
+                "ray_id": null
+              }
+            },
+            "headers": [["Content-Type", "application/json"]],
+            "defaultHeaders": false,
+            "outsideSpec": "A Cloudflare-style RFC 9457 JSON body with a null ray_id and no CF-Ray header."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiError",
+              "type": null,
+              "statusCode": 502,
+              "retryable": true,
+              "attempts": 1,
+              "requestIds": [],
+              "rayIds": [],
+              "contentType": "application/json",
+              "messageContains": [
+                "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
+              ],
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.01
+        }
+      }
+    },
     "numeric-body": {
       "description": "A numeric body ray_id counts as absent; only strings are usable.",
       "exchanges": [
@@ -380,6 +594,116 @@
               ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.01
+        }
+      }
+    },
+    "object-body": {
+      "description": "An object body ray_id counts as absent; only strings are usable.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 502,
+            "body": {
+              "json": {
+                "status": 502,
+                "error_code": 502,
+                "ray_id": {
+                  "id": "body-ray"
+                }
+              }
+            },
+            "headers": [["Content-Type", "application/json"]],
+            "defaultHeaders": false,
+            "outsideSpec": "A Cloudflare-style RFC 9457 JSON body with an object ray_id and no CF-Ray header."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiError",
+              "type": null,
+              "statusCode": 502,
+              "retryable": true,
+              "attempts": 1,
+              "requestIds": [],
+              "rayIds": [],
+              "contentType": "application/json",
+              "messageContains": [
+                "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
+              ],
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0,
+          "max": 0.01
+        }
+      }
+    },
+    "repeated-header-uses-body": {
+      "description": "A repeated CF-Ray header counts as unusable, so the usable body ray_id is reported.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 502,
+            "body": {
+              "json": {
+                "status": 502,
+                "error_code": 502,
+                "ray_id": "body-ray"
+              }
+            },
+            "headers": [["Content-Type", "application/json"], ["CF-Ray", "h1"], ["CF-Ray", "h2"]],
+            "defaultHeaders": false,
+            "outsideSpec": "A Cloudflare-style RFC 9457 JSON body with a repeated CF-Ray header and a usable body ray_id."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiError",
+              "type": null,
+              "statusCode": 502,
+              "retryable": true,
+              "attempts": 1,
+              "rayId": "body-ray",
+              "requestIds": [],
+              "rayIds": ["body-ray"],
+              "contentType": "application/json",
+              "messageContains": [
+                "Cloudflare returned error 502 (502). Ray ID body-ray.",
+                "No request ID; Ray ID body-ray, last response at 2026-12-01T12:00:00Z, GET /account."
+              ],
+              "present": ["rayId"],
+              "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
           }
         },

@@ -11,7 +11,8 @@ repos pass their own fixture directories. It fails on:
   .invalid names;
 - a 96-hex-character string that isn't one of the synthetic signing keys, a single repeated
   character, or an HMAC-SHA384 under a synthetic key (its characters or its hex-decoded bytes) of a
-  body and timestamp in the same document, joined either way. A real signature can't pass.
+  body and timestamp in the same document or in a conformance webhook vector, joined either way. A
+  real signature can't pass.
 
 Decoded `base64` fields and `.b64` files (gunzipped when they end in `.gz.b64`) are scanned like
 text.
@@ -24,6 +25,7 @@ from __future__ import annotations
 import argparse
 import base64
 import binascii
+import functools
 import gzip
 import hashlib
 import hmac
@@ -121,6 +123,25 @@ def synthetic_signatures(document: object) -> set[str]:
     return out
 
 
+@functools.cache
+def vector_signatures() -> set[str]:
+    """Return the synthetic signatures of the conformance webhook vectors."""
+    out: set[str] = set()
+    for path in sorted((ROOT / "webhooks" / "vectors").glob("*.json")):
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        out |= synthetic_signatures(document)
+        signed = document.get("signedWith")
+        if isinstance(signed, dict) and isinstance(signed.get("signature"), str):
+            out.add(signed["signature"].lower())
+        out.update(
+            value.lower() for value in _header_values(document.get("headers"), SIGNATURE_HEADER)
+        )
+    return out
+
+
 def _base64_payloads(value: object) -> Iterator[bytes]:
     """Yield decoded `base64` fields of a parsed JSON document."""
     if isinstance(value, dict):
@@ -172,6 +193,7 @@ def scan_file(path: Path) -> list[str]:
         except json.JSONDecodeError:
             document = None
         allowed |= synthetic_signatures(document)
+        allowed |= vector_signatures()
         payloads = list(_base64_payloads(document))
     if path.suffix == ".b64":
         payload = base64.b64decode(raw)

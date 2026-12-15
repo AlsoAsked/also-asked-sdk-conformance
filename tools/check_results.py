@@ -38,6 +38,10 @@ from tools.common import LANGUAGES
 
 HERE = Path(__file__).resolve().parent.parent
 
+RESULT_FIELDS = {"status", "pass", "reason", "notApplicable", "trace", "note"}
+RESULT_STATUSES = {"passed", "failed", "skipped", "not-applicable"}
+PASS_NAMES = {"in-process", "socket"}
+
 
 def is_release(version: str) -> bool:
     """Return whether an SDK version is 1.0.0 or later (PHP 2.0.0), counting only final releases."""
@@ -84,6 +88,135 @@ def required_passes(tags: list[str], *, socket_pass: bool) -> list[str]:
     if "in-process" in tags or "local" in tags or not socket_pass:
         return ["in-process"]
     return ["in-process", "socket"]
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _trace_problems(key: str, trace: Any) -> list[str]:
+    """Return the problems with an optional trace's shape (CONTRACT.md, "Runners")."""
+    if not isinstance(trace, dict):
+        return [f"{key}: trace must be an object"]
+    problems: list[str] = []
+    unknown = sorted(set(trace) - {"elapsed", "requests", "steps"})
+    if unknown:
+        problems.append(f"{key}: trace has unknown fields: {', '.join(unknown)}")
+    if not _is_number(trace.get("elapsed")):
+        problems.append(f"{key}: trace.elapsed must be a number")
+    requests = trace.get("requests")
+    if not isinstance(requests, list):
+        problems.append(f"{key}: trace.requests must be a list")
+    else:
+        for index, request in enumerate(requests):
+            if (
+                not isinstance(request, dict)
+                or set(request) != {"request", "at"}
+                or not isinstance(request.get("request"), str)
+                or not _is_number(request.get("at"))
+            ):
+                problems.append(
+                    f"{key}: trace.requests[{index}] must be {{\"request\": string, \"at\": number}}"
+                )
+    steps = trace.get("steps")
+    if not isinstance(steps, dict):
+        problems.append(f"{key}: trace.steps must be an object")
+    else:
+        for step_id, outcome in steps.items():
+            if not isinstance(step_id, str) or not isinstance(outcome, dict):
+                problems.append(f"{key}: trace.steps must map a step id to an outcome object")
+                continue
+            if outcome.get("ok") is True and set(outcome) == {"ok"}:
+                continue
+            if outcome.get("cancelled") is True and set(outcome) == {"cancelled"}:
+                continue
+            if (
+                set(outcome) == {"error", "retryable", "attempts"}
+                and isinstance(outcome.get("error"), str)
+                and isinstance(outcome.get("retryable"), bool)
+                and (
+                    outcome.get("attempts") is None
+                    or (
+                        isinstance(outcome.get("attempts"), int)
+                        and not isinstance(outcome.get("attempts"), bool)
+                        and outcome["attempts"] >= 0
+                    )
+                )
+            ):
+                continue
+            problems.append(
+                f"{key}: trace.steps.{step_id} must be ok, cancelled, or an error outcome"
+            )
+    return problems
+
+
+def _shape_problems(
+    key: str,
+    result: Any,
+    expected: dict[str, Any],
+    *,
+    socket_pass: bool,
+) -> list[str]:
+    """Return the problems with a result entry's shape, before its semantics are checked."""
+    if not isinstance(result, dict):
+        return [f"{key}: the result must be an object"]
+    problems: list[str] = []
+    unknown = sorted(set(result) - RESULT_FIELDS)
+    if unknown:
+        problems.append(f"{key}: unknown result fields: {', '.join(unknown)}")
+    status = result.get("status")
+    if status not in RESULT_STATUSES:
+        problems.append(f"{key}: status {status!r} isn't one of {sorted(RESULT_STATUSES)}")
+    passes: set[str] = set()
+    if "pass" in result:
+        listed = result["pass"]
+        if not isinstance(listed, list) or any(not isinstance(item, str) for item in listed):
+            problems.append(f"{key}: pass must be a list of names")
+        else:
+            invalid = sorted(set(listed) - PASS_NAMES)
+            if invalid:
+                problems.append(f"{key}: pass names not known: {', '.join(invalid)}")
+            duplicates = sorted({name for name in listed if listed.count(name) > 1})
+            if duplicates:
+                problems.append(f"{key}: pass names repeated: {', '.join(duplicates)}")
+            passes = set(listed) & PASS_NAMES
+    elif status in {"passed", "failed"}:
+        problems.append(f"{key}: a {status} result must list its pass")
+    for field in ("reason", "note"):
+        if field in result and not isinstance(result[field], str):
+            problems.append(f"{key}: {field} must be a string")
+    left_out: set[str] = set()
+    if "notApplicable" in result:
+        not_applicable = result["notApplicable"]
+        if not isinstance(not_applicable, dict):
+            problems.append(f"{key}: notApplicable must map a pass to its reason")
+        else:
+            invalid = sorted(set(not_applicable) - PASS_NAMES)
+            if invalid:
+                problems.append(
+                    f"{key}: notApplicable names not known: {', '.join(invalid)}"
+                )
+            for name, reason in not_applicable.items():
+                if name in PASS_NAMES and not isinstance(reason, str):
+                    problems.append(f"{key}: notApplicable.{name} must be a string")
+            left_out = set(not_applicable) & PASS_NAMES
+    if "trace" in result:
+        problems.extend(_trace_problems(key, result["trace"]))
+
+    tags = expected["entry"]["tags"]
+    wire_only = "wire-only" in tags
+    in_process_only = "in-process" in tags or "local" in tags
+    if wire_only and "in-process" in passes:
+        problems.append(f"{key}: a wire-only scenario cannot report the in-process pass")
+    if in_process_only and "socket" in passes:
+        problems.append(f"{key}: an in-process or local scenario cannot report the socket pass")
+    if not wire_only and not socket_pass and "socket" in passes:
+        problems.append(f"{key}: the socket pass is reported in a cell without --socket-pass")
+    if not wire_only and not socket_pass and "socket" in left_out:
+        problems.append(
+            f"{key}: the socket pass is not-applicable in a cell that did not run it"
+        )
+    return problems
 
 
 def _names_key(key: str, reason: str) -> bool:
@@ -179,6 +312,9 @@ def _check_one(  # noqa: C901 - one return per outcome
     socket_pass: bool,
     claimable: set[str],
 ) -> list[str]:
+    shape = _shape_problems(key, result, expected, socket_pass=socket_pass)
+    if shape:
+        return shape
     entry = expected["entry"]
     negative = "negative-control" in entry["tags"]
     status = result.get("status")
@@ -214,6 +350,12 @@ def _check_one(  # noqa: C901 - one return per outcome
     ]
     if missing:
         problems.append(f"{key}: the result lacks the {' and '.join(missing)} pass")
+    required = set(required_passes(entry["tags"], socket_pass=socket_pass))
+    ran = set(result.get("pass", [])) & PASS_NAMES
+    if status == "passed" and not (required & ran) and required <= set(left_out):
+        problems.append(
+            f"{key}: every pass it needs is not-applicable; report the result as not-applicable"
+        )
     return problems
 
 
