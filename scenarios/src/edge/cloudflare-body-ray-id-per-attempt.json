@@ -1,0 +1,176 @@
+{
+  "schemaVersion": "0.1",
+  "id": "edge/cloudflare-body-ray-id-per-attempt",
+  "title": "Each attempt's Cloudflare JSON body Ray ID is recorded when no CF-Ray header is sent",
+  "description": "A Cloudflare JSON error body carries ray_id. With no CF-Ray header, that body value is the response's Ray ID for the attempt's Ray ID list and the final error's rayId and message. Case body-only-then-body: two 503s with body Ray IDs and no CF-Ray header; rayIds keeps both in order and rayId names the last. Case header-then-body: the first attempt has a CF-Ray header and the second has only a body ray_id; both stay in rayIds in attempt order, and the later body Ray ID is the error's rayId.",
+  "contract": ["2.4", "2.5"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "cross-SDK review: body Ray IDs were recorded only when the Ray ID list was empty"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 1
+    }
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 503,
+        "body": {
+          "json": {
+            "status": 503,
+            "error_code": 503,
+            "ray_id": "8f0000000000b001"
+          }
+        },
+        "headers": [["Content-Type", "application/json"]],
+        "defaultHeaders": false,
+        "outsideSpec": "A Cloudflare-style RFC 9457 JSON body with no CF-Ray header, so the body's ray_id is the only Ray ID."
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0.5, 0.51]
+      },
+      "reply": {
+        "status": 503,
+        "body": {
+          "json": {
+            "status": 503,
+            "error_code": 503,
+            "ray_id": "8f0000000000b002"
+          }
+        },
+        "headers": [["Content-Type", "application/json"]],
+        "defaultHeaders": false,
+        "outsideSpec": "A Cloudflare-style RFC 9457 JSON body with no CF-Ray header, so the body's ray_id is the only Ray ID."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "ApiError",
+          "type": null,
+          "statusCode": 503,
+          "retryable": true,
+          "attempts": 2,
+          "rayId": "8f0000000000b002",
+          "requestIds": [],
+          "rayIds": ["8f0000000000b001", "8f0000000000b002"],
+          "present": ["rayId"],
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+          "messageContains": ["Cloudflare returned error 503 (503). Ray ID 8f0000000000b002."]
+        }
+      }
+    },
+    "elapsed": {
+      "min": 0.5,
+      "max": 0.55
+    }
+  },
+  "cases": {
+    "body-only-then-body": {
+      "description": "Both attempts have only a body ray_id and no CF-Ray header; rayIds keeps both in order."
+    },
+    "header-then-body": {
+      "description": "The first attempt has a CF-Ray header and the second only a body ray_id; rayIds records both in order.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 503,
+            "body": {
+              "json": {
+                "status": 503,
+                "error_code": 503
+              }
+            },
+            "headers": [["Content-Type", "application/json"], ["CF-Ray", "8f0000000000a001"]],
+            "defaultHeaders": false,
+            "outsideSpec": "A Cloudflare-style RFC 9457 JSON body with a CF-Ray header on the first attempt."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0.5, 0.51]
+          },
+          "reply": {
+            "status": 503,
+            "body": {
+              "json": {
+                "status": 503,
+                "error_code": 503,
+                "ray_id": "8f0000000000b002"
+              }
+            },
+            "headers": [["Content-Type", "application/json"]],
+            "defaultHeaders": false,
+            "outsideSpec": "A Cloudflare-style RFC 9457 JSON body with no CF-Ray header on the second attempt."
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiError",
+              "type": null,
+              "statusCode": 503,
+              "retryable": true,
+              "attempts": 2,
+              "rayId": "8f0000000000b002",
+              "requestIds": [],
+              "rayIds": ["8f0000000000a001", "8f0000000000b002"],
+              "present": ["rayId"],
+              "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+              "messageContains": ["Cloudflare returned error 503 (503). Ray ID 8f0000000000b002."]
+            }
+          }
+        },
+        "elapsed": {
+          "min": 0.5,
+          "max": 0.55
+        }
+      }
+    }
+  }
+}

@@ -1007,7 +1007,11 @@ value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
   `rateLimit` and `retryAfter` come from the last response among those attempts, never from an earlier successful one
   (`lifecycle/poll-faults-after-success`). An error raised between requests (a bound reached in a poll gap, or
   `SearchDeletedError` on a 200) belongs to the request that got the call's last response.
-  `CF-Ray` is captured as `rayId` from the header or the Cloudflare JSON `ray_id`. The SDK doesn't send `X-Request-Id`.
+  `CF-Ray` is captured as `rayId` from the header or the Cloudflare JSON `ray_id`. The usable `CF-Ray` header wins
+  over the body; without one, the body `ray_id` counts only for a response of 300 or above and only when it is a
+  non-empty JSON string without a comma. A repeated, empty or comma-joined header, a body `ray_id` that is not a
+  non-empty string without a comma (including a number, boolean, null or array), and a 2xx body's `ray_id` count as
+  absent. The SDK doesn't send `X-Request-Id`.
 - Every message of an error from a call that sent a request, or that was cut before it could, ends with the request-ID sentence (the "Message rules"
   and `suffix.*` templates below): `Request IDs: a, b.` with every request ID of the failing request's attempts in
   order; with none, the Ray ID, the time the last response arrived and the endpoint, `No request ID; Ray ID x, last

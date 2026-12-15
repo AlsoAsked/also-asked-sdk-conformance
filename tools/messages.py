@@ -153,17 +153,29 @@ def _json(reply: dict[str, Any]) -> object:
     return encoded_json(reply)
 
 
-def _ray_id(headers: dict[str, str], body: object) -> str | None:
-    """Return a reply's Ray ID: the CF-Ray header, else a Cloudflare JSON body's ray_id."""
+def _body_ray_id(body: object) -> str | None:
+    """Return a body's usable `ray_id`: a non-empty string without a comma."""
+    if not isinstance(body, dict):
+        return None
+    value = body.get("ray_id")
+    if not isinstance(value, str):
+        return None
+    return None if value == "" or "," in value else value
+
+
+def _ray_id(headers: dict[str, str], body: object, status: int | None) -> str | None:
+    """Return a reply's Ray ID: the usable CF-Ray header, else a 300+ body ray_id."""
     ray = headers.get("cf-ray")
-    if ray is None and isinstance(body, dict) and isinstance(body.get("ray_id"), str):
-        ray = str(body["ray_id"])
-    return ray
+    if ray:
+        return ray
+    if status is not None and status < HTTP_REDIRECT:
+        return None
+    return _body_ray_id(body)
 
 
 def reply_ray_id(reply: dict[str, Any]) -> str | None:
-    """Return a reply's Ray ID: its CF-Ray header, else a Cloudflare JSON body's `ray_id`."""
-    return _ray_id(_headers(reply), _json(reply))
+    """Return a reply's Ray ID: its usable CF-Ray header, else a 300+ body's `ray_id`."""
+    return _ray_id(_headers(reply), _json(reply), reply.get("status"))
 
 
 class MessageCheck:
@@ -274,7 +286,7 @@ class MessageCheck:
                 if key in body:
                     values[f"body.{key}"] = body[key]
         values.update(self.hosts(headers))
-        ray = _ray_id(headers, body)
+        ray = _ray_id(headers, body, reply.get("status"))
         if ray is not None:
             values["rayId"] = ray
         index = exchanges.index(last)

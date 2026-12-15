@@ -22,6 +22,11 @@
       "reason": "A JSON array where the spec has a SearchPage object: UnexpectedResponseError (contract)."
     },
     {
+      "scenario": "edge/cloudflare-body-ray-id-rules",
+      "exchange": "x1",
+      "reason": "A 2xx response body with a ray_id field, which the spec doesn't declare; a 2xx body's ray_id is ignored, including when the body fails to decode."
+    },
+    {
       "scenario": "decoding/2xx-without-id",
       "exchange": "x1",
       "reason": "A Search without id, or with id null or a number in the null and number cases: UnexpectedResponseError (contract)."

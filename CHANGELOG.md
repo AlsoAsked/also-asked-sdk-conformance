@@ -6,6 +6,18 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+### Added
+
+- `edge/cloudflare-body-ray-id-per-attempt` (`body-only-then-body` and `header-then-body`) and
+  `safety/redirect-with-body-ray-id`: a Cloudflare JSON error body's `ray_id` is a response's Ray ID when no usable
+  `CF-Ray` header is sent, recorded for every attempt and on redirects. They cover the TypeScript, Go and .NET SDKs'
+  body Ray ID gaps.
+- `edge/cloudflare-body-ray-id-rules` (`empty-body`, `comma-body`, `fractional-body`, `numeric-body`,
+  `unusable-header-uses-body`, `header-wins`, `2xx-body-ignored` and `2xx-decode-failure-ignores-body-ray-id`):
+  CONTRACT.md now states the shared body Ray ID rules: the usable `CF-Ray` header wins, a body `ray_id` counts only
+  on responses of 300 or above, and only as a non-empty string without a comma; numeric, boolean, null and array
+  values count as absent. `tools/messages.py` derives Ray IDs by the same rule.
+
 ## [contract-v1.7.0] - 2026-12-14
 
 Three corrections from the independent reviewer's feedback on contract-v1.6.0: a `NotFoundError` from `performSearch`
