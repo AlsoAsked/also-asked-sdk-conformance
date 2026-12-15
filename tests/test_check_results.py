@@ -152,7 +152,7 @@ class CheckResultsTest(unittest.TestCase):
                     "pass": ["socket"],
                     "notApplicable": {"in-process": "the HTTP client resends a GET itself"},
                 }
-            }
+            },
         )
         self.assertIn(
             "notApplicable leaves out the in-process pass",
@@ -204,7 +204,7 @@ class CheckResultsTest(unittest.TestCase):
                     "reason": "expected error AuthenticationError, got a value",
                     "notApplicable": {"socket": "the HTTP client resends a GET itself"},
                 }
-            }
+            },
         )
         document = {**partly, "sdk": "python", "sdkVersion": "1.0.0"}
         problems = check(

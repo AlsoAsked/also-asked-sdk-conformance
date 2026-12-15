@@ -75,7 +75,7 @@ WEBHOOK_VECTOR_CONCEPTS = {
 }
 
 
-def step_arguments() -> dict[str, set[str]]:
+def step_arguments() -> dict[str, set[str]]:  # noqa: C901 - one owner rule per contract row
     """Derive each callable concept's scenario arguments from the names contract.
 
     The webhook helpers take a vector name rather than the concept-level raw
@@ -99,15 +99,11 @@ def step_arguments() -> dict[str, set[str]]:
         owners = set()
         if callable_concept(row.get("owner")):
             owners.add(row["owner"])
-        owners.update(
-            owner for owner in row.get("alsoOwners", []) if callable_concept(owner)
-        )
+        owners.update(owner for owner in row.get("alsoOwners", []) if callable_concept(owner))
         for cell in row.get("cells", {}).values():
             if callable_concept(cell.get("owner")):
                 owners.add(cell["owner"])
-            owners.update(
-                owner for owner in cell.get("alsoOwners", []) if callable_concept(owner)
-            )
+            owners.update(owner for owner in cell.get("alsoOwners", []) if callable_concept(owner))
         for owner in owners:
             if owner in arguments:
                 arguments[owner].add(name)

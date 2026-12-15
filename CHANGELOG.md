@@ -4,6 +4,12 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
+## [Unreleased]
+
+### Fixed
+
+- Format the Python conformance checker tools and tests to satisfy the shared formatting checks.
+
 ## [contract-v1.10.1] - 2026-12-15
 
 Test-only patch: the scenario checker tests' intentionally invalid argument and field names no

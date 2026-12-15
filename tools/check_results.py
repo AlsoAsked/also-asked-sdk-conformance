@@ -90,11 +90,11 @@ def required_passes(tags: list[str], *, socket_pass: bool) -> list[str]:
     return ["in-process", "socket"]
 
 
-def _is_number(value: Any) -> bool:
+def _is_number(value: Any) -> bool:  # noqa: ANN401 - JSON values
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
-def _trace_problems(key: str, trace: Any) -> list[str]:
+def _trace_problems(key: str, trace: Any) -> list[str]:  # noqa: ANN401, C901, PLR0912
     """Return the problems with an optional trace's shape (CONTRACT.md, "Runners")."""
     if not isinstance(trace, dict):
         return [f"{key}: trace must be an object"]
@@ -116,7 +116,7 @@ def _trace_problems(key: str, trace: Any) -> list[str]:
                 or not _is_number(request.get("at"))
             ):
                 problems.append(
-                    f"{key}: trace.requests[{index}] must be {{\"request\": string, \"at\": number}}"
+                    f'{key}: trace.requests[{index}] must be {{"request": string, "at": number}}'
                 )
     steps = trace.get("steps")
     if not isinstance(steps, dict):
@@ -150,9 +150,9 @@ def _trace_problems(key: str, trace: Any) -> list[str]:
     return problems
 
 
-def _shape_problems(
+def _shape_problems(  # noqa: C901, PLR0912, PLR0915 - one check per result field
     key: str,
-    result: Any,
+    result: Any,  # noqa: ANN401 - JSON result
     expected: dict[str, Any],
     *,
     socket_pass: bool,
@@ -193,9 +193,7 @@ def _shape_problems(
         else:
             invalid = sorted(set(not_applicable) - PASS_NAMES)
             if invalid:
-                problems.append(
-                    f"{key}: notApplicable names not known: {', '.join(invalid)}"
-                )
+                problems.append(f"{key}: notApplicable names not known: {', '.join(invalid)}")
             for name, reason in not_applicable.items():
                 if name in PASS_NAMES and not isinstance(reason, str):
                     problems.append(f"{key}: notApplicable.{name} must be a string")
@@ -213,9 +211,7 @@ def _shape_problems(
     if not wire_only and not socket_pass and "socket" in passes:
         problems.append(f"{key}: the socket pass is reported in a cell without --socket-pass")
     if not wire_only and not socket_pass and "socket" in left_out:
-        problems.append(
-            f"{key}: the socket pass is not-applicable in a cell that did not run it"
-        )
+        problems.append(f"{key}: the socket pass is not-applicable in a cell that did not run it")
     return problems
 
 
@@ -302,7 +298,7 @@ def _partly_applicable(key: str, result: dict[str, Any], claimable: set[str]) ->
     return problems
 
 
-def _check_one(  # noqa: C901 - one return per outcome
+def _check_one(  # noqa: C901, PLR0911, PLR0912 - one return per outcome
     key: str,
     result: dict[str, Any],
     expected: dict[str, Any],
