@@ -415,7 +415,17 @@ class MessageCheck:
         if cls in NO_TEMPLATE:
             return None
         if cls == "SearchOutcomeUnknownError":
-            name = "SearchOutcomeUnknownError.409" if is_idempotency_conflict(reply) else cls
+            last_response = next(
+                (
+                    exchange["reply"]
+                    for exchange in reversed(exchanges)
+                    if exchange["reply"].get("status") is not None
+                ),
+                reply,
+            )
+            name = (
+                "SearchOutcomeUnknownError.409" if is_idempotency_conflict(last_response) else cls
+            )
             return fill(templates[name], values)
         if cls == "SearchWaitTimeoutError":
             return fill(templates[cls], values)

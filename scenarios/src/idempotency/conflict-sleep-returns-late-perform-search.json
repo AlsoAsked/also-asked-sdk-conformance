@@ -1,0 +1,83 @@
+{
+  "schemaVersion": "0.1",
+  "id": "idempotency/conflict-sleep-returns-late-perform-search",
+  "title": "A 409 sleep that returns late past waitTimeout sends no second POST and keeps the 409 message",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": performSearch keeps retrying a typed 409 until waitTimeout or the deadline; a sleep that returns late past that bound ends the call without another POST. waitTimeout 5 s is below 100 s, so the one-term POST is async. The POST gets 409 Retry-After 1 s at once; random 0 makes its un-jittered 1 s conflict sleep, and sleepOverrun 20 s makes the sleep return at 21 s, past the 5 s waitTimeout. No second POST is sent. The error is SearchOutcomeUnknownError with attempts 1 and the 409 template, not the generic template or another attempt.",
+  "contract": ["2.5", "2.6"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "Go SDK review 2026-12-15; CONTRACT.md \"Retries, timeouts and deadlines\""
+  },
+  "clock": {
+    "start": "2026-12-01T12:00:00Z",
+    "serverOffset": 0,
+    "sleepOverrun": 20
+  },
+  "random": [0],
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "waitTimeout": {
+          "seconds": 5
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 409,
+        "body": {
+          "fixture": "idempotency-key-in-progress"
+        },
+        "headers": [["Retry-After", "1"]],
+        "outsideSpec": "A seconds-form Retry-After, which the server never sends but a proxy may: it keeps the arithmetic plain."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchOutcomeUnknownError",
+          "retryable": false,
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "attempts": 1,
+          "messageContains": [
+            "another request is still using the idempotency key",
+            "6 minutes",
+            "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          ],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "elapsed": {
+      "min": 21,
+      "max": 21.1
+    }
+  }
+}

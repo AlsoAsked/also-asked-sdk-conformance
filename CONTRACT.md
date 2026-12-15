@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.8.0`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.9.0`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -416,7 +416,7 @@ unlisted public member.
 | `errorField.location` | error field | `error.*` | `location` | `location` | `Location` | `location` | `location` (method) | `Location` |
 | `errorField.maxBodyBytes` | error field | `error.*` | `maxBodyBytes` | `maxBodyBytes` | `MaxBodyBytes` | `max_body_bytes` | `max_body_bytes` (method) | `MaxBodyBytes` |
 | `errorField.argument` | error field | `error.*` | `argument` | `argument` | `Argument` | `argument` | `argument` (method) | `Argument` |
-| `errorField.cause` | error field | `error.*` | `getPrevious` (method) | `cause` | `InnerException` | `__cause__` | `source` (method); std::error::Error::source | `Unwrap` (method); *SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field. *SearchWaitTimeoutError's Unwrap returns context.DeadlineExceeded, when the caller's context deadline ended the wait, and nil when WithWaitTimeout did |
+| `errorField.cause` | error field | `error.*` | `getPrevious` (method) | `cause` | `InnerException` | `__cause__` | `source` (method); std::error::Error::source | `Unwrap` (method); *SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field. *SearchWaitTimeoutError's Unwrap returns context.DeadlineExceeded, when the caller's context deadline ended the wait, and nil when WithWaitTimeout did. *APIError's Unwrap returns context.DeadlineExceeded when the caller's context deadline ended a 429 sleep, and nil otherwise |
 
 #### Other members
 
@@ -424,6 +424,7 @@ unlisted public member.
 |---|---|---|---|---|---|---|---|---|
 | `member.v1Client.create` | static method | `type.v1Client` | `create` |  |  |  |  |  |
 | `member.APIError.is` | method | `error.ApiError` |  |  |  |  |  | `Is` |
+| `member.APIError.unwrap` | method | `error.ApiError` |  |  |  |  |  | `Unwrap` |
 | `member.SearchOutcomeUnknownError.cause` | field | `error.SearchOutcomeUnknownError` |  |  |  |  |  | `Cause` |
 | `member.SearchWaitTimeoutError.unwrap` | method | `error.SearchWaitTimeoutError` |  |  |  |  |  | `Unwrap` |
 | `member.Account.format` | method | `model.Account` |  |  |  |  |  | `Format` |
@@ -511,6 +512,7 @@ unlisted public member.
 | `type.WebhookSigner` | .NET | `public static class WebhookSigner` |
 | `member.v1Client.create` | PHP | `Client::create(mixed ...$arguments): never` |
 | `member.APIError.is` | Go | `func (e *APIError) Is(target error) bool` |
+| `member.APIError.unwrap` | Go | `func (e *APIError) Unwrap() error` |
 | `member.SearchOutcomeUnknownError.cause` | Go | `Cause error` |
 | `member.SearchWaitTimeoutError.unwrap` | Go | `func (e *SearchWaitTimeoutError) Unwrap() error` |
 | `member.Account.format` | Go | `func (a Account) Format(f fmt.State, verb rune)` |
@@ -642,6 +644,7 @@ unlisted public member.
 | `searchInputs.coordinates` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
 | `member.v1Client.create` | Throws with a pointer to UPGRADE.md [review]. |
 | `member.APIError.is` | Lets errors.Is(err, alsoasked.ErrRateLimit) match an *APIError by its class. |
+| `member.APIError.unwrap` | Go only: returns context.DeadlineExceeded when the caller's context deadline ended a 429 sleep, and nil otherwise. |
 | `member.SearchOutcomeUnknownError.cause` | Go only: the last attempt's error, the cause the other SDKs chain. Unwrap doesn't return it, so errors.Is(err, alsoasked.ErrServer) and errors.As to *APIError never match an outcome-unknown error, and an idiomatic retry loop doesn't resend without the key. |
 | `member.SearchWaitTimeoutError.unwrap` | Go only: returns context.DeadlineExceeded when the caller's context deadline ended the wait, and nil when WithWaitTimeout did, so errors.Is(err, context.DeadlineExceeded) holds for a context deadline, as call.deadline says. A cancel never makes a SearchWaitTimeoutError: the call ends with the context's own error (context.Canceled), or with *SearchOutcomeUnknownError after an ambiguous POST. |
 | `member.Account.format` | Keeps email and name out of %v, %+v and %#v (contract). |
@@ -845,8 +848,9 @@ callers to set `AllowAutoRedirect = false`.
   `2026-12-01T17:30:00+05:30`; `T` and `Z` may be lower case, as RFC 3339 allows), converted to UTC. A fraction of
   any length is truncated to the language's precision, never rounded (`decoding/timestamp-forms`). A zone-less value
   (never read as local time), a date alone, another format (`Tue, 01 Dec 2026 12:00:00 GMT`, a space for the `T`), a
-  date or time that doesn't exist, or a value that isn't a string decodes as if the field were missing: the Unix
-  epoch, or null where the field is nullable ("Decoding"; `decoding/unusable-timestamps`).
+  date or time that doesn't exist, a timestamp whose UTC conversion falls outside
+  `0001-01-01T00:00:00Z` through `9999-12-31T23:59:59Z`, or a value that isn't a string decodes as if the field were
+  missing: the Unix epoch, or null where the field is nullable ("Decoding"; `decoding/unusable-timestamps`).
 - Status and results are independent on the wire and are decoded as sent, never cross-checked: an `error` query can
   carry results, and an older `success` query can have `results: null`.
 - `Search` and `SearchSummary` expose one nullable `coordinates`, set only when the wire `latitude` and `longitude`
@@ -1115,7 +1119,7 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 | `idempotencyKey` | string, optional | every error from POST /search and the wait calls | The key the call sent |
 | `retryable` | boolean | every error | Sending this exact call again is safe |
 | `contentType` | string, optional | ApiError for untyped responses, UnexpectedResponseError | The response's `Content-Type` |
-| `bodyExcerpt` | string, optional | ApiError for untyped responses, UnexpectedResponseError | The first `bodyExcerptLength` code points of the body (defaults.json), decoded as UTF-8 with replacement |
+| `bodyExcerpt` | string, optional | ApiError for untyped responses, UnexpectedResponseError | The first `bodyExcerptLength` code points of the body (defaults.json), decoded as UTF-8 with replacement; a leading UTF-8 byte order mark is a code point like any other and stays in the excerpt |
 | `page` | integer, optional | RateLimitError from iterateSearches | The page to resume from |
 | `searchId` | string, optional | every error; set by performSearch and waitForSearch when the search ID is known (contract) | The search ID |
 | `searchInputs` | terms and options as sent | SearchOutcomeUnknownError | Never headers |
@@ -1163,8 +1167,8 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 | Template | Text |
 |---|---|
 | `SearchOutcomeUnknownError` | `No usable response from POST /search after {attempts} attempts. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` startSearch's error says the same: the resend through performSearch replays the search and waits for it (review). |
-| `SearchOutcomeUnknownError.409` | `No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` Used only when the last response was a typed idempotency_key_in_progress 409; any other 409 follows the outcome rule with the generic template. |
-| `SearchWaitTimeoutError` | `Search {searchId} is still running. Call {call.waitForSearch} to keep waiting; don't perform it again.` |
+| `SearchOutcomeUnknownError.409` | `No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` Used whenever the last response was a typed idempotency_key_in_progress 409, including when its conflict sleep or another bound ends the call or a later attempt got no response; any other 409 follows the outcome rule with the generic template. |
+| `SearchWaitTimeoutError` | `Search {searchId} is still running. Call {call.waitForSearch} to keep waiting; don't perform it again.` When no request was sent (a deadline or context that had already passed before the first attempt), the message also ends with suffix.notSent. |
 | `SearchDeletedError` | `Search {searchId} was deleted while waiting for it. Perform a new search to get results.` |
 | `SearchDeletedError.replayed` | `Search {searchId} was deleted. Perform a new search with a new {input.idempotencyKey}.` |
 | `UnexpectedResponseError.afterAmbiguous` | `POST /search returned {statusCode} with a body that doesn't decode, after an attempt whose outcome was unknown. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again within 24 hours of the first attempt, with the same terms in the same order and the same options.` |
@@ -1219,7 +1223,7 @@ The retry rule is by response class, not a closed status list.
 | Response | GET and DELETE | POST /search (always keyed) |
 |---|---|---|
 | No response (connect failure, reset, timeout), or a 2xx body cut off, failing to decompress or stalling past the body inactivity limit mid-transfer | Retry | Retry; ambiguous |
-| Any 5xx except 525 and 526 | Retry | Retry; ambiguous unless the body is a JSON object whose `status` is exactly `internal_server` |
+| Any 5xx (status 500 through 599) except 525 and 526 | Retry | Retry; ambiguous unless the body is a JSON object whose `status` is exactly `internal_server` |
 | 525 and 526 | Never | Never; not ambiguous |
 | 429 | Retry if the wait is within `maxRetryWait` | Same |
 | 409 `idempotency_key_in_progress` | (not returned) | Its own rule, below; ambiguous |
@@ -1256,7 +1260,12 @@ The retry rule is by response class, not a closed status list.
   0, so `conflictMinimumWait` sets the floor; it is never backoff (`rate-limits/conflict-without-usable-retry-after`). `performSearch` keeps retrying a 409 until
   `waitTimeout` or the deadline; `startSearch` stops after `startSearchConflictBudget`, measured from the call's start
   like `waitTimeout`: its last sleep is cut at the budget, then it raises. When either runs out, the SDK
-  raises `SearchOutcomeUnknownError`, whose message adds that the key becomes usable again within 6 minutes. Any
+  raises `SearchOutcomeUnknownError`, whose message adds that the key becomes usable again within 6 minutes. A 409
+  sleep that returns late past the conflict budget or another active bound still ends the call before another POST,
+  and the error keeps the 409 message whenever the last response was that typed 409
+  (`idempotency/conflict-sleep-returns-late-start-search`,
+  `idempotency/conflict-sleep-returns-late-perform-search`); a later attempt that got no response leaves that last
+  response in place (`idempotency/conflict-then-lost-response`). Any
   other 409 (a proxy's HTML, a body without that `status`) isn't the API's conflict: it is never retried and is the
   last response of the outcome rule below (`idempotency/untyped-409-is-not-a-conflict`).
 - `startSearch` has no wait bound of its own: its retries, 409 handling included, are bounded by
@@ -1338,9 +1347,11 @@ The retry rule is by response class, not a closed status list.
   the error is `SearchOutcomeUnknownError`; otherwise a deadline that ends a 429 sleep gives that 429's
   `RateLimitError`, and anything else `ApiTimeoutError` (`lifecycle/start-search-deadline`). `waitForSearch` raises
   `SearchWaitTimeoutError` (`lifecycle/wait-for-search-deadline`). A deadline (or a Go context) that has already passed
-  when a call other than `waitForSearch` would make its first attempt sends no request: the call raises `ApiTimeoutError` with `attempts` 0, no
-  request IDs and none of the optional response fields, and its message ends with `suffix.notSent`
-  (`lifecycle/deadline-passed-before-first-attempt`). A `waitTimeout` that cuts a poll's retry sleep after a 5xx raises
+  before a call would make its first attempt sends no request. A call other than `waitForSearch` raises
+  `ApiTimeoutError` with `attempts` 0, no request IDs and none of the optional response fields, and its message ends
+  with `suffix.notSent` (`lifecycle/deadline-passed-before-first-attempt`). A `waitForSearch` raises
+  `SearchWaitTimeoutError` with no request IDs and none of the optional response fields, and its message ends with
+  `suffix.notSent` too (`lifecycle/wait-for-search-deadline-passed`). A `waitTimeout` that cuts a poll's retry sleep after a 5xx raises
   `SearchWaitTimeoutError` with the failed poll's metadata (`lifecycle/wait-timeout-cuts-poll-retry-sleep`); the
   reference checks derive these classes.
 - TypeScript accepts any `requestTimeout`; on Node a value above 300 s needs an injected fetch with a custom undici

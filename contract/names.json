@@ -6255,7 +6255,7 @@
         "go": {
           "symbol": "Unwrap",
           "kind": "method",
-          "note": "*SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field. *SearchWaitTimeoutError's Unwrap returns context.DeadlineExceeded, when the caller's context deadline ended the wait, and nil when WithWaitTimeout did"
+          "note": "*SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field. *SearchWaitTimeoutError's Unwrap returns context.DeadlineExceeded, when the caller's context deadline ended the wait, and nil when WithWaitTimeout did. *APIError's Unwrap returns context.DeadlineExceeded when the caller's context deadline ended a 429 sleep, and nil otherwise"
         }
       }
     },
@@ -6790,6 +6790,19 @@
         }
       },
       "note": "Lets errors.Is(err, alsoasked.ErrRateLimit) match an *APIError by its class."
+    },
+    {
+      "id": "member.APIError.unwrap",
+      "kind": "method",
+      "section": "2.6",
+      "owner": "error.ApiError",
+      "cells": {
+        "go": {
+          "symbol": "Unwrap",
+          "signature": "func (e *APIError) Unwrap() error"
+        }
+      },
+      "note": "Go only: returns context.DeadlineExceeded when the caller's context deadline ended a 429 sleep, and nil otherwise."
     },
     {
       "id": "member.SearchOutcomeUnknownError.cause",

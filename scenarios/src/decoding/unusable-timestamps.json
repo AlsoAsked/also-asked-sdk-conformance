@@ -393,6 +393,114 @@
           }
         }
       }
+    },
+    "offset-underflow": {
+      "description": "0001-01-01T00:00:00+01:00 converts to UTC year 0, outside 0001 through 9999.",
+      "exchanges": [
+        {
+          "id": "u1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "0001-01-01T00:00:00+01:00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "0001-01-01T00:00:00+01:00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "0001-01-01T00:00:00+01:00"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "offset-overflow": {
+      "description": "9999-12-31T23:59:59-01:00 converts to UTC year 10000, outside 0001 through 9999.",
+      "exchanges": [
+        {
+          "id": "o1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "9999-12-31T23:59:59-01:00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "9999-12-31T23:59:59-01:00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "9999-12-31T23:59:59-01:00"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
     }
   }
 }

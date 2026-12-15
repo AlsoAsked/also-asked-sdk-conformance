@@ -63,9 +63,9 @@ def parse_rfc3339(value: object) -> datetime | None:
         offset = -offset if match.group(8) == "-" else offset
     try:
         moment = datetime(year, month, day, hour, minute, second, millis * 1000, timezone(offset))
-    except ValueError:
+        return moment.astimezone(UTC)
+    except (ValueError, OverflowError):
         return None
-    return moment.astimezone(UTC)
 
 
 def rfc3339(value: str) -> str:

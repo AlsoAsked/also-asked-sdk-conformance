@@ -61,8 +61,12 @@ EPSILON = 1e-6
 
 
 def server_error_retryable(status: int | None) -> bool:
-    """Whether an `ApiError` with this status is retryable: a 5xx except 525 and 526."""
-    return status is not None and status >= HTTP_SERVER and status not in NEVER_RETRIED
+    """Whether an `ApiError` with this status is retryable: a 5xx (500-599) except 525 and 526."""
+    return (
+        status is not None
+        and HTTP_SERVER <= status < HTTP_SERVER + 100
+        and status not in NEVER_RETRIED
+    )
 
 
 def _succeeded_reply(reply: dict[str, Any]) -> bool:
@@ -177,7 +181,7 @@ class Decisions:
         if is_idempotency_conflict(reply):
             return True
         return (
-            status >= HTTP_SERVER
+            HTTP_SERVER <= status < HTTP_SERVER + 100
             and status not in NEVER_RETRIED
             and _status_type(reply) != "internal_server"
         )

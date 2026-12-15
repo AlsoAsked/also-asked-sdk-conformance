@@ -334,7 +334,7 @@
       "name": "bodyExcerpt",
       "type": "string, optional",
       "on": "ApiError for untyped responses, UnexpectedResponseError",
-      "meaning": "The first `bodyExcerptLength` code points of the body (defaults.json), decoded as UTF-8 with replacement"
+      "meaning": "The first `bodyExcerptLength` code points of the body (defaults.json), decoded as UTF-8 with replacement; a leading UTF-8 byte order mark is a code point like any other and stays in the excerpt"
     },
     {
       "name": "page",
@@ -499,11 +499,12 @@
     "SearchOutcomeUnknownError.409": {
       "text": "No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.",
       "source": "contract",
-      "note": "Used only when the last response was a typed idempotency_key_in_progress 409; any other 409 follows the outcome rule with the generic template."
+      "note": "Used whenever the last response was a typed idempotency_key_in_progress 409, including when its conflict sleep or another bound ends the call or a later attempt got no response; any other 409 follows the outcome rule with the generic template."
     },
     "SearchWaitTimeoutError": {
       "text": "Search {searchId} is still running. Call {call.waitForSearch} to keep waiting; don't perform it again.",
-      "source": "contract"
+      "source": "contract",
+      "note": "When no request was sent (a deadline or context that had already passed before the first attempt), the message also ends with suffix.notSent."
     },
     "SearchDeletedError": {
       "text": "Search {searchId} was deleted while waiting for it. Perform a new search to get results."

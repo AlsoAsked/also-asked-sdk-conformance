@@ -6,6 +6,40 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ## [Unreleased]
 
+## [contract-v1.9.0] - 2026-12-15
+
+Corrections and scenarios from the independent review of the Go SDK. A minor (CONTRACT.md, "Versions"): each SDK
+ships it in at least a minor release.
+
+### Added
+
+- `idempotency/conflict-sleep-returns-late-start-search` and
+  `idempotency/conflict-sleep-returns-late-perform-search`: a 409 conflict sleep that returns late past
+  `startSearchConflictBudget` or `waitTimeout` sends no further POST and raises `SearchOutcomeUnknownError` with the
+  typed-409 message.
+- `idempotency/conflict-then-lost-response`: a typed 409 followed by a retry that got no response keeps the typed-409
+  message.
+- `lifecycle/wait-for-search-deadline-passed`: `waitForSearch` whose deadline has already passed sends no request,
+  raises `SearchWaitTimeoutError`, and ends its message with `suffix.notSent`.
+- `requests/bom-body-excerpt`: an untyped error body's leading UTF-8 byte order mark stays in `bodyExcerpt`.
+- `decoding/unusable-timestamps` cases `offset-underflow` and `offset-overflow`: a timestamp whose offset conversion
+  falls outside `0001-01-01T00:00:00Z` through `9999-12-31T23:59:59Z` decodes as missing.
+- The Go-only names row `member.APIError.unwrap` and the `errorField.cause` note for it: `*APIError.Unwrap` returns
+  `context.DeadlineExceeded` when the caller's context deadline ended a 429 sleep.
+
+### Changed
+
+- **Correction:** the retry table says explicitly that a 5xx is status 500 through 599, and `tools/decisions.py`
+  follows it: a status of 600 or more is not a server error and is never retried.
+- **Correction:** the 409 conflict rule states that a late-returning conflict sleep still ends the call before another
+  POST, and `SearchOutcomeUnknownError.409` is used whenever the last response was the typed 409, including when a
+  bound ends the call during its sleep.
+- **Correction:** the deadline rule states what `waitForSearch` does when its deadline has already passed before its
+  first attempt: it sends no request and its `SearchWaitTimeoutError` message ends with `suffix.notSent`.
+- **Correction:** the body excerpt definition says explicitly that a leading UTF-8 byte order mark stays in the
+  excerpt, and the decoding rule says an offset conversion outside years 0001 through 9999 counts as a missing
+  timestamp. `tools/normalise.py` treats that conversion overflow as missing.
+
 ## [contract-v1.8.0] - 2026-12-15
 
 The shared body Ray ID rules are stated in the contract, with scenarios covering per-attempt IDs, redirects and
