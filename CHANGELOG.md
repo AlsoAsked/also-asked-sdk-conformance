@@ -4,6 +4,11 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
+## [contract-v1.10.1] - 2026-12-15
+
+Test-only patch: the scenario checker tests' intentionally invalid argument and field names no
+longer trip the shared spelling linter.
+
 ## [contract-v1.10.0] - 2026-12-15
 
 A minor (CONTRACT.md, "Versions"): conformance-review additions to the scenarios and test tooling. No SDK

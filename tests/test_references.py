@@ -23,11 +23,11 @@ class ReferencesTest(unittest.TestCase):
         from tools import scenarios  # noqa: PLC0415 - jsonschema is a dev dependency
 
         scenario = _scenario("operations/get-account")
-        scenario["steps"][0]["args"] = {"waitTimout": {"seconds": 1}}
+        scenario["steps"][0]["args"] = {"waitTimeoutExtra": {"seconds": 1}}
         checker = scenarios.Checker()
         checker._check_references("x", scenario)  # noqa: SLF001 - the rule under test
         self.assertIn(
-            "x: step s1: unknown argument(s) waitTimout",
+            "x: step s1: unknown argument(s) waitTimeoutExtra",
             "\n".join(checker.problems),
         )
 
@@ -941,9 +941,9 @@ class HandAuthoredExpectationsTest(unittest.TestCase):
     def test_string_forms_omit_names_a_field_of_the_value(self) -> None:
         wrong = _mutated(
             "requests/account-string-forms",
-            _set(["expect", "steps", "s1", "stringFormsOmit"], ["emial", "name"]),
+            _set(["expect", "steps", "s1", "stringFormsOmit"], ["notAField", "name"]),
         )
-        self.assertIn("stringFormsOmit names emial", wrong)
+        self.assertIn("stringFormsOmit names notAField", wrong)
         duplicate = _mutated(
             "requests/account-string-forms",
             _set(["expect", "steps", "s1", "stringFormsOmit"], ["email", "email"]),
