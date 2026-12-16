@@ -892,6 +892,19 @@
       }
     },
     {
+      "id": "helper.resend",
+      "kind": "method",
+      "owner": "type.AlsoAskedClient",
+      "cells": {
+        "rust": {
+          "symbol": "resend",
+          "kind": "method",
+          "owner": "type.AlsoAskedClient"
+        }
+      },
+      "note": "Rust only: builds a performSearch request from SearchInputs with the given idempotency key."
+    },
+    {
       "id": "input.terms",
       "kind": "search input",
       "section": "2.1",

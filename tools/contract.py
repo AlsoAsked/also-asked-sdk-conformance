@@ -56,7 +56,13 @@ NAME_GROUPS = (
     ),
     (
         "Operations and helpers",
-        ("op.", "helper.waitForSearch", "helper.iterateSearches", "helper.newIdempotencyKey"),
+        (
+            "op.",
+            "helper.waitForSearch",
+            "helper.iterateSearches",
+            "helper.newIdempotencyKey",
+            "helper.resend",
+        ),
     ),
     (
         "Search inputs and call options",

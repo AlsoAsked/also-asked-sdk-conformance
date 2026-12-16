@@ -480,10 +480,10 @@ RECIPES = [
     ),
     Recipe(
         "over-cap-unsigned",
-        "A body over the cap with no signature headers is WebhookBodyTooLargeError: the stream and "
-        "request forms read under the cap before the fixed check order",
+        "A body over the cap with no signature headers is missing_header: the stream and request "
+        "forms check headers and timestamp before reading the body",
         "v1.1-success",
-        _error("WebhookBodyTooLargeError"),
+        _error("WebhookVerificationError", "missing_header"),
         edit_headers=lambda h: _without("X-Alsoasked-Timestamp")(
             _without("X-Alsoasked-Signature")(h)
         ),

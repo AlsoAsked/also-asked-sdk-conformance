@@ -168,6 +168,7 @@ gorelease, cargo-semver-checks).
 | `helper.waitForSearch` | method | `type.AlsoAskedClient` | `waitForSearch` | `waitForSearch` | `WaitForSearchAsync` | `wait_for_search` | `wait_for_search` | `WaitForSearch` |
 | `helper.iterateSearches` | method | `type.AlsoAskedClient` | `iterateSearches` | `iterateSearches` | `IterateSearchesAsync` | `iterate_searches` | `iterate_searches`; advance with try_next() | `IterateSearches` |
 | `helper.newIdempotencyKey` | method | `type.AlsoAskedClient` | `newIdempotencyKey` | `newIdempotencyKey` | `NewIdempotencyKey` | `new_idempotency_key` | `new_idempotency_key` | `NewIdempotencyKey` |
+| `helper.resend` | method | `type.AlsoAskedClient` |  |  |  |  | `resend` (method) on `type.AlsoAskedClient` |  |
 
 #### Search inputs and call options
 
@@ -582,6 +583,7 @@ gorelease, cargo-semver-checks).
 | `option.httpClient` | The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust Transport, Go *http.Client. |
 | `option.fetch` | TypeScript alias of option.httpClient; both are accepted and passing both is a ConfigurationError. |
 | `option.logger` | Optional logging hook for human-readable diagnostics; never includes the API key or the webhook signing key. Default: none. |
+| `helper.resend` | Rust only: builds a performSearch request from SearchInputs with the given idempotency key. |
 | `type.SearchOptions` | Named type where the language needs one (Go, .NET, PHP); TypeScript exports the options type. |
 | `type.PerformSearchRequest` | Rust's request builder for performSearch, awaited through IntoFuture (no .send(), Appendix A). |
 | `type.StartSearchRequest` | Rust's request builder for startSearch; it takes the same inputs. |
@@ -1527,6 +1529,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   `"a"` and `"A"` don't, and neither do two values of `fresh` or `notifyWebhooks`.
 - Format, validated locally: 1 to 255 visible ASCII characters, no space, `"`, `,` or `\`, no CR or LF. The SDK sends
   it bare and never trims or rewrites it.
+- Rust has `Client::resend(inputs, key)`: it builds the `performSearch` request from the `SearchInputs` of a
+  `SearchOutcomeUnknownError` and the error's key, so a safe resend can't omit an input. Other SDKs call
+  `performSearch` with the error's terms and options and key.
 - Scope, for the SDK's docs page: keys are per team member and per API (live or sandbox), shared across that member's API
   keys. The 24 h run from the first request and restart after an abandoned claim is taken over.
 
@@ -1614,8 +1619,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   put it on a static `Webhooks` class. Besides the raw-bytes form: a TypeScript overload for a web request through a
   minimal structural type; .NET `Webhooks.VerifyAsync(Stream body, headers, signingKey, maxBodyBytes,
   cancellationToken)`; Go `VerifyWebhookRequest(r, signingKey, opts ...WebhookOption)`. PHP, Python and Rust have
-  the raw-bytes form only. Every stream or request form reads the body under the body cap before the check order
-  below starts ("Large bodies").
+  the raw-bytes form only. Every stream or request form checks both headers present, the timestamp format, the
+  signature format and the timestamp tolerance before reading the body; only a request that passes those checks
+  reads the body under the body cap ("Large bodies").
 - Signature: lowercase hex of HMAC-SHA384 over the raw body, `.` and the `X-AlsoAsked-Timestamp` value, with the
   signing key's characters as the key bytes (never hex-decoded). The MAC is fed incrementally where the platform
   allows; TypeScript buffers once, because Web Crypto has no incremental HMAC.
@@ -1627,11 +1633,12 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   signature with a trailing tab verifies), and the trimmed timestamp is fed to the MAC. A header whose value is
   empty after trimming counts as missing.
 - Check order, fixed: both headers present (`missing_header`), the timestamp's format (`invalid_timestamp`), the
-  signature's format (`invalid_signature_format`), signature, tolerance, JSON parse, format. So with both headers
+  signature's format (`invalid_signature_format`), tolerance, signature, JSON parse, format. So with both headers
   malformed the reason is `invalid_timestamp`. Timestamp
   `^[0-9]{1,12}$`, ASCII only. Signature `^[0-9a-fA-F]{96}$`, compared case-insensitively as 48 bytes in constant time
   (.NET netstandard2.0: a private loop with no early exit, `NoInlining | NoOptimization`; never `SequenceEqual`).
-  Tolerance `webhookTolerance`, inclusive and symmetric, checked after the signature, through an internal clock seam.
+  Tolerance `webhookTolerance`, inclusive and symmetric, checked before the body is read and before the signature,
+  through an internal clock seam.
   The clock keeps its fractional seconds: an event 300.5 s old, or 300.4 s ahead, is outside the tolerance, and an SDK
   doesn't round the clock before comparing (`tolerance-300-4-past`, `tolerance-300-4-future`).
 - Signing key: a `ConfigurationError` at once when it is empty, or when its first or last character is a space or
@@ -1677,12 +1684,12 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 
 ## Large bodies
 
-- API responses have no default body cap. The webhook stream and request forms buffer the whole unsigned body before
-  the signature check, so they have `webhookMaxBodyBytes`, changed per call with a trailing optional `maxBodyBytes`
-  (Go: a `WebhookOption`). Past the cap the form stops reading and raises `WebhookBodyTooLargeError`. The TypeScript
-  request overload rejects a `Content-Length` over the cap, then counts while reading. The form reads the body under
-  the cap before the fixed check order of "Webhooks", so an over-cap body is `WebhookBodyTooLargeError` even when the
-  signature headers are missing (`over-cap-unsigned`).
+- API responses have no default body cap. The webhook stream and request forms buffer the whole body after the
+  header, timestamp and tolerance checks of "Webhooks" pass, so they have `webhookMaxBodyBytes`, changed per call with
+  a trailing optional `maxBodyBytes` (Go: a `WebhookOption`). Past the cap the form stops reading and raises
+  `WebhookBodyTooLargeError`. The TypeScript request overload rejects a `Content-Length` over the cap, then counts
+  while reading. A body over the cap with missing signature headers is `missing_header`, not
+  `WebhookBodyTooLargeError`, and is not read (`over-cap-unsigned`).
 - Memory budget: each SDK states the peak memory and the runtime setting needed to decode a 1,000-term depth-3 body
   (about 250 MB) on its docs page, from a measurement taken once; nothing re-runs it. PHP's `memory_limit` is the
   example. Large bodies are generated at test time, never committed.

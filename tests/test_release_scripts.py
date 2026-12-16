@@ -177,47 +177,7 @@ class ReleaseScriptsTest(unittest.TestCase):
         self.assertIn("actions/setup-go@v7", problems[0])
 
 
-class VersionBumpTest(unittest.TestCase):
-    def test_an_sdk_bump_must_cover_the_contract_bump(self) -> None:
-        ok = release.bump_problem
-        self.assertIsNone(ok("1.0.1", "1.0.2", "contract-v1.1.23", "contract-v1.1.24"))
-        self.assertIsNone(ok("1.0.1", "1.1.0", "contract-v1.1.23", "contract-v1.2.0"))
-        self.assertIsNone(ok("1.0.1", "2.0.0", "contract-v1.2.0", "contract-v2.0.0"))
-        self.assertIsNone(ok("1.0.1", "1.0.2", "contract-v1.2.0", "contract-v1.2.0"))
-        problem = ok("1.0.1", "1.0.2", "contract-v1.1.23", "contract-v1.2.0")
-        self.assertIsNotNone(problem)
-        self.assertIn("a minor change, but 1.0.1 to 1.0.2 is a patch release", str(problem))
-        self.assertIsNotNone(ok("1.0.1", "1.1.0", "contract-v1.2.0", "contract-v2.0.0"))
-        # Before 1.0.0 a minor is the breaking bump, so it covers a contract major.
-        self.assertIsNone(ok("0.3.0", "0.4.0", "contract-v1.2.0", "contract-v2.0.0"))
-        self.assertIsNotNone(ok("0.3.0", "0.3.1", "contract-v1.2.0", "contract-v1.3.0"))
-
-    def test_the_previous_release_skips_betas_and_later_lines(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            repo = Path(tmp)
-            env = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
-            with mock.patch.dict("os.environ", env):
-                common.git("init", "--quiet", cwd=repo)
-                common.git(
-                    "-c",
-                    "user.name=t",
-                    "-c",
-                    "user.email=t@example.com",
-                    "commit",
-                    "--quiet",
-                    "--allow-empty",
-                    "-m",
-                    "c",
-                    cwd=repo,
-                )
-                for tag in ("v1.0.0", "v1.0.1", "v1.1.0-beta.1", "v2.0.0", "contract-v1.0.0"):
-                    common.git("tag", tag, cwd=repo)
-                self.assertEqual(release.previous_release(repo, "1.1.0"), "v1.0.1")
-                self.assertEqual(release.previous_release(repo, "2.1.0"), "v2.0.0")
-                self.assertIsNone(release.previous_release(repo, "1.0.0"))
-                # No submodule at the previous release: nothing to compare.
-                self.assertIsNone(release.pinned_contract_at(repo, "v1.0.1"))
-
+class ContractVersionTest(unittest.TestCase):
     def test_a_tag_that_isnt_a_contract_version_is_refused_not_crashed_on(self) -> None:
         self.assertEqual(release.contract_key("contract-v1.10.2"), (1, 10, 2))
         with self.assertRaises(common.ReleaseError):

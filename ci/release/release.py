@@ -12,9 +12,6 @@ It refuses to tag unless:
 - for .NET, every PublicAPI.Unshipped.txt holds only `#nullable enable` and blank lines;
 - the conformance submodule is on the latest conformance tag, unless --urgent-patch, which needs a
   CHANGELOG line saying why;
-- the version bump since the SDK's previous release is at least the contract's bump between the
-  two releases' pins: a contract minor needs at least an SDK minor, a contract major an SDK major
-  (a minor before 1.0.0, where a minor is the breaking bump), CONTRACT.md "Versions".
 
 Then it asks before pushing the tag (unsigned for now); --yes skips the question
 once the owner has said yes. CI never pushes tags.
@@ -35,7 +32,7 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from ci_green import require_green
-from common import ORG, TAG, ReleaseError, git, parse_tag, pep440, top_changelog_heading
+from common import ORG, ReleaseError, git, parse_tag, pep440, top_changelog_heading
 
 HERE = Path(__file__).resolve().parent
 CONFORMANCE = "also-asked-sdk-conformance"
@@ -121,7 +118,6 @@ def check_conformance_pin(repo: Path, *, urgent: bool, changelog: str, version: 
 
 
 CONTRACT_TAG = re.compile(r"contract-v(\d+)\.(\d+)\.(\d+)")
-BUMPS = ("none", "patch", "minor", "major")
 
 
 def contract_key(tag: str) -> tuple[int, ...]:
@@ -133,89 +129,9 @@ def contract_key(tag: str) -> tuple[int, ...]:
     return tuple(int(part) for part in match.groups())
 
 
-def bump(old: tuple[int, ...], new: tuple[int, ...]) -> str:
-    """Return the largest part that went up from `old` to `new`: major, minor, patch or none."""
-    if new <= old:
-        return "none"
-    for name, before, after in zip(("major", "minor", "patch"), old, new, strict=True):
-        if after != before:
-            return name
-    return "none"
-
-
-def bump_problem(previous_sdk: str, sdk: str, previous_contract: str, contract: str) -> str | None:
-    """Return why an SDK release's bump is smaller than its contract's, or None.
-
-    `previous_sdk` and `sdk` are X.Y.Z (the core of a beta), the contracts `contract-vX.Y.Z` tags.
-    Before 1.0.0 a minor SDK bump is the breaking one, so it also covers a contract major.
-    """
-    old = tuple(int(part) for part in previous_sdk.split("."))
-    sdk_bump = bump(old, tuple(int(part) for part in sdk.split(".")))
-    if old[0] == 0 and sdk_bump == "minor":
-        sdk_bump = "major"
-    contract_bump = bump(contract_key(previous_contract), contract_key(contract))
-    if BUMPS.index(sdk_bump) >= BUMPS.index(contract_bump) or contract_bump == "patch":
-        return None
-    return (
-        f"the contract moved from {previous_contract} to {contract}, a {contract_bump} change, "
-        f"but {previous_sdk} to {sdk} is a {sdk_bump} release; a contract {contract_bump} needs "
-        f'at least an SDK {contract_bump} (CONTRACT.md, "Versions")'
-    )
-
-
-def previous_release(repo: Path, core: str) -> str | None:
-    """Return the newest released (non-beta) `vX.Y.Z` tag below `core`, or None."""
-    new = tuple(int(part) for part in core.split("."))
-    found: list[tuple[tuple[int, ...], str]] = []
-    for tag in git("tag", "--list", "v*", cwd=repo).splitlines():
-        match = TAG.fullmatch(tag)
-        if match is None or match.group("beta") is not None:
-            continue
-        version = tuple(int(part) for part in match.group("core").split("."))
-        if version < new:
-            found.append((version, tag))
-    return max(found)[1] if found else None
-
-
-def pinned_contract_at(repo: Path, tag: str) -> str | None:
-    """Return the contract tag the conformance submodule pinned at `tag`, or None without one."""
-    entry = git("ls-tree", tag, "conformance", cwd=repo)
-    if not entry:
-        return None
-    sha = entry.split()[2]
-    try:
-        names = git(
-            "tag", "--points-at", sha, "--list", "contract-v*", cwd=repo / "conformance"
-        ).split()
-    except subprocess.CalledProcessError:
-        names = []
-    names = [name for name in names if CONTRACT_TAG.fullmatch(name)]
-    if not names:
-        msg = (
-            f"can't tell which contract tag {tag} pinned (conformance at {sha[:12]}); "
-            "run `git -C conformance fetch --tags`"
-        )
-        raise ReleaseError(msg)
-    return max(names, key=contract_key)
-
-
-def check_bump(repo: Path, core: str, pinned: str) -> None:
-    """Refuse a release whose version bump is smaller than the contract's since the last release."""
-    previous = previous_release(repo, core)
-    if previous is None:
-        return
-    previous_pin = pinned_contract_at(repo, previous)
-    if previous_pin is None:
-        return
-    problem = bump_problem(previous.removeprefix("v"), core, previous_pin, pinned)
-    if problem is not None:
-        msg = f"since {previous}: {problem}"
-        raise ReleaseError(msg)
-
-
 def run_checks(repo: Path, tag: str, language: str, *, urgent: bool, today: dt.date) -> str:
     """Run every check; return the commit to tag."""
-    version, core, _ = parse_tag(tag)
+    version, _, _ = parse_tag(tag)
     if git("status", "--porcelain", cwd=repo):
         msg = "the checkout has uncommitted changes"
         raise ReleaseError(msg)
@@ -246,8 +162,7 @@ def run_checks(repo: Path, tag: str, language: str, *, urgent: bool, today: dt.d
         raise ReleaseError(msg)
     if language == "dotnet":
         check_unshipped(repo)
-    pinned = check_conformance_pin(repo, urgent=urgent, changelog=changelog, version=version)
-    check_bump(repo, core, pinned)
+    check_conformance_pin(repo, urgent=urgent, changelog=changelog, version=version)
     return head
 
 

@@ -16,6 +16,9 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 ### Removed
 
 - `duties.yaml`, `tools/duties.py` and the weekly duties report from the SDK health workflow: the unmaintained list had 32 of 34 duties open, including ones whose trigger had passed.
+- Webhook verification checks the timestamp's tolerance before reading a stream or request body, so a body over the cap with missing or out-of-tolerance headers is a verification error and is not read (`over-cap-unsigned`).
+- Rust gains `Client::resend(inputs, key)`, a safe-resend helper that copies every `SearchInputs` field and the error's idempotency key.
+- Release checks no longer force an SDK version bump to match a contract tag bump; SDK SemVer follows the SDK's own API and behaviour.
 
 ## [contract-v2.0.0] - 2026-12-16
 
