@@ -2,123 +2,42 @@
 
 Contract version: `contract-v2.0.1`. Spec pin: `spec/SOURCE.json`.
 
-This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
-is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
-from `contract/names.json`, `contract/errors.json`, `contract/defaults.json` and `spec/models.json`, which are the
-source of truth and the files SDK checks read; `python tools/contract.py check` fails when this file differs from them.
-Edit the JSON, then run `python tools/contract.py write`.
+This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Each SDK is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come from `contract/names.json`, `contract/errors.json`, `contract/defaults.json` and `spec/models.json`; edit the JSON, then run `python tools/contract.py write`. `python tools/contract.py check` fails when this file differs from them.
 
-Each language keeps its idioms (casing, async style, error mechanism, cancellation). Names and behaviour are otherwise
-the same. A cell marked `(p)` is a recommendation that awaits the owner's review; the owner accepted every one on
-2026-12-07, so none remain.
+Each language keeps its idioms (casing, async style, error mechanism, cancellation). Names and behaviour are otherwise the same. Dated history and decision rationale are in [DECISIONS.md](DECISIONS.md).
 
 ## Versions
 
-A contract change is one commit that updates this file, the JSON sources and the scenarios together, plus a
-`CHANGELOG.md` entry. Contract versions are tags in full SemVer, `contract-vX.Y.Z`, from `contract-v1.0.0` at the
-freeze. SDK versions are independent of contract versions: no contract change forces an SDK version bump, and each
-SDK's next release pins the contract tag it builds against. SDK SemVer follows the SDK's own public API and
-behaviour.
-
-- Patch: conformance-data, wording, shared-config or release-script changes that don't change an SDK's public API or
-  behaviour. Scenario, fixture and vector changes, test-only changes and tooling changes are patches; a conformance
-  runner adopts them by moving its pin, with no SDK release needed.
-- Minor: additive changes to the SDK-facing surface or behaviour, such as a new optional behaviour, option, field,
-  error subtype or response enum value.
-- Major: any change to an existing call's result or error for the same input, a changed default, or a removed
-  option, field, method or type. A correction that makes an SDK behave differently is a major release, not a
-  relabelled minor; there is no Correction class.
-- Freeze: once any SDK is at 1.0, contract changes are additive until an owner-approved major. New behaviour that
-  would change an existing call needs an opt-in option or a major release.
-
-The release commit turns `[Unreleased]` into the `## [contract-vX.Y.Z] - YYYY-MM-DD` section and sets the `Contract
-version:` line above to the same tag; the tag goes on that commit and no other. `python tools/contract.py check`
-fails when the line isn't the newest release in the CHANGELOG, and the contract-tag workflow runs `python3
-tools/contract.py check-tag <tag>` on every pushed `contract-v*` tag, which fails when the tagged commit's newest
-section or version line names another release. An SDK's release task (`ci/release/release.py`) refuses a version
-bump smaller than the contract's bump between the pins of the SDK's previous release and this one: a contract minor
-needs at least an SDK minor, a contract major an SDK major (or, before 1.0.0, a minor).
+- One commit updates this file, JSON sources, scenarios and a `CHANGELOG.md` entry.
+- Contract versions are full SemVer tags, `contract-vX.Y.Z`, from `contract-v1.0.0` at the freeze. SDK versions are independent; each release pins the contract tag it builds against, and SDK SemVer follows its own API and behaviour.
+- Patch: conformance data, wording, shared config or release-script changes with no SDK public API/behaviour change; scenario, fixture, vector, test-only and tooling changes are patches.
+- Minor: additive SDK-facing surface/behaviour (optional behaviour, option, field, error subtype or response enum value).
+- Major: changed result/error for the same input, changed default, or removed option/field/method/type; a behaviour-changing correction is major, not minor.
+- Once any SDK is at 1.0, contract changes are additive until an owner-approved major; new behaviour changing an existing call needs an opt-in option or a major.
+- The release commit turns `[Unreleased]` into `## [contract-vX.Y.Z] - YYYY-MM-DD`, sets `Contract version:` to that tag, and tags that commit only.
+- `python tools/contract.py check` fails unless the version line is the newest CHANGELOG release. The contract-tag workflow runs `check-tag <tag>` on each pushed `contract-v*` tag and fails unless that commit's newest section and version line name it.
+- `ci/release/release.py` refuses an SDK bump smaller than the contract bump between the previous release pin and this one: contract minor needs SDK minor; contract major needs SDK major (or minor before 1.0.0).
 
 ## Names
 
-Methods and fields take the language's casing: snake_case in Python and Rust, PascalCase in .NET and exported Go, an
-`Async` suffix on .NET methods that do I/O. Nothing else differs, except the per-language forms the tables record.
-A names check in each SDK checks one direction: every concept in `contract/names.json` must exist under its name
-and kind. Extra public surface is left to each language's baseline tool (api-extractor, `PublicAPI.Shipped`,
-gorelease, cargo-semver-checks).
-
-- Each cell of `names.json` is `{symbol, kind?, owner?, signature?, note?}`. `symbol` is the exact exported
-  identifier: a member name when the cell or its row has an `owner`, otherwise the fully qualified name. `kind` and
-  `owner` on a cell override the row's for that language. A cell without `symbol` only says what stands in for the
-  concept. `signature` is informative; SDK checks compare `symbol`, `kind` and `owner`.
-- The field rows (`field.*`), the enum-constant rows (`const.*`) and PHP's value-object rows (`valueObject.*`) are
-  generated by `python tools/names.py write` from `spec/models.json` and the `fieldRules` and `caseRules` in
-  `names.json`; exceptions such as Rust's `event_type` sit in `fieldRules.exceptions`. `python tools/names.py check`
-  fails on drift, on an owner the language lacks, on two alike symbols under one owner, on two enum values that get
-  one constant name, and when the model, enum, error-class or error-field rows differ from `spec/models.json` and
-  `contract/errors.json`.
-- Field names are the mechanical case conversion of the wire names, except the recorded exceptions in "Decoding":
-  Account's `web_credits` and `api_credits` become `planCredits` and `payAsYouGoCredits`; `WebhookEvent` is an
-  envelope (`event_id` becomes `eventId`, `event_type` becomes `type`, the rest becomes `search`, and `format` is
-  derived); `latitude` and `longitude` become one nullable `coordinates`. The child field is `results` everywhere.
-- Initialisms: Python, TypeScript and Go type names use all-caps `API` (`APIError`, `APIConnectionError`,
-  `APITimeoutError`). Go uses all-caps `URL` and `ID` in every exported name (`WithBaseURL`, `RequestID`, `RequestIDs`,
-  `RayID`, `SearchID`, `EventID`). .NET, Rust and PHP use `Api`, `Url` and `Id`. camelCase and snake_case members are
-  unchanged (`baseUrl`, `requestId`, `base_url`).
-- Where a shared name collides with the language, the table gives the native form: Rust `error_type()` and
-  `WebhookEvent.event_type`; .NET `ErrorType` (CA1721); PHP and .NET read the message through `getMessage()` and
-  `Exception.Message`.
-- Go has no catch-all error type and no `AlsoAskedError`. Responses are `*alsoasked.APIError`, `Err...` sentinels
-  serve `errors.Is`, and typed errors that carry data serve `errors.As`. `*SearchOutcomeUnknownError` doesn't chain
-  to the last response: its `Unwrap` returns `context.Canceled` or `context.DeadlineExceeded` when the call ended by
-  its context, and nil otherwise, and the last attempt's error is its `Cause` field. So `errors.Is(err,
-  alsoasked.ErrServer)` and `errors.As` to `*APIError` never match an outcome-unknown error, and a retry loop built on
-  the sentinels doesn't resend, without the key, a search that may have been created and charged.
-  `*SearchWaitTimeoutError` wraps the context error too: its `Unwrap` returns `context.DeadlineExceeded` when the
-  caller's context deadline ended the wait, and nil when `WithWaitTimeout` ended it, so
-  `errors.Is(err, context.DeadlineExceeded)` holds for a context deadline that ended a `PerformSearch` or
-  `WaitForSearch` wait, as "Retries, timeouts and deadlines" says. A cancel never makes a `SearchWaitTimeoutError`:
-  the call ends with the context's own error (plain `context.Canceled`), or with `*SearchOutcomeUnknownError` after
-  an ambiguous POST.
-- Go's `SearchOptions.Depth`, `Fresh` and `NotifyWebhooks` are pointers, so nil leaves the input out and a set `0` or
-  `false` is sent. `ListSearches` and `IterateSearches` take `page` and `count` as plain `int`s, where 0 leaves the
-  input out: the server rejects 0 for both, so no caller needs to send it.
-- `isComplete`, `isDeleted` and `isSuccess` are read-only properties in TypeScript, .NET and Python and methods in
-  PHP, Go and Rust. `resultsDepthFirst` is a method everywhere and returns results in pre-order: on a
-  `Result` its descendants without the result itself, on a `Query` its results and their descendants, and on a
-  `Search` its queries' lists one after another in query order. A Python test asserts
-  that each helper is a property, because a bound method is always truthy.
-- Durations (`requestTimeout`, `maxRetryWait`, `waitTimeout`) use `time.Duration`, `TimeSpan` and
-  `std::time::Duration` in Go, .NET and Rust; PHP and Python take seconds as a number, TypeScript milliseconds. Each
-  doc comment names the unit.
-- Messages, doc comments and READMEs name calls and inputs in the SDK's own spelling, never the concept name.
-- Doc comments of `performSearch` and `startSearch` open with the credit cost: one credit per unique term without
-  stored results at depth 1 or 2, four at depth 3, and `fresh` charges every term. On the sandbox every term costs
-  sandbox credits whatever `fresh` is, and terms that become equal after the server's trimming count once; identical
-  terms are refused ("Requests"). The `depth` and `fresh` doc comments repeat their part. There is no local cost
-  estimator.
-- Each optional input's doc comment states the server default the SDK relies on by leaving it out ("Server
-  defaults" below).
-- The `idempotencyKey` input sits beside the search inputs, never in a generic options bag. Its doc comment says to
-  pass a stored key for the caller's own retries, a queue redelivery or a cron re-run, that a resend must keep the
-  same terms in the same order, and that a key reused for a different search gets `IdempotencyKeyMismatchError`.
-- `alsoOwners` on a row or cell lists other owners that carry the same member: the client options are also
-  arguments of `fromEnv()` in PHP and Python, the search inputs also belong to `startSearch`, `waitTimeout` also to
-  `performSearch`, and the cancellation and `deadline` arguments to every operation.
-- The SDK names check: each SDK writes its exported names to a surface file with an extractor in its own language,
-  and `python3 conformance/tools/surface.py check --language <lang> --actual <file>` compares it with this table.
-  Types, callables and values (properties, fields, constants, enum cases) must match, by owner and by category of
-  kind (so a property exported as a method fails); extra exported names are allowed; every value of every enum is expected, named by
-  `caseRules`; members count after inheritance, and each error class must extend the expected parent; arguments
-  (parameters, keyword and named arguments, the properties of a call's options object) are checked for presence
-  only, because positional parameters such as a search ID aren't rows here. Members the language's base error
-  supplies (`getMessage()`, `Exception.Message`, `message` and `cause` in TypeScript, `__cause__`, Rust's
-  `to_string()` and `source()`) aren't expected from the SDK's own declarations. `surface.py matrix` renders the
-  concept-by-language matrix from the six surface files.
-- Clash check: the "Also defined by" table lists names the standard library and the frameworks each README covers
-  also define. The error names stay; the README and the examples catch a clashing class through the package
-  namespace (PHP `use AlsoAsked\Api\Exception as AlsoAsked;` then `catch (AlsoAsked\ValidationException $e)`; Python
-  `import alsoasked` then `except alsoasked.ValidationError`).
+- Casing: snake_case in Python/Rust, PascalCase in .NET/exported Go; .NET I/O methods end `Async`. The tables give all other per-language forms.
+- Each SDK's names check is one-directional: every concept in `contract/names.json` exists under its name and kind. Extra surface is left to the language's baseline tool.
+- A `names.json` cell is `{symbol, kind?, owner?, signature?, note?}`. `symbol` is a member name when the cell or row has an `owner`, else the qualified name; cell `kind`/`owner` override the row's. A cell without `symbol` only states what stands in. `signature` is informative; checks compare `symbol`, `kind`, `owner`.
+- `python tools/names.py write` generates `field.*`, `const.*` and PHP `valueObject.*` rows from `spec/models.json`, `fieldRules`, `caseRules`; exceptions such as Rust's `event_type` sit in `fieldRules.exceptions`. `python tools/names.py check` fails on drift, a missing owner, duplicate symbols under one owner, two enum values mapping to one constant, or model/enum/error rows differing from `spec/models.json` and `contract/errors.json`.
+- Field names are mechanical case conversion, except "Decoding" exceptions: Account's `web_credits`/`api_credits` → `planCredits`/`payAsYouGoCredits`; `WebhookEvent` is an envelope (`event_id` → `eventId`, `event_type` → `type`, rest → `search`, `format` derived); `latitude`/`longitude` → nullable `coordinates`. Child field is `results`.
+- Initialisms: Python/TypeScript/Go types use `API`; Go uses `URL`/`ID` in every exported name; .NET/Rust/PHP use `Api`/`Url`/`Id`; camelCase/snake_case members unchanged.
+- Collisions use native forms: Rust `error_type()`/`WebhookEvent.event_type`; .NET `ErrorType`; PHP/.NET read through `getMessage()`/`Exception.Message`.
+- Go has no catch-all error type: responses are `*alsoasked.APIError`, `Err...` sentinels for `errors.Is`, typed errors with data for `errors.As`. `*SearchOutcomeUnknownError.Unwrap` returns `context.Canceled`/`context.DeadlineExceeded` when the call ended by its context, else nil; its `Cause` is the last attempt's error; sentinels and `errors.As` never match it. `*SearchWaitTimeoutError.Unwrap` returns `context.DeadlineExceeded` only for the caller's context deadline; a cancel ends with the context error or `*SearchOutcomeUnknownError` after an ambiguous POST, never `SearchWaitTimeoutError`.
+- Go's `SearchOptions.Depth`/`Fresh`/`NotifyWebhooks` are pointers (nil omits; set `0`/`false` sends); `ListSearches`/`IterateSearches` take `page`/`count` as plain `int`s where 0 omits.
+- `isComplete`/`isDeleted`/`isSuccess` are readonly properties in TypeScript/.NET/Python and methods in PHP/Go/Rust. `resultsDepthFirst` is a method everywhere returning pre-order results: a `Result`'s descendants; a `Query`'s results and descendants; a `Search`'s queries' lists in order.
+- Durations use `time.Duration`/`TimeSpan`/`std::time::Duration` (Go/.NET/Rust), seconds as numbers (PHP/Python), milliseconds (TypeScript); docs name the unit.
+- Messages, doc comments and READMEs use SDK spelling for calls and inputs.
+- `performSearch`/`startSearch` doc comments open with credit cost: one credit per unique term without stored results at depth 1–2, four at depth 3, `fresh` charges every term. On sandbox every term costs sandbox credits regardless of `fresh`; terms equal after server trimming count once; identical terms are refused ("Requests"). `depth`/`fresh` repeat their part; no local estimator.
+- Optional inputs' doc comments state the server default relied on by omission.
+- `idempotencyKey` sits beside search inputs, never in a generic options bag; its doc comment covers storing a key for caller retries, queue redelivery and cron re-runs, same terms/order on resend, and `IdempotencyKeyMismatchError` for a different search.
+- `alsoOwners` lists other owners: client options are also `fromEnv()` arguments in PHP/Python, search inputs also belong to `startSearch`, `waitTimeout` to `performSearch`, cancellation/`deadline` to every operation.
+- Each SDK writes exported names to a surface file with a language extractor; `python3 conformance/tools/surface.py check --language <lang> --actual <file>` compares it. Types/callables/values match by owner and kind category; extra names allowed; all enum values expected; inheritance counts; error classes extend the expected parent; arguments are presence-checked only. Base-error members (`getMessage()`, `Exception.Message`, TypeScript `message`/`cause`, `__cause__`, Rust `to_string()`/`source()`) aren't required. `surface.py matrix` renders the matrix.
+- "Also defined by" lists names standard libraries and README frameworks define. Error names stay; README/examples catch clashes via the package namespace (PHP `use AlsoAsked\Api\Exception as AlsoAsked;`; Python `import alsoasked`).
 
 ### Names table (generated)
 
@@ -674,138 +593,51 @@ gorelease, cargo-semver-checks).
 | `feature.rustls` | Default feature: reqwest over rustls (aws-lc-rs). |
 | `feature.webhooks` | Default feature: verify_webhook and alsoasked::testing. |
 <!-- END generated: names -->
-
 ## Configuration and secrets
 
-- Live or sandbox is inferred from the key prefix: `aa-live-` gives `https://alsoaskedapi.com/v1.1` and
-  `aa-sandbox-` gives `https://sandbox.alsoaskedapi.com/v1.1` ("Environments inferred from the key prefix", checked
-  against the spec's `servers` and key scheme). `environment` is an assertion: given and different from the key's, it
-  is a `ConfigurationError`. A read-only `client.environment` is exposed. Tests pass `environment: sandbox`, so a live
-  key in the environment fails locally.
-- An empty key, a key with whitespace or control characters (Unicode category Cc, DEL included) or any character
-  outside printable ASCII, or an unknown
-  prefix without `baseUrl` is a `ConfigurationError` at construction, whose message never contains the key. A custom
-  `baseUrl` turns off base-URL inference and the prefix check, and nothing else: `environment` is still inferred from
-  a known key prefix, and a given `environment` that differs from it is still a `ConfigurationError`
-  (`requests/environment-mismatch`). `client.environment` is the option's value, else the one a known prefix gives,
-  else null (Python `None`, Go `""`; `requests/custom-base-url-any-key`).
-- `fromEnv()` reads `ALSOASKED_API_KEY` and treats a non-empty `ALSOASKED_BASE_URL` exactly as a `baseUrl` option,
-  with the same rules ("Requests"; a trailing newline isn't trimmed, `requests/base-url-refused`); a `baseUrl`
-  passed to `fromEnv()` wins, and then `ALSOASKED_BASE_URL` isn't read at all, so an invalid value can't fail
-  construction (`requests/from-env-base-url-option-wins`). The key is never read implicitly.
-- The API key and the webhook signing key never appear in any string, debug, JSON or serialised form, error message
-  or log line; anything that shows request headers redacts `X-Api-Key`. Each SDK marks them sensitive where it can
-  (PHP `#[\SensitiveParameter]`). A conformance case stringifies and serialises the client and every error and asserts
-  the key is absent, including the errors from the fault wire cases, cause chain included, on the SDK-built client and
-  each injected client the SDK supports. Forms checked: PHP `serialize()`, `(string)`, `print_r`, `var_dump`,
-  `var_export` and `json_encode`, including the exception's trace arguments and its `previous` chain, and `__debugInfo`
-  where defined; Python `pickle`, `repr` and
-  `traceback.format_exception`; .NET `ToString()`; Rust `{:?}`; Go `%+v`; TypeScript `util.inspect` and
-  `JSON.stringify`. For .NET the conformance-checked form is `ToString()`: a caller-supplied cause or exception's
-  own `Message` is the caller's and the SDK doesn't rewrite it, while the checked SDK string forms (including the
-  outer `ToString()` of the chain) redact the key. Redaction applies only where server-controlled text becomes
-  error text; successful response values and metadata are returned as received and are never rewritten. An error
-  nonetheless never contains the API key or the webhook signing key in any string, debug, JSON or pickled form (the
-  forms checked above).
-- Transport exceptions hold the request with its `X-Api-Key`, so Python keeps the stack's exception only as
-  `__cause__`, never in an attribute. PHP keeps no stack exception that holds the request: `previous` is a
-  request-free copy that keeps the original class name and message, so the key never reaches any string or debug
-  form of the error. PHP SDK exceptions implement `__serialize()` keeping message, code, file, line
-  and every error field (all scalars, lists or SDK value objects), dropping only `previous` and the trace, and
-  `__unserialize()` restoring them (owner, 2026-12-07). Errors carry the search inputs as sent, never headers:
-  `SearchInputs` holds the terms and the options the call passed, never the idempotency key, which is the error's own
-  `idempotencyKey` (a generated key included).
-- A client is immutable after construction and safe to share across threads and tasks. Only Python has a
-  `close()` (also a context manager): it closes the httpx2 client the SDK created. After `close()` every call on
-  the Python client raises `ConfigurationError` before sending anything, with a message that says the client is
-  closed, also when the transport is an injected client (`requests/use-after-close`); `newIdempotencyKey` is the
-  one exception: it sends no request and remains usable after close. PHP, TypeScript, .NET and Go own no connection
-  and have no close; Rust closes on drop.
-  Python docs say to create the client in each worker after a fork.
-- Closing while a call is in flight doesn't interrupt it: a call already in progress when `close()` happens runs to
-  completion, including its retries and wait polls. A lazily fetched `iterateSearches` page is a new call, so the
-  next page after `close()` raises `ConfigurationError`. Python closes its transport only after in-flight calls
-  finish.
-- `logger`: an optional logging hook for human-readable diagnostics. The SDK calls it synchronously with one
-  string per request attempt, retry or response; the message never contains the API key or the webhook signing
-  key. Default: none. The hook should not throw; the SDK doesn't catch its exceptions.
-- User-Agent: `also-asked-<lang>/<version> (<runtime>/<version>)`, then a space and `userAgentSuffix` if given, on
-  every request, including through an injected client. No other telemetry headers.
-- Proxy and CA trust come from the HTTP stack's defaults; the one supported way to change them is the injected client.
-  The proxy wire case records whether the stack used `HTTPS_PROXY`, and the SDK's docs page states the result.
-- Account's string, debug and repr forms leave out `email` and `name`.
+- Live/sandbox is inferred from the prefix: `aa-live-` → `https://alsoaskedapi.com/v1.1`, `aa-sandbox-` → `https://sandbox.alsoaskedapi.com/v1.1`. `environment` is an assertion: a different given value gives `ConfigurationError`. Read-only `client.environment` is exposed; tests pass `environment: sandbox`.
+- Construction refuses with `ConfigurationError` (message never containing the key): empty key; key with whitespace, control characters (Unicode Cc, DEL included) or non-printable-ASCII characters; or unknown prefix without `baseUrl`.
+- A custom `baseUrl` disables base-URL inference and the prefix check only: `environment` still derives from a known prefix and a mismatch fails. `client.environment` is the option's value, else prefix-derived, else null (Python `None`, Go `""`).
+- `fromEnv()` reads `ALSOASKED_API_KEY` and treats non-empty `ALSOASKED_BASE_URL` exactly as a `baseUrl` option (a trailing newline isn't trimmed). A passed `baseUrl` wins and `ALSOASKED_BASE_URL` isn't read. The key is never read implicitly.
+- Neither key appears in any string, debug, JSON or serialised form, error message or log line; header displays redact `X-Api-Key`. SDKs mark keys sensitive where possible (PHP `#[\SensitiveParameter]`).
+- A conformance case stringifies/serialises the client and every error (fault wire errors and cause chains too) on the SDK-built client and each supported injected client, asserting absence. Forms: PHP `serialize()`, `(string)`, `print_r`, `var_dump`, `var_export`, `json_encode`, trace arguments, `previous` chain, `__debugInfo`; Python `pickle`, `repr`, `traceback.format_exception`; .NET `ToString()`; Rust `{:?}`; Go `%+v`; TypeScript `util.inspect`, `JSON.stringify`.
+- .NET checks `ToString()`: caller-supplied causes or `Message` aren't rewritten; checked SDK forms redact the key. Redaction applies only where server text becomes error text; response values/metadata return as received.
+- Transport exceptions hold the request with `X-Api-Key`, so Python keeps the stack exception only as `__cause__`; PHP keeps no request-holding stack exception (`previous` is a request-free copy keeping class name/message).
+- PHP exceptions implement `__serialize()` keeping message, code, file, line and every error field, dropping only `previous` and trace, and `__unserialize()` restoring them.
+- Errors carry search inputs as sent, never headers: `SearchInputs` holds terms and options, never the idempotency key (the error's own `idempotencyKey`, generated keys included).
+- The client is immutable and safe to share across threads/tasks.
+- Only Python has `close()` (and context manager), closing its httpx2 client. After `close()` every call raises `ConfigurationError` before sending, saying the client is closed, also with injected transports; `newIdempotencyKey` stays usable. PHP/TypeScript/.NET/Go own no connection and have no close; Rust closes on drop. Python docs say to create the client in each worker after a fork.
+- Closing during a call doesn't interrupt it (retries and polls complete). A lazy `iterateSearches` page is a new call, so the next page raises `ConfigurationError`. Python closes its transport after in-flight calls finish.
+- `logger`: optional synchronous hook called with one human-readable string per request attempt, retry or response, never containing either key. Default none; hook exceptions aren't caught.
+- User-Agent: `also-asked-<lang>/<version> (<runtime>/<version>)`, plus a space and `userAgentSuffix` if given, on every request, injected clients included. No other telemetry headers.
+- Proxy and CA trust come from HTTP stack defaults; the only supported change is the injected client. The proxy wire case records whether the stack used `HTTPS_PROXY`, and the SDK's docs page states it.
+- Account's string/debug/repr forms omit `email` and `name`.
 
 ## Requests
 
-- Base URL = origin plus version path. The SDK removes one trailing slash and appends `/account`, `/search` and
-  `/search/{id}` by concatenation, never by reference resolution. `https` is required; plain `http` only to a loopback
-  host, with no opt-out. Loopback is decided on the host as written: `localhost`, a four-part dotted-decimal
-  `127.x.y.z`, or `[::1]`; `0.0.0.0`, `127.1`, `[::ffff:127.0.0.1]` and other forms aren't
-  (`requests/plain-http-non-loopback`).
-- After the one trailing slash is removed, a base URL is a `ConfigurationError` at construction, whose message never
-  contains the key or the URL's userinfo, when (`requests/base-url-refused`):
-  - its path is empty: the `ConfigurationError.emptyBasePath` message says to include `/v1.1`
-    (`requests/base-url-empty-path`);
-  - its path's last segment is exactly `v1`: the API serves v1 there, which charges depth 3 by default and has no
-    query status, so the `ConfigurationError.v1BasePath` message says to use `/v1.1`. Only the last segment counts, so
-    a gateway prefix such as `/v1/alsoasked/v1.1` still works;
-  - its path has an empty segment (`//`);
-  - its path has a segment that is `.` or `..`, including percent-encoded dot segments (`%2e`, `%2E`, and mixed
-    forms such as `.%2E`);
-  - it contains a backslash anywhere;
-  - it contains a control character or whitespace anywhere, leading, trailing or inner: the SDK never trims a base
-    URL, from the option or from `ALSOASKED_BASE_URL`;
+- Base URL = origin + version path. The SDK removes one trailing slash and appends `/account`, `/search` and `/search/{id}` by concatenation, never reference resolution.
+- `https` required; plain `http` only to a loopback host, with no opt-out. Loopback is judged on the host as written: `localhost`, four-part dotted-decimal `127.x.y.z`, or `[::1]`; `0.0.0.0`, `127.1`, `[::ffff:127.0.0.1]` and other forms aren't.
+- After removing one trailing slash, construction refuses a base URL with `ConfigurationError` (message never containing the key or userinfo) when:
+  - its path is empty: `ConfigurationError.emptyBasePath` says to include `/v1.1`;
+  - its last path segment is exactly `v1`: `ConfigurationError.v1BasePath` says to use `/v1.1` (only the last segment counts, so `/v1/alsoasked/v1.1` works);
+  - its path has an empty segment (`//`), a `.`/`..` segment, or a percent-encoded dot segment (`%2e`, `%2E`, mixed forms);
+  - it contains a backslash, or a control character or whitespace anywhere (never trimmed, from the option or `ALSOASKED_BASE_URL`);
   - it has userinfo, a query or a fragment;
-  - its host is empty or isn't ASCII (a punycode `xn--` name is ASCII);
-  - it gives a port outside 1 to 65535, or an empty one (`https://host:/v1.1`, a colon with no digits), which is
-    refused, not read as the scheme's default port. On .NET, whose option is a `System.Uri`, an empty host and a port
-    outside that range can't be built, so those two cases aren't run there; `System.Uri` does accept an empty port
-    (and reports 443 or 80), so .NET runs the empty-port cases and reads the port from `Uri.OriginalString`.
-- Redirects are never followed. A 3xx is an `UnexpectedResponseError` that names the `Location`, or says there was
-  no `Location` header and has no `location` field (`safety/redirect-without-location`); a 3xx whose body is
-  cut off or fails to decompress is that same error, not an `ApiConnectionError`, and isn't retried
-  (`safety/redirect-with-cut-body`); on `POST /search`
-  after an ambiguous attempt it is a `SearchOutcomeUnknownError` instead, with the 3xx's error as its cause, because
-  the search may exist (`safety/redirect-after-ambiguous-post`).
-- Every request sends `Accept: application/json` and the User-Agent. POST /search also sends
-  `Content-Type: application/json`, set by the SDK (a `charset=utf-8` parameter is fine). Bodies are UTF-8 JSON and
-  never compressed. No request sends `Content-Encoding` or `X-Request-Id`.
-- Unset optional fields are omitted, never sent as null. `false` and `0` are sent when the caller set them (Go's
-  `page` and `count` are the exception: a 0 leaves them out, "Names"). Integer
-  fields (`depth`, `page`, `count`) are JSON integer tokens, never `2.0`. Golden request bodies compare parsed JSON.
-- Local validation covers only what would build a malformed request: the API key; the `userAgentSuffix` (printable
-  ASCII only, U+0020 to U+007E: a CR, LF, other control character or non-ASCII character is a `ConfigurationError` at
-  construction, since it would split or corrupt the header, `requests/user-agent-suffix-invalid`); `terms`;
-  `coordinates` as a pair of
-  finite numbers (NaN and ±Infinity raise `InvalidArgumentError` naming `coordinates`); the idempotency key format; the
-  search ID. Everything else goes to the server, and its 422 is surfaced with `fieldErrors`. Failures raise
-  `InvalidArgumentError` naming the parameter, and nothing is sent.
-- A `requestTimeout` of zero or below is a `ConfigurationError` at construction: it isn't a malformed request, but no
-  attempt could ever finish within it (`options/request-timeout-not-positive`).
-- A negative `maxRetries`, `maxRetryWait` or `waitTimeout`, and a NaN or infinite duration where the language takes a
-  plain number for one (PHP, TypeScript and Python), is refused before anything is sent: a client option with a
-  `ConfigurationError` at construction (`options/negative-client-options`, `options/non-finite-durations`), a call
-  option (`waitTimeout`, `deadline`) with an `InvalidArgumentError` naming the argument
-  (`options/wait-timeout-refused`, `options/wait-timeout-non-finite`). An SDK that exposes
-  `startSearchConflictBudget` or `webhookTolerance` as an option refuses a negative value the same way. Zero stays
-  valid wherever it is today: `maxRetries` 0 turns retries off, and `maxRetryWait` 0 and `waitTimeout` 0 are valid.
-  Rust's `u32` and `Duration` can't hold a negative value.
-- `terms` is a non-empty ordered sequence of strings. A bare string is one term. Python rejects `set` and `frozenset`;
-  .NET takes `IReadOnlyList<string>`. The SDK never trims, de-duplicates or rewrites terms. The server checks the body
-  as sent against the spec's `uniqueItems`, so terms that repeat an identical string are a 422 `validation` error on
-  `terms` ("terms: all array items must be unique."), which the SDK surfaces as a `ValidationError`
-  (`requests/exact-duplicate-terms`). Then it trims each term and merges only terms that have become equal, so there
-  can be fewer queries than terms (`decoding/merged-terms`).
-- Search ID: a non-empty run of ASCII letters and digits, checked before the URL is built, and still percent-encoded.
-  No length check. An empty ID never silently calls list-searches.
-- Language and region accept a known constant or a raw code; the server's 422 is the validator. Codes are
-  case-sensitive (`zh-CN`, `gb`; Hebrew is `iw`). `depth` is a plain integer.
+  - its host is empty or isn't ASCII (punycode `xn--` is ASCII);
+  - its port is outside 1–65535 or empty (`https://host:/v1.1`), which is refused, not defaulted. On .NET an empty host and out-of-range port can't be built with `System.Uri`; .NET runs empty-port cases and reads the port from `Uri.OriginalString`.
+- Redirects are never followed. A 3xx is `UnexpectedResponseError` naming `Location`, or saying none was present with no `location` field. A 3xx with a cut-off/failed-decompression body is the same error (not `ApiConnectionError`) and isn't retried; on `POST /search` after an ambiguous attempt it is `SearchOutcomeUnknownError` caused by that error.
+- Every request sends `Accept: application/json` and the User-Agent. `POST /search` also sends `Content-Type: application/json` set by the SDK (`charset=utf-8` fine); bodies are UTF-8 JSON, never compressed. No request sends `Content-Encoding` or `X-Request-Id`.
+- Unset optionals are omitted, never null. `false`/`0` are sent when set (Go's `page`/`count`: 0 omits). Integer fields (`depth`, `page`, `count`) are JSON integer tokens, never `2.0`. Golden bodies compare parsed JSON.
+- Local validation covers only what would build a malformed request: API key; `userAgentSuffix` (printable ASCII U+0020–U+007E; others are `ConfigurationError` at construction); `terms`; `coordinates` as finite numbers (NaN/±Infinity raise `InvalidArgumentError` naming `coordinates`); idempotency key format; search ID. Everything else goes to the server, whose 422 surfaces as `fieldErrors`; invalid values raise `InvalidArgumentError` naming the parameter and send nothing.
+- `requestTimeout` zero/below is `ConfigurationError` at construction. Negative `maxRetries`/`maxRetryWait`/`waitTimeout`, and NaN/infinite durations where languages take plain numbers (PHP/TypeScript/Python), are refused before sending: client options with `ConfigurationError`, call options (`waitTimeout`, `deadline`) with `InvalidArgumentError` naming the argument. An SDK exposing `startSearchConflictBudget`/`webhookTolerance` refuses negatives likewise. Zero stays valid where it is today (`maxRetries` 0 disables retries; `maxRetryWait`/`waitTimeout` 0 valid); Rust's `u32`/`Duration` can't be negative.
+- `terms` is a non-empty ordered string sequence; a bare string is one term. Python rejects `set`/`frozenset`; .NET takes `IReadOnlyList<string>`. The SDK never trims/de-duplicates/rewrites. Identical repeats are 422 `validation` on `terms` ("terms: all array items must be unique."), surfaced as `ValidationError`; the server then trims and merges equal terms, so fewer queries than terms can result.
+- A search ID is a non-empty ASCII alphanumeric run, checked before URL building and still percent-encoded. No length check; an empty ID never silently calls list-searches.
+- Language/region accept a known constant or raw code; the server's 422 is the validator. Codes are case-sensitive (`zh-CN`, `gb`; Hebrew `iw`). `depth` is a plain integer.
 
 ### Injected clients
 
-- TypeScript accepts `fetch` as an alias of `httpClient` for the injected fetch. Passing both is a `ConfigurationError`.
-Injected clients supply only the transport (TLS, proxy, connection pool). The SDK sets the absolute URL and headers on
-every request, and timeouts and no-redirect per request where the stack allows it.
+- TypeScript accepts `fetch` as an alias of `httpClient`; passing both is `ConfigurationError`.
+- Injected clients supply only transport (TLS, proxy, connection pool). The SDK sets absolute URL and headers on every request, plus timeouts and no-redirect per request where the stack allows.
 
 | Stack | Rule |
 |---|---|
@@ -816,10 +648,9 @@ every request, and timeouts and no-redirect per request where the stack allows i
 | Rust | A `Transport` implementation, which must not follow redirects (the trait's doc says so). `examples/custom_transport.rs` builds its `reqwest::Client` with `redirect(Policy::none())`. |
 | Go | A shallow copy of the injected `*http.Client` with its own `CheckRedirect` (returning `http.ErrUseLastResponse`) and `Timeout = 0`, sharing its Transport and Jar. |
 
-### PHP timeout options per client (settled at the stub step)
+### PHP timeout options per client
 
-Measured on 2026-12-06 against the mock server's slow-headers and slow-body cases (Guzzle 7.17.0 and 8.6.0, curl and
-stream handlers, `allow_url_fopen` on and off; Symfony HttpClient 8.2.0 curl and native):
+Measured on 2026-12-06; see [DECISIONS.md](DECISIONS.md#php-timeout-options-per-client).
 
 | Client and handler | Connect | Header phase | Body inactivity | Total |
 |---|---|---|---|---|
@@ -828,138 +659,40 @@ stream handlers, `allow_url_fopen` on and off; Symfony HttpClient 8.2.0 curl and
 | Guzzle 8, stream | `read_timeout` (`connect_timeout` is ignored) | `read_timeout` (default 60 s) | `read_timeout` | `timeout` |
 | Symfony curl and native | `timeout` | `timeout` (inactivity) | `timeout` | `max_duration` |
 
-- No PHP client bounds the time to response headers on its own, so PHP documents `requestTimeout` as an inactivity
-  limit until the headers arrive. Where one option covers both phases (Guzzle curl low-speed,
-  Guzzle 8 stream `read_timeout`, Symfony `timeout`), the SDK sets it to the larger of `requestTimeout` and the body
-  inactivity limit. Guzzle's `timeout` and Symfony's `max_duration` are totals and carry only the remaining
-  `deadline` or `waitTimeout`, never `requestTimeout` (Guzzle 7's stream `timeout` is the exception: it is idle).
-- curl's low-speed check averages over its window, so after a fast start it fires up to a few seconds late; a PHP
-  runner on curl allows for that in the slow-body wire case.
-- An injected Guzzle client gets `connect_timeout`, `read_timeout` and `timeout` (the remaining deadline only), plus
-  a throwing `progress` callback for the header phase on Guzzle 8; an injected Guzzle 7 client, on curl or on the stream
-  handler, therefore has no header-phase bound except the deadline, which the SDK's docs page says, and a runner on
-  Guzzle 7 reports `wire/injected-client-timeouts#request-timeout` not-applicable under its `requires` ("Runners").
-  Symfony native reports a header-phase timeout as a
-  plain `TransportException` and Guzzle 7 stream as a `ConnectException`, so the SDK maps a timeout by the elapsed
-  time against the limit, not by the exception class.
+- No PHP client bounds time to response headers on its own, so PHP documents `requestTimeout` as an inactivity limit until headers arrive. Where one option covers both phases (Guzzle curl low-speed, Guzzle 8 stream `read_timeout`, Symfony `timeout`), the SDK sets it to the larger of `requestTimeout` and body inactivity limit. Guzzle `timeout` and Symfony `max_duration` are totals carrying only remaining `deadline`/`waitTimeout`, never `requestTimeout` (Guzzle 7 stream `timeout` is idle).
+- curl's low-speed check averages over its window, firing up to a few seconds late after a fast start; a curl runner allows for that in the slow-body wire case.
+- An injected Guzzle client gets `connect_timeout`, `read_timeout`, `timeout` (remaining deadline only), plus a throwing `progress` callback for headers on Guzzle 8; injected Guzzle 7 on curl/stream has no header-phase bound except the deadline (docs state this), and a Guzzle 7 runner reports `wire/injected-client-timeouts#request-timeout` not-applicable under `requires`. Symfony native reports a header timeout as `TransportException` and Guzzle 7 stream as `ConnectException`, so the SDK maps timeouts by elapsed time, not exception class.
 
-### Redirected requests in .NET (settled at the stub step)
+### Redirected requests in .NET
 
-Both .NET handlers rewrite the request's URI when they follow a redirect: `SocketsHttpHandler`'s `RedirectHandler`
-sets the new URI (and turns a redirected POST into a GET), and .NET Framework's `HttpClientHandler` copies
-`HttpWebResponse.ResponseUri` back into `RequestMessage.RequestUri` (it also changes for a response with
-`Content-Location`). So after each response the SDK compares `response.RequestMessage.RequestUri` with the URI it
-sent and raises `UnexpectedResponseError` naming both hosts when they differ (the `UnexpectedResponseError.injectedRedirect`
-template, whose `{sentHost}` and `{finalHost}` are those hosts; no other SDK uses it, and no scenario asserts it: the
-mock server fails a session that gets a request on the redirect's other host, and an injected default client that
-follows a redirect to a name that doesn't resolve ends in `ApiConnectionError`). The check only detects a redirect an
-injected client followed: by then `X-Api-Key` has already gone to the other host, which is why the README tells
-callers to set `AllowAutoRedirect = false`.
+Settled at the stub step; see [DECISIONS.md](DECISIONS.md#redirected-requests-in-net).
+
+- Both .NET handlers rewrite the request URI on redirect: `SocketsHttpHandler`'s `RedirectHandler` sets the new URI (redirected POST becomes GET); .NET Framework `HttpClientHandler` copies `HttpWebResponse.ResponseUri` into `RequestMessage.RequestUri` (also changing on response `Content-Location`).
+- After each response the SDK compares `response.RequestMessage.RequestUri` with the URI sent and raises `UnexpectedResponseError` naming both hosts when different (`UnexpectedResponseError.injectedRedirect` with `{sentHost}`/`{finalHost}`; no other SDK uses it, no scenario asserts it). It detects only an injected client's redirect, after `X-Api-Key` has gone to the other host; the README says to set `AllowAutoRedirect = false`. The mock fails sessions receiving requests on the other host; an injected default client following a redirect to an unresolvable name ends in `ApiConnectionError`.
 
 ## Responses
 
-- Compression: PHP sends `Accept-Encoding: gzip` when ext-zlib is loaded and decodes only when the response says
-  `Content-Encoding: gzip` and the body starts with `1f 8b`. .NET sends `Accept-Encoding: gzip` on every request and
-  wraps the stream in GZipStream when the response still carries `Content-Encoding: gzip`. Go sets
-  `Accept-Encoding: gzip` itself, including with an injected transport and overriding `DisableCompression`, and
-  decodes the body itself after the bounded read. TypeScript never sets the header; the stack negotiates and
-  decodes. Python never sets it either, but httpx2 builds it from the decoders it can import (`zstd` with Python
-  3.14 or later, or with backports.zstd) and the SDK decodes the body itself, so the SDK decodes every encoding
-  httpx2 asks for. A runner gates each encoding case on what the runtime asks for, as the API answers, never on what
-  the SDK can decode. Rust's built-in transport sets `Accept-Encoding: gzip` itself and decodes gzip itself as a
-  multi-member stream; reqwest's gzip feature is not used. A response that still has `Content-Encoding` (a
-  `br` 200, say) is an `UnexpectedResponseError`, never retried, whose message names the encoding
-  (`edge/rust-br-on-200`). Every SDK does the same for a 2xx whose `Content-Encoding` it can't decode, whatever its
-  stack does with the bytes (`edge/unknown-content-encoding-on-200`). An empty body stays empty even when
-  `Content-Encoding` names an encoding: a 204 or other empty successful response isn't decompressed and doesn't fail
-  decoding (`wire/empty-compressed-body`). Concatenated gzip members decode as one stream. After a complete gzip
-  member, bytes that do not start another gzip member are ignored; a second member that starts with the gzip magic
-  (`1f 8b`) and is truncated or corrupt is a read failure (`wire/compressed-body#gzip-concatenated`,
-  `wire/compressed-body#gzip-trailing-bytes`, `wire/compressed-body-short#gzip-second-member-truncated`).
-- TypeScript can't see a gzip stream that is whole but for its trailer, because Node, Bun and Deno decode inside
-  `fetch` with a lenient final flush, so `wire/compressed-body-short#gzip-no-trailer` isn't run for it. It still
-  treats a compressed 2xx body that stops inside its JSON document as a cut-off transfer (`gzip-half`).
-- Unknown fields are ignored at every level; strict decoding happens only in tests of these fixtures. Null lists
-  become empty lists. A 2xx never fails on a missing or null field other than `id`; "Decoding" states what each
-  missing field decodes to. A wrong-typed scalar, a fractional number in an integer field, or a number outside the
-  field's declared int32/int64 range decodes like a missing field (its manifest default, or null where the field is
-  nullable). Whether a JSON number is integral and within an integer field's range is judged from its exact JSON
-  token, not from its IEEE-754 double rounding: `2147483647.0000000001` is not integral for an int32 field, and
-  `9223372036854775808.0` is out of int64 range. Integer fields accept JSON numbers with an integral mathematical
-  value (`52`, `52.0`, `1.1e2`) within the declared range; numeric coordinates accept any JSON number whose double
-  value is finite (`1.7976931348623157e308`; `1e400` is finite JSON but infinite as a double and decodes to null).
-  A null or wrong-typed scalar list item decodes to its item type's default (`0`, `""`, `false`, and so on), not the
-  list's default. An `id` (of a search, the account or a history item) that is missing, null or not a JSON string
-  fails the call with `UnexpectedResponseError` (`decoding/2xx-without-id`; `decoding/wrong-typed-scalars`,
-  `decoding/exact-number-tokens`).
-- A 2xx body that starts with a UTF-8 byte order mark isn't JSON text: an `UnexpectedResponseError`, as for a webhook
-  body, even when the stack's decoder would strip it (`decoding/2xx-with-bom`).
-- A timestamp decodes only from an RFC 3339 date-time with `Z` or a numeric offset (`2026-12-01T12:00:00Z`,
-  `2026-12-01T17:30:00+05:30`; `T` and `Z` may be lower case, as RFC 3339 allows), converted to UTC. A fraction of
-  any length is truncated to the language's precision, never rounded (`decoding/timestamp-forms`). A zone-less value
-  (never read as local time), a date alone, another format (`Tue, 01 Dec 2026 12:00:00 GMT`, a space for the `T`), a
-  date or time that doesn't exist, a timestamp whose UTC conversion falls outside
-  `0001-01-01T00:00:00Z` through `9999-12-30T22:00:00Z`, or a value that isn't a string decodes as if the field were
-  missing: the Unix epoch, or null where the field is nullable ("Decoding"; `decoding/unusable-timestamps`).
-- Status and results are independent on the wire and are decoded as sent, never cross-checked: an `error` query can
-  carry results, and an older `success` query can have `results: null`.
-- `Search` and `SearchSummary` expose one nullable `coordinates`, set only when the wire `latitude` and `longitude`
-  are both non-null.
-- A deleted search (`deleted: true`, with `id`, `createdAt` and `updatedAt` set and the rest null) decodes to a
-  `Search` with `isDeleted` true and empty `queries`.
-- `isComplete` is true for `success`, `no_results` and `error`. For an unknown status, a null one included
-  (`decoding/missing-fields-search`), it is true exactly when the wire `queries` was non-null, the same rule the wait
-  helper stops on. The known unfinished statuses (`queueing`, `pending`, `running`, `fetching`) are never complete,
-  even when `queries` is present, and the wait helper keeps polling on them by the same rule
-  (`decoding/unfinished-status-with-queries`).
-- `Account.credits` comes from the body only, never from `X-AlsoAsked-Credits`, which is `meta.credits`
-  (`decoding/account-credits-from-body`).
-- Open enums: properties keep the raw string, with constants and helpers for comparison. PHP enum-valued response
-  properties are `final readonly` value objects (the `valueObject.*` rows) with `->value`, a nullable known case and
-  `is()`; a property whose wire value can be null is a nullable value object. PHP inputs take `Language|string` and
-  `Region|string`.
-- Locale constants come from `spec/locales.json`, named from the code in each language's form (`caseRules` in
-  `names.json`, with the `const.Language.*` and `const.Region.*` rows as examples), each with the English name in its
-  doc comment. `cu` and `kp` have no constants. Each SDK commits its generated constants with the ecosystem's
-  generated-file marker, and CI fails on drift. `tools/spec.py` writes `spec/locales.json` from the pinned spec's
-  codes and the reviewed names in `spec/locale-names.json`; the pinned spec dropped `cu` and `kp`,
-  and the check fails if a pinned spec lists them again.
-- `meta: ResponseMeta` sits on every top-level object a call returns (Account, SearchPage, Search) and is excluded
-  from equality and serialisation, and absent on objects parsed from webhooks. For `performSearch` and
-  `waitForSearch` it is the last response's, with `idempotencyKey` and `replayed` carried over from the POST. On a call
-  that sent no POST, `idempotencyKey` is absent and `replayed` is `false` (`spec/models.json`'s
-  `ResponseMeta.replayed`, the contract's model, is a non-optional boolean; the OpenAPI spec sends the header only on
-  a replay, with the value `true`). `replayed` is `true` only when the `Idempotent-Replayed` header, trimmed of spaces
-  and tabs, is `true` compared ASCII case-insensitively (`True` counts); any other value (`1`, `yes`, `false`, an
-  empty value) or no header is `false` (`idempotency/replayed-header-values`). Iterator items carry no `meta`. `deleteSearch` returns the DELETE's `ResponseMeta`.
-- `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` are each optional on `meta` and every error, never
-  zero-filled. Every error scenario states which are present.
-- A response header that occurs more than once counts as missing, whatever the stack does with repeats. A stack that
-  joins them with a comma and a space (Fetch) gives a joined value: `Retry-After`, `X-RateLimit-*` and `X-AlsoAsked-Credits` then
-  fail their grammar ("Rate limits"), and an `X-Request-Id` or `CF-Ray` value that contains a comma counts as missing
-  (`rate-limits/repeated-response-headers`).
-- No SDK sends `results_format`: `getSearch`, `waitForSearch` and every poll rely on its server default, `tree`
-  ("Server defaults"), and decode each result's children from its `results`.
-- `Search.queries` is a list on every `Search`. Match queries by `query.term`, not by index. `query.status` and
-  `Query.isSuccess` are the only signals for why `Query.results` is empty, and a `success` query can still have an
-  empty list.
+- Encoding: PHP sends `Accept-Encoding: gzip` with ext-zlib and decodes only when the response says gzip and the body starts `1f 8b`. .NET sends gzip encoding and wraps GZipStream when the response still says gzip. Go sets and decodes gzip itself (overriding `DisableCompression`, injected transports included). Rust sets and decodes gzip itself as a multi-member stream (no reqwest gzip feature). TypeScript never sets it (the stack negotiates). Python never sets it either, but httpx2 builds it from importable decoders (`zstd` on Python 3.14+ or backports.zstd) and the SDK decodes what is asked for. Runners gate encoding cases on what the runtime asks for, not SDK decoding.
+- A response still carrying `Content-Encoding` (e.g. a `br` 200) is `UnexpectedResponseError`, never retried, message naming the encoding; same for any 2xx the SDK can't decode. Empty bodies stay empty regardless of encoding (204 and other empty successes aren't decompressed or failed).
+- Concatenated gzip members decode as one stream; bytes after a complete member not starting another are ignored; a second `1f 8b` member that is truncated or corrupt is a read failure. TypeScript skips the no-trailer case (lenient `fetch` flush) but still treats a compressed 2xx stopping inside JSON as cut off.
+- Unknown fields are ignored at every level (strict only in fixture tests); null lists become empty. A 2xx fails only on missing/null `id`; "Decoding" gives missing-field values.
+- A wrong-typed scalar, fractional integer or out-of-range number decodes like missing; integrality/range use exact JSON tokens, not double rounding (`2147483647.0000000001` isn't int32; `9223372036854775808.0` is out of int64). Integer fields accept integral mathematical values (`52`, `52.0`, `1.1e2`); coordinates accept any finite double. A null/wrong-typed list item gets its item default. Missing/null/non-string `id` fails with `UnexpectedResponseError`.
+- A 2xx starting with a UTF-8 BOM isn't JSON: `UnexpectedResponseError`, even if the stack would strip it.
+- Timestamps decode only from RFC 3339 with `Z` or a numeric offset (case-insensitive `T`/`Z`), converted to UTC; fractions truncate, never round. Zone-less, date-only, other formats, nonexistent times, UTC outside `0001-01-01T00:00:00Z`..`9999-12-30T22:00:00Z`, or non-strings decode as missing (epoch, or null if nullable).
+- Status and results are independent (an `error` query may carry results; a `success` query may have null results). `coordinates` is set only when both wire coordinates are non-null. A deleted search decodes with `isDeleted` true and empty queries.
+- `isComplete` is true for `success`, `no_results`, `error`; for unknown/null status, iff wire `queries` was non-null (the wait stop rule). Known unfinished statuses never complete even with queries, and wait keeps polling.
+- `Account.credits` comes from the body only, never `X-AlsoAsked-Credits` (which is `meta.credits`).
+- Open enums keep their raw string with constants/helpers. PHP response enum properties are `final readonly` value objects with `->value`, nullable known case and `is()`; nullable wire values give nullable objects. PHP inputs take `Language|string` and `Region|string`.
+- Locale constants come from `spec/locales.json`, named by `caseRules` with English names in doc comments; `cu`/`kp` have none. Generated constants are committed with the ecosystem marker and CI drift-checked. `tools/spec.py` writes `locales.json` from spec codes and `spec/locale-names.json`, failing if the spec lists `cu`/`kp` again.
+- `meta` sits on returned Account, SearchPage and Search, excluded from equality/serialisation, absent from webhook objects. `performSearch`/`waitForSearch` use the last response's, with `idempotencyKey`/`replayed` from the POST. With no POST, `idempotencyKey` is absent and `replayed` false. `replayed` is true only when `Idempotent-Replayed` (trimmed spaces/tabs) equals `true` ASCII case-insensitively; else false.
+- Iterator items have no `meta`; `deleteSearch` returns the DELETE's `ResponseMeta`. `requestId`, `rayId`, `credits`, `rateLimit`, `retryAfter` are optional on `meta` and errors, never zero-filled; every error scenario states presence.
+- Repeated headers count as missing; comma-joined repeats (Fetch) make `Retry-After`, `X-RateLimit-*`, `X-AlsoAsked-Credits` fail grammar, and `X-Request-Id`/`CF-Ray` containing a comma count as missing.
+- No SDK sends `results_format`: `getSearch`, `waitForSearch` and polls rely on server default `tree`, decoding children from `results`.
+- `Search.queries` is always a list; match by `query.term`, not index. `query.status`/`Query.isSuccess` are the only empty-results signals, and a `success` query may still be empty.
 
 ### Decoding (generated)
 
-`Missing decodes to` is what a field decodes to when the key is absent (owner decision, 2026-12-06): a field the spec
-makes nullable decodes to null and is nullable in the model; a non-nullable one decodes to its type's default (`""` for
-strings and enums, `false`, `0`, an empty list, and the Unix epoch `1970-01-01T00:00:00Z` for timestamps) and is
-non-nullable in the model. A null where the spec doesn't allow one decodes the same way, and so does a timestamp
-that isn't an RFC 3339 date-time with an offset ("Responses"). `id` is the one exception: without it, or when it
-isn't a JSON string, decoding fails with `UnexpectedResponseError`. A wrong-typed scalar, a fractional number in an
-integer field, or a number outside the field's declared int32/int64 range decodes like a missing field; whether a
-JSON number is integral and in range is judged from its exact JSON token, not from its IEEE-754 double rounding.
-Integer fields accept JSON numbers with an integral mathematical value (`52`, `52.0`, `1.1e2`) within the declared
-range, and numeric coordinates accept any JSON number whose double value is finite ("Responses";
-`decoding/wrong-typed-scalars`, `decoding/exact-number-tokens`). A null or wrong-typed scalar list item decodes to
-its item type's default (`0`, `""`, `false`, and so on), not the list's default ("Responses";
-`decoding/wrong-typed-scalars` s9). The webhook envelope's `eventId`, `type` and `environment` are null for a v1
-body. Lists decode null and absent to an empty list.
+`Missing decodes to` gives the absent-key decode: nullable fields decode to null, non-nullable ones to the type default (`""`, `false`, `0`, empty list, epoch), except `id`, whose absence/null/non-string fails decoding with `UnexpectedResponseError`. Null where disallowed and unusable timestamps decode the same way; wrong-typed/out-of-range numbers and list items decode like missing fields (item default), with integrality/range from the exact JSON token. Webhook v1 envelope `eventId`/`type`/`environment` are null; null/absent lists decode empty.
 
 <!-- BEGIN generated: decoding -->
 | Model | Field | Wire | Type | Null on the wire | Always present | Missing decodes to | Note |
@@ -1022,86 +755,26 @@ body. Lists decode null and absent to an empty list.
 | `WebhookEvent` | `environment` | `environment` | Environment (open enum) | no | yes | `null` | null for a v1 body |
 | `WebhookEvent` | `search` | `*` | Search | no | yes | the remaining fields, decoded as Search | recorded exception: the remaining fields become search |
 <!-- END generated: decoding -->
-
 ## Errors
 
-Specific classes are chosen by the error type: the body's `status` field when the body is a JSON object and
-`status` is a string. A response with no type or an unknown type is a generic `ApiError` carrying the HTTP status. The
-one status that decides the class is 429: every 429 is a `RateLimitError` whatever its body, with no type, an unknown
-type or another known type such as `not_found`, and is retried as a 429; its `type` keeps the body's raw type when it
-has one (`errors/any-429-is-rate-limit`). An unknown type is kept as the raw string in
-`type`, so callers can still branch on a type the SDK doesn't know yet (`errors/unknown-type-under-known-status`). Bodies are parsed leniently as any JSON
-value (Cloudflare sends RFC 9457 JSON whose `status` is an integer).
-
-- Hierarchy: everything extends `AlsoAskedError`, except in Go and Rust. Classes for responses extend `ApiError`.
-  `SearchOutcomeUnknownError` is not a subclass of the connection, timeout or server errors, and neither
-  `WebhookMalformedBodyError` nor `WebhookBodyTooLargeError` is a subclass of `WebhookVerificationError`. Suffix
-  `Error` (`Exception` in PHP and .NET); PHP's live in `AlsoAsked\Api\Exception`. Rust uses `ErrorKind` variants.
-- `retryable` means "sending this exact call again is safe". It is false on `SearchOutcomeUnknownError`, because a
-  second `performSearch` generates a new key and can create and charge a second search; its message, doc comment and
-  the README show the safe resend with `error.idempotencyKey`, the terms in the same order, within 24 hours.
-- The same reasoning makes `retryable` false on every error `performSearch` raises once the search ID is known: a
-  poll failed after the POST's 2xx, so the search exists and is charged, and a second `performSearch` generates a new
-  key and creates another. This holds whatever the class (`ServerError`, `RateLimitError`, `ApiError`,
-  `ApiConnectionError`, `ApiTimeoutError`, `UnexpectedResponseError`); the class, its parent, `type` and `statusCode`
-  stay what the failed poll gives, and the error carries `searchId`. The message adds `suffix.searchKnown` ("Message
-  templates") after the class's message and before the request-ID sentence, which stays the last sentence: the search
-  was created, to keep waiting call `waitForSearch` with its ID and don't perform it again. The errors of
-  `waitForSearch` and of every other call keep the class's own `retryable`, because calling `waitForSearch(id)` again
-  is safe; `SearchWaitTimeoutError` and `SearchDeletedError` are already false and keep their own messages, and a
-  `NotFoundError` (a typed `not_found`: the search is gone from the history, so waiting would 404 again) is false by
-  its own `retryable` and has no `suffix.searchKnown`, since its message mustn't send the caller to `waitForSearch`
-  (`lifecycle/poll-three-typed-500`, `lifecycle/perform-search-poll-error-is-not-retryable`,
-  `lifecycle/poll-fails-after-retried-post`).
-- `ServerError` (a typed `internal_server`) means the request created no charged search, or had its incomplete terms
-  set to `error` and refunded; its doc comment says so. An untyped 500 is ambiguous on POST /search.
-- A non-2xx response whose body is cut off or fails to decompress keeps its status, headers and metadata and has no
-  type: it is classified and retried like an untyped response of that status (`ApiError`, or `RateLimitError` for a
-  429), never `ApiConnectionError`, which is for a 2xx body. A 3xx whose body is cut off or fails to decompress isn't
-  one of these: it stays the redirect error of the bullet on redirects, and isn't retried.
-- An untyped 404 or 405 didn't come from the app (the API hosts answer unknown paths and methods with
-  `unknown_endpoint` and `method_not_allowed`); its message says so and to check the base URL and method. An untyped
-  403 says the request was blocked before it reached the API.
-- Request IDs: every response's `X-Request-Id` is in `meta.requestId`, an opaque string. Errors carry `attempts` and
-  the flat lists `requestIds` and `rayIds` of the IDs seen in order, all from the failing request's attempts (those
-  after the call's last successful response); `requestId` is the last value in `requestIds`, and `rayId`, `credits`,
-  `rateLimit` and `retryAfter` come from the last response among those attempts, never from an earlier successful one
-  (`lifecycle/poll-faults-after-success`). An error raised between requests (a bound reached in a poll gap, or
-  `SearchDeletedError` on a 200) belongs to the request that got the call's last response.
-  `CF-Ray` is captured as `rayId` from the header or the Cloudflare JSON `ray_id`. The usable `CF-Ray` header wins
-  over the body; without one, the body `ray_id` counts only for a response of 300 or above and only when it is a
-  non-empty JSON string without a comma. A repeated, empty or comma-joined header, a body `ray_id` that is not a
-  non-empty string without a comma (including a number, boolean, null or array), and a 2xx body's `ray_id` count as
-  absent. The SDK doesn't send `X-Request-Id`.
-- Every message of an error from a call that sent a request, or that was cut before it could, ends with the request-ID sentence (the "Message rules"
-  and `suffix.*` templates below): `Request IDs: a, b.` with every request ID of the failing request's attempts in
-  order; with none, the Ray ID, the time the last response arrived and the endpoint, `No request ID; Ray ID x, last
-  response at 2026-12-01T12:00:01Z, GET /account.`; with no response at all, the time the last attempt was sent; with
-  no request sent at all (`attempts` 0: the call's deadline or context had already passed before its first attempt),
-  `No request was sent, GET /account.`, with the method and path of the request it
-  would have sent first (`lifecycle/deadline-passed-before-first-attempt`). The
-  string form is the message. An error `performSearch` raises once the search ID is known has `suffix.searchKnown`
-  just before it. Expansion derives the sentence into the message parts of every error a call that sent
-  a request raises ("Scenario sources"), so the scenarios assert it throughout (`edge/html-502`, `edge/alb-503`,
-  `errors/200-not-json`, `lifecycle/poll-faults-after-success`).
-- Times in messages are RFC 3339 in UTC, to the second (`2026-12-02T12:00:00Z`).
-- A typed response's message is the body's `message`, with its class's template where it has one; an unknown type
-  with a string `message` gives that message too (`errors/unknown-type-under-known-status`). An untyped response's is
-  the first shape in "Messages for untyped responses" that matches: Cloudflare's JSON says only what Cloudflare
-  returned and its Ray ID, plus the wait for its 1015 429 (`edge/cloudflare-json-524`, `edge/cloudflare-json-1015`),
-  and a response without `Content-Type` says it had an empty body, with `contentType` absent
-  (`edge/empty-error-body`). A typed 429 without a usable `Retry-After` says to wait before retrying
-  (`rate-limits/missing-retry-after`).
-- An `InvalidArgumentError` message names the argument in the SDK's own spelling, as its `argument` field does
-  (`requests/bad-search-ids`).
-- A serialised error keeps the fields and drops the transport cause.
-- Message templates use `{concept}` placeholders, which each SDK fills from its column of the names table, and
-  `{call.performSearchWithKey}` and `{call.waitForSearch}`, which it fills with its call form from the "Call forms"
-  table, so a filled template reads as a valid call: Python `perform_search(terms, idempotency_key="…")`, Go
-  `WaitForSearch(ctx, "…")`. `startSearch`'s `SearchOutcomeUnknownError` also points to `performSearch` with the key,
-  which replays the search and waits for it (`idempotency/conflict-exhaustion-start-search`).
-  `tools/messages.py` renders each scenario error's message from these tables with Python's names and fails on a
-  `messageContains` part the message doesn't hold, or a `messageNotContains` part it does.
+- The class comes from the body's `status` when the body is a JSON object with a string `status`. No type or an unknown type gives generic `ApiError` with the HTTP status; an unknown type stays in `type` as the raw string. Bodies parse leniently as any JSON value (Cloudflare sends RFC 9457 JSON with integer `status`).
+- 429 decides the class regardless of body (none, unknown, or another known type): every 429 is `RateLimitError`, retried as a 429, keeping the raw `type` when present.
+- Hierarchy: everything extends `AlsoAskedError` except in Go and Rust; response classes extend `ApiError`. `SearchOutcomeUnknownError` isn't a subclass of connection, timeout or server errors, and `WebhookMalformedBodyError`/`WebhookBodyTooLargeError` don't subclass `WebhookVerificationError`. Suffix `Error` (`Exception` in PHP/.NET; PHP's in `AlsoAsked\Api\Exception`). Rust uses `ErrorKind`.
+- `retryable` means resending this exact call is safe. It's false on `SearchOutcomeUnknownError` (a new `performSearch` generates a new key and can charge again); its message, doc comment and README show the safe resend with `error.idempotencyKey`, same terms in order, within 24 h.
+- `retryable` is false on every error `performSearch` raises after the search ID is known (a poll failed after the POST 2xx). Class, parent, `type`, `statusCode` stay the failed poll's, and the error carries `searchId`; its message adds `suffix.searchKnown` ("Message templates") before the request-ID sentence.
+- `waitForSearch` and other calls keep the class's `retryable`: calling `waitForSearch(id)` again is safe. `SearchWaitTimeoutError`/`SearchDeletedError` are false and keep their messages; `NotFoundError` (typed `not_found`) is false without `suffix.searchKnown`.
+- `ServerError` (typed `internal_server`) means no charged search, or incomplete terms became `error` and were refunded; its doc comment says so. An untyped 500 is ambiguous on POST /search.
+- A non-2xx response with a cut-off or failed-decompression body keeps status/headers/metadata with no type: classified and retried like an untyped response of that status (`ApiError`, or `RateLimitError` for 429), never `ApiConnectionError` (for 2xx bodies). A 3xx with such a body stays the redirect error and isn't retried.
+- An untyped 404/405 didn't come from the app (unknown paths/methods return `unknown_endpoint`/`method_not_allowed`); its message says to check base URL and method. An untyped 403 says the request was blocked before the API.
+- Every response's `X-Request-Id` is `meta.requestId`. Errors carry `attempts` and flat `requestIds`/`rayIds` from the failing request's attempts (after the last successful response); `requestId` is the last of `requestIds`, and `rayId`, `credits`, `rateLimit`, `retryAfter` come from the last response among them, never an earlier success. An error raised between requests (a bound in a poll gap, or `SearchDeletedError` on a 200) belongs to the request that got the last response.
+- `CF-Ray` becomes `rayId` from header or Cloudflare JSON `ray_id`. A usable header wins; else body `ray_id` counts only for status 300+ as a non-empty string without a comma. Repeated/empty/comma-joined headers, unusable body `ray_id` (number, boolean, null, array), and a 2xx body's `ray_id` count absent. The SDK never sends `X-Request-Id`.
+- Every message of an error from a call that sent a request, or was cut before it could, ends with the request-ID sentence ("Message rules" and `suffix.*` templates): `Request IDs: a, b.` listing the failing request's attempt IDs in order.
+- With no request IDs: `No request ID; Ray ID x, last response at 2026-12-01T12:00:01Z, GET /account.` (or the last attempt's send time if no response); with no request sent (`attempts` 0: deadline/context already passed), `No request was sent, GET /account.` with the method and path it would have sent first.
+- The string form is the message. An error `performSearch` raises after the search ID is known has `suffix.searchKnown` just before the sentence. Expansion derives it into message parts ("Scenario sources"). Times are RFC 3339 UTC to the second.
+- A typed response's message is the body's `message`, with its class template where one exists; an unknown type with a string `message` gives that message. An untyped response uses the first matching shape in "Messages for untyped responses"; a typed 429 without usable `Retry-After` says to wait before retrying.
+- An `InvalidArgumentError` message names the argument in SDK spelling, matching `argument`. A serialised error keeps fields and drops the transport cause.
+- Message templates fill `{concept}` from each SDK's names column and `{call.performSearchWithKey}`/`{call.waitForSearch}` from "Call forms", so a filled template is a valid call. `startSearch`'s `SearchOutcomeUnknownError` also points to `performSearch` with the key, which replays and waits.
+- `tools/messages.py` renders each scenario error's message from these tables with Python names and fails on a `messageContains` part missing or `messageNotContains` part present.
 
 ### Error table (generated)
 
@@ -1272,7 +945,6 @@ How each SDK writes the calls its messages tell callers to make, so a filled tem
 | `{call.performSearchWithKey}` | `performSearch($terms, new SearchOptions(idempotencyKey: "{idempotencyKey}"))` | `performSearch(terms, { idempotencyKey: "{idempotencyKey}" })` | `PerformSearchAsync(terms, new SearchOptions { IdempotencyKey = "{idempotencyKey}" })` | `perform_search(terms, idempotency_key="{idempotencyKey}")` | `perform_search(terms).idempotency_key("{idempotencyKey}".parse()?)` | `PerformSearch(ctx, terms, &alsoasked.SearchOptions{IdempotencyKey: "{idempotencyKey}"})` |
 | `{call.waitForSearch}` | `waitForSearch("{searchId}")` | `waitForSearch("{searchId}")` | `WaitForSearchAsync("{searchId}")` | `wait_for_search("{searchId}")` | `wait_for_search("{searchId}")` | `WaitForSearch(ctx, "{searchId}")` |
 <!-- END generated: errors -->
-
 ## Retries, timeouts and deadlines
 
 The retry rule is by response class, not a closed status list.
@@ -1288,137 +960,36 @@ The retry rule is by response class, not a closed status list.
 | 3xx | Never | Never |
 | 400, 401, 402, 403, 404, 422 | Never (DELETE 404: below) | Never |
 
-- `maxRetries` covers no-response, 5xx and 429 retries of one request, except a poll's 429s (below, "Searching and
-  waiting"). `maxRetryWait` applies to 429s only, and only a delay beyond
-  it raises: `maxRetryWait: 0` still retries a 429 whose delay is 0 (`rate-limits/max-retry-wait-zero`).
-- A 5xx's `Retry-After` (Cloudflare adds 30 to 120 s to some) doesn't set the wait: 5xx retries use backoff, so the
-  blocking times below hold, and the error still reports the parsed value as `retryAfter`. Only a 429's and a 409's
-  `Retry-After` set a wait.
-- After any ambiguous attempt, every later POST attempt of the call sends `async: true`, so no retry holds a second
-  synchronous server wait. Retries reuse the key and the body; only `async` may change.
-- Backoff without `Retry-After`: retry n waits `min(backoffCap, backoffBase × 2^(n−1))` times a factor drawn
-  uniformly from [0.5, 1.0]. n counts that request's retries so far, the ones `maxRetries` covers (no response, 5xx
-  and 429), this one included; 409 retries keep their own count below. A poll's 429 isn't one of those, so for it n
-  counts the 429s that poll has had in a row, this one included, and starts again after any other response, which
-  keeps a poll that is answered with 429 over and over from being retried about once a second for the whole wait
-  (`rate-limits/poll-429-backoff-grows`).
-- Jitter: the SDK draws once from its randomness seam for each sleep that has jitter (a backoff, a 429's or a 409's
-  `Retry-After` sleep), in the order it sleeps, and never for a poll gap or for an attempt that ends the call. A
-  scenario's `random` list gives the draws in turn; after it runs out, its last value repeats
-  (`clock/jitter-draw-order`). An attempt that ends the call (no retry remains, a 429 beyond `maxRetryWait`, a
-  non-retryable status, a bound already passed or a cancel when its response arrives) draws nothing, so the next
-  sleep of a later call gets the next unused draw, not the one after it (`clock/no-jitter-draw-for-ending-attempt`).
-  A sleep that starts and is then cut, at a bound or by cancellation, still takes its draw: the SDK needs the jittered
-  length to know whether the sleep passes the bound (`clock/cut-sleep-takes-its-jitter-draw`,
-  `cancel/cancel-during-conflict-sleep`).
-- A 409 whose body is a JSON object with `status` exactly `idempotency_key_in_progress` is counted separately from
-  `maxRetries`: retry n waits `min(conflictIntervalCap, max(Retry-After,
-  conflictMinimumWait) × 2^(n−1))` plus the Retry-After jitter, where a missing or unusable `Retry-After` counts as
-  0, so `conflictMinimumWait` sets the floor; it is never backoff (`rate-limits/conflict-without-usable-retry-after`). `performSearch` keeps retrying a 409 until
-  `waitTimeout` or the deadline; `startSearch` stops after `startSearchConflictBudget`, measured from the call's start
-  like `waitTimeout`: its last sleep is cut at the budget, then it raises. When either runs out, the SDK
-  raises `SearchOutcomeUnknownError`, whose message adds that the key becomes usable again within 6 minutes. A 409
-  sleep that returns late past the conflict budget or another active bound still ends the call before another POST,
-  and the error keeps the 409 message whenever the last response was that typed 409
-  (`idempotency/conflict-sleep-returns-late-start-search`,
-  `idempotency/conflict-sleep-returns-late-perform-search`); a later attempt that got no response leaves that last
-  response in place (`idempotency/conflict-then-lost-response`). Any
-  other 409 (a proxy's HTML, a body without that `status`) isn't the API's conflict: it is never retried and is the
-  last response of the outcome rule below (`idempotency/untyped-409-is-not-a-conflict`).
-- `startSearch` has no wait bound of its own: its retries, 409 handling included, are bounded by
-  `startSearchConflictBudget` (for 409s) and `maxRetryWait` (for 429s), plus `maxRetries`, and never by `waitTimeout`.
-  An SDK must not apply the 20-minute wait limit to it (`lifecycle/start-search-has-no-wait-bound`).
-- A bounded sleep (backoff, 409, 429 or poll) that would end past `waitTimeout` or the deadline sleeps until the bound,
-  then raises.
-- Outcome of a failed POST /search: when it ends without a 2xx and any attempt was ambiguous, the error is
-  `SearchOutcomeUnknownError` with the last response as its cause, unless the last response proves no search exists
-  under the key. Only the app's typed 400 `invalid_body`, 402 `insufficient_credits` and 422 responses prove that.
-  Every other last response counts as outcome-unknown (a 429, a typed `internal_server` 500, 525, 526, an edge 403, a
-  401, 403 or 402 `insufficient_plan`). When no attempt was ambiguous, the error matches the last response. A POST
-  that the SDK's own deadline cuts after it was sent is ambiguous too (`lifecycle/deadline-option-error-carries-key`).
-  The rule is for a call that ended without a 2xx: a complete 2xx whose body doesn't decode is an
-  `UnexpectedResponseError`, never retried, which after an ambiguous attempt carries the key and gives the safe resend
-  in its message (`idempotency/undecodable-2xx-after-ambiguous`). A 2xx whose body stalls past the body inactivity
-  limit is no complete 2xx: the attempt is ambiguous like a cut-off body, and when it is the last one the call raises
-  `SearchOutcomeUnknownError`, never `ApiTimeoutError` (`faults/post-undecodable-2xx-then-replay`). A search ID counts
-  as known, for these rules and the deadline rules below, only once a complete 2xx from POST /search in that call
-  has decoded (`waitForSearch` knows it from its argument); a page-1 200 of `iterateSearches` makes no ID known.
-- Go's own net/http resend of a keyed POST (HTTP/1.1 on a dead reused connection, or HTTP/2 when the server signalled
-  the request wasn't processed) isn't an SDK attempt and doesn't count against `maxRetries`.
-- Other stacks resend a request after a connection reset too: Symfony's curl client for a GET, and .NET Framework's
-  `HttpWebRequest` (under `HttpClientHandler`) for any request. Such a resend isn't an SDK attempt either, and the
-  server sees more requests than the SDK made attempts. A keyed POST stays safe, because the resend carries the same
-  `Idempotency-Key`. A scenario that counts the requests after a reset `requires` that the stack doesn't resend a
-  request after a connection reset, and a runner whose stack does leaves out only its socket pass ("Runners").
-- DELETE: a typed `not_found` on a retry that followed no response or a 5xx (never a 429 alone: any earlier attempt that
-  had no response or a 5xx is enough, in either order with a 429) counts as success, after one
-  GET confirms `deleted: true`. A 404 on the first attempt is always `NotFoundError`. The confirming GET isn't one
-  of the DELETE's attempts: `deleteSearch` returns the ResponseMeta of the DELETE's last response, and when the GET
-  doesn't show `deleted: true`, or fails itself, it raises the DELETE's `NotFoundError`, with the DELETE's attempts and
-  IDs (`lifecycle/delete-not-found-after-lost-response-unconfirmed`). The GET follows the GET retry policy, with its own
-  `maxRetries` budget, backoff and the call's `deadline`: a 5xx or a reset on it is retried, and a later GET that shows
-  `deleted: true` confirms the deletion. Only when its attempts run out does the DELETE's `NotFoundError` stand
-  (`lifecycle/delete-confirming-get-retried`).
-- Every operation accepts optional per-call overrides for `requestTimeout`, `maxRetries` and `maxRetryWait`
-  for that call (language forms in "Constructors and option carriers" and the names table); absent values use the
-  client's options. An override applies to every attempt of that call, its retries and its polls, and validates at
-  the call boundary: a zero or negative `requestTimeout`, or a negative or non-finite `maxRetries` or
-  `maxRetryWait`, raises `InvalidArgumentError` naming the argument and sends nothing. Rust returns a new client
-  from each override method, and Go passes call options to the call.
-- `requestTimeout` is measured to the response headers per attempt, in total: a server that sends the headers a few
-  bytes at a time doesn't extend it (`wire/trickled-headers`). PHP's inactivity limit (below) and an injected sync
-  Python client's per-read limit are the exceptions, and each SDK's docs page says so; the Python exception covers `deadline`
-  and `waitTimeout` as well as `requestTimeout`, in the header phase and in a body read. Each attempt's time-to-headers limit is the
-  smallest of `requestTimeout` (or its default for the attempt), the remaining `waitTimeout` (in `performSearch` and
-  `waitForSearch`) and the remaining deadline the SDK can read. The one exception is the first attempt of
-  `waitForSearch`'s first GET, which `waitTimeout` doesn't cap: its limit is the smaller of `requestTimeout` (or its
-  default) and the remaining deadline, and `waitTimeout` doesn't cut its body read, so a `waitTimeout` of 0 still reads
-  one search (`lifecycle/wait-for-search-zero-timeout`). Every later attempt, a retry of that GET included, is capped as
-  above. The body inactivity limit
-  bounds each gap without body bytes. `waitTimeout` bounds `performSearch` and `waitForSearch` including the final
-  body. `deadline` bounds a
-  whole call (attempts, body reads, retries and sleeps) where the language has no native deadline: PHP, sync Python
-  and Rust's builder. Rust's other calls have no `deadline` option: a caller bounds them with a native timeout, which
-  drops the future and so cancels the call. Go, .NET, TypeScript and async Python use their native deadline and cancellation. Go's context
-  deadline gives the same error classes as the `deadline` option (the rules below), each wrapping
-  `context.DeadlineExceeded`; the SDK tells a deadline from a cancel by comparing its clock seam with `ctx.Deadline()`,
-  never by `ctx.Err()`. A .NET token, an `AbortSignal` and an asyncio timeout end the call like a cancellation, because
-  they can't tell the SDK it was a deadline. A native deadline spans whatever the caller wraps, usually the whole
-  iteration of `iterateSearches`, not one request. The `deadline` option of `iterateSearches` bounds each page
-  request, since each page is a call; a caller who wants one bound on the walk wraps it in the language's native
-  deadline.
-- Every call accepts the language's native cancellation; requests in flight, body reads, sleeps and polls honour it,
-  and a cancelled call sends nothing more (`cancel/cancel-during-in-flight-request`,
-  `cancel/cancel-during-body-read`, `cancel/cancel-during-conflict-sleep`, `cancel/cancel-during-rate-limit-sleep`,
-  `cancel/cancel-during-perform-search-poll-gap`, `lifecycle/cancel-during-poll-sleep`). Cancelling neither stops nor
-  refunds a search, and an auto-generated key is lost on cancellation unless the caller read or supplied it.
-- A deadline that ends a 429 sleep raises the last response's `RateLimitError`, unless an earlier POST /search attempt
-  was ambiguous (`SearchOutcomeUnknownError`) or the call is waiting on a known search ID (`SearchWaitTimeoutError`).
-  The same holds, with the same exceptions, when the sleep isn't cut but returns late: whenever the bound has passed
-  by the time the next attempt would start and the last response was a 429, the error is that 429's `RateLimitError`
-  only when no earlier POST /search attempt was ambiguous and the call isn't waiting on a known search ID
-  (`clock/429-sleep-returns-late-past-wait-timeout`); otherwise it is `SearchOutcomeUnknownError`
-  (`clock/429-sleep-returns-late-after-ambiguous-post`) or `SearchWaitTimeoutError`
-  (`clock/429-sleep-returns-late-with-known-search-id`), as for a cut sleep. Every other case keeps the classes below.
-  Inside `performSearch` a deadline gives `SearchWaitTimeoutError` once the search ID is known,
-  `SearchOutcomeUnknownError` after an ambiguous POST attempt, `RateLimitError` if it ended a 429 sleep, and
-  `ApiTimeoutError` otherwise. For a call that sends no POST /search and waits on no search ID (`getAccount`,
-  `listSearches`, `getSearch`, `deleteSearch`, a page of `iterateSearches`), a deadline that ends a backoff sleep or an
-  attempt raises `ApiTimeoutError` carrying the last response's metadata, and one that ends a 429 sleep the 429's
-  `RateLimitError` (`faults/deadline-after-answered-attempt`, `faults/deadline-on-delete-search`,
-  `faults/deadline-on-iterate-searches-page`). `startSearch` follows the outcome rule: after an ambiguous attempt
-  the error is `SearchOutcomeUnknownError`; otherwise a deadline that ends a 429 sleep gives that 429's
-  `RateLimitError`, and anything else `ApiTimeoutError` (`lifecycle/start-search-deadline`). `waitForSearch` raises
-  `SearchWaitTimeoutError` (`lifecycle/wait-for-search-deadline`). A deadline (or a Go context) that has already passed
-  before a call would make its first attempt sends no request. A call other than `waitForSearch` raises
-  `ApiTimeoutError` with `attempts` 0, no request IDs and none of the optional response fields, and its message ends
-  with `suffix.notSent` (`lifecycle/deadline-passed-before-first-attempt`). A `waitForSearch` raises
-  `SearchWaitTimeoutError` with no request IDs and none of the optional response fields, and its message ends with
-  `suffix.notSent` too (`lifecycle/wait-for-search-deadline-passed`). A `waitTimeout` that cuts a poll's retry sleep after a 5xx raises
-  `SearchWaitTimeoutError` with the failed poll's metadata (`lifecycle/wait-timeout-cuts-poll-retry-sleep`); the
-  reference checks derive these classes.
-- TypeScript accepts any `requestTimeout`; on Node a value above 300 s needs an injected fetch with a custom undici
-  Agent.
+- `maxRetries` covers no-response, 5xx and 429 retries of one request, except poll 429s. `maxRetryWait` limits 429 waits only; `maxRetryWait: 0` still retries a 0-delay 429.
+- A 5xx's `Retry-After` is reported as `retryAfter` but not slept; only 429/409 `Retry-After` sets waits.
+- After an ambiguous attempt, later POST attempts send `async: true`. Retries reuse key and body; only `async` changes.
+- Backoff without `Retry-After`: retry n waits `min(backoffCap, backoffBase × 2^(n−1))` × uniform [0.5, 1.0]. n counts that request's retries (no response, 5xx, 429), this one included; 409 retries count separately. A poll's 429 counts only its consecutive 429s, reset by any other response.
+- Jitter: one randomness-seam draw per jittered sleep (backoff, 429/409 `Retry-After`), in sleep order; none for poll gaps or ending attempts. `random` draws in turn, last repeating.
+- Ending attempts draw nothing; a sleep cut by a bound or cancel still draws, because its jittered length is compared with the bound.
+- A 409 with JSON `status` exactly `idempotency_key_in_progress` ignores `maxRetries`: retry n waits `min(conflictIntervalCap, max(Retry-After, conflictMinimumWait) × 2^(n−1))` plus Retry-After jitter; unusable `Retry-After` is 0, so `conflictMinimumWait` is the floor, never backoff.
+- `performSearch` retries that 409 until `waitTimeout` or deadline; `startSearch` stops after `startSearchConflictBudget` (from call start, last sleep cut at budget). Either raises `SearchOutcomeUnknownError`, whose message adds that the key works again within 6 minutes.
+- A late 409 sleep past the budget or another bound ends the call before another POST, keeping the 409 error when the last response was that typed 409; a later no-response attempt leaves it in place. Any other 409 is never retried and ends the outcome rule below.
+- `startSearch` has no wait bound: `startSearchConflictBudget` (409s), `maxRetryWait` (429s) and `maxRetries` bound it, never `waitTimeout`.
+- A bounded sleep (backoff/409/429/poll) ending past `waitTimeout` or deadline sleeps to the bound, then raises.
+- Failed POST /search outcome: without a 2xx and with any ambiguous attempt, the error is `SearchOutcomeUnknownError` with the last response as cause, unless the last response proves no search exists under the key (only app typed 400 `invalid_body`, 402 `insufficient_credits`, 422 prove it; all others count outcome-unknown). With no ambiguous attempt, the error matches the last response. A POST cut by the SDK deadline after sending is ambiguous.
+- A complete 2xx that doesn't decode is `UnexpectedResponseError`, never retried, carrying the key after an ambiguous attempt with the safe resend in its message. A 2xx body stalling past the body inactivity limit isn't complete: the attempt is ambiguous, and if last raises `SearchOutcomeUnknownError`, never `ApiTimeoutError`.
+- A search ID is known only when a complete 2xx from POST /search in that call decodes (`waitForSearch` knows it from its argument); an `iterateSearches` page-1 200 doesn't create one.
+- Go's net/http resend of a keyed POST isn't an SDK attempt and doesn't count against `maxRetries`. Symfony curl (GET) and .NET Framework `HttpWebRequest` (any request) also resend after a reset; not SDK attempts, and a keyed POST stays safe. Scenarios counting reset requests `requires` no stack resend; a resending runner omits only its socket pass.
+- DELETE: a typed `not_found` on a retry after any earlier no-response or 5xx (either order with a 429) counts as success after one GET shows `deleted: true`. A first-attempt 404 is `NotFoundError`. The confirming GET isn't a DELETE attempt: `deleteSearch` returns the DELETE's last ResponseMeta; if the GET fails or doesn't show `deleted: true`, the DELETE's `NotFoundError` is raised with its attempts and IDs. The GET follows GET retry policy with its own `maxRetries`, backoff and call `deadline`; only when its attempts run out does the DELETE error stand.
+- Every operation accepts per-call `requestTimeout`, `maxRetries`, `maxRetryWait` overrides (forms in "Constructors and option carriers" and names); absent values use client options. They apply to every attempt, retry and poll and validate at the call boundary: zero/negative `requestTimeout`, or negative/non-finite `maxRetries`/`maxRetryWait`, raises `InvalidArgumentError` naming the argument and sends nothing. Rust returns a new client per override; Go passes call options.
+- `requestTimeout` is total time to response headers per attempt; trickled headers don't extend it. Exceptions: PHP's inactivity limit and an injected sync Python client's per-read limit (docs state this; Python's also covers `deadline`/`waitTimeout` and body reads).
+- Each attempt's time-to-headers limit is the smallest of `requestTimeout` (or default), remaining `waitTimeout` (in `performSearch`/`waitForSearch`) and remaining readable deadline. The first `waitForSearch` GET isn't `waitTimeout`-capped: limit is smaller of `requestTimeout` (or default) and remaining deadline, and `waitTimeout` doesn't cut its body read, so `waitTimeout` 0 reads one search; later attempts, including its retries, are capped.
+- The body inactivity limit bounds each gap without body bytes. `waitTimeout` bounds `performSearch` and `waitForSearch` including the final body.
+- `deadline` bounds a whole call where there is no native deadline: PHP, sync Python and Rust's builder. Rust's other calls use a native timeout, which cancels by dropping the future.
+- Go, .NET, TypeScript and async Python use native deadline/cancellation. Go's context deadline gives the `deadline` option's error classes wrapping `context.DeadlineExceeded`; a deadline is told from a cancel by comparing the clock seam with `ctx.Deadline()`, never `ctx.Err()`. .NET tokens, `AbortSignal` and asyncio timeouts act like cancellation. A native deadline spans what the caller wraps (usually the whole `iterateSearches` walk); `iterateSearches`'s `deadline` option bounds each page.
+- Every call accepts native cancellation for requests, body reads, sleeps and polls; a cancelled call sends nothing more. Cancelling neither stops nor refunds a search, and an auto-generated key is lost unless read or supplied.
+- A deadline ending a 429 sleep raises that 429's `RateLimitError`, unless an earlier POST /search attempt was ambiguous (`SearchOutcomeUnknownError`) or the call waits on a known search ID (`SearchWaitTimeoutError`). The same holds when the sleep returns late past the bound.
+- Inside `performSearch`, a deadline gives `SearchWaitTimeoutError` once the search ID is known, `SearchOutcomeUnknownError` after an ambiguous POST, `RateLimitError` if it ended a 429 sleep, else `ApiTimeoutError`.
+- For a call with no POST and no known search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, an `iterateSearches` page), a deadline ending a backoff sleep or attempt raises `ApiTimeoutError` with the last response's metadata; ending a 429 sleep raises that `RateLimitError`.
+- `startSearch` follows the outcome rule: `SearchOutcomeUnknownError` after an ambiguous attempt; otherwise a 429-ending deadline gives that `RateLimitError`, anything else `ApiTimeoutError`. `waitForSearch` raises `SearchWaitTimeoutError`.
+- A deadline (or Go context) already passed before the first attempt sends no request. A non-`waitForSearch` call raises `ApiTimeoutError` with `attempts` 0, no request IDs, no optional response fields, and message ending `suffix.notSent`; `waitForSearch` raises `SearchWaitTimeoutError` with the same omissions and ending.
+- A `waitTimeout` cutting a poll's retry sleep after a 5xx raises `SearchWaitTimeoutError` with the failed poll's metadata.
+- TypeScript accepts any `requestTimeout`; on Node above 300 s needs an injected fetch with custom undici Agent.
 
 ### Options and defaults (generated)
 
@@ -1496,10 +1067,6 @@ The retry rule is by response class, not a closed status list.
 
 ### Blocking times (generated)
 
-Before each retry the SDK either waited out a timeout and a backoff or slept after an immediate 429, never both, so the
-worst case is the last attempt's `requestTimeout` plus, per earlier attempt, `max(requestTimeout + backoffCap,
-maxRetryWait + 1 s)`. `maxRetryWait: 0` leaves these unchanged.
-
 <!-- BEGIN generated: blocking-times -->
 | Operation | Worst case to the last response headers, defaults |
 |---|---|
@@ -1510,206 +1077,80 @@ maxRetryWait + 1 s)`. `maxRetryWait: 0` leaves these unchanged.
 
 Reading a large body adds time that only the body inactivity limit bounds, per gap; a deadline (the native one, or the `deadline` option) is the only total bound.
 <!-- END generated: blocking-times -->
-
 ## Idempotency keys
 
-- A key identifies one attempt at a search. Once a search exists under a key, every repeat with that key within 24 h
-  returns it (200, `Idempotent-Replayed: true`), whatever its status. To search again, use a new key. The search ID is
-  known only from a 200.
-- Every POST /search sends exactly one `Idempotency-Key`. By default the SDK generates a UUID v4 per call from the OS
-  CSPRNG, with the version and variant bits set; never a seeded generator, never derived from the terms. Callers pass
-  their own for anything the SDK can't see.
-- The key is in `meta.idempotencyKey` and on every error from that call; `replayed` is in `meta.replayed`. `fresh:
-  true` doesn't refetch on a replay.
-- The server fingerprints a request under its key and checks the fingerprint before any replay, so a repeat that
-  differs is a 422 `idempotency_key_mismatch` even when the search exists. The fingerprint holds the terms as the
-  server searches them (trimmed, de-duplicated, in order), every option with the server's default filled in
-  (`language`, `region`, `depth`, `fresh`, `notifyWebhooks`), the coordinates rounded to 7 decimal places, and the
-  API version; never `async`. So `" a"` and `"a"` replay each other, as do a left-out `depth` and `depth: 2`, but
-  `"a"` and `"A"` don't, and neither do two values of `fresh` or `notifyWebhooks`.
-- Format, validated locally: 1 to 255 visible ASCII characters, no space, `"`, `,` or `\`, no CR or LF. The SDK sends
-  it bare and never trims or rewrites it.
-- Rust has `Client::resend(inputs, key)`: it builds the `performSearch` request from the `SearchInputs` of a
-  `SearchOutcomeUnknownError` and the error's key, so a safe resend can't omit an input. Other SDKs call
-  `performSearch` with the error's terms and options and key.
-- Scope, for the SDK's docs page: keys are per team member and per API (live or sandbox), shared across that member's API
-  keys. The 24 h run from the first request and restart after an abandoned claim is taken over.
+- A key identifies one attempt. Once a search exists under a key, repeats within 24 h return it (200, `Idempotent-Replayed: true`) whatever its status; use a new key to search again. The search ID is known only from a 200.
+- Every POST /search sends one `Idempotency-Key`. By default the SDK generates a UUID v4 from the OS CSPRNG with version/variant bits set, never seeded or derived from terms. Callers pass their own for what the SDK can't see.
+- The key is in `meta.idempotencyKey` and every error from that call; `replayed` is in `meta.replayed`. `fresh: true` doesn't refetch on replay.
+- The server fingerprints a request before replay: searched terms (trimmed, de-duplicated, ordered), every option with its server default (`language`, `region`, `depth`, `fresh`, `notifyWebhooks`), coordinates rounded to 7 decimals, and the API version; never `async`. A differing repeat is 422 `idempotency_key_mismatch` even if the search exists. So `" a"`/`"a"` and omitted `depth`/`depth: 2` replay each other; `"a"`/`"A"` and different `fresh`/`notifyWebhooks` don't.
+- Local format: 1–255 visible ASCII characters, no space, `"`, `,`, `\`, CR or LF. Sent bare, never trimmed or rewritten.
+- Rust has `Client::resend(inputs, key)`, building `performSearch` from `SearchOutcomeUnknownError`'s `SearchInputs` and key so a safe resend can't omit an input. Other SDKs call `performSearch` with the error's terms, options and key.
+- Scope (for the docs page): keys are per team member and per API (live/sandbox), shared across that member's API keys; the 24 h starts at the first request and restarts after an abandoned claim is taken over.
 
 ## Searching and waiting
 
-- `performSearch` with one term sends a synchronous POST (`async: false`); with two or more, `async: true` and then
-  polls. It re-checks the async-first rule before every POST attempt, not only the first: an attempt sends
-  `async: true` when the effective `requestTimeout`, the remaining `waitTimeout` or the remaining deadline the SDK can
-  read is below `serverSynchronousWait + asyncFirstMargin`, so a retry after a 429 sleep or a typed 500 can switch to
-  async even though neither is ambiguous (`idempotency/async-first-rechecked-on-retry`); after an ambiguous attempt
-  every later one is async anyway. The SDK can read Go's `context.Context`
-  deadline and the `deadline` option of PHP, sync Python and Rust; .NET, TypeScript and async Python doc comments tell
-  callers to set `waitTimeout` or `requestTimeout`, or use `startSearch` plus `waitForSearch` with their own key, to
-  bound a search below about 100 s. It returns a complete search, including one with errored terms, or raises.
-- `startSearch` sends one POST with `async: true` and returns at once; its doc comment says the search isn't complete
-  and points to webhooks and `waitForSearch`.
-- `waitForSearch(id)` sends its first GET at once, then polls on the same schedule. This is a decision of this
-  contract: the schedule counts from the POST, and `waitForSearch` has none, so its clock starts with
-  its first GET (`helpers/wait-for-search`). That GET's first attempt isn't capped by `waitTimeout`: its
-  time-to-headers limit is the smaller of `requestTimeout` (or its default) and the remaining deadline, while a retry of
-  it is capped like any later attempt ("Retries, timeouts and deadlines"). A `waitTimeout` of 0 sends that one GET and no more: a complete search is returned, and otherwise the
-  call raises `SearchWaitTimeoutError` with the last search at once, without sleeping a poll gap
-  (`lifecycle/wait-for-search-zero-timeout`).
-- Poll schedule, fixed: wait 5, 10, 20 and 40 s between the first polls (after a POST answered at once, polls at 5,
-  15, 35 and 75 s), then every 60 s. Each gap starts when the previous response arrived: the POST's, or the previous
-  poll's after its retries, so a slow synchronous POST moves every later poll (`lifecycle/poll-gap-from-slow-response`).
-  Polls wait out `Retry-After` up to `waitTimeout` or the deadline, not bounded by `maxRetryWait`, and a poll's 429
-  doesn't count against `maxRetries` (`rate-limits/429-during-wait`). A poll that still fails after the normal GET
-  retries raises its error, which carries the search ID. In `performSearch` that error has `retryable` false and
-  the `suffix.searchKnown` sentence ("Errors"); in `waitForSearch` it keeps the class's own `retryable`.
-- `waitTimeout` is measured from the start of the call. Stop rules: a complete status returns; `deleted: true` raises
-  `SearchDeletedError`; a 404 raises `NotFoundError`; an unknown status counts as complete if `queries` is non-null;
-  the bound raises `SearchWaitTimeoutError`, which carries the ID. The stop rules apply to the POST's own 200 as
-  well: a replayed deleted search ends `performSearch` with `SearchDeletedError` at once, with the replay template
-  that asks for a new key, and `startSearch` returns it with `isDeleted` true (`idempotency/replay-deleted-search`).
+- `performSearch` with one term sends a synchronous POST (`async: false`); with two or more, `async: true` then polls.
+- It re-checks the async-first rule before every POST attempt: an attempt sends `async: true` when effective `requestTimeout`, remaining `waitTimeout` or remaining readable deadline is below `serverSynchronousWait + asyncFirstMargin`, so retries after 429/typed-500 sleeps can switch to async. After an ambiguous attempt later ones are async anyway.
+- The SDK reads Go's context deadline and PHP/sync-Python/Rust's `deadline` option. .NET, TypeScript and async Python docs tell callers to set `waitTimeout` or `requestTimeout`, or use `startSearch` + `waitForSearch` with their own key, for searches bounded below about 100 s.
+- `performSearch` returns a complete search (including errored terms) or raises. `startSearch` sends one `async: true` POST and returns; its doc comment says the search isn't complete and points to webhooks and `waitForSearch`.
+- `waitForSearch(id)` sends its first GET at once then polls on the same schedule; the schedule counts from the POST, so its clock starts at the first GET. That first GET isn't `waitTimeout`-capped (limit is smaller of `requestTimeout` and remaining deadline); retries are capped normally.
+- A `waitTimeout` of 0 sends that one GET and no more: a complete search returns, otherwise `SearchWaitTimeoutError` with the last search at once, no poll gap.
+- Poll schedule: 5, 10, 20, 40 s, then 60 s (after an instant POST answer: 5, 15, 35, 75 s, then 60 s). Gaps start at the previous response (POST's, or previous poll's after retries), so a slow sync POST moves later polls.
+- Polls wait out `Retry-After` up to `waitTimeout`/deadline, not bounded by `maxRetryWait`; a poll's 429 doesn't count against `maxRetries`. A poll failing after normal GET retries raises its error with the search ID; in `performSearch` it is non-retryable with `suffix.searchKnown` ("Errors"); in `waitForSearch` it keeps the class's `retryable`.
+- `waitTimeout` is from call start. Stop rules: complete status returns; `deleted: true` raises `SearchDeletedError`; 404 raises `NotFoundError`; unknown status is complete if `queries` is non-null; the bound raises `SearchWaitTimeoutError` carrying the ID. These apply to the POST's own 200: a replayed deleted search ends `performSearch` with `SearchDeletedError` and the replay template, and `startSearch` returns it with `isDeleted` true.
 
 ## History
 
 - `listSearches(page, count)` returns one `SearchPage` and sends only what the caller set.
-- `iterateSearches` requests `count=100` unless overridden and sends `page` explicitly, `page=1` included, accepts a
-  start page, skips IDs it already yielded, and stops on an empty page or one shorter than `count`, never on `total`.
-  A page is full by its length on the wire, not by how many of its items were new, so a page that only repeats items
-  after a shift still leads to the next one (`decoding/iterator-page-shift`). It yields deleted items. One item
-  without `id` fails the whole call, `listSearches` and `iterateSearches` alike (`decoding/2xx-without-id`).
-- A 429 is honoured up to `maxRetryWait`; beyond it (or at once with `maxRetryWait: 0`) it raises `RateLimitError`
-  carrying the page, so iteration can resume. Iterator items carry no `meta`.
-- History is a rolling date window, the account plan's history retention counted back from today, filtered by the
-  team member's role: a member sees their own searches, an admin everyone's but the owner's. When the window's edge
-  passes during a walk, the oldest items drop out, later items move to earlier pages, `total` shrinks, and the walk
-  can miss items with no error. The SDK can't detect it, so its docs page on search history says so. A search past
-  the window is `not_found` on GET and DELETE.
-- Rust's pager has an inherent `try_next()`; its `Stream` impl is behind the off-by-default `futures-03` feature.
+- `iterateSearches` requests `count=100` unless overridden, sends `page` explicitly (`page=1` included), accepts a start page, skips already-yielded IDs, and stops on an empty page or one shorter than `count`, never on `total`.
+- A page is full by wire length, not new items, so a page repeating items after a shift still advances. It yields deleted items; one item without `id` fails the whole call in `listSearches` and `iterateSearches`.
+- A 429 is honoured up to `maxRetryWait`; beyond (or at once with 0) it raises `RateLimitError` carrying the page so iteration resumes. Iterator items have no `meta`.
+- History is a rolling date window (plan retention from today), filtered by role: members see their own searches, admins everyone's but the owner's. During a walk the window edge can drop oldest items, shift later items, shrink `total`, and make the walk miss items without error; the SDK can't detect it, and its docs page says so. Past-window searches are `not_found` on GET/DELETE.
+- Rust's pager has inherent `try_next()`; its `Stream` impl is behind the off-by-default `futures-03` feature.
 
 ## Rate limits
 
-- `RateLimit {limit, remaining, resetAt}` comes from the `X-RateLimit-*` headers and is absent when any of the three
-  is missing or unusable. `resetAt` is the window end, not a retry time.
-- A header that can't be used counts as missing, never as a zero, a clamped value or an invalid date: `credits`
-  (`X-AlsoAsked-Credits`), `X-RateLimit-Limit` and `X-RateLimit-Remaining` must be `^[0-9]+$` and at most
-  9007199254740991 (2^53 − 1, the largest integer every language holds exactly), and `X-RateLimit-Reset` must be
-  `^[0-9]+$` and at most 253402300799 (9999-12-31T23:59:59Z, the last date every language formats). The whole
-  `rateLimit` is then absent, as it has no partial form, and `credits` is absent
-  (`rate-limits/malformed-rate-limit-headers`). Nothing else about the response changes: the call still succeeds or
-  fails by its status.
-- `Retry-After` for 429 and 409: `^[0-9]+$` is seconds from receipt, parsed without overflow or warning whatever its
-  length; anything else is an IMF-fixdate (the form the server and the limiter send) minus the response's `Date`;
-  otherwise it is unparsable. A `+`, `0x`, an exponent or a digit separator is unparsable, as are the obsolete RFC 850
-  and asctime date forms and an IMF-fixdate whose weekday isn't its date's or whose date doesn't exist (31 Feb)
-  (`rate-limits/malformed-retry-after`). A `Date` header that isn't itself a valid IMF-fixdate counts as absent, and
-  without one the SDK uses its local clock (`rate-limits/http-date-without-date-header`,
-  `rate-limits/retry-after-with-malformed-date-header`). Every delay, either form, is clamped to 0 … 31536000 s
-  (365 days) before it is used and before it is reported as `retryAfter`
-  (`rate-limits/retry-after-clamped-to-a-year`). The raw value never goes to a lenient date or number parser.
-- An unparsable or missing `Retry-After` on a 429 means backoff. On a typed 409 `idempotency_key_in_progress` it
-  counts as 0 in the conflict formula ("Retries, timeouts and deadlines"), so `conflictMinimumWait` sets the floor,
-  never backoff (`rate-limits/conflict-without-usable-retry-after`).
-- Sleep = delay + the Retry-After jitter. `maxRetryWait` is checked against the un-jittered delay; beyond it the SDK
-  raises at once (429 only). Errors expose `retryAfter`. Classification never looks at `remaining`. The
-  `RateLimitError` message states the wait in whole seconds and never mentions `resetAt`.
+- `RateLimit {limit, remaining, resetAt}` comes from `X-RateLimit-*` and is absent when any of the three is missing or unusable. `resetAt` is the window end, not a retry time.
+- An unusable header counts as missing, never as zero, clamped value or invalid date: `credits` (`X-AlsoAsked-Credits`), `X-RateLimit-Limit` and `X-RateLimit-Remaining` must match `^[0-9]+$` and be at most 9007199254740991 (2^53 − 1); `X-RateLimit-Reset` must match `^[0-9]+$` and be at most 253402300799 (9999-12-31T23:59:59Z). Then `rateLimit` and `credits` are absent; nothing else changes.
+- `Retry-After` (429/409): `^[0-9]+$` is seconds from receipt, parsed without overflow whatever its length; otherwise an IMF-fixdate minus the response `Date`; else unparsable. `+`, `0x`, exponents, digit separators, obsolete RFC 850/asctime forms, and an IMF-fixdate with wrong weekday or nonexistent date (31 Feb) are unparsable.
+- An invalid `Date` counts as absent; without one the SDK uses its local clock. Every delay clamps to 0..31536000 s (365 days) before use and reporting `retryAfter`; raw values never reach lenient parsers.
+- An unparsable/missing `Retry-After` on a 429 means backoff. On a typed 409 `idempotency_key_in_progress` it is 0 in the conflict formula, so `conflictMinimumWait` is the floor, never backoff.
+- Sleep = delay + Retry-After jitter. `maxRetryWait` checks the un-jittered delay; beyond it the SDK raises at once (429 only). Errors expose `retryAfter`. Classification ignores `remaining`. The `RateLimitError` message states whole seconds and never `resetAt`.
 - No client-side throttle and no constant for 200 or 300 s.
 
 ## Webhooks
 
-- One `verifyWebhook(rawBody, headers, signingKey)` that verifies, then parses, in that argument order. PHP and .NET
-  put it on a static `Webhooks` class. Besides the raw-bytes form: a TypeScript overload for a web request through a
-  minimal structural type; .NET `Webhooks.VerifyAsync(Stream body, headers, signingKey, maxBodyBytes,
-  cancellationToken)`; Go `VerifyWebhookRequest(r, signingKey, opts ...WebhookOption)`. PHP, Python and Rust have
-  the raw-bytes form only. Every stream or request form checks both headers present, the timestamp format, the
-  signature format and the timestamp tolerance before reading the body; only a request that passes those checks
-  reads the body under the body cap ("Large bodies").
-- Signature: lowercase hex of HMAC-SHA384 over the raw body, `.` and the `X-AlsoAsked-Timestamp` value, with the
-  signing key's characters as the key bytes (never hex-decoded). The MAC is fed incrementally where the platform
-  allows; TypeScript buffers once, because Web Crypto has no incremental HMAC.
-- Raw bytes only, where the language tells bytes from text. A parsed object raises a type error naming the framework
-  fix (for example `express.raw()`).
-- Headers are looked up case-insensitively by scanning keys; a list-valued header uses its first value, and so does a
-  single value that joins several with a comma, as Fetch's `Headers` does for a repeated header (`sig, other` is
-  `sig`), for both headers. Leading and trailing ASCII space and tab are trimmed from values, nothing else (a
-  signature with a trailing tab verifies), and the trimmed timestamp is fed to the MAC. A header whose value is
-  empty after trimming counts as missing.
-- Check order, fixed: both headers present (`missing_header`), the timestamp's format (`invalid_timestamp`), the
-  signature's format (`invalid_signature_format`), tolerance, signature, JSON parse, format. So with both headers
-  malformed the reason is `invalid_timestamp`. Timestamp
-  `^[0-9]{1,12}$`, ASCII only. Signature `^[0-9a-fA-F]{96}$`, compared case-insensitively as 48 bytes in constant time
-  (.NET netstandard2.0: a private loop with no early exit, `NoInlining | NoOptimization`; never `SequenceEqual`).
-  Tolerance `webhookTolerance`, inclusive and symmetric, checked before the body is read and before the signature,
-  through an internal clock seam.
-  The clock keeps its fractional seconds: an event 300.5 s old, or 300.4 s ahead, is outside the tolerance, and an SDK
-  doesn't round the clock before comparing (`tolerance-300-4-past`, `tolerance-300-4-future`).
-- Signing key: a `ConfigurationError` at once when it is empty, or when its first or last character is a space or
-  outside printable ASCII (U+0021 to U+007E). That covers a whitespace-only key and every control character (Unicode
-  Cc), tab, CR, LF and U+001C included, and a BOM (`signing-key-trailing-space`). The key is never trimmed. A key
-  that isn't 96 hex characters gets the API-key hint
-  in the mismatch message. One key, not a list.
-- Result: `WebhookEvent {eventId, format, type, environment, search}`, `search` the same `Search` type `getSearch`
-  returns. `type` and `environment` come only from the signed body (null for a v1 body); unsigned header values
-  aren't exposed.
-- v1 bodies (no `event_id`) are parsed best-effort: `format: v1`, `eventId`, `type` and `environment` null, each
-  query's status derived from its results (`success` when it has any, else null, which decodes to `""` as a missing
-  status does: v1 can't tell `error` from `no_results`), and positions rebuilt from the tree. A live v1 body lists
-  every child result again at the top level with its own subtree; a sandbox v1 body is a plain tree with none
-  (`v1-sandbox-plain-tree`), so copies are removed when present, never assumed. Removal is a multiset subtraction:
-  take the top-level results from the largest subtree down, and among equal sizes from the last listed back; one
-  whose whole subtree equals a strict descendant still owed by a kept root is a copy, removed, and pays that one
-  occurrence; any other is a root, kept, and owes each of its strict descendants once. The kept roots stay in v1's
-  order. So a root whose content equals a result nested under another root stays, and of identical top-level
-  results the copies are the last ones listed. `queries` keeps every query whenever the
-  search's status is `success`, the one status the server lists v1 queries for, a partial failure included
-  (`webhooks/v1-partial-failure`); for any other status it is null when the wire's is null and empty otherwise, so
-  `isComplete` reads the same. The four recorded v1 and v1.1 pairs and the sandbox pair follow this. A v1 body that
-  can't be normalised is a `WebhookMalformedBodyError`. So is an authentic body whose `event_id` or `id` isn't a JSON
-  string, and one that starts with a UTF-8 BOM, which is never stripped (the server never sends one). A repeated
-  property name in one object is implementation-defined (the body is signature-checked first, and
-  the API's encoder never emits one): an SDK keeps its decoder's choice, and no vector covers it. Other wrong-typed
-  properties follow each language's model decoding.
-- `signWebhookForTesting(rawBody, signingKey, timestamp)` returns the headers and ships one sample v1.1 body, from its
-  test-only home. `sampleWebhookBody` is exactly the bytes of
-  `webhooks/bodies/server-test/full-success-depth-3-v1.1.json`, the recorded body `v1-1-full-success-depth-3` signs,
-  so it verifies and decodes (`helpers/sample-webhook-body` compares SHA-256).
-- README handlers answer `WebhookVerificationError` with 401, `WebhookMalformedBodyError` with 2xx and a log line,
-  `WebhookBodyTooLargeError` with 413, compare `event.environment` with the app's environment (2xx and ignore when
-  they differ; a v1 body only when `search.id` is the app's), read the key from `ALSOASKED_WEBHOOK_SIGNING_KEY`, and
-  queue the event or its `search.id`, never the raw request.
-- The README's Webhooks section says that a delivery can be hundreds of megabytes (a 1,000-term depth-3 search is
-  about 250 MB) and that the default body limit must be raised for it, and names that setting for the README
-  handler's framework. A handler that keeps the framework's default answers a large delivery with a 413 before the SDK
-  sees it. The SDK's docs page gives the setting as the literal line to write for each framework (for PHP, the
-  `php.ini` lines), and where a framework parses JSON for the whole app (Express's `express.json()`), the README
-  handler is the variant that keeps the raw bytes for the webhook route.
+- One `verifyWebhook(rawBody, headers, signingKey)` verifies then parses, in that order. PHP and .NET put it on a static `Webhooks` class. Extra forms: a TypeScript request overload via a minimal structural type; .NET `Webhooks.VerifyAsync(Stream body, headers, signingKey, maxBodyBytes, cancellationToken)`; Go `VerifyWebhookRequest(r, signingKey, opts ...WebhookOption)`. PHP, Python and Rust have only raw bytes.
+- Every stream/request form checks both headers present, timestamp format, signature format and tolerance before reading the body; only a passing request reads it under the cap ("Large bodies").
+- Signature: lowercase hex HMAC-SHA384 over raw body, `.` and trimmed `X-AlsoAsked-Timestamp`, with signing-key characters as key bytes (never hex-decoded); incremental where possible (TypeScript buffers once: no incremental Web Crypto HMAC).
+- Raw bytes only where the language distinguishes bytes/text; a parsed object raises a type error naming the framework fix (e.g. `express.raw()`).
+- Headers match case-insensitively by scanning keys; a list-valued header or Fetch comma-joined value (`sig, other`) uses its first value. Trim leading/trailing ASCII spaces and tabs only; empty after trimming counts as missing.
+- Check order: both headers (`missing_header`), timestamp format (`invalid_timestamp`), signature format (`invalid_signature_format`), tolerance, signature, JSON parse, format. With both headers malformed the reason is `invalid_timestamp`.
+- Timestamp `^[0-9]{1,12}$` ASCII; signature `^[0-9a-fA-F]{96}$`, compared case-insensitively as 48 bytes in constant time (.NET netstandard2.0: private loop, no early exit, `NoInlining | NoOptimization`, never `SequenceEqual`).
+- Tolerance `webhookTolerance`, inclusive and symmetric, checked before body/signature through an internal clock seam preserving fractional seconds: 300.5 s old or 300.4 s ahead is outside; no rounding.
+- Signing key: `ConfigurationError` at once when empty, or when its first/last character is a space or outside printable ASCII U+0021–U+007E (covers whitespace-only keys, all Unicode Cc controls, tab/CR/LF/U+001C, and a BOM); never trimmed. A non-96-hex key gets the API-key hint in the mismatch message. One key, not a list.
+- Result: `WebhookEvent {eventId, format, type, environment, search}` with `search` the `Search` type `getSearch` returns. `type`/`environment` come only from the signed body (null for v1); unsigned headers aren't exposed.
+- v1 bodies (no `event_id`) parse best-effort: `format: v1`, `eventId`/`type`/`environment` null, each query status from its results (`success` if any, else null → `""`, since v1 can't tell `error` from `no_results`), positions rebuilt from the tree.
+- A live v1 body repeats each child result at top level with its subtree; a sandbox v1 body is a plain tree, so copies are removed when present, never assumed. Removal is multiset subtraction from the largest subtree down (ties: last listed back): a result whose whole subtree equals a strict descendant still owed by a kept root is a copy (removed, paying that occurrence); any other is a kept root owing each strict descendant once. Kept roots stay in v1 order.
+- `queries` keeps every query when search status is `success` (the only status v1 lists queries for, partial failure included); otherwise null if the wire's is null, else empty, so `isComplete` reads the same.
+- An unnormalisable v1 body is `WebhookMalformedBodyError`; so is an authentic body whose `event_id`/`id` isn't a JSON string or starts with a UTF-8 BOM (never stripped). A repeated property name keeps the decoder's choice (no vector); other wrong-typed properties follow model decoding.
+- `signWebhookForTesting(rawBody, signingKey, timestamp)` returns the headers and ships one sample v1.1 body from its test-only home. `sampleWebhookBody` is exactly `webhooks/bodies/server-test/full-success-depth-3-v1.1.json`, the body `v1-1-full-success-depth-3` signs, so it verifies and decodes.
+- README handlers: `WebhookVerificationError` → 401, `WebhookMalformedBodyError` → 2xx + log, `WebhookBodyTooLargeError` → 413; compare `event.environment` with the app's (2xx + ignore when different; a v1 body only when `search.id` matches); read `ALSOASKED_WEBHOOK_SIGNING_KEY`; queue the event or its `search.id`, never the raw request.
+- The README Webhooks section says a delivery can be hundreds of megabytes (a 1,000-term depth-3 search is ~250 MB) and names the README handler framework's body-limit setting to raise; keeping the framework default answers 413 before the SDK sees it. The SDK's docs page gives each framework's literal setting (PHP `php.ini`); where a framework parses JSON app-wide (Express's `express.json()`), the README handler keeps raw bytes for the webhook route.
 
 ## Large bodies
 
-- API responses have no default body cap. The webhook stream and request forms buffer the whole body after the
-  header, timestamp and tolerance checks of "Webhooks" pass, so they have `webhookMaxBodyBytes`, changed per call with
-  a trailing optional `maxBodyBytes` (Go: a `WebhookOption`). Past the cap the form stops reading and raises
-  `WebhookBodyTooLargeError`. The TypeScript request overload rejects a `Content-Length` over the cap, then counts
-  while reading. A body over the cap with missing signature headers is `missing_header`, not
-  `WebhookBodyTooLargeError`, and is not read (`over-cap-unsigned`).
-- Memory budget: each SDK states the peak memory and the runtime setting needed to decode a 1,000-term depth-3 body
-  (about 250 MB) on its docs page, from a measurement taken once; nothing re-runs it. PHP's `memory_limit` is the
-  example. Large bodies are generated at test time, never committed.
+- API responses have no default body cap. Webhook stream/request forms buffer the whole body after the header, timestamp and tolerance checks of "Webhooks" pass; they use `webhookMaxBodyBytes`, overridden per call by trailing optional `maxBodyBytes` (Go: `WebhookOption`). Past the cap they stop reading and raise `WebhookBodyTooLargeError`.
+- The TypeScript request overload rejects `Content-Length` over the cap then counts while reading. A body over the cap with missing signature headers is `missing_header`, not `WebhookBodyTooLargeError`, and isn't read.
+- Each SDK's docs page states the peak memory and runtime setting to decode a 1,000-term depth-3 body (about 250 MB), from one measurement; nothing reruns it (PHP's `memory_limit` is the example). Large bodies are generated at test time, never committed.
 
 ## v1 surface budget
 
-The shared surface (client construction with the options and `fromEnv()`, one injection form, the eight methods,
-`verifyWebhook`, `signWebhookForTesting` in its test-only home, `newIdempotencyKey`, the models and the errors) and the
-per-language allow-list in the names table are exhaustive. Not in v1: a .NET DI package; PHP `Testing\*` other than
-`WebhookSigner`, and `toArray`; a PHP PSR-7 webhook form; TypeScript `defaultHeaders`, `appInfo`,
-`dangerouslyAllowBrowser`; Python `raw`; Go `WebhookHandler`, `WithResponseMeta`; any public reqwest
-type; a Rust blocking client; every `withResponse` variant; flat results; find-my-search helpers;
-an `llms.txt`, in a repo or a package. Every Go method except the wait calls takes a trailing `opts ...RequestOption`
-from v1.
+The shared surface (client construction with options and `fromEnv()`, one injection form, the eight methods, `verifyWebhook`, `signWebhookForTesting` in its test-only home, `newIdempotencyKey`, models and errors) and the per-language allow-list in the names table are exhaustive. Not in v1: a .NET DI package; PHP `Testing\*` other than `WebhookSigner`, and `toArray`; a PHP PSR-7 webhook form; TypeScript `defaultHeaders`/`appInfo`/`dangerouslyAllowBrowser`; Python `raw`; Go `WebhookHandler`/`WithResponseMeta`; any public reqwest type; a Rust blocking client; every `withResponse` variant; flat results; find-my-search helpers; an `llms.txt` in a repo or package. Every Go method except wait calls takes trailing `opts ...RequestOption` from v1.
 
 ## README
 
-A README is short and led by tasks: what a developer, or a coding assistant, needs to install the package, perform a
-search, receive a webhook event and handle an error. This section replaces the README template of.
-Every README has the sections of `readmeSections` in `contract/packages.json`, in this order:
+A README is short and task-led: install the package, perform a search, receive a webhook event and handle an error. Every README has the sections of `readmeSections` in `contract/packages.json`, in this order:
 
 | Section | What it holds |
 |---|---|
@@ -1726,183 +1167,40 @@ Every README has the sections of `readmeSections` in `contract/packages.json`, i
 | Testing | The sandbox, an injected mock client and `signWebhookForTesting`. |
 | More | Links: the API documentation, `examples/`, the changelog (and PHP's UPGRADE.md), where to report a bug and SECURITY.md; then one line on versioning. |
 
-The rest stays out of the README. Transport and timeout detail, blocking times, body sizes and memory figures, webhook
-delivery rules and longer recipes go on the SDK's docs page on developers.alsoasked.com, in doc comments and in
-`examples/`. Release verification and the support and deprecation policy go in SECURITY.md. An SDK repo has no
-`llms.txt`: the API documentation serves one at <https://developers.alsoasked.com/llms.txt>, and inside a project an
-assistant reads the README and the doc comments, which ship in the package.
+The rest stays out of the README. Transport/timeout detail, blocking times, body sizes and memory figures, webhook delivery rules and longer recipes go on the SDK's developer docs page, doc comments and `examples/`. Release verification and support/deprecation policy go in SECURITY.md. An SDK repo has no `llms.txt`: the API docs serve one at <https://developers.alsoasked.com/llms.txt>; inside a project an assistant reads the README and shipped doc comments.
 
-`python tools/readme_check.py <README.md> --language <lang>` checks the pre-release notice, the install block (the
-`install` line of `contract/packages.json`, exactly) and the runtime floor, the section order, and the quick start: the key line before it, its import and `fromEnv()`
-construction, and its statement count. Every code block that can run is a region copied from `examples/` by
-`python tools/snippets.py`, which fails on any difference and on an operation or helper without a region.
+`python tools/readme_check.py <README.md> --language <lang>` checks the pre-release notice, install block (the exact `install` line of `contract/packages.json`) and runtime floor, section order, and quick start (key line, import, `fromEnv()` construction, statement count). Every runnable code block is a region copied from `examples/` by `python tools/snippets.py`, which fails on any difference and on an operation/helper without a region.
 
 ### Docs pages
 
-The developer docs copy example regions too, with `<!-- snippet: <language>/<name> -->` markers. `snippets.py docs`,
-run from the spec repo, copies one language's regions and leaves every other language's blocks as they are. It
-copies from a clean SDK checkout at a release tag, or at a later commit whose changes since that tag touch none of
-the package's `packagePaths` (`contract/packages.json`), on which CI passed; so the docs never show an API that
-isn't released, and an example fix doesn't need a package release. It records the release, the commit and each
-block's SHA-256 in the spec repo's `tools/sdk-snippets.json`, and `snippets.py verify-record` (and its port in the
-spec repo's checks) fails when a block was edited by hand, removed, or added without the script.
-
-Each SDK runs `snippets.py docs-check` in CI against the spec repo's `main`. It lists the blocks the next docs sync
-will change, in the job summary, and fails only when a docs marker names a region the SDK no longer has, because the
-next sync couldn't fill it. After each release, `release.py` prints the docs sync command.
-
-The docs tables come from the contract data. A table sits between `<!-- contract: <scope>/<name> -->` and
-`<!-- contract:end -->`, and `tools/docs_tables.py` renders it. A table holds facts only (names, packages, endpoints,
-values); the contract's own wording is for SDK authors, so a docs page says in its own words what they mean, and a
-rendered table with private-document wording, "(p)" or check dates fails. `snippets.py docs-shared` fills the `all/` tables,
-which cover every released SDK, from a clean checkout of this repo at a `contract-v*` tag, records them with the tag
-in `tools/sdk-snippets.json`, and writes the released SDKs to the spec repo's `tools/sdks.json` for its `llms.txt`.
-Each SDK's page has `<language>/` tables too (install, methods, options, errors and blocking times). `snippets.py
-docs` fills them with that language's examples, from a clean checkout of this repo at the contract tag the SDK pins at the
-copied commit, so a page's tables describe the contract the SDK is tested against; and `docs-check` lists the tables
-the next sync changes, as it does the examples.
+- Docs copy example regions via `<!-- snippet: <language>/<name> -->` markers. `snippets.py docs` (run from the spec repo) copies one language's regions from a clean SDK checkout at a release tag, or a later commit with green CI whose changes since the tag touch no `packagePaths` (`contract/packages.json`); docs never show an unreleased API, and an example fix needs no package release.
+- It records the release, commit and each block SHA-256 in the spec repo's `tools/sdk-snippets.json`; `verify-record` fails on hand-edited, removed or unrecorded blocks. Each SDK runs `docs-check` in CI against the spec repo's `main`: it lists blocks the next sync changes and fails only when a marker names a missing region. `release.py` prints the sync command after release.
+- Docs tables render from contract data between `<!-- contract: <scope>/<name> -->` and `<!-- contract:end -->` by `tools/docs_tables.py`. They hold facts only; contract wording, "(p)" or check dates fail. `docs-shared` fills `all/` tables from a clean checkout at a `contract-v*` tag, records the tag and writes released SDKs to `tools/sdks.json` for the spec's `llms.txt`; each SDK page's `<language>/` tables fill from that language's examples at the contract tag it pins. `docs-check` lists table changes too.
 
 ## Scenarios
 
-Scenarios are the normative artefact. Each is authored once as a compact source, `scenarios/src/<id>.json`, and
-`python tools/scenarios.py expand` writes the file runners and the mock server read, `scenarios/expanded/<id>.json`,
-validated against `scenarios/schema/scenario.schema.json` (JSON Schema 2020-12, `additionalProperties: false`
-throughout). `scenarios/manifest.json` lists the expanded files. The check fails when an expanded file differs from
-its source; never edit one by hand. `scenarios/backlog.json` lists the scenarios still to write before the freeze,
-which needs it empty. The runnable examples follow the same layout under `examples/src/` and `examples/expanded/`.
+Scenarios are the normative artefact. Each is authored as a compact source, `scenarios/src/<id>.json`; `python tools/scenarios.py expand` writes the expanded file runners and the mock server read, `scenarios/expanded/<id>.json`, validated against `scenarios/schema/scenario.schema.json` (JSON Schema 2020-12, `additionalProperties: false`). `scenarios/manifest.json` lists expanded files and `scenarios/backlog.json` lists remaining pre-freeze scenarios, which must be empty. Never hand-edit expanded files; the check fails on drift. Runnable examples use the same layout under `examples/src/` and `examples/expanded/`.
 
 ### Scenario sources
 
-A source is an expanded scenario with the parts the spec or the contract already fixes left out (`tools/expand.py`):
+A source omits what the spec or contract fixes. `scenarios/schema/scenario.schema.json` documents every field; `tools/expand.py`, `tools/derive.py`, `tools/references.py` and `tools/decisions.py` are the authoritative expansion and derivation. Cross-cutting rules:
 
-- Bodies: a reply body may be `{"fixture": name, "patch": [...]}`. `scenarios/fixtures.json` names each fixture as a
-  spec example (a JSON pointer into `spec/openapi.json`, such as the `GetSearch` response example) or another
-  fixture, plus a patch. Patches are RFC 6902 `add`, `replace` and `remove` operations (not JSON Merge Patch, which
-  can't set `null`). Expectations therefore describe the spec's examples: the search `9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba`
-  (region `gb`, depth 3, three queries: `success` with six results, `no_results` and `error`) and the account
-  `6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb`. Byte-exact bodies under `scenarios/bodies/` record the fixture they encode.
-- Reply headers: the source lists only the headers it sets. Expansion fills `Content-Type: application/json` for a
-  JSON body, then each header the spec declares for the operation and status that has a default, then `CF-Ray`:
-  `X-Request-Id` `req_` plus the exchange's ordinal in 32 hex digits, `CF-Ray` `8f` plus the ordinal in 14 hex digits
-  and `-LHR`, `X-AlsoAsked-Credits` 995, `X-RateLimit-Limit` 200, `X-RateLimit-Remaining` 199 (0 on a 429) and
-  `X-RateLimit-Reset` the server's time at the exchange plus 300, as the spec defines it. `Retry-After` has no default:
-  each reply sets it or lists it in `omitHeaders`, which records every deliberate omission and stays in the expanded
-  file. `omitHeaders` may also name `Date`, which the mock server and in-process runners otherwise add to every
-  reply; such a reply has no `Date`, so the SDK has only its local clock. A reply that sets `Date` itself gets no
-  other. A header the source lists more than once is sent once per listing, in order. `Idempotent-Replayed` appears only where a
-  reply sets it. A status the spec doesn't declare needs
-  `outsideSpec` with the reason, and `defaultHeaders: false` sends exactly the listed headers.
-- Request expectations: each method's default headers are merged in: `Accept`, `User-Agent` (the form in
-  "Requests"), `X-Api-Key`, and for POST a JSON `Content-Type`, with `Content-Encoding` and `X-Request-Id`
-  forbidden, and `Idempotency-Key` sent exactly once on POST; GET and DELETE also forbid `Idempotency-Key` and
-  `Content-Type`, and expect no body. A request without `query` gets an empty one on every method, so an SDK that
-  puts the key or an input in the URL of a POST or DELETE fails. A deliberately wrong request expectation (a negative
-  control) carries `outsideSpec`.
-- A scenario without `client` uses the sandbox key on the mock base URL; one without `clock` starts at
-  `2026-12-01T12:00:00Z` (epoch 1796126400) with no server offset.
-- Derived expectations (`tools/derive.py`): every value the reference checks work out from the script is written
-  into the expectations that leave it out, so the expanded file states it and a runner compares it. On an error
-  these are the metadata, IDs, `attempts`, the class's decisions (`statusCode`, `type`, `retryable`, which is false for
-  an error `performSearch` raises once the search ID is known) and a
-  SearchOutcomeUnknownError's `firstSentAt`, `retryBefore` and `fields.searchInputs`; the request-ID sentence that
-  ends the message of every error from a call that sent a request, as one more `messageContains` part (left out
-  when the script doesn't fix its time to the second: the `No request ID` and `No response` forms need the attempt
-  they name to have a window inside one second); the `suffix.searchKnown` sentence of such an error of `performSearch`
-  (with its search ID and `{call.waitForSearch}`); and the cause and serialisation keys below, on every
-  SearchOutcomeUnknownError whose last attempt got a response or a reset (with `searchInputsOmit` holding its
-  idempotency key) and every ApiConnectionError a reset ended. A negative control is left as written.
-
-A scenario has: the client config; steps, each a call by concept ID with arguments that may be bound to an earlier
-step's result, error or meta (`{"$ref": "s1.error.idempotencyKey"}`, `s1.meta.idempotencyKey`; a binding to a value
-the step didn't produce fails the run), N parallel calls, or a cancel of a running step at
-virtual time T; a script of exchanges (request expectations and a scripted reply or fault); a virtual clock; the
-expected outcome of each step; and tags.
-
-Durations in the client options and the arguments (`requestTimeout`, `maxRetryWait`, `waitTimeout`, `deadline`) are
-`{"seconds": n}`. The runner converts them to the language's unit by the "Durations per language" table with its own
-arithmetic, never through an SDK helper, so an SDK that reads a duration in another unit fails
-(`options/duration-wrong-unit`). A `deadline` argument counts from the step's start; where the option takes a point in
-time, the runner adds it to the virtual clock. Scenarios with a `deadline` argument are `onlyFor` PHP, Python (run on
-the sync client), Rust and Go, or fewer: Rust only for its request builders' calls, and Go not for a per-page bound
-of `iterateSearches`, since its context deadline spans the walk. A Go runner gives the call a context whose `Deadline()` is the step's start plus the
-deadline on the virtual clock, and cancels it when the virtual clock reaches that time (a derived context then reports
-`context.Canceled`, which is why the SDK compares its clock with `ctx.Deadline()`). .NET, TypeScript and async Python
-don't run them: their native deadline ends a call like a cancellation, which the cancel scenarios cover.
-
-- Tags: `sandbox-verifiable` or `synthetic`; `in-process` (a timeout fault or a slow reply, left out of the socket
-  pass); `wire-only` (behaviour below the transport seam, run only through the server); `local` (no requests);
-  `negative-control` (wrong on purpose; it must be reported as failed), with `negativeControlKind`: `request` when a
-  request expectation is wrong (the server's verdict fails) or `outcome` when the expected outcome is (the runner
-  fails), and `negativeControlKey`, the expectation key it gets wrong (`retryable`, `requestIds`, `credits`, ...). A
-  runner's reason for a failed control opens with that key (after a step prefix such as `s1: `, and `meta.`,
-  `error.` or `expected `), so a crash such as `KeyError: 'credits'` or a coarser check doesn't count as catching it
-  (`tools/check_results.py`).
-- `onlyFor` limits a scenario to some languages; absent means all six.
-- `cases` are named variants. A case is the scenario with the case merged over it: its `client` one level deep (each
-  of `construct`, `apiKey`, `env`, `options` and `seams` it gives replaces the scenario's whole), and its `exchanges`,
-  `expect` and `onlyFor` replacing the scenario's when given. The mock server and the reference checks share that one
-  function (`merge_case` in `mock/server.py`).
-- Exchanges are consumed in order, except those with a `lane`: a parallel call's first keyed request takes the next
-  free lane, and later requests with the same `Idempotency-Key` stay in it; a request without a key (a poll, or a
-  `waitForSearch` GET) takes the lane whose next unconsumed exchange has its method and path, the search ID telling
-  the calls apart, so concurrent calls give different search IDs (`parallel/concurrent-wait-for-search`). In process,
-  the runner may instead bind a lane to the calling task; either way the same exchanges answer the same call.
-- Request expectations: method; path after the version path; exact `query` (an empty object means no query string;
-  every expanded request has one); required headers (exact value, `{"pattern": regex}`, `{"mediaType": type}`, a
-  placeholder or a binding), each of which must be sent exactly once, since a repeat fails even when its first value
-  is right; forbidden headers and other headers sent exactly once; the JSON body, compared field by field with each field's JSON type from
-  `spec/requests.json` (`number` fields by value, so 0 equals 0.0; `integer` fields only as integers; elsewhere 2 and
-  2.0 differ);
-  `sameIdempotencyKeyAs` an earlier exchange; `window`, the virtual seconds since the start within which the request
-  must be sent; and
-  `timeToHeaders`, the limit the SDK gave the attempt, read from its transport seam, which receives it as a duration
-  in every language (Go included: a context deadline would also cut the body read, and runs on the real clock).
-- Replies: status, headers as ordered `[name, value]` pairs (casing and duplicates kept), and a body (`json`, `text`, a
-  byte-exact `file` under `scenarios/bodies/`, or `generated`), or a pre-encoded body (`encoding`, whose `cut` with
-  the `short-encoded-body` fault ends the compressed stream early under a matching Content-Length), plus `fault`
-  (`reset-before-write`, `reset-after-write`, `timeout`, `truncated-body`, `bad-encoding`, `short-encoded-body`; the
-  mock checks a `reset-before-write` request's line and headers, and only its body, never read, goes unchecked),
-  `delayHeaders` (with `trickleHeaders`, the reply's own header lines arrive one at a time, spread evenly over those
-  seconds) and
-  `bodyGap`. A wire-only scenario's `expect.realTime.max` is a real-seconds ceiling for the call, which the runner
-  measures on a monotonic clock; a reply that the SDK must cut short is only proved by it.
-- Seams: `random` is the sequence the randomness seam returns (default `[0]`); `keys` is the sequence the key seam
-  returns (absent: the real generator); an SDK that asks for more keys than the list holds fails the run, and keys
-  left unused are fine. `client.seams.bodyInactivityLimit` sets the body inactivity limit (wire cases use 1 s);
-  the webhook clock is an internal SDK seam, not a client option. `clock.sleepOverrun` (seconds, default 0) is timer slack: the
-  runner's sleep seam returns every sleep of positive length that many seconds after the requested end on the virtual
-  clock, except a sleep cut at a wait or deadline bound, which returns at the bound. The timing windows and
-  `elapsed` include it.
-- Steps: a call step starts when the previous call step ended, or at its `at` (virtual seconds since the scenario
-  start; an `at` before the previous step's end fails the run). A cancel step is an event on the virtual clock at its
-  `at`, also seconds since the scenario start, that cancels its target while it runs; it isn't a step in the
-  sequence, and `elapsed` ends when the last call step ends.
-- Outcomes: `value` (partial match against the normalised value), `meta`, `error` (class, matched exactly: the most
-  specific class of the returned error itself, not is-a, and in Go the outermost error, never a cause `errors.As`
-  would find; type, `retryable`, IDs,
-  `attempts`, `fieldErrors`, `searchId`, `page`, key, rate-limit fields, which of `requestId`, `rayId`, `credits`,
-  `rateLimit`, `retryAfter` are `present` and `absent` (every error expectation lists each of the five in one of
-  them), `retryBefore` for SearchOutcomeUnknownError, message substrings with `{concept}` placeholders filled from the
-  SDK's names and `{call.<name>}` placeholders filled with its call form and the error's `searchId` or
-  `idempotencyKey`, `secretsAbsent`, and the cause and serialisation keys), or `cancelled`; plus `elapsed` (total
-  virtual seconds), `distinctIdempotencyKeys` and `distinctSteps` (step ids whose returned values must all differ). `meta.present` and `meta.absent` may name any of six fields: the five above and
-  `idempotencyKey` (absent on a call that sent
-  no POST, `rate-limits/429-during-wait`). `replayed` is a boolean on every `ResponseMeta`, so a scenario states it as a
-  value, `false` on a call that sent no POST, and never in `present` or `absent`. An error's
-  `present` may also name `idempotencyKey`. A runner always fails on a request the script doesn't expect, so no
-  outcome says so.
-- Cause and serialisation keys on an error ("Errors": a serialised error keeps the fields and drops the transport
-  cause; "Configuration and secrets": `SearchInputs` never holds the idempotency key). `hasCause: true` means the
-  error's `cause` (the `errorField.cause` row of the names table) isn't null. `serialisedKeeps` and `serialisedDrops`
-  name concept fields that the error's serialised form holds with a value that isn't null, and that it doesn't hold
-  or holds as null. The serialised form is the language's round trip, read by concept name: PHP
-  `unserialize(serialize($error))`, Python `pickle.loads(pickle.dumps(error))` and TypeScript
-  `JSON.parse(JSON.stringify(error))`; .NET, Rust and Go errors have no serialisation, so their runners check neither
-  key. `searchInputsOmit` lists strings that appear nowhere in the JSON of the error's normalised `searchInputs`.
-  The checker vectors of these keys prove each runner's matcher.
-- Patterns (`pattern` in header expectations and `argument`) use the syntax RE2 and ECMAScript share, with search
-  semantics: they match anywhere unless anchored with `^` and `$`. The User-Agent pattern requires the
-  `(<runtime>/<version>)` form: one runtime name, a slash and a version, with no space.
+- Bodies may be `{"fixture": name, "patch": [...]}` (fixtures map to a spec example pointer or another fixture; RFC 6902 `add`/`replace`/`remove`, not Merge Patch). Byte-exact bodies under `scenarios/bodies/` record their fixture.
+- Reply headers list only what is set; expansion adds defaults. `Retry-After` has no default: set it or list it in `omitHeaders`, which records deliberate omissions and may name `Date`. Repeated header listings are sent once each in order. An undeclared status needs `outsideSpec` with reason; `defaultHeaders: false` sends exactly the listed headers.
+- Request expectations merge method defaults; missing `query` expands to an empty object. A deliberately wrong expectation carries `outsideSpec`.
+- Default client: sandbox key on the mock base URL; default clock `2026-12-01T12:00:00Z` (epoch 1796126400), no server offset.
+- A scenario has a client config; steps (calls by concept ID, possibly with `$ref` bindings to earlier results/errors/meta; parallel calls; or a cancel at virtual time); exchanges; a virtual clock; expected outcomes; and tags. A binding to an unproduced value fails the run.
+- Durations are `{"seconds": n}`; runners convert using "Durations per language". A `deadline` argument counts from step start (a point-in-time option is added to the virtual clock). `deadline` scenarios are `onlyFor` PHP, Python (sync), Rust and Go, or fewer: Rust only for request-builder calls, Go not for a per-page `iterateSearches` bound; a Go runner uses a context whose `Deadline()` is step start + deadline and cancels it when the clock reaches it. .NET, TypeScript and async Python don't run them.
+- Tags: `sandbox-verifiable`/`synthetic`; `in-process` (omitted from the socket pass); `wire-only` (server only); `local` (no requests); `negative-control` with `negativeControlKind` (`request` or `outcome`) and `negativeControlKey`; a failed control's reason opens with that key (after an optional `s1: `, `meta.`, `error.` or `expected` prefix), so a crash isn't a catch.
+- `onlyFor` limits languages (absent: all six). `cases` merge over a scenario: `client` one level deep (`construct`, `apiKey`, `env`, `options`, `seams` each replace the whole); `exchanges`, `expect`, `onlyFor` replace when given; `merge_case` in `mock/server.py` is shared.
+- Exchanges run in order except lanes: a parallel call's first keyed request takes the next free lane and same-key requests stay there; an unkeyed request takes the lane whose next unconsumed exchange matches method and path (search ID tells calls apart). In process lanes may bind to calling tasks.
+- Request expectations: method; path after the version path; exact `query`; required headers sent once (exact, pattern, media type, placeholder or binding); forbidden and exactly-once headers; JSON body compared field by field against `spec/requests.json` types; `sameIdempotencyKeyAs`; `window`; `timeToHeaders` (from the seam as a duration).
+- Replies: status; ordered headers; body (`json`, `text`, byte-exact `file`, or `generated`) or pre-encoded body (`encoding`, `cut` under `short-encoded-body`); `fault` (`reset-before-write`, `reset-after-write`, `timeout`, `truncated-body`, `bad-encoding`, `short-encoded-body`); `delayHeaders`/`trickleHeaders`; `bodyGap`. `expect.realTime.max` is a real-seconds ceiling.
+- Seams: `random` (default `[0]`) and `keys` sequences (asking for more keys than listed fails); `client.seams.bodyInactivityLimit`; internal webhook clock; `clock.sleepOverrun` (seconds, default 0) delays positive sleeps except those cut at a wait/deadline bound; windows and `elapsed` include it.
+- Steps start when the previous call step ended or at `at`; a cancel step is a virtual-clock event at `at` cancelling its target and isn't a step; `elapsed` ends with the last call step.
+- Outcomes match `value` partially against the normalised value, `meta`, `error` (exact class, not is-a; in Go the outermost error; fields per the schema, including `present`/`absent`, message substrings with `{concept}`/`{call.<name>}`, `secretsAbsent`, cause/serialisation keys), or `cancelled`, plus `elapsed`, `distinctIdempotencyKeys` and `distinctSteps`. `meta.present`/`absent` may name the five optional fields and `idempotencyKey`; `replayed` is always a value; an error's `present` may also name `idempotencyKey`. An unexpected request always fails.
+- Cause/serialisation keys: `hasCause`; `serialisedKeeps`/`serialisedDrops` (PHP `unserialize(serialize())`, Python `pickle.loads(pickle.dumps())`, TypeScript `JSON.parse(JSON.stringify())`; .NET/Rust/Go have none); `searchInputsOmit` lists strings absent from normalised `searchInputs` JSON. Checker vectors prove each matcher.
+- Patterns use RE2/ECMAScript shared syntax with search semantics (anchored only with `^`/`$`); the User-Agent pattern requires one `(<runtime>/<version>)`.
 
 ### Placeholders
 
@@ -1920,105 +1218,40 @@ don't run them: their native deadline ends a call like a cancellation, which the
 | `$any` | Any value |
 | `$absent` | The key is absent or null |
 
-A `baseUrl` option or an `env` value may start with `$mockBaseUrl` or `$mockSessionUrl` and go on with literal text
-(`$mockBaseUrl/`, `$mockSessionUrl/gateway/v1.1`): the runner replaces the placeholder and keeps the text, and the
-session serves that path, with one trailing slash removed as the SDK removes it. In process the runner picks its own
-URLs of the same shape. A request's `path` is the path after that base URL.
+A `baseUrl` or `env` value may start with `$mockBaseUrl` or `$mockSessionUrl` and continue with literal text; the runner replaces the placeholder, keeps the text, and the session serves that path with one trailing slash removed as the SDK removes it. In process the runner picks its own URLs of the same shape. A request's `path` is after that base URL.
 
 ### Construction, arguments and forms
 
-- When `expect.construct` is an error, construction must raise it, and the runner stops there: the steps don't run.
-  Scenarios that test construction alone use one `helper.newIdempotencyKey` step, which sends nothing, so a client
-  built by mistake still makes no request.
-- Step arguments use the concept input names (`terms`, `searchId`, `coordinates` as `{latitude, longitude}`,
-  `idempotencyKey`, `language`, `region`, `depth`, `fresh`, `notifyWebhooks`, `page`, `count`). `waitTimeout` and
-  `deadline` are `{"seconds": n}`; the deadline counts from the call's start and is the `deadline` option in PHP, sync
-  Python and Rust and the context deadline in Go. Values JSON can't hold are tagged objects: `{"$number": "NaN"}`,
-  `{"$number": "Infinity"}` and `{"$number": "-Infinity"}` for IEEE floating-point values (also as a duration's
-  `seconds`, in the client options and the arguments), and (Python only) `{"$set": [...]}` and
-  `{"$frozenset": [...]}`. `terms` given as a string is a bare string, not a list.
-- A step may also call `method.close` (Python only), which closes the client and returns nothing (`requests/use-after-close`).
-- An InvalidArgumentError's `argument` is matched as literal text, a `{concept}` placeholder filled from the SDK's
-  names (`{input.terms}`), or `{"pattern": regex}` for a parameter the names table has no row for, such as the search
-  ID.
-- `secretsAbsent` on an outcome with a value (and on `expect.construct`, where it covers the client) means the API key
-  and the webhook signing key appear in none of the value's string, debug, JSON or serialised forms ("Configuration
-  and secrets" lists them per language); on an error it covers the error and its cause chain.
-- `stringFormsOmit` names concept fields of the value whose values must not appear in its string, debug and repr
-  forms: PHP `(string)` where the class is Stringable, `print_r` and `var_dump`; TypeScript `String()` and
-  `util.inspect`; .NET `ToString()` and the debugger display; Python `str()` and `repr()`; Rust `{:?}` and `Display`
-  where implemented; Go `%v`, `%+v` and `%#v`.
-- `client.options.httpClient` names the client the runner injects (the schema lists the values).
-  `default-with-headers` is the stack's default client configured with its own default `User-Agent:
-  injected-client/1.0` and `Accept: text/html`, where the stack has client-level default headers (Guzzle, Symfony,
-  httpx2, .NET `DefaultRequestHeaders`); the SDK's User-Agent and Accept replace them, each sent exactly once.
-  `marker-header` is the stack's client wrapped so that every request it sends carries `X-Injected-Client: 1`, in
-  every stack, as a wrapper around the transport (`requests/injected-client-is-used`).
-- A generated `filler-html` body is the bytes `<html><body>` followed by `<p>Bad gateway.</p>` repeated, cut at
-  `bytes`; a `filler-bytes` body is `bytes` bytes of `x`. In-process runners build the same bytes.
+- When `expect.construct` is an error, construction must raise it and the runner stops. Construction-only scenarios use one `helper.newIdempotencyKey` step (sends nothing).
+- Step arguments use concept input names (`terms`, `searchId`, `coordinates` as `{latitude, longitude}`, `idempotencyKey`, `language`, `region`, `depth`, `fresh`, `notifyWebhooks`, `page`, `count`). `waitTimeout`/`deadline` are `{"seconds": n}`; deadline counts from call start (the `deadline` option in PHP, sync Python, Rust; context deadline in Go).
+- Tagged values: `{"$number": "NaN"|"Infinity"|"-Infinity"}` (including duration `seconds`) and, Python only, `{"$set": [...]}`/`{"$frozenset": [...]}`. A string `terms` is one bare term.
+- A step may call `method.close` (Python only), closing the client and returning nothing.
+- An `InvalidArgumentError`'s `argument` matches literal text, a `{concept}` placeholder filled from names, or `{"pattern": regex}` for parameters without a row.
+- `secretsAbsent` on a value/construction means keys appear in none of its string/debug/JSON/serialised forms ("Configuration and secrets"); on an error it covers the cause chain.
+- `stringFormsOmit` names fields whose values must not appear in string/debug/repr forms: PHP `(string)` where Stringable, `print_r`, `var_dump`; TypeScript `String()`, `util.inspect`; .NET `ToString()` and debugger display; Python `str()`, `repr()`; Rust `{:?}` and `Display` where implemented; Go `%v`, `%+v`, `%#v`.
+- `client.options.httpClient` names the injected client (schema lists values): `default-with-headers` is the stack default with `User-Agent: injected-client/1.0` and `Accept: text/html` where supported (Guzzle, Symfony, httpx2, .NET); SDK headers replace them, each sent once. `marker-header` wraps the transport so every request carries `X-Injected-Client: 1`.
+- `filler-html` is `<html><body>` plus repeated `<p>Bad gateway.</p>` cut at `bytes`; `filler-bytes` is `bytes` bytes of `x`. In-process runners build the same bytes.
 
 ### Normalised values
 
-Runners compare outcomes against a normalised dump of what the call returned:
+Runners compare outcomes against a normalised dump:
 
-- Models are JSON objects with the concept field names of `spec/models.json` (camelCase), nested the same way.
-  Helpers appear as fields: `isComplete` and `isDeleted` on Search, `isDeleted` on SearchSummary, `isSuccess` on
-  Query, and `resultsDepthFirst` on Search, Query and Result as the list of `position` arrays in pre-order, with the
-  meanings of "Names" (a Result's lists its descendants only; `decoding/extra-field-every-level`). Nullable fields
-  are always in the dump, as null when unset, so `$absent` matches a null value too.
-- An error's `searchInputs` dumps the same flat shape in every language: `terms`, then `language`, `region`, `depth`,
-  `fresh`, `notifyWebhooks` and `coordinates` (`{latitude, longitude}`), each as the call set it and absent or null
-  when it didn't. PHP, TypeScript, .NET and Go flatten their `options` object into it; Python and Rust already hold
-  the inputs flat. The SDKs' own types stay as they are. The idempotency key is never in it.
-- `meta` is compared through the outcome's `meta`, not the value. Times are RFC 3339 in UTC with `Z`, truncated to
-  milliseconds, with no fractional part when the milliseconds are zero and no trailing zeros otherwise
-  (`12:00:00.125Z`, `12:00:00.5Z`), so one expectation holds at every language's precision; durations are seconds;
-  enums are their raw strings.
-- `deleteSearch` returns its ResponseMeta as the value; `iterateSearches` returns the list of yielded items;
-  `newIdempotencyKey` a string; `verifyWebhook` the event; `signWebhookForTesting` an object of lowercase header names;
-  `sampleWebhookBody` the object `{"sha256": ...}`, the lowercase hex SHA-256 of the bytes it returns (Rust: of the
-  constant's UTF-8 bytes);
-  construction (`expect.construct`) the object `{"environment": ..., "baseUrl": ..., "defaults": {...}}`, where
-  `baseUrl` is the base URL the client sends to, `environment` is null when the client can't know it (Go's `""` dumps
-  as null), and `defaults` the constructed client's resolved options, read through an internal seam from that
-  client, never from module constants: every option of `contract/defaults.json` that has a default, every limit and `iterateSearchesCount`, keyed by name,
-  durations in seconds. `tools/references.py` checks that an expected dump equals `defaults.json`.
-- Partial match: every key in the expected object must match the actual value recursively; lists must have the same
-  length and match element by element; `$uuid4`, `$any` and `$absent` match as in the placeholder table.
+- Models are JSON objects with the concept field names of `spec/models.json` (camelCase), nested the same way. Helpers appear as fields: `isComplete`/`isDeleted` on Search, `isDeleted` on SearchSummary, `isSuccess` on Query, and `resultsDepthFirst` on Search/Query/Result as lists of `position` arrays in pre-order ("Names"). Nullable fields are always present, null when unset, so `$absent` matches null.
+- Error `searchInputs` dumps flat in every language: `terms`, then `language`, `region`, `depth`, `fresh`, `notifyWebhooks`, `coordinates`, each as set or absent/null. PHP, TypeScript, .NET and Go flatten `options`; Python and Rust are already flat. The idempotency key is never in it.
+- `meta` is compared through the outcome, not the value. Times are RFC 3339 UTC with `Z`, millisecond-truncated, no fraction or trailing zeros (`12:00:00.125Z`, `12:00:00.5Z`); durations are seconds; enums are raw strings.
+- Returns: `deleteSearch` its ResponseMeta; `iterateSearches` the yielded items; `newIdempotencyKey` a string; `verifyWebhook` the event; `signWebhookForTesting` lowercase header names; `sampleWebhookBody` `{"sha256": ...}` (lowercase hex; Rust hashes the constant's UTF-8 bytes).
+- Construction dumps `{"environment": ..., "baseUrl": ..., "defaults": {...}}`: base URL sent to, null for unknown environment (Go `""` as null), and the constructed client's resolved options via an internal seam (never module constants): every option with a default, every limit, and `iterateSearchesCount`, keyed by name, durations in seconds. `tools/references.py` checks dumps against `defaults.json`.
+- Partial match checks every expected key recursively; lists must have equal length and match element-wise; `$uuid4`/`$any`/`$absent` match as in the placeholder table.
 
 ### Runners
 
-SDKs have internal seams for transport, clock, sleep, randomness and key generation; only the transport is public.
-The transport seam takes each attempt's time-to-headers limit as a duration and returns the reply with a streaming
-body, so the body inactivity limit and the `truncated-body` fault work in process; a Go SDK never expresses
-`requestTimeout` as a context deadline, because that would also cut off the body read.
-A runner builds each client through the public constructor, or `fromEnv()` when the scenario's client is built from
-the environment, and passes only the options the scenario states; the seams attach through the internal seam API. It
-never passes a default itself, so a scenario that leaves an option out tests the constructor's own default
-(`requests/defaults-dump`, `requests/default-timeouts`, and every scenario that relies on the default retry count).
-Scenarios run in process on virtual time, then once through the mock server (the socket pass, in one matrix cell on
-the newest runtime), except `in-process` scenarios; `wire-only` scenarios and the wire cases run only through the
-server, in every matrix cell. In the socket pass the SDK keeps its virtual clock and sleep seams; the server checks
-order, method, path, query, headers and body, sends `Date` from the scenario's start plus the server offset plus the
-exchange's window start (for an exchange without a window, the last earlier window's in script order, across steps,
-else the scenario's start; lanes are in script order too), and doesn't check windows
-or time-to-headers. In-process runners synthesise `Date` by the same rule, and neither sends one for a reply whose
-`omitHeaders` lists `Date`. `Date` is therefore the time the request
-was due, not when the reply left: after a timeout fault or `delayHeaders` it is earlier than a real server's would be,
-which no scenario depends on.
+SDKs have internal seams for transport, clock, sleep, randomness and key generation; only the transport is public. The transport seam takes each attempt's time-to-headers limit as a duration and returns a streaming body, so the body inactivity limit and `truncated-body` fault work in process; a Go SDK never expresses `requestTimeout` as a context deadline, which would cut the body read.
 
-A runner fails on an unknown field or step kind (an unknown key in a step's expectation or at the top level of
-`expect` included), an unconsumed reply or an unexpected request; a cancelled step excuses neither. In process it
-also checks what the socket pass checks on the wire, so a scenario that runs only in process isn't left
-unchecked: the exact query, every listed header and that each required one is sent once (a repeated required header
-fails, whatever its first value), the `Idempotency-Key` value of each request (the scenario's key, the same across
-`sameIdempotencyKeyAs`, different across `distinctIdempotencyKeys`), and `exactlyOnce` and `forbidden` headers. It
-fails a message in which the same sentence occurs twice, because `messageContains` alone can't see a doubled
-sentence. Checks a correct SDK can't be made to fail by a negative control (a leaked key, a doubled header) are
-`scenarios/checker-vectors.json`: expectations paired with an observed value and whether the matcher must fail it, which
-each runner feeds to its own matcher in a unit test (`tools/checker_vectors.py` is the reference matcher, and the
-repository's checks prove the vectors against it). It writes a results
-file:
+A runner builds each client through the public constructor, or `fromEnv()` for an environment-built scenario, passing only scenario-stated options; seams attach through the internal API. It never supplies a default itself, so omitted options test the constructor's default. Scenarios run in process on virtual time, then once through the mock server (the socket pass, in one matrix cell on the newest runtime), except `in-process` scenarios; `wire-only` scenarios and wire cases run only through the server, in every matrix cell. The socket pass keeps the virtual clock and sleep seams; the server checks order, method, path, query, headers and body, sends `Date` per the scenario's timing, and doesn't check windows or time-to-headers. In-process runners synthesise `Date` by the same rule and omit it when `omitHeaders` lists `Date`.
+
+A runner fails on an unknown field or step kind, an unconsumed reply or an unexpected request; a cancelled step excuses neither. In process it also checks the socket-pass wire rules: exact query; each required header sent once and forbidden headers absent; each request's `Idempotency-Key` (same across `sameIdempotencyKeyAs`, different across `distinctIdempotencyKeys`); `exactlyOnce` headers; and no sentence repeated in a message. Negative-control matcher checks live in `scenarios/checker-vectors.json`, fed to each runner's matcher in a unit test (`tools/checker_vectors.py` is the reference).
+
+It writes a results file:
 
 ```json
 {
@@ -2029,66 +1262,16 @@ file:
   "runtime": "CPython 3.15.2",
   "results": {
     "operations/get-account": { "status": "passed", "pass": ["in-process", "socket"] },
-    "controls/wrong-outcome-expectation": { "status": "failed", "pass": ["in-process"], "reason": "expected AuthenticationError" },
-    "wire/compressed-body#gzip": { "status": "passed", "pass": ["socket"] },
-    "wire/compressed-body#zstd": { "status": "not-applicable", "reason": "httpx2 doesn't ask for zstd on this runtime" },
-    "faults/reset-before-write": { "status": "passed", "pass": ["in-process"], "notApplicable": { "socket": "Symfony's curl client resends a request after a reset" } }
+    "wire/compressed-body#zstd": { "status": "not-applicable", "reason": "httpx2 doesn't ask for zstd on this runtime" }
   }
 }
 ```
 
-`python tools/check_results.py <results.json> --language <lang> --skips <skips.json> --sdk-version <v> --contract <tag>
-[--socket-pass]`
-compares it with the manifest. A scenario with cases is reported once per case, as `id#case`; a case's `onlyFor` narrows
-its languages. Every file of `webhooks/vectors/` is reported too, as `webhook-vector/<name>` (the manifest's
-`vectors`), whether or not a scenario names it, with the `in-process` pass; a vector's `onlyFor` narrows its languages, and
-a vector can be skipped like a scenario.
+`python tools/check_results.py <results.json> --language <lang> --skips <skips.json> --sdk-version <v> --contract <tag> [--socket-pass]` checks it against the manifest. Cases report per case (`id#case`); every `webhooks/vectors/` file also reports as `webhook-vector/<name>` with the `in-process` pass. `onlyFor` narrows languages; skips work like scenario skips.
 
-A `passed` result may carry a `trace` from the in-process run, the normalised record the cross-SDK review compares
-(`tools/review_artefacts.py traces`), so that two SDKs that pass within a scenario's windows are also shown to behave
-the same inside them:
+A `passed` result may carry an in-process `trace` for the cross-SDK review (`tools/review_artefacts.py traces`): `elapsed` and each request's `at` are virtual seconds from the first step start, rounded to two decimals (from the lane start for lane requests); `request` is method, space, path after the base URL path, query keys sorted; `steps` maps each step to `{"ok": true}`, `{"cancelled": true}`, or the error-class name with `retryable` and `attempts`. A trace is optional until every SDK writes one; then it writes one for every in-process `passed` result; the review reports differing traces as advisory. The file's `sdk`, `sdkVersion`, `contract` must match the flags; optional `contractCommit` is the 40-hex commit run. Every scenario or case for the language must be reported; a negative control must fail with a `reason`; any other `failed` fails; each result lists its passes, needing `in-process` unless `wire-only`, `socket` for `wire-only`, and, under `--socket-pass`, `socket` for non-`in-process`/`local`; skips need a committed reason, and none are allowed from 1.0.0. A runtime condition that doesn't hold leaves out only the passes it affects, with reasons (the whole result is `not-applicable` when every needed pass is affected), otherwise listing omitted passes in `notApplicable`. A negative control is never not-applicable and has no `requires`. Outside CI, scenario tests skip with a message to run `git submodule update --init`; in CI an SDK test fails when the conformance directory is empty or holds fewer scenarios than the manifest.
 
-```json
-"trace": {
-  "elapsed": 5.01,
-  "requests": [{ "request": "POST /search", "at": 0 }, { "request": "GET /search/<id>?x=1", "at": 5.01 }],
-  "steps": { "s1": { "ok": true }, "s2": { "error": "RateLimitError", "retryable": true, "attempts": 3 } }
-}
-```
-
-`elapsed` and each request's `at` are virtual seconds since the first step started, rounded to two decimals; for a request
-of a scripted lane (the exchanges of parallel steps), `at` counts from that lane's first request, as the lane's window
-checks do, because an SDK that runs parallel steps one after another and one that runs them together give the same
-lane times. `request`
-is the method, a space, and the path after the base URL's path, with the query keys sorted. Requests of parallel steps
-may arrive in any order, so the review compares them sorted by `at` and then `request`. `steps` has an entry per step:
-`{"ok": true}`; `{"cancelled": true}` for a step the caller's cancellation ended (whatever the language's cancel
-error is); or the contract's name of the error class with its `retryable` and `attempts`. A trace is
-optional until every SDK writes one; once a runner writes traces, it writes one for every in-process `passed` result.
-The review reports two traces that differ by more than 0.05 s in any time, or at all otherwise, as an advisory
-problem. The file's `sdk`, `sdkVersion` and `contract` must equal `--language`, `--sdk-version` and `--contract`;
-the optional `contractCommit` is the 40-hex commit of this repo the SDK ran, for a submodule past its tag.
-Every scenario or case for that language must be reported; a negative control must be `failed` with a `reason` naming
-what differed; any other `failed` fails; each result lists the passes it ran, and needs `in-process` unless the scenario
-is `wire-only`, `socket` for `wire-only` ones, and, in the cell that runs the socket pass (`--socket-pass`), `socket`
-for every scenario that isn't `in-process` or `local`; a `skipped` result must be in the SDK's committed skips file with
-a reason, and no skip is allowed from 1.0.0. A runtime condition that doesn't hold leaves out only the passes it can
-affect, with a reason: the whole result is `not-applicable` when it affects every pass the result needs, as for a
-`wire-only` scenario, and otherwise the result reports the passes it ran as usual and names each pass it left out in
-`notApplicable`, with its reason, so the in-process pass of a scenario whose condition affects only the socket pass
-always runs and must pass. A negative control is never not-applicable, in whole or in part, and has no `requires`.
-Outside CI, scenario tests skip with a message saying to run
-`git submodule update --init`; in CI a test of each SDK's own fails when the conformance directory is empty or holds
-fewer scenarios than the manifest.
-
-A `requires` names one of the conditions below, `contract/requires.json`, which the scenario check holds every
-`requires` to; a runner decides whether it holds for its own stack. The manifest carries a scenario's `requires` on
-its entry and a case's on the case, and a case's doesn't replace the scenario's for the scenario's other cases, so a
-runner checks both. It also carries the conditions themselves (`conditions`): the passes each one may leave out and,
-where it names them, the only languages that may claim it, which `tools/check_results.py` enforces. Every condition
-in use concerns the real HTTP stack, so it can only affect the socket pass: the in-process transport never resends,
-never follows a redirect, delivers every status and hands over the scripted header text. A runner that doesn't know a
-condition runs the scenario.
+A `requires` names one of the conditions below (`contract/requires.json`), which the scenario check holds every `requires` to; a runner decides whether it holds for its stack. The manifest carries a scenario's `requires` on its entry and a case's on the case; a case's doesn't replace the scenario's for other cases, so a runner checks both. It also carries the conditions (`conditions`): passes each may leave out and, where given, the only languages that may claim it, enforced by `tools/check_results.py`. Every condition concerns the real HTTP stack and affects only the socket pass: the in-process transport never resends, never follows redirects, delivers every status and hands over scripted header text. A runner that doesn't know a condition runs the scenario.
 
 ### Runtime conditions (generated)
 
@@ -2104,101 +1287,28 @@ condition runs the scenario.
 | `brotli is importable` | `socket` | Python | Python without the brotli decoder, which httpx2 needs to ask for and decode `br`. |
 | `httpx2 asks for zstd: Python 3.14 or later, or backports.zstd` | `socket` | Python | Python without a zstd decoder, so httpx2 doesn't ask for `zstd`. |
 <!-- END generated: requires -->
-
 ### Fixtures
 
-- Provenance: every scenario records `synthetic` (the docs or spec section), `server-test` (web repo commit and test)
-  or `recorded-sandbox` (date and exact request). Byte-exact bodies have theirs in `scenarios/bodies-provenance.json`.
-- JSON reply bodies for an operation and status in the spec, in scenarios and examples, are validated against a
-  strict overlay of the pinned spec (every object closed to unknown properties), with `scenarios/overlay-allow.json`
-  for the forward-compatibility cases; expected JSON request bodies are validated against the operation's request
-  body schema the same way.
-- Reply headers are checked against the spec's response headers for the operation and status both ways: no header
-  outside them, the standard HTTP headers and the security headers the web origin's nginx adds to every response
-  (`tools/scenarios.py`), and each declared header sent (unless `omitHeaders` lists it) with a value that fits its
-  schema. A reply that departs from the spec on purpose, such as a seconds-form `Retry-After` or a header the spec
-  doesn't declare for that status (Cloudflare's `Retry-After` on a 500), says why in `outsideSpec`; one that sets
-  `outsideSpec` but follows the spec fails.
-- Reference checks (`tools/references.py`) derive each expectation that follows from the script and compare:
-  `meta`'s IDs, `credits` and `rateLimit` (with `resetAt` from `X-RateLimit-Reset`) from the step's last response;
-  an error's `requestIds`, `rayIds` and `attempts` from the failing request's attempts, its `requestId` as the last of
-  those request IDs, and its `rayId`, `credits`, `rateLimit` and `retryAfter` from the last response among them; `present` and `absent` against the class's fields in `errors.json`; `retryBefore` as the first attempt
-  plus `idempotencyKeyRetention`; and every `window` against the timing model of "Retries, timeouts and deadlines"
-  (backoff, the 429 and 409 waits with jitter from `random`, the poll gaps, and a timeout's time to headers). A
-  parallel call's values come from its lane; where the runner's interleaving decides which lane a call takes, only
-  the values every lane it could take gives are written into the expectation (`tools/derive.py`).
-  `tools/decisions.py` adds the decisions behind them: the error class, `type`, `statusCode` and `retryable` the last
-  reply calls for (with SearchOutcomeUnknownError after an ambiguous POST /search attempt, an untyped class for a
-  non-2xx body cut off or failing to decompress, UnexpectedResponseError for a complete 2xx text body that isn't
-  JSON or a complete 2xx JSON body that isn't an object or lacks an `id` its model needs, and `type` as the body's
-  `status` string even when the SDK doesn't know it), key reuse and `async:
-  true` on retries after an ambiguous attempt, the async-first rule re-checked before every POST attempt, `timeToHeaders` as the
-  smallest of the options' limit, the remaining `waitTimeout` (not for `waitForSearch`'s first GET) and the
-  remaining deadline, each expected `value` against what the reply (or webhook vector) decodes to
-  through `spec/models.json` (`tools/normalise.py`), and a webhook step's error class and `reason` against its
-  vector's. `tools/references.py` also replays each call's retries: no retry past `maxRetries` (a poll's 429s
-  excepted) or past `maxRetryWait`, no reply retried that the table never retries, no script that ends where the SDK
-  would still retry (a typed 409 included: the script must end where the next sleep passes `waitTimeout`, the
-  deadline or startSearch's 409 budget), and no attempt sent past the call's bound (`waitTimeout`, the deadline,
-  startSearch's 409 budget; for `iterateSearches`, the deadline from each page's start). The timing model sends each attempt when the previous response arrived (delayed headers and body gaps
-  included) plus its wait. `elapsed` isn't derived.
-- `python tools/spec.py check` also fails when `spec/openapi.json` differs from the canonical-JSON SHA-256 in
-  `spec/SOURCE.json`, when a `serverDefaults` pointer in `defaults.json` doesn't resolve to its value, when an
-  `environments` base URL isn't the spec's server URL or its key prefix isn't named in the spec's security scheme, and
-  when the error types in `errors.json` (`types` plus `unmapped`, each with its reason) differ from the spec's `Error` enum.
-- `python tools/fixtures.py` fails on `aa-live-`, an email address outside `example.com`, `example.org`,
-  `example.net`, their subdomains, and the `.test`, `.example` and `.invalid` names, and a 96-hex string that isn't a synthetic signing key, one repeated character or an
-  HMAC under a synthetic key of a body and timestamp in the same document. It scans decoded base64 bodies and
-  `.b64` files too, gunzipping `.gz.b64`.
-- The model manifest `spec/models.json`, derived from the pinned spec, lists per model each wire field with its type,
-  nullability, an always-present flag, the concept name and what a missing field decodes to. Each SDK's contract test
-  compares its models with it in both directions and never parses OpenAPI itself.
-- The request manifest `spec/requests.json`, derived the same way (`python tools/spec.py derive`, checked for drift),
-  gives each request field's JSON type by JSON pointer into the body (`/latitude` is `number`, `/depth` is `integer`,
-  array items at `/terms/*`) and each query parameter's, so runners compare request bodies without parsing OpenAPI.
+- Provenance: every scenario records `synthetic` (docs or spec section), `server-test` (web repo commit and test) or `recorded-sandbox` (date and exact request); byte-exact bodies record theirs in `scenarios/bodies-provenance.json`.
+- `tools/spec.py check` requires `spec/openapi.json` to match `spec/SOURCE.json`, `serverDefaults` pointers to resolve, environment base URLs and key prefixes to match the spec, and `errors.json` types/unmapped to match the spec's `Error` enum.
+- `spec/models.json` lists each model's wire fields with type, nullability, always-present flag, concept name and missing-field decode; each SDK contract test compares its models both ways and never parses OpenAPI. `spec/requests.json` gives each request field's JSON type by pointer and each query parameter's, so runners compare bodies without parsing OpenAPI.
+- JSON reply bodies for a spec operation/status are validated against a strict overlay of the pinned spec (closed objects; `scenarios/overlay-allow.json` for forward-compatibility cases); expected request bodies against the operation schema. Reply headers are checked both ways against the spec plus standard and security headers (`tools/scenarios.py`); deliberate departures state why in `outsideSpec`.
+- `tools/references.py` derives expectations from the script (metadata, IDs, attempts, flags, `retryBefore`, timing windows) and replays retry/bound rules; `tools/decisions.py` adds class/type/status/retryable decisions, key reuse and `async`, async-first checks, `timeToHeaders`, decoded values (`tools/normalise.py`) and vector outcomes; `tools/derive.py` writes what follows for parallel lanes. `elapsed` isn't derived.
+- `python tools/fixtures.py` rejects `aa-live-`, non-`example.*` email addresses, and non-synthetic 96-hex values, scanning decoded base64/gzip bodies too. Full predicate lists are in the tool.
 
 ### Webhook vectors
 
-`webhooks/vectors/*.json` hold the raw body as base64, the signing key, the headers as ordered pairs, `now`, the
-tolerance, the forms that run it (`raw`, `stream`, `request`), the body cap, and the expected event or error with its
-`reason`. `now` is the scenario clock's start, 1796126400, or a fractional time near it for the vectors that test the
-tolerance's fraction (`tolerance-300-5-past`, `tolerance-300-4-past`, `tolerance-299-5-past`,
-`tolerance-300-4-future`); a runner sets its clock to the number as given. Bodies are fixtures (the spec's webhook example and
-patches of it, one also in the form the sandbox sends to API v1) and a few literals of `tools/vectors.py`, encoded by
-PHP `json_encode` (`webhooks/bodies.php`), so the bytes match production, or the v1 and
-v1.1 bodies the web repo's server test recorded under `webhooks/bodies/server-test/`, taken byte for byte once their
-SHA-256 matches `webhooks/bodies/provenance.json` (those vectors have `server-test` provenance). Signatures come from
-`openssl mac` over the exact bytes; `signedWith` records the synthetic key ID, whether the key was hex-decoded, the
-join order, the signed timestamp, the signature, whether a vector then edited the signature header, and for a
-tampered body the signed bytes, and the check recomputes every signature from that record with Python's hmac.
-v1.1 bodies of vectors that verify are validated against the strict spec overlay (v1 has no spec schema), except a
-vector whose recipe sets `overlayExempt` with the reason, which must break it (`unknown-fields-every-level`: unknown
-fields at every level, which decoding ignores; `helpers/verify-webhook` runs it). A recorded
-body's expected event is the whole model `tools/normalise.py` decodes, with the v1 normalisation of "Webhooks" for a
-v1 body, and the check requires each v1 vector's event to equal the v1.1 vector's of the same search
-(`v1-sandbox-plain-tree` is paired with `valid-sandbox-environment`) with the v1 differences applied: format `v1`;
-`eventId`, `type` and `environment` null; queries only when the search's status is `success`, and then every query,
-one without results with a null status (`""`) and no results.
-A vector expecting `WebhookMalformedBodyError` must have a body that decoding rejects. `python tools/vectors.py build`
-rewrites them.
+`webhooks/vectors/*.json` hold the raw body as base64, signing key, ordered headers, `now`, tolerance, forms that run it (`raw`, `stream`, `request`), body cap, and expected event or error with `reason`. `now` is the scenario clock start, 1796126400, or a fractional value for tolerance-fraction vectors; the runner sets its clock to that number. Bodies are fixtures and a few literals of `tools/vectors.py` encoded by PHP `json_encode`, or recorded v1/v1.1 bodies under `webhooks/bodies/server-test/` with matching SHA-256 provenance. Signatures come from `openssl mac`; `signedWith` records how they were made and the check recomputes them with Python's hmac. v1.1 bodies that verify are validated against the strict spec overlay (except `overlayExempt` vectors that must break it); each v1 vector's expected event must equal its paired v1.1 event with v1 differences: format `v1`; `eventId`/`type`/`environment` null; queries only for `success` searches, every query kept, without results giving null status (`""`) and no results. `WebhookMalformedBodyError` vectors must have bodies decoding rejects. `python tools/vectors.py build` rewrites vectors.
 
-Two optional fields narrow a vector. `onlyFor` lists the languages that run it (absent: all six). `reads`, on a
-`request`-form vector, says how the runner feeds the body and how much may be read: the body is handed out in
-`chunkBytes` chunks, at most `maxChunksRead` chunks may be read, and `cancelled: true` requires the body's reader to
-have been cancelled, which both request-overload vectors set: the overload cancels the reader whenever it refuses,
-on a `Content-Length` over the cap too. The check derives `maxChunksRead`: 0 when a `Content-Length` header (the body's length) is over
-the cap, else `floor(maxBodyBytes / chunkBytes) + 1`, the first chunk past the cap.
+`onlyFor` limits languages (absent: all six). `reads` on a `request` vector sets `chunkBytes`, `maxChunksRead` and `cancelled` (the overload cancels the reader whenever it refuses, including on `Content-Length` over the cap); the check derives `maxChunksRead` as 0 when `Content-Length` is over the cap, else `floor(maxBodyBytes / chunkBytes) + 1`.
 
 ### What the mock server can't reach
 
-HTTP/2, TLS and Cloudflare itself. Where the stack exposes it, the sandbox smoke test logs the negotiated HTTP
-version; HTTP/2 error paths (stream resets) aren't tested in v1.
+HTTP/2, TLS and Cloudflare itself. Where the stack exposes it, the sandbox smoke test logs the negotiated HTTP version; HTTP/2 error paths (stream resets) aren't tested in v1.
 
 ## Mock server
 
-`mock/server.py` is one standard-library Python file, run with a pinned Python 3.11 or newer on a loopback address in
-the same container as the tests (`python3 mock/server.py --port 0 --port-file <file>`). HTTP/1.1 only, and every
-response carries `Connection: close`, so request counts and bodies are exact in every SDK.
+`mock/server.py` is standard-library Python 3.11+, run on loopback in the tests' container (`python3 mock/server.py --port 0 --port-file <file>`). HTTP/1.1 only; every response has `Connection: close`.
 
 | Route | What it does |
 |---|---|
@@ -2211,30 +1321,9 @@ response carries `Connection: close`, so request counts and bodies are exact in 
 | `GET /_mock/health` | Liveness |
 | `CONNECT host:port` | Recorded, then the connection is closed (the proxy case) |
 
-Deliveries copy production: the webhook headers the spec declares, with Go-canonical names, `Content-Length` always
-set and never chunked, no `Content-Encoding`, and `Expect: 100-Continue` on bodies of 1 MiB or more. Example sessions
-are permissive: routes answer by method and path in any order, each route's replies in turn (the last repeats). Their
-`Date` is the fixed clock start, `2026-12-01T12:00:00Z`, which their `X-RateLimit-Reset` values assume, so pacing
-code and expected stdout don't depend on the day the example runs.
+Deliveries copy production headers, set `Content-Length` (never chunked), send no `Content-Encoding`, and use `Expect: 100-Continue` on bodies of 1 MiB+. Example sessions answer in any order, each route's replies in turn (last repeats), with fixed `Date` `2026-12-01T12:00:00Z` (which their `X-RateLimit-Reset` values assume). Each verdict request carries `t` (seconds from session open) and `duration` (seconds until first reply byte or connection end).
 
-Every request in a verdict carries `t` (seconds since the session opened, at arrival) and `duration` (seconds until the first byte of the reply was sent, or until the connection ended when none was), so a runner can check pacing, such as no poll less than 5 s after the
-previous one.
-
-Eval sessions (`{"eval": behaviour}`, for the LLM eval of, `llm-eval/PROTOCOL.md`) are not
-scripted. They answer `getAccount`, `performSearch`, `getSearch`, `listSearches` and `deleteSearch` by behaviour, with
-real clocks (`timeScale` scales their waits) and the headers a reply carries. A POST creates a search once per
-`Idempotency-Key` and replays it after (`Idempotent-Replayed: true`). The repeat's inputs are compared as the
-server compares them ("Idempotency": trimmed terms with repeats merged, every option with the server default filled
-in, coordinates to 7 decimal places, never `async`); other inputs under the key are a 422 `idempotency_key_mismatch`.
-A repeat while the first POST is still held is replayed too, an async one at once and a synchronous one held like the
-first, until the search completes or its own window ends. The mock creates the search as it claims the key, so it
-never answers the 409 `idempotency_key_in_progress` of the server's brief creation window; scripted scenarios cover
-that 409. `async: true` is
-answered at once with the running search; a synchronous POST is held until the search completes or the window ends
-(`serverSynchronousWait` from `contract/defaults.json`), and a client that hangs up leaves the search created. The
-error `status` strings are types of `contract/errors.json`. The verdict adds `eval`: `behaviour`, `searchesCreated`,
-`searchIds`, `keys` (per key: `requests` and `created`), and for `history`, `history.deletable`. Each request in it
-carries `eval` (`created` or `replayed`, and the `searchId`) and `reply` (the status, `reset` or `client-gone`).
+Eval sessions (`{"eval": behaviour}`, for the LLM eval of `llm-eval/PROTOCOL.md`) are unscripted: they answer the five operations by behaviour with real clocks (`timeScale` scales waits). A POST creates once per `Idempotency-Key` and replays after (`Idempotent-Replayed: true`); differing inputs are 422 `idempotency_key_mismatch`, using the server's comparison ("Idempotency keys"). A repeat during a held POST replays too (async at once, sync held). The mock claims the key when creating, so the 409 `idempotency_key_in_progress` is only in scripted scenarios. `async: true` returns the running search; sync waits until completion or the window (`serverSynchronousWait` from `contract/defaults.json`); hangup leaves the search created. Error `status` strings are `contract/errors.json` types. The verdict adds `eval`: `behaviour`, `searchesCreated`, `searchIds`, `keys` (`requests`, `created`), `history.deletable`, and per request `eval` (`created`/`replayed`, `searchId`) and `reply` (`status`/`reset`/`client-gone`).
 
 | Behaviour | What it does |
 |---|---|
@@ -2250,52 +1339,38 @@ carries `eval` (`created` or `replayed`, and the `searchId`) and `reply` (the st
 
 ## Examples
 
-Every SDK ships the example set of with the same names in the language's casing, plus four short
-examples the README copies: `search_options` (Search options), `catch_errors` (Errors), `configuration`
-(Configuration) and `sign_webhook` (Testing, without a server). The README's other regions are `quickstart`,
-`start_and_wait`, `idempotency_key` and the README handler. Each runnable one
-has an example scenario `examples/expanded/<name>.json` (source `examples/src/<name>.json`) that CI opens in
-`example` mode with `ALSOASKED_BASE_URL` set to the session's base URL; the check is the exit code plus an
-expected-stdout file in the SDK repo.
+Every SDK ships the example set with the same names in language casing, plus four short README examples: `search_options` (Search options), `catch_errors` (Errors), `configuration` (Configuration) and `sign_webhook` (Testing, no server). The README's other regions are `quickstart`, `start_and_wait`, `idempotency_key` and the README handler. Each runnable example has `examples/expanded/<name>.json` (source under `examples/src/`) that CI opens in `example` mode with `ALSOASKED_BASE_URL` set to the session base URL; the check is exit code plus an expected-stdout file in the SDK repo.
 
-A reader, or a coding assistant, copies an example as the recommended way to do something. Where an example sets an
-option only so that CI finishes quickly or reaches an error path, such as `maxRetries` or `maxRetryWait` set to 0,
-the line, or the line before it, has a comment saying why and what to use in production. `snippets.py check` fails
-on a region that turns retries off without one.
+A reader/coding assistant copies examples as the recommended way. Where an example sets an option only so CI finishes quickly or reaches an error path (`maxRetries`/`maxRetryWait` 0), that line or the one before has a comment saying why and what to use in production. `snippets.py check` fails on a region disabling retries without one.
 
 ### Webhook frameworks
 
-Each SDK ships a handler for each of its frameworks in the table below (16 across the six SDKs) in
-`examples/webhooks/<framework>/`. "README" marks the README handler, which gates a release; the others are advisory.
-Limits were checked on 2026-12-05, and the cells left to confirm on 2026-12-06 at the stub step (evidence in
-each stub's findings).
+Each SDK ships a handler for each framework below (16 across the six SDKs) in `examples/webhooks/<framework>/`. "README" marks the README handler, which gates a release; the others are advisory. Framework limits and check dates are in [DECISIONS.md](DECISIONS.md#webhook-framework-checks).
 
-| SDK | Framework | Raw body or form | Default body limit and how to raise it | Other setting | Checked |
-|---|---|---|---|---|---|
-| PHP | Laravel (README) | `$request->getContent()`, `$request->headers->all()` into `Webhooks::verify()` | The global `ValidatePostSize` throws `PostTooLargeException` (413) when `Content-Length` is over PHP `post_max_size`; raise that in php.ini, `.user.ini` or the FPM pool (`PHP_INI_PERDIR`, so not `ini_set()`). PHP itself only warns over the limit and `php://input` still holds the whole body (php-src `main/SAPI.c` at php-8.5.0). | CSRF runs only in the `web` group (`PreventRequestForgery`); the route goes in `routes/api.php`, or `preventRequestForgery(except: [...])`; `validateCsrfTokens()` is deprecated on 13.x. Laravel turns CSRF off in tests, so only the mock delivery to the running app catches a missing exemption. `Webhooks::verify()` has no cap, so Laravel's own 413 stands in for `WebhookBodyTooLargeError`. | 2026-12-06 |
-| PHP | Symfony | `getContent()`, `headers->all()` | None: Symfony 8.2.0 sets no request body limit, and PHP's `post_max_size` doesn't stop `php://input`; the limits are `memory_limit` and the web server's (nginx `client_max_body_size`, 1 MB by default). | none | 2026-12-06 |
-| TypeScript | Express (README) | `express.raw({type: 'application/json', limit})` | `raw` defaults to 100 kb, and its default type is `application/octet-stream`. | none | 2026-12-05 |
-| TypeScript | Fastify | A scoped `addContentTypeParser('application/json', {parseAs: 'buffer', bodyLimit})` | `bodyLimit` defaults to 1 MiB. The scoped parser replaces the built-in JSON parser inside that plugin scope only (Fastify 5.12.8 source). | none | 2026-12-06 |
-| TypeScript | Hono | Request overload (`c.req.raw`) | None: neither Hono nor `@hono/node-server` 2.1.11 sets a default body limit. The SDK cap applies. | none | 2026-12-06 |
-| TypeScript | Next.js App Router | Request overload (`request`) | No `bodyParser` step in route handlers. With a proxy (middleware) configured, Next.js 16.4.6 buffers bodies only up to `experimental.proxyClientMaxBodySize` (10 MB) and cuts the rest, which fails the signature check; raise it. Vercel Functions cap request bodies at 4.5 MB. The SDK cap applies. | none | 2026-12-06 |
-| TypeScript | Cloudflare Workers | Request overload (`request`) | 100 MB request body on Free and Pro, 128 MB memory; can't be raised. | `notifyWebhooks: false` for large searches. | 2026-12-05 |
-| .NET | ASP.NET Core minimal APIs (README) | `Webhooks.VerifyAsync(context.Request.Body, ...)`; `EnableBuffering` only if earlier middleware read the body | Kestrel `MaxRequestBodySize` is 30,000,000 bytes (`KestrelServerLimits.cs` at v10.0.0). On a minimal API, `[RequestSizeLimit(n)]` or `[DisableRequestSizeLimit]` on the handler lambda, `.WithMetadata(new RequestSizeLimitAttribute(n))`, and setting `IHttpMaxRequestBodySizeFeature.MaxRequestBodySize` before reading all raise it (a 31 MB body measured: 413 without, 200 with each). | none | 2026-12-06 |
-| Python | Django (README) | `request.body` | `DATA_UPLOAD_MAX_MEMORY_SIZE` is 2,621,440 bytes, checked when `request.body` is read. | `@csrf_exempt`; without it the POST gets 403. | 2026-12-05 |
-| Python | Flask | `request.get_data()` | `MAX_CONTENT_LENGTH` is None (no app limit). | none | 2026-12-05 |
-| Python | FastAPI | `await request.body()` | None by default: Starlette's `Request.body()` and uvicorn 0.55.0 set no limit. Starlette 1.10 and FastAPI 0.165 add an opt-in `max_body_size` that answers 413; leave it off or set it above the largest body. | none | 2026-12-06 |
-| Rust | axum (README) | `Bytes` plus `HeaderMap` | `DefaultBodyLimit` is 2 MB. | none | 2026-12-05 |
-| Rust | actix-web | `web::Bytes` plus `HttpRequest` | `PayloadConfig` is 256 KiB, below the p90 of one depth-3 term. | none | 2026-12-05 |
-| Go | `net/http` (README) | `VerifyWebhookRequest(r, ...)` | No framework limit; the SDK cap applies. | none | 2026-12-05 |
-| Go | chi | `VerifyWebhookRequest(r, ...)` | None: chi v5.5.0 sets no limit; `middleware.RequestSize` is opt-in. The SDK cap applies. | none | 2026-12-06 |
-| Go | gin | `VerifyWebhookRequest(c.Request, ...)` | None: gin v1.12.0 sets no body limit for `c.Request.Body` or its binding helpers; `MaxMultipartMemory` is only the multipart in-memory threshold. The SDK cap applies. | none | 2026-12-06 |
+|  SDK  |  Framework  |  Raw body or form  |  Default body limit and how to raise it  |  Other setting  |
+| --- | --- | --- | --- | --- |
+|  PHP  |  Laravel (README)  |  `$request->getContent()`, `$request->headers->all()` into `Webhooks::verify()`  |  The global `ValidatePostSize` throws `PostTooLargeException` (413) when `Content-Length` is over PHP `post_max_size`; raise that in php.ini, `.user.ini` or the FPM pool (`PHP_INI_PERDIR`, so not `ini_set()`). PHP itself only warns over the limit and `php://input` still holds the whole body (php-src `main/SAPI.c` at php-8.5.0).  |  CSRF runs only in the `web` group (`PreventRequestForgery`); the route goes in `routes/api.php`, or `preventRequestForgery(except: [...])`; `validateCsrfTokens()` is deprecated on 13.x. Laravel turns CSRF off in tests, so only the mock delivery to the running app catches a missing exemption. `Webhooks::verify()` has no cap, so Laravel's own 413 stands in for `WebhookBodyTooLargeError`.  |
+|  PHP  |  Symfony  |  `getContent()`, `headers->all()`  |  None: Symfony 8.2.0 sets no request body limit, and PHP's `post_max_size` doesn't stop `php://input`; the limits are `memory_limit` and the web server's (nginx `client_max_body_size`, 1 MB by default).  |  none  |
+|  TypeScript  |  Express (README)  |  `express.raw({type: 'application/json', limit})`  |  `raw` defaults to 100 kb, and its default type is `application/octet-stream`.  |  none  |
+|  TypeScript  |  Fastify  |  A scoped `addContentTypeParser('application/json', {parseAs: 'buffer', bodyLimit})`  |  `bodyLimit` defaults to 1 MiB. The scoped parser replaces the built-in JSON parser inside that plugin scope only (Fastify 5.12.8 source).  |  none  |
+|  TypeScript  |  Hono  |  Request overload (`c.req.raw`)  |  None: neither Hono nor `@hono/node-server` 2.1.11 sets a default body limit. The SDK cap applies.  |  none  |
+|  TypeScript  |  Next.js App Router  |  Request overload (`request`)  |  No `bodyParser` step in route handlers. With a proxy (middleware) configured, Next.js 16.4.6 buffers bodies only up to `experimental.proxyClientMaxBodySize` (10 MB) and cuts the rest, which fails the signature check; raise it. Vercel Functions cap request bodies at 4.5 MB. The SDK cap applies.  |  none  |
+|  TypeScript  |  Cloudflare Workers  |  Request overload (`request`)  |  100 MB request body on Free and Pro, 128 MB memory; can't be raised.  |  `notifyWebhooks: false` for large searches.  |
+|  .NET  |  ASP.NET Core minimal APIs (README)  |  `Webhooks.VerifyAsync(context.Request.Body, ...)`; `EnableBuffering` only if earlier middleware read the body  |  Kestrel `MaxRequestBodySize` is 30,000,000 bytes (`KestrelServerLimits.cs` at v10.0.0). On a minimal API, `[RequestSizeLimit(n)]` or `[DisableRequestSizeLimit]` on the handler lambda, `.WithMetadata(new RequestSizeLimitAttribute(n))`, and setting `IHttpMaxRequestBodySizeFeature.MaxRequestBodySize` before reading all raise it (a 31 MB body measured: 413 without, 200 with each).  |  none  |
+|  Python  |  Django (README)  |  `request.body`  |  `DATA_UPLOAD_MAX_MEMORY_SIZE` is 2,621,440 bytes, checked when `request.body` is read.  |  `@csrf_exempt`; without it the POST gets 403.  |
+|  Python  |  Flask  |  `request.get_data()`  |  `MAX_CONTENT_LENGTH` is None (no app limit).  |  none  |
+|  Python  |  FastAPI  |  `await request.body()`  |  None by default: Starlette's `Request.body()` and uvicorn 0.55.0 set no limit. Starlette 1.10 and FastAPI 0.165 add an opt-in `max_body_size` that answers 413; leave it off or set it above the largest body.  |  none  |
+|  Rust  |  axum (README)  |  `Bytes` plus `HeaderMap`  |  `DefaultBodyLimit` is 2 MB.  |  none  |
+|  Rust  |  actix-web  |  `web::Bytes` plus `HttpRequest`  |  `PayloadConfig` is 256 KiB, below the p90 of one depth-3 term.  |  none  |
+|  Go  |  `net/http` (README)  |  `VerifyWebhookRequest(r, ...)`  |  No framework limit; the SDK cap applies.  |  none  |
+|  Go  |  chi  |  `VerifyWebhookRequest(r, ...)`  |  None: chi v5.5.0 sets no limit; `middleware.RequestSize` is opt-in. The SDK cap applies.  |  none  |
+|  Go  |  gin  |  `VerifyWebhookRequest(c.Request, ...)`  |  None: gin v1.12.0 sets no body limit for `c.Request.Body` or its binding helpers; `MaxMultipartMemory` is only the multipart in-memory threshold. The SDK cap applies.  |  none  |
 
-Each handler runs on a loopback port and the mock server delivers: a valid body (2xx), a tampered body (401), a stale
-body (401), an empty body (2xx and a log line), a valid body from the other environment (2xx, ignored), and a body
-above the framework's default limit (2xx, proving the setting was raised) where such a limit exists and can be raised.
+Each handler runs on loopback and the mock server delivers: valid (2xx), tampered (401), stale (401), empty (2xx + log line), other-environment (2xx, ignored), and a body above the framework default limit (2xx, proving the setting was raised) where raisable.
 
-### Job libraries and test transports (checked 2026-12-06)
+### Job libraries and test transports
 
-The `queue_job` and `testing` examples use these, each released before the 7-day cooldown on that date:
+The `queue_job` and `testing` examples use:
 
 | SDK | Library | API the example uses |
 |---|---|---|
@@ -2307,37 +1382,6 @@ The `queue_job` and `testing` examples use these, each released before the 7-day
 | Rust | tokio 1.54.1 | `tokio::sync::mpsc::channel` and `tokio::task::JoinSet` |
 | Go | the standard library | a buffered channel, `sync.WaitGroup.Go` and `signal.NotifyContext` (errgroup only in the examples module) |
 
-Python's unit tests fake HTTP with `httpx2.MockTransport` passed through `http_client=`; it exists with the same API
-from the 2.12.0 floor to 2.16.2.
+Python unit tests fake HTTP with `httpx2.MockTransport` via `http_client=` (same API from 2.12.0 to 2.16.2).
 
-## Settled at the stub step
-
-Plan section 6 step 3 left these to the signature-only stubs. Each SDK's stub (its repo's `main` at the contract
-freeze) carries the evidence in its tests or CI.
-
-- Names: every stub's exported names pass `tools/surface.py` against this table with no problem, and the
-  concept-by-language matrix renders from their surface files.
-- Rust enum constants: see the names table (`caseRules` for Rust). Wire enums are open newtypes holding the raw string
-  with one associated constant per known value (`Language::ZH_CN`, `SearchStatus::NO_RESULTS`), over a private
-  structural representation so the constants work as `match` patterns from another crate; `WebhookFormat` and
-  `WebhookVerificationReason`, which the SDK produces, and `ErrorKind` are `#[non_exhaustive]` enums.
-- Rust packaging: `cargo package --no-verify --locked` of one commit on the pinned toolchain gave the same `.crate`
-  SHA-256 on two RunsOn runners (m7a and m7i) and on the owner's machine, so the crates.io first publish can compare
-  the local package with the CI-attested one.
-- TypeScript build: tsdown's dual build gives `dist/index.js` with `index.d.ts` and `dist/index.cjs` with a
-  self-contained `index.d.cts`, and the same for `alsoasked/testing`. Each exported error class's
-  `Symbol.for("alsoasked.<ClassName>")` brand and `Symbol.hasInstance` make `instanceof` hold across the ESM and CJS
-  copies loaded in one process, for every class and subclass. Source files import each other with `.ts` specifiers
-  under `allowImportingTsExtensions` with `noEmit` (tsdown emits, tsc only checks, and the bundled declarations have
-  no relative specifiers).
-- TypeScript consumers: the packed tarball type-checks for both entries on TypeScript 5.0, 5.4, 5.9, 6.0 and 7.0
-  under `nodenext` from ESM and CommonJS projects and under `bundler`, so the floor is 5.0 for both. The SDK's own
-  declarations pass with `skipLibCheck: false`; `@types/node` and `bun-types` themselves need `skipLibCheck` on 5.0
-  and 5.4 (they declare TypeScript 5.6 as their minimum). The platform `Request` of the DOM lib, `@types/node`,
-  `bun-types` and workers-types is assignable to `WebhookRequest` in every fixture.
-- .NET package validation in strict mode (`EnableStrictModeForCompatibleFrameworksInPackage`) passes with identical
-  APIs in the `net10.0` and `netstandard2.0` assets.
-- .NET redirects and PHP timeouts: "Injected clients" above.
-- Webhook framework limits: the table above.
-- CodeQL: GitHub accepted the uploaded results of also-asked-php's first run in a public repository (analysis of
-  2026-12-06, 0 results, 17 rules) and of every run since.
+Decisions settled at the stub step, PHP timeout measurements and webhook framework check dates are in [DECISIONS.md](DECISIONS.md).
