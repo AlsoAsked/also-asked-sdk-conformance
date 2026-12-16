@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "decoding/unusable-timestamps",
   "title": "A timestamp without an offset, or in another format, decodes as if the field were missing",
-  "description": "CONTRACT.md, \"Responses\": a zone-less value (never read as local time), a date alone, another format, an offset without minutes or with an out-of-range hour or minute, a date or time that doesn't exist, a timestamp whose UTC conversion falls outside 0001-01-01T00:00:00Z through 9999-12-31T23:59:59Z, or a value that isn't a string decodes as if the field were missing: createdAt and updatedAt to the Unix epoch, the nullable cachedAt to null (CONTRACT.md, \"Decoding\"). The call still succeeds. TypeScript read a zone-less time as local time, so the result depended on the host's time zone; Python and TypeScript accepted a date alone, and PHP accepted a space for the T.",
+  "description": "CONTRACT.md, \"Responses\": a zone-less value (never read as local time), a date alone, another format, an offset without minutes or with an out-of-range hour or minute, a date or time that doesn't exist, a timestamp whose UTC conversion falls outside 0001-01-01T00:00:00Z through 9999-12-30T22:00:00Z, or a value that isn't a string decodes as if the field were missing: createdAt and updatedAt to the Unix epoch, the nullable cachedAt to null (CONTRACT.md, \"Decoding\"). The call still succeeds. TypeScript read a zone-less time as local time, so the result depended on the host's time zone; Python and TypeScript accepted a date alone, and PHP accepted a space for the T.",
   "contract": ["2.4"],
   "tags": ["synthetic"],
   "provenance": {

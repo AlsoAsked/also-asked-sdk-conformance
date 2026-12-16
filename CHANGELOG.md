@@ -4,6 +4,24 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
+## [contract-v1.12.2] - 2026-12-16
+
+Corrections from the Rust SDK review: Rust's built-in transport now owns gzip (the contract no longer asks for reqwest's gzip feature), the inclusive timestamp upper bound is jiff's maximum, the Rust resend form parses its key, and a Rust-only `PartialFailure` transport error carries a response whose body couldn't be read whole.
+
+### Changed
+
+- **Correction:** Rust sets `Accept-Encoding: gzip` and decodes multi-member gzip itself; reqwest's gzip feature is not used. The inclusive timestamp upper bound is `9999-12-30T22:00:00Z` (jiff's `Timestamp` maximum). The Rust resend form is `perform_search(terms).idempotency_key("{idempotencyKey}".parse()?)`.
+
+### Added
+
+- The Rust-only `PartialFailure` struct and its `new` constructor, so a custom `Transport` can report a response whose headers arrived but whose body couldn't be read whole.
+
+## [contract-v1.12.1] - 2026-12-16
+
+### Added
+
+- `ci/release/languages.json` names Rust's conformance jobs (`conformance results` and `coverage`); no contract rule changes.
+
 ## [contract-v1.12.0] - 2026-12-16
 
 Follow-up review fixes for the 2026-12-16 comparison. A minor release (CONTRACT.md, "Versions"): it adds required

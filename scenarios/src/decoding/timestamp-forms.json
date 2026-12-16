@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "decoding/timestamp-forms",
   "title": "A timestamp with Z or a numeric offset decodes to that instant, its fraction truncated, never rounded",
-  "description": "CONTRACT.md, \"Responses\": a timestamp decodes from an RFC 3339 date-time with Z or a numeric offset, converted to UTC; T and Z may be lower case; a fraction of any length is truncated to the language's precision, never rounded; the UTC conversion must stay within 0001-01-01T00:00:00Z through 9999-12-31T23:59:59Z. The normalised dump truncates times to milliseconds (CONTRACT.md, \"Normalised values\"), so the long fraction checks truncation in every language: rounding it, at any precision, gives 12:00:01. createdAt, updatedAt and cachedAt all carry the case's form. Cases include lower case t and z, an extreme -23:59 offset, one-digit and long fractions, and the inclusive year 0001 and 9999 bounds.",
+  "description": "CONTRACT.md, \"Responses\": a timestamp decodes from an RFC 3339 date-time with Z or a numeric offset, converted to UTC; T and Z may be lower case; a fraction of any length is truncated to the language's precision, never rounded; the UTC conversion must stay within 0001-01-01T00:00:00Z through 9999-12-30T22:00:00Z. The normalised dump truncates times to milliseconds (CONTRACT.md, \"Normalised values\"), so the long fraction checks truncation in every language: rounding it, at any precision, gives 12:00:01. createdAt, updatedAt and cachedAt all carry the case's form. Cases include lower case t and z, an extreme -23:59 offset, one-digit and long fractions, and the inclusive year 0001 bound and the upper bound 9999-12-30T22:00:00Z.",
   "contract": ["2.4"],
   "tags": ["synthetic"],
   "provenance": {
@@ -557,7 +557,7 @@
       }
     },
     "boundary-max": {
-      "description": "9999-12-31T23:59:59Z: the inclusive upper bound.",
+      "description": "9999-12-30T22:00:00Z: the inclusive upper bound (jiff's Timestamp maximum).",
       "exchanges": [
         {
           "id": "x1",
@@ -576,17 +576,17 @@
                 {
                   "op": "replace",
                   "path": "/created_at",
-                  "value": "9999-12-31T23:59:59Z"
+                  "value": "9999-12-30T22:00:00Z"
                 },
                 {
                   "op": "replace",
                   "path": "/updated_at",
-                  "value": "9999-12-31T23:59:59Z"
+                  "value": "9999-12-30T22:00:00Z"
                 },
                 {
                   "op": "replace",
                   "path": "/cached_at",
-                  "value": "9999-12-31T23:59:59Z"
+                  "value": "9999-12-30T22:00:00Z"
                 }
               ]
             }
@@ -598,9 +598,9 @@
           "s1": {
             "value": {
               "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "createdAt": "9999-12-31T23:59:59Z",
-              "updatedAt": "9999-12-31T23:59:59Z",
-              "cachedAt": "9999-12-31T23:59:59Z"
+              "createdAt": "9999-12-30T22:00:00Z",
+              "updatedAt": "9999-12-30T22:00:00Z",
+              "cachedAt": "9999-12-30T22:00:00Z"
             },
             "meta": {
               "requestId": "req_00000000000000000000000000000001",

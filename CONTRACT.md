@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.12.0`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.12.2`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -422,6 +422,7 @@ unlisted public member.
 
 | ID | Kind | Owner | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|---|---|
+| `member.PartialFailure.new` | static method | `type.PartialFailure` |  |  |  |  | `new` |  |
 | `member.v1Client.create` | static method | `type.v1Client` | `create` |  |  |  |  |  |
 | `member.APIError.is` | method | `error.ApiError` |  |  |  |  |  | `Is` |
 | `member.APIError.unwrap` | method | `error.ApiError` |  |  |  |  |  | `Unwrap` |
@@ -450,6 +451,7 @@ unlisted public member.
 | `type.IdempotencyKey` | type |  |  |  |  |  | `alsoasked::IdempotencyKey` |  |
 | `type.SearchPager` | type |  |  |  |  |  | `alsoasked::SearchPager` |  |
 | `type.Transport` | trait |  |  |  |  |  | `alsoasked::Transport` |  |
+| `type.PartialFailure` | struct |  |  |  |  |  | `alsoasked::PartialFailure` |  |
 | `helper.isAlsoAskedError` | free function |  |  | `isAlsoAskedError` |  |  |  |  |
 | `type.v1Client` | class |  | `AlsoAsked\Api\Client` |  |  |  |  |  |
 | `feature.futures-03` | feature |  |  |  |  |  | `futures-03` |  |
@@ -484,6 +486,7 @@ unlisted public member.
 | `input.depth` | Go | `Depth *int` |
 | `input.fresh` | Go | `Fresh *bool` |
 | `input.notifyWebhooks` | Go | `NotifyWebhooks *bool` |
+| `member.PartialFailure.new` | Rust | `fn new(status: u16, headers: http::HeaderMap, timed_out: bool, cause: Box<dyn std::error::Error + Send + Sync>) -> Self` |
 | `helper.verifyWebhook` | PHP | `Webhooks::verify(string $rawBody, array $headers, string $signingKey): WebhookEvent` |
 | `helper.verifyWebhook` | TypeScript | `verifyWebhook(rawBody: Uint8Array, headers, signingKey): Promise<WebhookEvent>` |
 | `helper.verifyWebhook` | .NET | `Webhooks.Verify(ReadOnlySpan<byte> rawBody, IEnumerable<KeyValuePair<string, string>> headers, string signingKey), and a generic overload for multi-valued headers such as ASP.NET Core's` |
@@ -581,6 +584,8 @@ unlisted public member.
 | `call.deadline` | Only where the language has no native deadline. |
 | `type.RequestOption` | Exported with no options in v1. |
 | `type.SearchPager` | Stream impl behind the futures-03 feature. |
+| `member.PartialFailure.new` | Rust only: builds a PartialFailure transport error from a response's status, headers, whether the body read timed out, and its cause. |
+| `type.PartialFailure` | Rust only: a Transport's error for a response whose headers arrived but whose body couldn't be read whole; construct it with new. |
 | `helper.verifyWebhook` | Static method on Webhooks in PHP and .NET (review). |
 | `helper.verifyWebhook.request` | The stream and request forms; PHP, Python and Rust have none. |
 | `type.WebhookRequest` | The minimal structural type for a web request that verifyWebhook's request overload takes (contract). |
@@ -846,7 +851,8 @@ callers to set `AllowAutoRedirect = false`.
   decodes. Python never sets it either, but httpx2 builds it from the decoders it can import (`zstd` with Python
   3.14 or later, or with backports.zstd) and the SDK decodes the body itself, so the SDK decodes every encoding
   httpx2 asks for. A runner gates each encoding case on what the runtime asks for, as the API answers, never on what
-  the SDK can decode. Rust enables reqwest's `gzip` feature only, and a response that still has `Content-Encoding` (a
+  the SDK can decode. Rust's built-in transport sets `Accept-Encoding: gzip` itself and decodes gzip itself as a
+  multi-member stream; reqwest's gzip feature is not used. A response that still has `Content-Encoding` (a
   `br` 200, say) is an `UnexpectedResponseError`, never retried, whose message names the encoding
   (`edge/rust-br-on-200`). Every SDK does the same for a 2xx whose `Content-Encoding` it can't decode, whatever its
   stack does with the bytes (`edge/unknown-content-encoding-on-200`). An empty body stays empty even when
@@ -878,7 +884,7 @@ callers to set `AllowAutoRedirect = false`.
   any length is truncated to the language's precision, never rounded (`decoding/timestamp-forms`). A zone-less value
   (never read as local time), a date alone, another format (`Tue, 01 Dec 2026 12:00:00 GMT`, a space for the `T`), a
   date or time that doesn't exist, a timestamp whose UTC conversion falls outside
-  `0001-01-01T00:00:00Z` through `9999-12-31T23:59:59Z`, or a value that isn't a string decodes as if the field were
+  `0001-01-01T00:00:00Z` through `9999-12-30T22:00:00Z`, or a value that isn't a string decodes as if the field were
   missing: the Unix epoch, or null where the field is nullable ("Decoding"; `decoding/unusable-timestamps`).
 - Status and results are independent on the wire and are decoded as sent, never cross-checked: an `error` query can
   carry results, and an older `success` query can have `results: null`.
@@ -1248,7 +1254,7 @@ How each SDK writes the calls its messages tell callers to make (review), so a f
 
 | Placeholder | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|
-| `{call.performSearchWithKey}` | `performSearch($terms, new SearchOptions(idempotencyKey: "{idempotencyKey}"))` | `performSearch(terms, { idempotencyKey: "{idempotencyKey}" })` | `PerformSearchAsync(terms, new SearchOptions { IdempotencyKey = "{idempotencyKey}" })` | `perform_search(terms, idempotency_key="{idempotencyKey}")` | `perform_search(terms).idempotency_key("{idempotencyKey}")` | `PerformSearch(ctx, terms, &alsoasked.SearchOptions{IdempotencyKey: "{idempotencyKey}"})` |
+| `{call.performSearchWithKey}` | `performSearch($terms, new SearchOptions(idempotencyKey: "{idempotencyKey}"))` | `performSearch(terms, { idempotencyKey: "{idempotencyKey}" })` | `PerformSearchAsync(terms, new SearchOptions { IdempotencyKey = "{idempotencyKey}" })` | `perform_search(terms, idempotency_key="{idempotencyKey}")` | `perform_search(terms).idempotency_key("{idempotencyKey}".parse()?)` | `PerformSearch(ctx, terms, &alsoasked.SearchOptions{IdempotencyKey: "{idempotencyKey}"})` |
 | `{call.waitForSearch}` | `waitForSearch("{searchId}")` | `waitForSearch("{searchId}")` | `WaitForSearchAsync("{searchId}")` | `wait_for_search("{searchId}")` | `wait_for_search("{searchId}")` | `WaitForSearch(ctx, "{searchId}")` |
 <!-- END generated: errors -->
 

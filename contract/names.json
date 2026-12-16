@@ -1448,6 +1448,30 @@
       }
     },
     {
+      "id": "member.PartialFailure.new",
+      "kind": "static method",
+      "section": "2.3",
+      "owner": "type.PartialFailure",
+      "cells": {
+        "rust": {
+          "symbol": "new",
+          "signature": "fn new(status: u16, headers: http::HeaderMap, timed_out: bool, cause: Box<dyn std::error::Error + Send + Sync>) -> Self"
+        }
+      },
+      "note": "Rust only: builds a PartialFailure transport error from a response's status, headers, whether the body read timed out, and its cause."
+    },
+    {
+      "id": "type.PartialFailure",
+      "kind": "struct",
+      "section": "2.3",
+      "cells": {
+        "rust": {
+          "symbol": "alsoasked::PartialFailure"
+        }
+      },
+      "note": "Rust only: a Transport's error for a response whose headers arrived but whose body couldn't be read whole; construct it with new."
+    },
+    {
       "id": "helper.verifyWebhook",
       "kind": "free function",
       "section": "2.11",

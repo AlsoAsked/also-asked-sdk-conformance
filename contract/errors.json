@@ -575,7 +575,7 @@
       "typescript": "performSearch(terms, { idempotencyKey: \"{idempotencyKey}\" })",
       "dotnet": "PerformSearchAsync(terms, new SearchOptions { IdempotencyKey = \"{idempotencyKey}\" })",
       "python": "perform_search(terms, idempotency_key=\"{idempotencyKey}\")",
-      "rust": "perform_search(terms).idempotency_key(\"{idempotencyKey}\")",
+      "rust": "perform_search(terms).idempotency_key(\"{idempotencyKey}\".parse()?)",
       "go": "PerformSearch(ctx, terms, &alsoasked.SearchOptions{IdempotencyKey: \"{idempotencyKey}\"})"
     },
     "waitForSearch": {
