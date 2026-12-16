@@ -80,7 +80,7 @@
           },
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
-          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "deleted"],
+          "messageContains": ["deleted"],
           "secretsAbsent": true
         }
       }

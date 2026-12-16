@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "safety/redirect-with-body-ray-id",
   "title": "A redirect's Cloudflare JSON body Ray ID fills in when no CF-Ray header is sent",
-  "description": "The SDK never follows a redirect, and its UnexpectedResponseError still reports the redirect response's Ray ID. With no CF-Ray header, a Cloudflare JSON body's ray_id is that Ray ID, in rayId, rayIds and the request-ID sentence.",
+  "description": "The SDK never follows a redirect, and its UnexpectedResponseError still reports the redirect response's Ray ID. With no CF-Ray header, a Cloudflare JSON body's ray_id is that Ray ID, in rayId and rayIds.",
   "contract": ["2.3", "2.4"],
   "tags": ["synthetic"],
   "provenance": {
@@ -80,10 +80,7 @@
           "rayIds": ["8f0000000000d001"],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
-          "messageContains": [
-            "https://elsewhere.example/v1.1/account",
-            "No request ID; Ray ID 8f0000000000d001, last response at 2026-12-01T12:00:00Z, GET /account."
-          ]
+          "messageContains": ["https://elsewhere.example/v1.1/account"]
         }
       }
     },

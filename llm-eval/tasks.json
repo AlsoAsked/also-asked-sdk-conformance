@@ -69,7 +69,7 @@
         },
         {
           "id": "v1-body",
-          "what": "handles a v1 body (environment null) by checking the search ID is the app's"
+          "what": "answers 2xx and logs a v1 body (created through API v1) as malformed"
         },
         {
           "id": "large-body",

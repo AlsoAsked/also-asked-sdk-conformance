@@ -411,7 +411,6 @@ class CheckResultsTest(unittest.TestCase):
 RESEND = "the HTTP stack doesn't resend a request after a connection reset"
 NO_REDIRECT = "the stack's default HTTP client doesn't follow a redirect"
 DEFAULT_REQUIRES = {
-    "edge/reset-on-get-search": RESEND,
     "faults/reset-before-write": RESEND,
     "idempotency/first-request-never-arrived": RESEND,
     "lifecycle/poll-faults-after-success": RESEND,

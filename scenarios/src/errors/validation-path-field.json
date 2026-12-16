@@ -77,7 +77,6 @@
               "message": "length 6 must be at least 32."
             }
           ],
-          "messageContains": ["req_00000000000000000000000000000001"],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }

@@ -60,7 +60,7 @@
           "fields": {
             "bodyExcerpt": "<html><body><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gateway.</p><p>Bad gatewa"
           },
-          "messageContains": ["502", "text/html"],
+          "messageContains": ["text/html"],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
         }

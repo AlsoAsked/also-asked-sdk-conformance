@@ -21,8 +21,9 @@ scripted replies and compare it with the expectation:
 - Windows follow the timing model of CONTRACT.md, "Retries, timeouts and deadlines": backoff
   `min(backoffCap, backoffBase * 2^(n-1)) * (0.5 + 0.5 r)`, a 429's Retry-After plus jitter `r`,
   a 409's `min(conflictIntervalCap, max(Retry-After, conflictMinimumWait) * 2^(k-1)) + r`, the
-  poll gaps, and a timeout fault's attempt timeout; `r` is the next value of `random`, drawn once
-  per jittered sleep in order, the last value repeating once the list runs out. Backoff's n counts
+  poll gaps, and a timeout fault's attempt timeout; `r` is the next value of `random`, the last
+  value repeating. Scenarios use a single `random` value where more than one sleep can draw, so
+  the contract doesn't pin draw order. Backoff's n counts
   the request's retries that `maxRetries` covers (no response, 5xx and 429); 409s count apart.
   A 5xx's Retry-After never sets the wait. Retry-After and Date use the standard HTTP-date parser
   (IMF-fixdate, RFC 850 and asctime).
@@ -490,7 +491,7 @@ class ScenarioReferences:
             if "error" in outcome:
                 self.check_error(step, outcome["error"], exchanges)
                 decisions.check_error(step, outcome["error"], exchanges)
-                MessageCheck(self, self.contract.messages).check(step, outcome["error"], exchanges)
+                MessageCheck(self, self.contract.messages).check(step, outcome["error"])
         return self.problems
 
     def _decisions(self) -> Any:  # noqa: ANN401 - Decisions, imported late (it imports this module)
@@ -504,13 +505,7 @@ class ScenarioReferences:
 
     def outcome_exchanges(self, step: str) -> list[dict[str, Any]]:
         """Return the exchanges a step's outcome is about."""
-        exchanges = self.call_exchanges(step)
-        if self.calls.get(step) == "op.deleteSearch":
-            # The GET that confirms a not_found isn't one of the DELETE's attempts: the value
-            # and an error carry the DELETE's response (CONTRACT.md, "Retries, timeouts and
-            # deadlines").
-            exchanges = [e for e in exchanges if e["request"]["method"] == "DELETE"]
-        return exchanges
+        return self.call_exchanges(step)
 
     def meta_references(self) -> dict[str, dict[str, Any]]:
         """Return, per step that succeeds with a ResponseMeta, the meta the script gives it."""
@@ -1242,7 +1237,11 @@ def _search_inputs(body: dict[str, Any]) -> dict[str, Any]:
 
 
 class _Draws:
-    """The randomness seam: one draw per jittered sleep, in order, the last value repeating."""
+    """The scenario randomness seam: values in turn, the last repeating.
+
+    Scenarios use one repeated value where more than one sleep could draw, because the contract
+    doesn't pin draw order.
+    """
 
     def __init__(self, values: list[float]) -> None:
         self.values = [float(value) for value in values]

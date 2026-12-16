@@ -54,7 +54,6 @@ NEVER_RETRIED = {525, 526}
 PROVES_NO_SEARCH = {(400, "invalid_body"), (402, "insufficient_credits")}
 HTTP_OK = 200
 HTTP_UNPROCESSABLE = 422
-HTTP_TOO_MANY = 429
 HTTP_REDIRECT = 300
 HTTP_ERROR = 400
 HTTP_SERVER = 500
@@ -247,9 +246,9 @@ class Decisions:
 
         CONTRACT.md, "Retries, timeouts and deadlines": `waitForSearch` raises
         SearchWaitTimeoutError; otherwise an ambiguous POST attempt gives
-        SearchOutcomeUnknownError, a known search ID SearchWaitTimeoutError, a cut 429 sleep the
-        429's RateLimitError and anything else ApiTimeoutError. None when the script doesn't end
-        in a cut sleep (`ScenarioReferences.cut_steps`).
+        SearchOutcomeUnknownError, a known search ID SearchWaitTimeoutError and anything else
+        ApiTimeoutError. None when the script doesn't end in a cut sleep
+        (`ScenarioReferences.cut_steps`).
         """
         if step not in self.refs.cut_steps:
             return None
@@ -260,8 +259,6 @@ class Decisions:
         posts = [e for e in exchanges if e["request"]["method"] == "POST"]
         if any(self.ambiguous(e["reply"], limit=self.refs.attempt_limit(e)) for e in posts):
             return "SearchOutcomeUnknownError"
-        if exchanges[-1]["reply"].get("status") == HTTP_TOO_MANY:
-            return "RateLimitError"
         return "ApiTimeoutError"
 
     def _search_id_known(self, step: str, earlier: list[dict[str, Any]]) -> bool:

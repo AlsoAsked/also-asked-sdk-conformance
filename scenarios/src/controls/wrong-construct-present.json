@@ -30,7 +30,6 @@
       "error": {
         "class": "ConfigurationError",
         "retryable": false,
-        "messageNotContains": ["conformance0000000000000000000000000000"],
         "secretsAbsent": true,
         "present": ["requestId"],
         "absent": ["rayId", "credits", "rateLimit", "retryAfter"]

@@ -526,8 +526,7 @@
           "s1": {
             "error": {
               "class": "NotFoundError",
-              "retryable": false,
-              "messageNotContains": ["was created"]
+              "retryable": false
             }
           }
         },

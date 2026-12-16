@@ -132,7 +132,7 @@
             "req_00000000000000000000000000000003"
           ],
           "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR", "8f00000000000003-LHR"],
-          "messageContains": ["Retry after 10 seconds."],
+          "messageContains": ["10 seconds"],
           "secretsAbsent": true,
           "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
           "absent": ["credits"]

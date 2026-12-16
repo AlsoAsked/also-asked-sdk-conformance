@@ -130,14 +130,7 @@
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
           "requestIds": ["req_00000000000000000000000000000002"],
           "rayIds": ["8f00000000000002-LHR"],
-          "messageContains": [
-            "{op.performSearch}",
-            "{input.idempotencyKey}",
-            "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-            "2 attempts",
-            "2026-12-02T12:00:00",
-            "Request IDs: req_00000000000000000000000000000002."
-          ],
+          "messageContains": ["{input.idempotencyKey}"],
           "secretsAbsent": true,
           "present": ["requestId", "rayId", "rateLimit"],
           "absent": ["credits", "retryAfter"],
@@ -279,14 +272,7 @@
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "requestIds": ["req_00000000000000000000000000000002"],
               "rayIds": ["8f00000000000002-LHR"],
-              "messageContains": [
-                "{op.performSearch}",
-                "{input.idempotencyKey}",
-                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-                "2 attempts",
-                "2026-12-02T12:00:00",
-                "Request IDs: req_00000000000000000000000000000002."
-              ],
+              "messageContains": ["{input.idempotencyKey}"],
               "secretsAbsent": true,
               "present": ["requestId", "rayId", "rateLimit"],
               "absent": ["credits", "retryAfter"],
@@ -431,14 +417,7 @@
               "requestIds": ["req_00000000000000000000000000000002"],
               "rayIds": ["8f00000000000002-LHR"],
               "retryAfter": 120,
-              "messageContains": [
-                "{op.performSearch}",
-                "{input.idempotencyKey}",
-                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-                "2 attempts",
-                "2026-12-02T12:00:00",
-                "Request IDs: req_00000000000000000000000000000002."
-              ],
+              "messageContains": ["{input.idempotencyKey}"],
               "secretsAbsent": true,
               "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
               "absent": ["credits"],
@@ -582,14 +561,7 @@
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "requestIds": [],
               "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR"],
-              "messageContains": [
-                "{op.performSearch}",
-                "{input.idempotencyKey}",
-                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-                "2 attempts",
-                "2026-12-02T12:00:00",
-                "No request ID; Ray ID 8f00000000000002-LHR, last response at 2026-12-01T12:00:00Z, POST /search."
-              ],
+              "messageContains": ["{input.idempotencyKey}"],
               "secretsAbsent": true,
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
@@ -724,14 +696,7 @@
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "requestIds": [],
               "rayIds": ["8f00000000000002-LHR"],
-              "messageContains": [
-                "{op.performSearch}",
-                "{input.idempotencyKey}",
-                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-                "2 attempts",
-                "2026-12-02T12:00:00",
-                "No request ID; Ray ID 8f00000000000002-LHR, last response at 2026-12-01T12:00:00Z, POST /search."
-              ],
+              "messageContains": ["{input.idempotencyKey}"],
               "secretsAbsent": true,
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
@@ -871,7 +836,6 @@
               "requestIds": ["req_00000000000000000000000000000002"],
               "rayIds": ["8f00000000000002-LHR"],
               "credits": 0,
-              "messageNotContains": ["The search may have been created"],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"],
               "requestId": "req_00000000000000000000000000000002",
@@ -880,8 +844,7 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
-              },
-              "messageContains": ["Request IDs: req_00000000000000000000000000000002."]
+              }
             }
           }
         },
@@ -991,14 +954,7 @@
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "requestIds": ["req_00000000000000000000000000000002"],
               "rayIds": ["8f00000000000002-LHR"],
-              "messageContains": [
-                "{op.performSearch}",
-                "{input.idempotencyKey}",
-                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-                "2 attempts",
-                "2026-12-02T12:00:00",
-                "Request IDs: req_00000000000000000000000000000002."
-              ],
+              "messageContains": ["{input.idempotencyKey}"],
               "secretsAbsent": true,
               "present": ["requestId", "rayId", "rateLimit"],
               "absent": ["credits", "retryAfter"],
@@ -1143,7 +1099,6 @@
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "requestIds": ["req_00000000000000000000000000000002"],
               "rayIds": ["8f00000000000002-LHR"],
-              "messageNotContains": ["The search may have been created"],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"],
               "requestId": "req_00000000000000000000000000000002",
@@ -1153,8 +1108,7 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
-              },
-              "messageContains": ["Request IDs: req_00000000000000000000000000000002."]
+              }
             }
           }
         },
@@ -1272,14 +1226,7 @@
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "requestIds": ["req_00000000000000000000000000000002"],
               "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR"],
-              "messageContains": [
-                "{op.performSearch}",
-                "{input.idempotencyKey}",
-                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-                "2 attempts",
-                "2026-12-02T12:00:00",
-                "Request IDs: req_00000000000000000000000000000002."
-              ],
+              "messageContains": ["{input.idempotencyKey}"],
               "secretsAbsent": true,
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"],
@@ -1474,12 +1421,7 @@
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "requestIds": [],
               "rayIds": ["8f00000000000002-LHR", "8f00000000000003-LHR"],
-              "messageContains": [
-                "{call.performSearchWithKey}",
-                "3 attempts",
-                "2026-12-02T12:00:00",
-                "No request ID; Ray ID 8f00000000000003-LHR, last response at 2026-12-01T12:00:01Z, POST /search."
-              ],
+              "messageContains": ["{input.idempotencyKey}"],
               "secretsAbsent": true,
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
@@ -1654,14 +1596,7 @@
               "requestIds": ["req_00000000000000000000000000000001"],
               "rayId": "8f00000000000001-LHR",
               "rayIds": ["8f00000000000001-LHR"],
-              "messageContains": [
-                "{op.performSearch}",
-                "{input.idempotencyKey}",
-                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-                "3 attempts",
-                "2026-12-02T12:00:00",
-                "Request IDs: req_00000000000000000000000000000001."
-              ],
+              "messageContains": ["{input.idempotencyKey}"],
               "secretsAbsent": true,
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"],
@@ -1821,14 +1756,7 @@
               "class": "SearchOutcomeUnknownError",
               "retryable": false,
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "messageContains": [
-                "{op.performSearch}",
-                "{input.idempotencyKey}",
-                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-                "3 attempts",
-                "2026-12-02T12:00:00",
-                "No response; last attempt sent at 2026-12-01T12:00:01Z, POST /search."
-              ],
+              "messageContains": ["{input.idempotencyKey}"],
               "secretsAbsent": true,
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],

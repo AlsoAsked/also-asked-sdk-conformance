@@ -18,22 +18,23 @@ def _mutated(scenario_id: str, change: Any) -> str:  # noqa: ANN401 - a callable
 
 
 class WebhookScenarioChecksTest(unittest.TestCase):
-    def test_a_v1_position_off_the_tree_fails(self) -> None:
+    def test_a_v1_body_expects_the_malformed_error(self) -> None:
         def change(scenario: dict[str, Any]) -> None:
-            query = scenario["expect"]["steps"]["s1"]["value"]["search"]["queries"][0]
-            query["results"][1]["position"] = [7]
+            scenario["expect"]["steps"]["s1"]["error"]["class"] = "WebhookVerificationError"
 
         self.assertIn(
-            "results[1].position[0] is 2, expected 7",
+            "vector v1-full-success-depth-3 expects 'WebhookMalformedBodyError'",
             _mutated("webhooks/v1-full-success-depth-3", change),
         )
 
-    def test_kept_top_level_copies_fail(self) -> None:
+    def test_a_call_form_message_phrase_fails(self) -> None:
         def change(scenario: dict[str, Any]) -> None:
-            query = scenario["expect"]["steps"]["s1"]["value"]["search"]["queries"][0]
-            query["results"].append({"question": "When can I transplant broad beans?"})
+            scenario["expect"]["steps"]["s1"]["error"]["messageContains"] = ["{call.waitForSearch}"]
 
-        self.assertIn("expected 3 items", _mutated("webhooks/v1-full-success-depth-3", change))
+        self.assertIn(
+            "per-language call form",
+            _mutated("webhooks/v1-full-success-depth-3", change),
+        )
 
     def test_an_error_class_other_than_the_vectors_fails(self) -> None:
         def change(scenario: dict[str, Any]) -> None:

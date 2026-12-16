@@ -280,7 +280,7 @@
           "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
           "absent": ["credits"],
           "page": 2,
-          "messageContains": ["30 seconds", "Request IDs: req_00000000000000000000000000000002."],
+          "messageContains": ["30 seconds"],
           "secretsAbsent": true,
           "rayId": "8f00000000000002-LHR"
         }
@@ -551,10 +551,7 @@
               "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
               "absent": ["credits"],
               "page": 2,
-              "messageContains": [
-                "5 seconds",
-                "Request IDs: req_00000000000000000000000000000002."
-              ],
+              "messageContains": ["5 seconds"],
               "secretsAbsent": true,
               "rayId": "8f00000000000002-LHR"
             }

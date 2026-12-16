@@ -5,17 +5,16 @@ Usage:
     python tools/vectors.py check   # rebuilds in memory and compares; re-checks signatures
 
 Bodies are fixtures of scenarios/fixtures.json (the spec's webhook example and patches of it),
-encoded by `php webhooks/bodies.php` (json_encode, so the bytes match production; a fixture may be
-turned into the API v1 body the sandbox sends first), or the v1 and
-v1.1 bodies the web repo's server test recorded under webhooks/bodies/server-test/, taken byte for
-byte after their SHA-256 is checked against webhooks/bodies/provenance.json. Signatures come from
-`openssl mac` over those exact bytes, an independent tool, never from an SDK. Each vector records
-how it was signed (`signedWith`: key ID, hex-decoded or not, join order, signed timestamp, the
-signature, and whether a recipe then edited the signature header); the check recomputes every
-signature from that record with Python's hmac and validates each verifiable v1.1 body against the
-strict spec overlay. A recorded body's expected event is derived by tools/normalise.py, and the
-check compares each v1 body's event with the v1.1 body of the same search, apart from the
-documented v1 differences. The server's own signer is compared in the web repo's replay test.
+encoded by `php webhooks/bodies.php` (json_encode, so the bytes match production), or the
+v1 and v1.1 bodies the web repo's server test recorded under webhooks/bodies/server-test/, taken
+byte for byte after their SHA-256 is checked against webhooks/bodies/provenance.json. Signatures
+come from `openssl mac` over those exact bytes, an independent tool, never from an SDK. Each
+vector records how it was signed (`signedWith`: key ID, hex-decoded or not, join order, signed
+timestamp, the signature, and whether a recipe then edited the signature header); the check
+recomputes every signature from that record with Python's hmac and validates each verifiable
+v1.1 body against the strict spec overlay. A recorded v1.1 body's expected event is derived by
+tools/normalise.py, and a recorded v1 body expects WebhookMalformedBodyError: it was created
+through API v1. The server's own signer is compared in the web repo's replay test.
 """
 
 from __future__ import annotations
@@ -64,33 +63,8 @@ SYNTHETIC_KEYS = {"synthetic-1": KEY, "synthetic-2": OTHER_KEY}
 RECORDED_SEARCHES = ("full-success-depth-3", "partial-failure", "failed", "no-results")
 
 
-def _as_sandbox_v1(body: dict[str, Any]) -> dict[str, Any]:
-    """Return a v1.1 body as the sandbox sends it to API v1: no envelope, query status or position.
-
-    The sandbox presenter builds a plain tree for every version and only drops `position` for v1
-    (the web repo's SandboxPublicApiGetSearchRequestResource), so the body has no top-level copies.
-    """
-
-    def result(item: dict[str, Any]) -> dict[str, Any]:
-        out = {k: v for k, v in item.items() if k != "position"}
-        out["results"] = [result(child) for child in item.get("results") or []]
-        return out
-
-    out = {k: v for k, v in body.items() if k not in normalise.ENVELOPE}
-    out["queries"] = [
-        {
-            **{k: v for k, v in query.items() if k not in {"status", "results"}},
-            "results": None
-            if query.get("results") is None
-            else [result(item) for item in query["results"]],
-        }
-        for query in body["queries"]
-    ]
-    return out
-
-
-# Each body: a fixture (with `as: v1`, the sandbox's API v1 body of it) encoded with json_encode's
-# flags with a prefix and a suffix, raw bytes, or a recorded file.
+# Each body: a fixture encoded with json_encode's flags with a prefix and a suffix, raw bytes, or
+# a recorded file.
 BODIES: dict[str, dict[str, Any]] = {
     **{
         f"recorded-{search}-{version}": {"recorded": f"{search}-{version}.json"}
@@ -102,7 +76,6 @@ BODIES: dict[str, dict[str, Any]] = {
     "v1.1-sandbox": {"fixture": "webhook-event-sandbox"},
     "v1.1-unknown-fields": {"fixture": "webhook-event-unknown-fields"},
     "empty": {"raw": ""},
-    "v1-sandbox": {"fixture": "webhook-event-sandbox", "as": "v1"},
 }
 
 SEARCH_ID = "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
@@ -169,8 +142,6 @@ def body_inputs() -> dict[str, dict[str, Any]]:
             inputs[name] = {"raw": body["raw"]}
             continue
         value = fixtures.get(body["fixture"]) if "fixture" in body else body["json"]
-        if body.get("as") == "v1":
-            value = _as_sandbox_v1(value)
         inputs[name] = {
             "json": value,
             "flags": body.get("flags", "default"),
@@ -311,23 +282,6 @@ def _tamper(body: bytes) -> bytes:
 
 
 EVENT_SANDBOX = {**EVENT, "environment": "sandbox"}
-# The sandbox's v1 body of EVENT_SANDBOX: the same tree, and the queries without results get a
-# null status, which decodes to "".
-EVENT_SANDBOX_V1 = {
-    **EVENT,
-    "eventId": None,
-    "format": "v1",
-    "type": None,
-    "environment": None,
-    "search": {
-        **EVENT["search"],
-        "queries": [
-            {**EVENT["search"]["queries"][0], "status": "success"},
-            *({**query, "status": "", "results": []} for query in EVENT["search"]["queries"][1:]),
-        ],
-        "resultsDepthFirst": RESULTS_DEPTH_FIRST,
-    },
-}
 SIGNATURE_FORMAT = "invalid_signature_format"
 OUTSIDE = "timestamp_outside_tolerance"
 
@@ -525,36 +479,28 @@ RECIPES = [
     ),
     Recipe(
         "v1-full-success-depth-3",
-        "A recorded API v1 body of a depth-3 search: positions rebuilt, top-level copies removed",
+        "A recorded API v1 body is WebhookMalformedBodyError: the search came through API v1",
         "recorded-full-success-depth-3-v1",
-        None,
+        _error("WebhookMalformedBodyError", contains=["API v1"]),
     ),
     Recipe(
         "v1-partial-failure",
-        "A recorded API v1 body of a search with a failed term: both queries, the failed one with "
-        "a null status and no results",
+        "A recorded API v1 body is WebhookMalformedBodyError: the search came through API v1",
         "recorded-partial-failure-v1",
-        None,
+        _error("WebhookMalformedBodyError", contains=["API v1"]),
     ),
     Recipe(
         "v1-failed",
-        "A recorded API v1 body of a search whose every term failed (queries null): no queries",
+        "A recorded API v1 body is WebhookMalformedBodyError: the search came through API v1",
         "recorded-failed-v1",
-        None,
+        _error("WebhookMalformedBodyError", contains=["API v1"]),
         event_type="search_failed",
     ),
     Recipe(
         "v1-no-results",
-        "A recorded API v1 body of a no-results search (queries null): no queries",
+        "A recorded API v1 body is WebhookMalformedBodyError: the search came through API v1",
         "recorded-no-results-v1",
-        None,
-    ),
-    Recipe(
-        "v1-sandbox-plain-tree",
-        "A sandbox API v1 body is a plain tree with no top-level copies: every result stays",
-        "v1-sandbox",
-        {"event": EVENT_SANDBOX_V1},
-        environment="sandbox",
+        _error("WebhookMalformedBodyError", contains=["API v1"]),
     ),
     Recipe(
         "v1-1-full-success-depth-3",
@@ -588,12 +534,6 @@ RECIPES = [
         None,
     ),
 ]
-
-# Each v1 vector and the v1.1 vector of the same search: the recorded ones and the sandbox one.
-V1_PAIRS = {
-    **{f"v1-{search}": f"v1-1-{search}" for search in RECORDED_SEARCHES},
-    "v1-sandbox-plain-tree": "valid-sandbox-environment",
-}
 
 
 def _signature_header(headers: list[list[str]]) -> str | None:
@@ -729,8 +669,8 @@ EVENT_SCHEMA = "#/components/requestBodies/StatusChangedWebhook/content/applicat
 def check_bodies(name: str, vector: dict[str, Any], checker: Any) -> list[str]:  # noqa: ANN401
     """Validate the body of a vector that verifies against the strict spec overlay.
 
-    A v1 body (no event_id) has no spec schema, so only its decoded event is compared. A vector
-    expecting WebhookMalformedBodyError must have a body tools/normalise.py can't decode.
+    A vector expecting WebhookMalformedBodyError must have a body tools/normalise.py can't decode;
+    that includes every API v1 body, which has no `event_id`.
     """
     where = f"webhooks/vectors/{name}.json"
     raw = base64.b64decode(vector["body"]["base64"])
@@ -744,43 +684,18 @@ def check_bodies(name: str, vector: dict[str, Any], checker: Any) -> list[str]: 
         return []
     body = json.loads(raw)
     problems: list[str] = []
-    if "event_id" in body:
-        failures = checker.overlay_failures(expand.pointer_get(checker.spec, EVENT_SCHEMA), body)
-        if "overlayExempt" not in vector:
-            problems.extend(
-                f"{where}: body breaks the strict spec overlay at {f}" for f in failures[:1]
-            )
-        elif not failures:
-            problems.append(f"{where}: overlayExempt is set, but the body passes the overlay")
+    failures = checker.overlay_failures(expand.pointer_get(checker.spec, EVENT_SCHEMA), body)
+    if "overlayExempt" not in vector:
+        problems.extend(
+            f"{where}: body breaks the strict spec overlay at {f}" for f in failures[:1]
+        )
+    elif not failures:
+        problems.append(f"{where}: overlayExempt is set, but the body passes the overlay")
     decoded = normalise.webhook_event(raw)
     problems.extend(
         f"{where}: {problem} (decoded from the body)"
         for problem in normalise.mismatches(decoded, vector["expect"]["event"], "expect.event")
     )
-    return problems
-
-
-def _decoded_event(vector: dict[str, Any]) -> dict[str, Any]:
-    return normalise.webhook_event(base64.b64decode(vector["body"]["base64"]))
-
-
-def check_v1_pairs(vectors: dict[str, dict[str, Any]]) -> list[str]:
-    """Compare each v1 vector's event with the v1.1 vector's of the same search.
-
-    The event the v1.1 body decodes to, with the documented v1 differences applied
-    (normalise.v1_view_of), must equal the event the v1 body normalises to, and the v1 vector's
-    expected event must match it.
-    """
-    problems = []
-    for v1, v11 in V1_PAIRS.items():
-        expected = normalise.v1_view_of(_decoded_event(vectors[v11]))
-        differences = normalise.mismatches(_decoded_event(vectors[v1]), expected, "event")
-        differences += normalise.mismatches(expected, vectors[v1]["expect"]["event"], "expect")
-        if differences:
-            problems.append(
-                f"webhooks/vectors/{v1}.json: the normalised v1 event differs from {v11}'s "
-                f"beyond the documented v1 differences: {'; '.join(differences[:3])}"
-            )
     return problems
 
 
@@ -838,7 +753,6 @@ def check() -> list[str]:
         problems.extend(check_bodies(name, vector, checker))
         problems.extend(check_reads(name, vector))
         problems.extend(check_event_header(name, vector))
-    problems.extend(check_v1_pairs(built))
     return problems
 
 

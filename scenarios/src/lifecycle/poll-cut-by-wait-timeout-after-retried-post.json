@@ -100,8 +100,8 @@
           "retryable": false,
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-          "messageNotContains": ["may have been created"],
-          "secretsAbsent": true
+          "secretsAbsent": true,
+          "messageContains": ["still running"]
         }
       }
     },
@@ -190,8 +190,8 @@
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "messageNotContains": ["may have been created"],
-              "secretsAbsent": true
+              "secretsAbsent": true,
+              "messageContains": ["still running"]
             }
           }
         },
@@ -278,8 +278,8 @@
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "messageNotContains": ["may have been created"],
-              "secretsAbsent": true
+              "secretsAbsent": true,
+              "messageContains": ["still running"]
             }
           }
         },

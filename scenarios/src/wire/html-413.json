@@ -68,7 +68,7 @@
           "statusCode": 413,
           "retryable": false,
           "contentType": "text/html",
-          "messageContains": ["413", "text/html"],
+          "messageContains": ["text/html"],
           "absent": ["credits", "rateLimit", "retryAfter"],
           "present": ["requestId", "rayId"]
         }

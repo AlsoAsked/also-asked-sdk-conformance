@@ -69,10 +69,7 @@
           "fields": {
             "location": "$absent"
           },
-          "messageContains": [
-            "without a Location header",
-            "No request ID; Ray ID 8f00000000000001-LHR, last response at 2026-12-01T12:00:00Z, GET /account."
-          ],
+          "messageContains": ["without a Location header"],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
           "secretsAbsent": true,

@@ -115,7 +115,6 @@
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:00Z"
           },
-          "messageContains": ["Request IDs: req_00000000000000000000000000000001."],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }

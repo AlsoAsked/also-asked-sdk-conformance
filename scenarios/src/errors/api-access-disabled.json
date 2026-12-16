@@ -50,10 +50,7 @@
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:00Z"
           },
-          "messageContains": [
-            "Your API access has been disabled",
-            "req_00000000000000000000000000000001"
-          ],
+          "messageContains": ["Your API access has been disabled"],
           "secretsAbsent": true,
           "present": ["requestId", "rayId", "rateLimit"],
           "absent": ["credits", "retryAfter"]

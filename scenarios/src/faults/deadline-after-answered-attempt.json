@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "faults/deadline-after-answered-attempt",
-  "title": "A deadline that ends a sleep after an answered attempt raises the class the contract gives, with that response's metadata",
-  "description": "Outside performSearch a deadline that ends a backoff sleep raises ApiTimeoutError, and one that ends a 429 sleep raises RateLimitError; either carries the metadata of the last response, never an earlier call's. getAccount, listSearches and getSearch each get a 0.3 s deadline from their own start. PHP, Python's sync client and Go run it: Rust's deadline option is only on its search request builders, and .NET, TypeScript and async Python end a call on their native deadline like a cancellation.",
+  "title": "A deadline that ends a sleep after an answered attempt raises ApiTimeoutError with that response's metadata",
+  "description": "Outside performSearch a deadline that ends a backoff or 429 sleep raises ApiTimeoutError carrying the metadata of the last response, never an earlier call's. getAccount, listSearches and getSearch each get a 0.3 s deadline from their own start. PHP, Python's sync client and Go run it: Rust's deadline option is only on its search request builders, and .NET, TypeScript and async Python end a call on their native deadline like a cancellation.",
   "contract": ["2.4", "2.8"],
   "tags": ["synthetic", "in-process"],
   "onlyFor": ["php", "python", "go"],
@@ -204,7 +204,7 @@
       }
     },
     "429-sleep": {
-      "description": "A 429 whose 10 s Retry-After is within maxRetryWait but past the 0.3 s deadline: the sleep is cut and the call raises the 429's RateLimitError.",
+      "description": "A 429 whose 10 s Retry-After is within maxRetryWait but past the 0.3 s deadline: the sleep is cut and the call raises ApiTimeoutError.",
       "exchanges": [
         {
           "id": "x1",
@@ -262,21 +262,21 @@
         "steps": {
           "s1": {
             "error": {
-              "class": "RateLimitError",
+              "class": "ApiTimeoutError",
               "retryable": true,
               "secretsAbsent": true
             }
           },
           "s2": {
             "error": {
-              "class": "RateLimitError",
+              "class": "ApiTimeoutError",
               "retryable": true,
               "secretsAbsent": true
             }
           },
           "s3": {
             "error": {
-              "class": "RateLimitError",
+              "class": "ApiTimeoutError",
               "retryable": true,
               "secretsAbsent": true
             }

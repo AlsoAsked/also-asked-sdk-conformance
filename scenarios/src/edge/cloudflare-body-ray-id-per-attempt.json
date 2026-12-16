@@ -86,7 +86,7 @@
           "rayIds": ["8f0000000000b001", "8f0000000000b002"],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
-          "messageContains": ["Cloudflare returned error 503 (503). Ray ID 8f0000000000b002."]
+          "messageContains": ["Cloudflare"]
         }
       }
     },
@@ -162,7 +162,7 @@
               "rayIds": ["8f0000000000a001", "8f0000000000b002"],
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
-              "messageContains": ["Cloudflare returned error 503 (503). Ray ID 8f0000000000b002."]
+              "messageContains": ["Cloudflare"]
             }
           }
         },

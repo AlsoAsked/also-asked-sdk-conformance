@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "rate-limits/missing-retry-after",
   "title": "A 429 without Retry-After backs off like a retry without one",
-  "description": "No Retry-After, so the 429 retries use the backoff of CONTRACT.md, \"Retries, timeouts and deadlines\": min(8, 1 x 2^(n-1)) x (0.5 + 0.5 r), which with random 0 then 0.5 is 0.5 s, then 1.5 s. The retries-exhausted case keeps answering 429 until maxRetries (2) runs out: the RateLimitError has no retryAfter, and its message ends with the template for a missing Retry-After and then the request IDs.",
+  "description": "No Retry-After, so the 429 retries use the backoff of CONTRACT.md, \"Retries, timeouts and deadlines\": min(8, 1 x 2^(n-1)) x (0.5 + 0.5 r), which with random 0 is 0.5 s, then 1 s. The retries-exhausted case keeps answering 429 until maxRetries (2) runs out: the RateLimitError has no retryAfter and attempts 3.",
   "contract": ["2.10", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
@@ -22,7 +22,7 @@
     "start": "2026-12-01T12:00:00Z",
     "serverOffset": 0
   },
-  "random": [0, 0.5],
+  "random": [0],
   "steps": [
     {
       "id": "s1",
@@ -115,7 +115,7 @@
         "method": "GET",
         "path": "/account",
         "query": {},
-        "window": [2, 2.01],
+        "window": [1.5, 1.51],
         "body": null,
         "headers": {
           "required": {
@@ -149,7 +149,7 @@
           ["X-AlsoAsked-Credits", "110"],
           ["X-RateLimit-Limit", "200"],
           ["X-RateLimit-Remaining", "199"],
-          ["X-RateLimit-Reset", "1796126702"],
+          ["X-RateLimit-Reset", "1796126701"],
           ["CF-Ray", "8f00000000000003-LHR"]
         ]
       }
@@ -168,15 +168,15 @@
           "rateLimit": {
             "limit": 200,
             "remaining": 199,
-            "resetAt": "2026-12-01T12:05:02Z"
+            "resetAt": "2026-12-01T12:05:01Z"
           },
           "replayed": false
         }
       }
     },
     "elapsed": {
-      "min": 2,
-      "max": 2.05
+      "min": 1.5,
+      "max": 1.55
     }
   },
   "cases": {
@@ -271,7 +271,7 @@
             "method": "GET",
             "path": "/account",
             "query": {},
-            "window": [2, 2.01],
+            "window": [1.5, 1.51],
             "body": null,
             "headers": {
               "required": {
@@ -298,7 +298,7 @@
               ["X-Request-Id", "req_00000000000000000000000000000003"],
               ["X-RateLimit-Limit", "200"],
               ["X-RateLimit-Remaining", "0"],
-              ["X-RateLimit-Reset", "1796126702"],
+              ["X-RateLimit-Reset", "1796126701"],
               ["CF-Ray", "8f00000000000003-LHR"]
             ]
           }
@@ -323,22 +323,19 @@
               "rateLimit": {
                 "limit": 200,
                 "remaining": 0,
-                "resetAt": "2026-12-01T12:05:02Z"
+                "resetAt": "2026-12-01T12:05:01Z"
               },
               "present": ["requestId", "rayId", "rateLimit"],
               "absent": ["credits", "retryAfter"],
               "secretsAbsent": true,
-              "messageContains": [
-                "The response had no Retry-After; wait before retrying.",
-                "Request IDs: req_00000000000000000000000000000001, req_00000000000000000000000000000002, req_00000000000000000000000000000003."
-              ],
+              "messageContains": ["Retry-After"],
               "rayId": "8f00000000000003-LHR"
             }
           }
         },
         "elapsed": {
-          "min": 2,
-          "max": 2.05
+          "min": 1.5,
+          "max": 1.55
         }
       }
     }

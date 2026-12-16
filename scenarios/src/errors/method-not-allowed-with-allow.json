@@ -67,10 +67,7 @@
           "fields": {
             "allow": "GET, HEAD"
           },
-          "messageContains": [
-            "doesn't accept this HTTP method",
-            "req_00000000000000000000000000000001"
-          ],
+          "messageContains": ["doesn't accept this HTTP method"],
           "present": ["requestId", "rayId", "rateLimit"],
           "absent": ["credits", "retryAfter"]
         }

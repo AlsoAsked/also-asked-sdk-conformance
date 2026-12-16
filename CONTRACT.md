@@ -24,7 +24,7 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 - Each SDK's names check is one-directional: every concept in `contract/names.json` exists under its name and kind. Extra surface is left to the language's baseline tool.
 - A `names.json` cell is `{symbol, kind?, owner?, signature?, note?}`. `symbol` is a member name when the cell or row has an `owner`, else the qualified name; cell `kind`/`owner` override the row's. A cell without `symbol` only states what stands in. `signature` is informative; checks compare `symbol`, `kind`, `owner`.
 - `python tools/names.py write` generates `field.*`, `const.*` and PHP `valueObject.*` rows from `spec/models.json`, `fieldRules`, `caseRules`; exceptions such as Rust's `event_type` sit in `fieldRules.exceptions`. `python tools/names.py check` fails on drift, a missing owner, duplicate symbols under one owner, two enum values mapping to one constant, or model/enum/error rows differing from `spec/models.json` and `contract/errors.json`.
-- Field names are mechanical case conversion, except "Decoding" exceptions: Account's `web_credits`/`api_credits` → `planCredits`/`payAsYouGoCredits`; `WebhookEvent` is an envelope (`event_id` → `eventId`, `event_type` → `type`, rest → `search`, `format` derived); `latitude`/`longitude` → nullable `coordinates`. Child field is `results`.
+- Field names are mechanical case conversion, except "Decoding" exceptions: Account's `web_credits`/`api_credits` → `planCredits`/`payAsYouGoCredits`; `WebhookEvent` is an envelope (`event_id` → `eventId`, `event_type` → `type`, rest → `search`, `format` always `v1.1`); `latitude`/`longitude` → nullable `coordinates`. Child field is `results`.
 - Initialisms: Python/TypeScript/Go types use `API`; Go uses `URL`/`ID` in every exported name; .NET/Rust/PHP use `Api`/`Url`/`Id`; camelCase/snake_case members unchanged.
 - Collisions use native forms: Rust `error_type()`/`WebhookEvent.event_type`; .NET `ErrorType`; PHP/.NET read through `getMessage()`/`Exception.Message`.
 - Go has no catch-all error type: responses are `*alsoasked.APIError`, `Err...` sentinels for `errors.Is`, typed errors with data for `errors.As`. `*SearchOutcomeUnknownError.Unwrap` returns `context.Canceled`/`context.DeadlineExceeded` when the call ended by its context, else nil; its `Cause` is the last attempt's error; sentinels and `errors.As` never match it. `*SearchWaitTimeoutError.Unwrap` returns `context.DeadlineExceeded` only for the caller's context deadline; a cancel ends with the context error or `*SearchOutcomeUnknownError` after an ambiguous POST, never `SearchWaitTimeoutError`.
@@ -340,7 +340,7 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 | `errorField.location` | error field | `error.*` | `location` | `location` | `Location` | `location` | `location` (method) | `Location` |
 | `errorField.maxBodyBytes` | error field | `error.*` | `maxBodyBytes` | `maxBodyBytes` | `MaxBodyBytes` | `max_body_bytes` | `max_body_bytes` (method) | `MaxBodyBytes` |
 | `errorField.argument` | error field | `error.*` | `argument` | `argument` | `Argument` | `argument` | `argument` (method) | `Argument` |
-| `errorField.cause` | error field | `error.*` | `getPrevious` (method) | `cause` | `InnerException` | `__cause__` | `source` (method); std::error::Error::source | `Unwrap` (method); *SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field. *SearchWaitTimeoutError's Unwrap returns context.DeadlineExceeded, when the caller's context deadline ended the wait, and nil when WithWaitTimeout did. *APIError's Unwrap returns context.DeadlineExceeded when the caller's context deadline ended a 429 sleep, and nil otherwise |
+| `errorField.cause` | error field | `error.*` | `getPrevious` (method) | `cause` | `InnerException` | `__cause__` | `source` (method); std::error::Error::source | `Unwrap` (method); *SearchOutcomeUnknownError's Unwrap returns only context.Canceled or context.DeadlineExceeded, when the call ended by its context; its last response's error is its Cause field. *SearchWaitTimeoutError's Unwrap returns context.DeadlineExceeded, when the caller's context deadline ended the wait, and nil when WithWaitTimeout did. |
 
 #### Other members
 
@@ -349,7 +349,6 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 | `member.PartialFailure.new` | static method | `type.PartialFailure` |  |  |  |  | `new` |  |
 | `member.v1Client.create` | static method | `type.v1Client` | `create` |  |  |  |  |  |
 | `member.APIError.is` | method | `error.ApiError` |  |  |  |  |  | `Is` |
-| `member.APIError.unwrap` | method | `error.ApiError` |  |  |  |  |  | `Unwrap` |
 | `member.SearchOutcomeUnknownError.cause` | field | `error.SearchOutcomeUnknownError` |  |  |  |  |  | `Cause` |
 | `member.SearchWaitTimeoutError.unwrap` | method | `error.SearchWaitTimeoutError` |  |  |  |  |  | `Unwrap` |
 | `member.Account.format` | method | `model.Account` |  |  |  |  |  | `Format` |
@@ -438,7 +437,6 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 | `type.WebhookSigner` | .NET | `public static class WebhookSigner` |
 | `member.v1Client.create` | PHP | `Client::create(mixed ...$arguments): never` |
 | `member.APIError.is` | Go | `func (e *APIError) Is(target error) bool` |
-| `member.APIError.unwrap` | Go | `func (e *APIError) Unwrap() error` |
 | `member.SearchOutcomeUnknownError.cause` | Go | `Cause error` |
 | `member.SearchWaitTimeoutError.unwrap` | Go | `func (e *SearchWaitTimeoutError) Unwrap() error` |
 | `member.Account.format` | Go | `func (a Account) Format(f fmt.State, verb rune)` |
@@ -578,7 +576,6 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 | `searchInputs.coordinates` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
 | `member.v1Client.create` | Throws with a pointer to UPGRADE.md. |
 | `member.APIError.is` | Lets errors.Is(err, alsoasked.ErrRateLimit) match an *APIError by its class. |
-| `member.APIError.unwrap` | Go only: returns context.DeadlineExceeded when the caller's context deadline ended a 429 sleep, and nil otherwise. |
 | `member.SearchOutcomeUnknownError.cause` | Go only: the last attempt's error, the cause the other SDKs chain. Unwrap doesn't return it, so errors.Is(err, alsoasked.ErrServer) and errors.As to *APIError never match an outcome-unknown error, and an idiomatic retry loop doesn't resend without the key. |
 | `member.SearchWaitTimeoutError.unwrap` | Go only: returns context.DeadlineExceeded when the caller's context deadline ended the wait, and nil when WithWaitTimeout did, so errors.Is(err, context.DeadlineExceeded) holds for a context deadline, as call.deadline says. A cancel never makes a SearchWaitTimeoutError: the call ends with the context's own error (context.Canceled), or with *SearchOutcomeUnknownError after an ambiguous POST. |
 | `member.Account.format` | Keeps email and name out of %v, %+v and %#v. |
@@ -674,7 +671,7 @@ Settled at the stub step; see [DECISIONS.md](DECISIONS.md#redirected-requests-in
 
 ### Decoding (generated)
 
-`Missing decodes to` gives the absent-key decode: nullable fields decode to null, non-nullable ones to the type default (`""`, `false`, `0`, empty list, epoch), except `id`, whose absence/null/non-string fails decoding with `UnexpectedResponseError`. Null where disallowed and unusable timestamps decode the same way; wrong-typed, fractional and out-of-range numbers and list items decode like missing fields (item default); integer fields take the standard decoder's integer when it is within the field's type range, and integral floats are optional. Webhook v1 envelope `eventId`/`type`/`environment` are null; null/absent lists decode empty.
+`Missing decodes to` gives the absent-key decode: nullable fields decode to null, non-nullable ones to the type default (`""`, `false`, `0`, empty list, epoch), except `id`, whose absence/null/non-string fails decoding with `UnexpectedResponseError`. Null where disallowed and unusable timestamps decode the same way; wrong-typed, fractional and out-of-range numbers and list items decode like missing fields (item default); integer fields take the standard decoder's integer when it is within the field's type range, and integral floats are optional. A webhook body without `event_id` is an API v1 body and fails with `WebhookMalformedBodyError`; null/absent lists decode empty.
 
 <!-- BEGIN generated: decoding -->
 | Model | Field | Wire | Type | Null on the wire | Always present | Missing decodes to | Note |
@@ -731,10 +728,10 @@ Settled at the stub step; see [DECISIONS.md](DECISIONS.md#redirected-requests-in
 | `Account` | `registeredAt` | `registered_at` | datetime | no | yes | 1970-01-01T00:00:00Z |  |
 | `FieldError` | `field` | `field` | string | yes | yes | `null` |  |
 | `FieldError` | `message` | `message` | string | no | yes | `""` |  |
-| `WebhookEvent` | `eventId` | `event_id` | string | no | yes | `null` | null for a v1 body |
-| `WebhookEvent` | `format` |  | WebhookFormat (open enum) | no | yes | derived | derived: v1.1 when event_id is present, else v1 |
-| `WebhookEvent` | `type` | `event_type` | WebhookEventType (open enum) | no | yes | `null` | recorded exception: event_type becomes type; null for a v1 body |
-| `WebhookEvent` | `environment` | `environment` | Environment (open enum) | no | yes | `null` | null for a v1 body |
+| `WebhookEvent` | `eventId` | `event_id` | string | no | yes | `WebhookMalformedBodyError` | absent raises WebhookMalformedBodyError (a body created through API v1) |
+| `WebhookEvent` | `format` |  | WebhookFormat (open enum) | no | yes | v1.1 | always v1.1 |
+| `WebhookEvent` | `type` | `event_type` | WebhookEventType (open enum) | no | yes | `null` | recorded exception: event_type becomes type |
+| `WebhookEvent` | `environment` | `environment` | Environment (open enum) | no | yes | `null` |  |
 | `WebhookEvent` | `search` | `*` | Search | no | yes | the remaining fields, decoded as Search | recorded exception: the remaining fields become search |
 <!-- END generated: decoding -->
 ## Errors
@@ -743,20 +740,18 @@ Settled at the stub step; see [DECISIONS.md](DECISIONS.md#redirected-requests-in
 - 429 decides the class regardless of body (none, unknown, or another known type): every 429 is `RateLimitError`, retried as a 429, keeping the raw `type` when present.
 - Hierarchy: everything extends `AlsoAskedError` except in Go and Rust; response classes extend `ApiError`. `SearchOutcomeUnknownError` isn't a subclass of connection, timeout or server errors, and `WebhookMalformedBodyError`/`WebhookBodyTooLargeError` don't subclass `WebhookVerificationError`. Suffix `Error` (`Exception` in PHP/.NET; PHP's in `AlsoAsked\Api\Exception`). Rust uses `ErrorKind`.
 - `retryable` means resending this exact call is safe. It's false on `SearchOutcomeUnknownError` (a new `performSearch` generates a new key and can charge again); its message, doc comment and README show the safe resend with `error.idempotencyKey`, same terms in order, within 24 h.
-- `retryable` is false on every error `performSearch` raises after the search ID is known (a poll failed after the POST 2xx). Class, parent, `type`, `statusCode` stay the failed poll's, and the error carries `searchId`; its message adds `suffix.searchKnown` ("Message templates") before the request-ID sentence.
-- `waitForSearch` and other calls keep the class's `retryable`: calling `waitForSearch(id)` again is safe. `SearchWaitTimeoutError`/`SearchDeletedError` are false and keep their messages; `NotFoundError` (typed `not_found`) is false without `suffix.searchKnown`.
+- `retryable` is false on every error `performSearch` raises after the search ID is known (a poll failed after the POST 2xx). Class, parent, `type`, `statusCode` stay the failed poll's, and the error carries `searchId`; its message says the search was created and points to `waitForSearch`.
+- `waitForSearch` and other calls keep the class's `retryable`: calling `waitForSearch(id)` again is safe. `SearchWaitTimeoutError`/`SearchDeletedError` are false and name the search in their messages; `NotFoundError` (typed `not_found`) is false.
 - `ServerError` (typed `internal_server`) means no charged search, or incomplete terms became `error` and were refunded; its doc comment says so. An untyped 500 is ambiguous on POST /search.
 - A non-2xx response with a cut-off or failed-decompression body keeps status/headers/metadata with no type: classified and retried like an untyped response of that status (`ApiError`, or `RateLimitError` for 429), never `ApiConnectionError` (for 2xx bodies). A 3xx with such a body stays the redirect error and isn't retried.
 - An untyped 404/405 didn't come from the app (unknown paths/methods return `unknown_endpoint`/`method_not_allowed`); its message says to check base URL and method. An untyped 403 says the request was blocked before the API.
 - Every response's `X-Request-Id` is `meta.requestId`. Errors carry `attempts` and flat `requestIds`/`rayIds` from the failing request's attempts (after the last successful response); `requestId` is the last of `requestIds`, and `rayId`, `credits`, `rateLimit`, `retryAfter` come from the last response among them, never an earlier success. An error raised between requests (a bound in a poll gap, or `SearchDeletedError` on a 200) belongs to the request that got the last response.
 - `CF-Ray` becomes `rayId` from header or Cloudflare JSON `ray_id`. A usable header wins; else body `ray_id` counts only for status 300+ as a non-empty string without a comma. Repeated/empty/comma-joined headers, unusable body `ray_id` (number, boolean, null, array), and a 2xx body's `ray_id` count absent. The SDK never sends `X-Request-Id`.
-- Every message of an error from a call that sent a request, or was cut before it could, ends with the request-ID sentence ("Message rules" and `suffix.*` templates): `Request IDs: a, b.` listing the failing request's attempt IDs in order.
-- With no request IDs: `No request ID; Ray ID x, last response at 2026-12-01T12:00:01Z, GET /account.` (or the last attempt's send time if no response); with no request sent (`attempts` 0: deadline/context already passed), `No request was sent, GET /account.` with the method and path it would have sent first.
-- The string form is the message. An error `performSearch` raises after the search ID is known has `suffix.searchKnown` just before the sentence. Expansion derives it into message parts ("Scenario sources"). Times are RFC 3339 UTC to the second.
-- A typed response's message is the body's `message`, with its class template where one exists; an unknown type with a string `message` gives that message. An untyped response uses the first matching shape in "Messages for untyped responses"; a typed 429 without usable `Retry-After` says to wait before retrying.
+- Messages are each SDK's own wording. A message identifies the failure and never contains the API key or the webhook signing key; a scenario asserts fields plus at most one short key phrase (`messageContains`), checked as a substring. An error's message names the endpoint, request IDs or Ray ID and times where relevant, in the SDK's own words; a call that sent no request (`attempts` 0: deadline/context already passed) says so.
+- A typed response's message carries the body's `message` where the body has one; an unknown type with a string `message` carries it. An untyped response's message says what the response was, per "Messages for untyped responses"; a typed 429 without usable `Retry-After` says to wait before retrying.
 - An `InvalidArgumentError` message names the argument in SDK spelling, matching `argument`. A serialised error keeps fields and drops the transport cause.
-- Message templates fill `{concept}` from each SDK's names column and `{call.performSearchWithKey}`/`{call.waitForSearch}` from "Call forms", so a filled template is a valid call. `startSearch`'s `SearchOutcomeUnknownError` also points to `performSearch` with the key, which replays and waits.
-- `tools/messages.py` renders each scenario error's message from these tables with Python names and fails on a `messageContains` part missing or `messageNotContains` part present.
+- Messages use each SDK's own names from names.json for calls and concepts; no per-language call form is pinned. `startSearch`'s `SearchOutcomeUnknownError` also points to `performSearch` with the key, which replays and waits.
+- `tools/messages.py` keeps each scenario error's `messageContains` to at most one key phrase, rejects `messageNotContains` and per-language call-form placeholders, and fills `{concept}` placeholders from names.json. The observations checker compares the key phrase as a substring in each SDK's own wording.
 
 ### Error table (generated)
 
@@ -787,7 +782,7 @@ Settled at the stub step; see [DECISIONS.md](DECISIONS.md#redirected-requests-in
 | `SearchWaitTimeoutError` | `AlsoAskedError` | `waitTimeout` or the deadline passed while the search was still running | `false` | message, lastSearch, idempotencyKey, retryable |
 | `SearchDeletedError` | `AlsoAskedError` | performSearch or waitForSearch saw `deleted: true`: on a poll, or on the POST's own replayed 200 | `false` | message, idempotencyKey, retryable |
 | `WebhookVerificationError` | `AlsoAskedError` | Plan section 2.11, with a `reason` | `false` | message, reason, retryable |
-| `WebhookMalformedBodyError` | `AlsoAskedError` | Authentic body that is empty, not a JSON object, or undecodable | `false` | message, retryable |
+| `WebhookMalformedBodyError` | `AlsoAskedError` | Authentic body that is empty, not a JSON object, undecodable, or created through API v1 (no `event_id`) | `false` | message, retryable |
 | `WebhookBodyTooLargeError` | `AlsoAskedError` | A webhook stream or request overload read more than its body cap | `false` | message, maxBodyBytes, retryable |
 
 The `retryable` column is the class's own. An error `performSearch` raises once the search ID is known (a poll failed after the POST's 2xx) has `retryable` false whatever its class, because calling `performSearch` again would create and charge a second search; the errors of `waitForSearch` and of every other call keep the class's own.
@@ -818,7 +813,7 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 |---|---|---|---|
 | `type` | string or null | ApiError | The body's `status` when it is a string, an unknown type kept as the raw string |
 | `statusCode` | integer | ApiError, UnexpectedResponseError | HTTP status of the last response |
-| `message` | string | every error | Message per the templates and untyped shapes below; never contains the API key or the signing key |
+| `message` | string | every error | Message in the SDK's own wording; never contains the API key or the webhook signing key |
 | `fieldErrors` | list of FieldError | ValidationError | The body's `errors`, wire field names unchanged; empty when absent |
 | `requestId` | string, optional | every error; absent when no response had one | The last value in `requestIds` |
 | `rayId` | string, optional | every error; absent when no response had one | The last response's `CF-Ray` header, or its Cloudflare JSON `ray_id` |
@@ -851,52 +846,30 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 
 #### Messages for untyped responses
 
-| Shape | Match | Message |
+| Shape | Match | What the message says |
 |---|---|---|
-| laravel-json | a JSON object with a string `message` and no string `status` | `{body.message}` |
-| unknown-type | a JSON object whose string `status` isn't a type in this table, with a string `message` | `{body.message}` |
-| cloudflare-json-429 | a 429 whose body is a JSON object with an integer `status` (Cloudflare's error 1015), with a usable `Retry-After` | `Cloudflare returned error {body.error_code} ({statusCode}). Ray ID {rayId}. Retry after {retryAfterSeconds} seconds.` |
-| cloudflare-json | a JSON object whose `status` is an integer (RFC 9457 from Cloudflare) | `Cloudflare returned error {body.error_code} ({statusCode}). Ray ID {rayId}.` |
-| untyped-404-405 | a 404 or 405 without a string `status` | `The AlsoAsked API didn't send this {statusCode} response. Check the base URL and the HTTP method.` |
-| untyped-403 | a 403 without a string `status` | `The request was blocked before it reached the AlsoAsked API ({statusCode}, {contentType}).` With no `Content-Type`, `{contentType}` reads `no content type` (`edge/untyped-403-without-content-type`). |
-| no-content-type | any other response without a `Content-Type` (`contentType` stays absent) | `The AlsoAsked API returned {statusCode} with an empty body.` |
-| html-or-empty | any other body: HTML, text or empty | `The AlsoAsked API returned {statusCode} with a {contentType} body.` |
+| laravel-json | a JSON object with a string `message` and no string `status` | The body's `message`. |
+| unknown-type | a JSON object whose string `status` isn't a type in this table, with a string `message` | The body's `message`. |
+| cloudflare-json-429 | a 429 whose body is a JSON object with an integer `status` (Cloudflare's error 1015), with a usable `Retry-After` | Names Cloudflare, the error code and status, the Ray ID when known, and the wait in whole seconds. |
+| cloudflare-json | a JSON object whose `status` is an integer (RFC 9457 from Cloudflare) | Names Cloudflare, the error code and status, and the Ray ID when known. |
+| untyped-404-405 | a 404 or 405 without a string `status` | Says to check the base URL and the HTTP method. |
+| untyped-403 | a 403 without a string `status` | Says the request was blocked before it reached the API, with the status and content type (or `no content type`). |
+| no-content-type | any other response without a `Content-Type` (`contentType` stays absent) | Says the status and that the body was empty. |
+| html-or-empty | any other body: HTML, text or empty | Says the status and the content type. |
 
 #### Message rules
 
-- Every message ends with the action, in the docs' words for API concepts and the SDK's own names for calls (names.json), and calls are written in the SDK's call form (callForms).
-- A typed response's message is the body's `message`, extended by its class's template where the class has one; an untyped one's is the first shape in "Messages for untyped responses" that matches.
-- The message of every error from a call that sent a request ends with one more sentence after a space, the request-ID sentence: `suffix.requestIds` with every request ID of the failing request's attempts in order, joined by ", "; without any, `suffix.noRequestId` (the Ray ID, the time the last response arrived and the endpoint), `suffix.noRequestOrRayId` without a Ray ID either, or `suffix.noResponse` when no attempt got a response. A call that sent no request at all (`attempts` 0: its deadline or context had already passed before the first attempt) has `suffix.notSent` instead of `suffix.noResponse`, with the method and path of the request it would have sent first. The string form is the message.
-- An error raised by `performSearch` once the search ID is known (a poll failed after the POST's 2xx; the error carries `searchId`) has `retryable` false whatever its class, and its message has `suffix.searchKnown` after a space, after the class's message and before the request-ID sentence, which stays the last sentence. `SearchWaitTimeoutError` and `SearchDeletedError` are already false and keep their own messages, without it. `NotFoundError` is false by its own `retryable` and has no such sentence either: the search is gone, so waiting for it would 404 again. The errors of `waitForSearch` and of every other call keep the class's own `retryable` and message.
-- Times in messages are RFC 3339 in UTC, to the second (2026-12-02T12:00:00Z); the endpoint is the method and the path after the base URL, without the query (GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba).
-- A template's `{attempts} attempts` reads `1 attempt` for one attempt.
-- RateLimitError states the wait in whole seconds, rounded up; `resetAt` never appears in a message.
-- An InvalidArgumentError message names the argument in the SDK's own spelling, the same text as its `argument` field.
-- A message never contains the API key or the webhook signing key.
+- Messages are each SDK's own wording. The contract pins error fields, not message text; a scenario asserts at most one short key phrase with `messageContains`, checked as a substring.
+- A message identifies the failure and never contains the API key or the webhook signing key.
+- A typed response's message carries the body's `message` where the body has one; an untyped response's message says what the response was (status, content type, Cloudflare error, or the base URL and method hint).
+- A typed 429 without a usable `Retry-After` says to wait before retrying; a `RateLimitError` states the wait in whole seconds and never `resetAt`.
+- `SearchOutcomeUnknownError` tells the caller the search may have been created and to resend with `performSearch`, the error's key, terms and options (for `startSearch`, the same through `performSearch`); those wording requirements are fields plus a key phrase, not a fixed sentence.
+- An error `performSearch` raises once the search ID is known says the search was created and points to `waitForSearch`; `SearchWaitTimeoutError` and `SearchDeletedError` name the search; an `InvalidArgumentError` message names the argument in the SDK's own spelling; a webhook body without `event_id` says the search was created through API v1.
+- Times in messages, where present, are RFC 3339 in UTC to the second; an endpoint is the method and path after the base URL, without the query.
 
 #### Message templates
 
-| Template | Text |
-|---|---|
-| `SearchOutcomeUnknownError` | `No usable response from POST /search after {attempts} attempts. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` startSearch's error says the same: the resend through performSearch replays the search and waits for it. |
-| `SearchOutcomeUnknownError.409` | `No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` Used whenever the last response was a typed idempotency_key_in_progress 409, including when its conflict sleep or another bound ends the call or a later attempt got no response; any other 409 follows the outcome rule with the generic template. |
-| `SearchWaitTimeoutError` | `Search {searchId} is still running. Call {call.waitForSearch} to keep waiting; don't perform it again.` When no request was sent (a deadline or context that had already passed before the first attempt), the message also ends with suffix.notSent. |
-| `SearchDeletedError` | `Search {searchId} was deleted while waiting for it. Perform a new search to get results.` |
-| `SearchDeletedError.replayed` | `Search {searchId} was deleted. Perform a new search with a new {input.idempotencyKey}.` |
-| `UnexpectedResponseError.afterAmbiguous` | `POST /search returned {statusCode} with a body that doesn't decode, after an attempt whose outcome was unknown. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again within 24 hours of the first attempt, with the same terms in the same order and the same options.` |
-| `UnexpectedResponseError.injectedRedirect` | `An injected HttpClient followed a redirect from {sentHost} to {finalHost}; its API key was sent to the other host. Set AllowAutoRedirect = false on its handler.` Used only by .NET, when the response's request URI names another host than the one the SDK sent to; the SDK's own client never follows redirects. |
-| `RateLimitError` | `{body.message} Retry after {retryAfterSeconds} seconds.` |
-| `RateLimitError.noRetryAfter` | `{body.message} The response had no Retry-After; wait before retrying.` |
-| `ConfigurationError.emptyBasePath` | `The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1.` |
-| `ConfigurationError.v1BasePath` | `The base URL {baseUrl} points at API v1, which this SDK doesn't support. Use /v1.1 instead, for example https://alsoaskedapi.com/v1.1.` Used when the path's last segment, after the one trailing slash is removed, is exactly v1. |
-| `WebhookVerificationError.signature_mismatch` | `The webhook signature doesn't match the body. The usual cause is a body that was parsed and serialised again: verify the raw request body.` |
-| `WebhookVerificationError.signature_mismatch.apiKeyHint` | `The webhook signature doesn't match the body, and the signing key doesn't look like a webhook signing key (96 hex characters); this looks like an API key.` |
-| `suffix.searchKnown` | `Search {searchId} was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.` Appended after a space to the message of every error `performSearch` raises once the search ID is known, except SearchWaitTimeoutError and SearchDeletedError (their own messages name the search) and NotFoundError (the search is gone, so waiting would 404 again): after the class's message, before the request-ID sentence. |
-| `suffix.requestIds` | `Request IDs: {requestIds}.` |
-| `suffix.noRequestId` | `No request ID; Ray ID {rayId}, last response at {lastResponseAt}, {method} {path}.` |
-| `suffix.noRequestOrRayId` | `No request ID; last response at {lastResponseAt}, {method} {path}.` |
-| `suffix.noResponse` | `No response; last attempt sent at {lastAttemptAt}, {method} {path}.` |
-| `suffix.notSent` | `No request was sent, {method} {path}.` Used instead of suffix.noResponse when the call ended with attempts 0: its deadline or context had already passed before the first attempt, which the class's own message (ApiTimeoutError's) already says. {method} {path} are the request it would have sent first. |
+None: messages are each SDK's own wording; fields are authoritative and a scenario asserts at most one key phrase.
 
 #### Placeholders
 
@@ -904,28 +877,14 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 |---|---|
 | `{op.performSearch}` | the SDK's name for performSearch, from names.json |
 | `{helper.waitForSearch}` | the SDK's name for waitForSearch |
+| `{arg.searchId}` | the SDK's name for the search ID argument |
 | `{input.idempotencyKey}` | the SDK's name for the idempotencyKey input |
 | `{input.terms}` | the SDK's name for the terms input |
-| `{call.performSearchWithKey}` | the SDK's call form below that resends with the key, the error's key filled in |
-| `{call.waitForSearch}` | the SDK's call form below that keeps waiting, the error's search ID filled in |
-| `{requestIds}` | the failing request's request IDs in order, joined by ", " |
-| `{searchId}` | the error's search ID |
-| `{lastResponseAt}` | when the last response arrived, RFC 3339 UTC to the second |
-| `{lastAttemptAt}` | when the last attempt was sent, RFC 3339 UTC to the second |
-| `{method}` | the request's HTTP method |
-| `{path}` | the request's path after the base URL, without the query |
-| `{contentType}` | the response's Content-Type |
-| `{sentHost}` | the host of the URI the request was sent to (.NET's injectedRedirect message) |
-| `{finalHost}` | the host of the URI the injected client's response came from, after it followed a redirect (.NET's injectedRedirect message) |
+| `{input.coordinates}` | the SDK's name for the coordinates input |
 
 #### Call forms
 
-How each SDK writes the calls its messages tell callers to make, so a filled template reads as a valid call in that language. {idempotencyKey} and {searchId} are the error's values; `terms` stands for the caller's terms.
-
-| Placeholder | PHP | TypeScript | .NET | Python | Rust | Go |
-|---|---|---|---|---|---|---|
-| `{call.performSearchWithKey}` | `performSearch($terms, new SearchOptions(idempotencyKey: "{idempotencyKey}"))` | `performSearch(terms, { idempotencyKey: "{idempotencyKey}" })` | `PerformSearchAsync(terms, new SearchOptions { IdempotencyKey = "{idempotencyKey}" })` | `perform_search(terms, idempotency_key="{idempotencyKey}")` | `perform_search(terms).idempotency_key("{idempotencyKey}".parse()?)` | `PerformSearch(ctx, terms, &alsoasked.SearchOptions{IdempotencyKey: "{idempotencyKey}"})` |
-| `{call.waitForSearch}` | `waitForSearch("{searchId}")` | `waitForSearch("{searchId}")` | `WaitForSearchAsync("{searchId}")` | `wait_for_search("{searchId}")` | `wait_for_search("{searchId}")` | `WaitForSearch(ctx, "{searchId}")` |
+None: calls in messages use each SDK's own names from names.json; no per-language call form is pinned.
 <!-- END generated: errors -->
 ## Retries, timeouts and deadlines
 
@@ -946,8 +905,7 @@ The retry rule is by response class, not a closed status list.
 - A 5xx's `Retry-After` is reported as `retryAfter` but not slept; only 429/409 `Retry-After` sets waits.
 - After an ambiguous attempt, later POST attempts send `async: true`. Retries reuse key and body; only `async` changes.
 - Backoff without `Retry-After`: retry n waits `min(backoffCap, backoffBase × 2^(n−1))` × uniform [0.5, 1.0]. n counts that request's retries (no response, 5xx, 429), this one included; 409 retries count separately. A poll's 429 counts only its consecutive 429s, reset by any other response.
-- Jitter: one randomness-seam draw per jittered sleep (backoff, 429/409 `Retry-After`), in sleep order; none for poll gaps or ending attempts. `random` draws in turn, last repeating.
-- Ending attempts draw nothing; a sleep cut by a bound or cancel still draws, because its jittered length is compared with the bound.
+- Jitter: backoff and 429/409 `Retry-After` sleeps apply jitter; poll gaps have none. A sleep cut by a bound or cancel applies its jitter to the sleep length. The contract doesn't pin the order of draws or which attempts draw.
 - A 409 with JSON `status` exactly `idempotency_key_in_progress` ignores `maxRetries`: retry n waits `min(conflictIntervalCap, max(Retry-After, conflictMinimumWait) × 2^(n−1))` plus Retry-After jitter; unusable `Retry-After` is 0, so `conflictMinimumWait` is the floor, never backoff.
 - `performSearch` retries that 409 until `waitTimeout` or deadline; `startSearch` stops after `startSearchConflictBudget` (from call start, last sleep cut at budget). Either raises `SearchOutcomeUnknownError`, whose message adds that the key works again within 6 minutes.
 - A late 409 sleep past the budget or another bound ends the call before another POST, keeping the 409 error when the last response was that typed 409; a later no-response attempt leaves it in place. Any other 409 is never retried and ends the outcome rule below.
@@ -957,7 +915,7 @@ The retry rule is by response class, not a closed status list.
 - A complete 2xx that doesn't decode is `UnexpectedResponseError`, never retried, carrying the key after an ambiguous attempt with the safe resend in its message. A 2xx body stalling past the body inactivity limit isn't complete: the attempt is ambiguous, and if last raises `SearchOutcomeUnknownError`, never `ApiTimeoutError`.
 - A search ID is known only when a complete 2xx from POST /search in that call decodes (`waitForSearch` knows it from its argument); an `iterateSearches` page-1 200 doesn't create one.
 - Go's net/http resend of a keyed POST isn't an SDK attempt and doesn't count against `maxRetries`. Symfony curl (GET) and .NET Framework `HttpWebRequest` (any request) also resend after a reset; not SDK attempts, and a keyed POST stays safe. Scenarios counting reset requests `requires` no stack resend; a resending runner omits only its socket pass.
-- DELETE: a typed `not_found` on a retry after any earlier no-response or 5xx (either order with a 429) counts as success after one GET shows `deleted: true`. A first-attempt 404 is `NotFoundError`. The confirming GET isn't a DELETE attempt: `deleteSearch` returns the DELETE's last ResponseMeta; if the GET fails or doesn't show `deleted: true`, the DELETE's `NotFoundError` is raised with its attempts and IDs. The GET follows GET retry policy with its own `maxRetries`, backoff and call `deadline`; only when its attempts run out does the DELETE error stand.
+- DELETE: a typed `not_found` on a retry after any earlier no-response or 5xx (either order with a 429) counts as success; no confirming GET is sent. A first-attempt 404 is `NotFoundError`.
 - Every operation accepts per-call `requestTimeout`, `maxRetries`, `maxRetryWait` overrides (forms in "Constructors and option carriers" and names); absent values use client options. They apply to every attempt, retry and poll and validate at the call boundary: zero/negative `requestTimeout`, or negative/non-finite `maxRetries`/`maxRetryWait`, raises `InvalidArgumentError` naming the argument and sends nothing. Rust returns a new client per override; Go passes call options.
 - `requestTimeout` maps to the HTTP stack's native per-attempt timeout; the SDK doesn't add its own header-phase timer or wrapper. `bodyInactivityLimit` maps to the stack's read or idle timeout where it has one and otherwise bounds each gap without body bytes. Each SDK's docs page states what its timeouts cover (connect, response headers, body read; total or inactivity), so a trickling server or a large body follows the stack's semantics.
 - Each attempt's timeout is the smallest of `requestTimeout` (or default), remaining `waitTimeout` (in `performSearch`/`waitForSearch`) and remaining readable deadline. The first `waitForSearch` GET isn't `waitTimeout`-capped: limit is smaller of `requestTimeout` (or default) and remaining deadline, and `waitTimeout` doesn't cut its body read, so `waitTimeout` 0 reads one search; later attempts, including its retries, are capped.
@@ -965,11 +923,8 @@ The retry rule is by response class, not a closed status list.
 - `deadline` bounds a whole call where there is no native deadline: PHP, sync Python and Rust's builder. Rust's other calls use a native timeout, which cancels by dropping the future.
 - Go, .NET, TypeScript and async Python use native deadline/cancellation. Go's context deadline gives the `deadline` option's error classes wrapping `context.DeadlineExceeded`; a deadline is told from a cancel by comparing the clock seam with `ctx.Deadline()`, never `ctx.Err()`. .NET tokens, `AbortSignal` and asyncio timeouts act like cancellation. A native deadline spans what the caller wraps (usually the whole `iterateSearches` walk); `iterateSearches`'s `deadline` option bounds each page.
 - Every call accepts native cancellation for requests, body reads, sleeps and polls; a cancelled call sends nothing more. Cancelling neither stops nor refunds a search, and an auto-generated key is lost unless read or supplied.
-- A deadline ending a 429 sleep raises that 429's `RateLimitError`, unless an earlier POST /search attempt was ambiguous (`SearchOutcomeUnknownError`) or the call waits on a known search ID (`SearchWaitTimeoutError`). The same holds when the sleep returns late past the bound.
-- Inside `performSearch`, a deadline gives `SearchWaitTimeoutError` once the search ID is known, `SearchOutcomeUnknownError` after an ambiguous POST, `RateLimitError` if it ended a 429 sleep, else `ApiTimeoutError`.
-- For a call with no POST and no known search ID (`getAccount`, `listSearches`, `getSearch`, `deleteSearch`, an `iterateSearches` page), a deadline ending a backoff sleep or attempt raises `ApiTimeoutError` with the last response's metadata; ending a 429 sleep raises that `RateLimitError`.
-- `startSearch` follows the outcome rule: `SearchOutcomeUnknownError` after an ambiguous attempt; otherwise a 429-ending deadline gives that `RateLimitError`, anything else `ApiTimeoutError`. `waitForSearch` raises `SearchWaitTimeoutError`.
-- A deadline (or Go context) already passed before the first attempt sends no request. A non-`waitForSearch` call raises `ApiTimeoutError` with `attempts` 0, no request IDs, no optional response fields, and message ending `suffix.notSent`; `waitForSearch` raises `SearchWaitTimeoutError` with the same omissions and ending.
+- A bound or deadline gives `SearchWaitTimeoutError` while waiting on a known search ID (`performSearch` after its POST 2xx, `waitForSearch`), `SearchOutcomeUnknownError` after an ambiguous POST /search attempt, and `ApiTimeoutError` otherwise (including for a call with no POST and no known search ID, and for a 429 sleep it cuts). The same holds when a sleep returns late past the bound.
+- A deadline (or Go context) already passed before the first attempt sends no request. A non-`waitForSearch` call raises `ApiTimeoutError` with `attempts` 0, no request IDs and no optional response fields; `waitForSearch` raises `SearchWaitTimeoutError` with the same omissions.
 - A `waitTimeout` cutting a poll's retry sleep after a 5xx raises `SearchWaitTimeoutError` with the failed poll's metadata.
 - TypeScript accepts any `requestTimeout`; on Node above 300 s needs an injected fetch with custom undici Agent.
 
@@ -1078,7 +1033,7 @@ Reading a large body adds time beyond the response headers: the body inactivity 
 - `waitForSearch(id)` sends its first GET at once then polls on the same schedule; the schedule counts from the POST, so its clock starts at the first GET. That first GET isn't `waitTimeout`-capped (limit is smaller of `requestTimeout` and remaining deadline); retries are capped normally.
 - A `waitTimeout` of 0 sends that one GET and no more: a complete search returns, otherwise `SearchWaitTimeoutError` with the last search at once, no poll gap.
 - Poll schedule: 5, 10, 20, 40 s, then 60 s (after an instant POST answer: 5, 15, 35, 75 s, then 60 s). Gaps start at the previous response (POST's, or previous poll's after retries), so a slow sync POST moves later polls.
-- Polls wait out `Retry-After` up to `waitTimeout`/deadline, not bounded by `maxRetryWait`; a poll's 429 doesn't count against `maxRetries`. A poll failing after normal GET retries raises its error with the search ID; in `performSearch` it is non-retryable with `suffix.searchKnown` ("Errors"); in `waitForSearch` it keeps the class's `retryable`.
+- Polls wait out `Retry-After` up to `waitTimeout`/deadline, not bounded by `maxRetryWait`; a poll's 429 doesn't count against `maxRetries`. A poll failing after normal GET retries raises its error with the search ID; in `performSearch` it is non-retryable and says the search was created; in `waitForSearch` it keeps the class's `retryable`.
 - `waitTimeout` is from call start. Stop rules: complete status returns; `deleted: true` raises `SearchDeletedError`; 404 raises `NotFoundError`; unknown status is complete if `queries` is non-null; the bound raises `SearchWaitTimeoutError` carrying the ID. These apply to the POST's own 200: a replayed deleted search ends `performSearch` with `SearchDeletedError` and the replay template, and `startSearch` returns it with `isDeleted` true.
 
 ## History
@@ -1111,13 +1066,10 @@ Reading a large body adds time beyond the response headers: the body inactivity 
 - Timestamp `^[0-9]{1,12}$` ASCII; signature `^[0-9a-fA-F]{96}$`, compared case-insensitively as 48 bytes in constant time (.NET netstandard2.0: private loop, no early exit, `NoInlining | NoOptimization`, never `SequenceEqual`).
 - Tolerance `webhookTolerance`, inclusive and symmetric, checked before body/signature through an internal clock seam preserving fractional seconds: 300.5 s old or 300.4 s ahead is outside; no rounding.
 - Signing key: `ConfigurationError` at once when empty, or when its first/last character is a space or outside printable ASCII U+0021–U+007E (covers whitespace-only keys, all Unicode Cc controls, tab/CR/LF/U+001C, and a BOM); never trimmed. A non-96-hex key gets the API-key hint in the mismatch message. One key, not a list.
-- Result: `WebhookEvent {eventId, format, type, environment, search}` with `search` the `Search` type `getSearch` returns. `type`/`environment` come only from the signed body (null for v1); unsigned headers aren't exposed.
-- v1 bodies (no `event_id`) parse best-effort: `format: v1`, `eventId`/`type`/`environment` null, each query status from its results (`success` if any, else null → `""`, since v1 can't tell `error` from `no_results`), positions rebuilt from the tree.
-- A live v1 body repeats each child result at top level with its subtree; a sandbox v1 body is a plain tree, so copies are removed when present, never assumed. Removal is multiset subtraction from the largest subtree down (ties: last listed back): a result whose whole subtree equals a strict descendant still owed by a kept root is a copy (removed, paying that occurrence); any other is a kept root owing each strict descendant once. Kept roots stay in v1 order.
-- `queries` keeps every query when search status is `success` (the only status v1 lists queries for, partial failure included); otherwise null if the wire's is null, else empty, so `isComplete` reads the same.
-- An unnormalisable v1 body is `WebhookMalformedBodyError`; so is an authentic body whose `event_id`/`id` isn't a JSON string or starts with a UTF-8 BOM (never stripped). A repeated property name keeps the decoder's choice (no vector); other wrong-typed properties follow model decoding.
+- Result: `WebhookEvent {eventId, format, type, environment, search}` with `search` the `Search` type `getSearch` returns and `format` always `v1.1`. `type`/`environment` come only from the signed body; unsigned headers aren't exposed.
+- A body without `event_id` is a search created through API v1: it raises `WebhookMalformedBodyError`, with a message saying the search was created through API v1. So does an authentic body whose `event_id`/`id` isn't a JSON string or starts with a UTF-8 BOM (never stripped). A repeated property name keeps the decoder's choice (no vector); other wrong-typed properties follow model decoding.
 - `signWebhookForTesting(rawBody, signingKey, timestamp)` returns the headers and ships one sample v1.1 body from its test-only home. `sampleWebhookBody` is exactly `webhooks/bodies/server-test/full-success-depth-3-v1.1.json`, the body `v1-1-full-success-depth-3` signs, so it verifies and decodes.
-- README handlers: `WebhookVerificationError` → 401, `WebhookMalformedBodyError` → 2xx + log, `WebhookBodyTooLargeError` → 413; compare `event.environment` with the app's (2xx + ignore when different; a v1 body only when `search.id` matches); read `ALSOASKED_WEBHOOK_SIGNING_KEY`; queue the event or its `search.id`, never the raw request.
+- README handlers: `WebhookVerificationError` → 401, `WebhookMalformedBodyError` → 2xx + log, `WebhookBodyTooLargeError` → 413; compare `event.environment` with the app's (2xx + ignore when different); read `ALSOASKED_WEBHOOK_SIGNING_KEY`; queue the event or its `search.id`, never the raw request.
 - The README Webhooks section says a delivery can be hundreds of megabytes (a 1,000-term depth-3 search is ~250 MB) and names the README handler framework's body-limit setting to raise; keeping the framework default answers 413 before the SDK sees it. The SDK's docs page gives each framework's literal setting (PHP `php.ini`); where a framework parses JSON app-wide (Express's `express.json()`), the README handler keeps raw bytes for the webhook route.
 
 ## Large bodies
@@ -1180,7 +1132,7 @@ A source omits what the spec or contract fixes. `scenarios/schema/scenario.schem
 - Replies: status; ordered headers; body (`json`, `text`, byte-exact `file`, or `generated`) or pre-encoded body (`encoding`, `cut` under `short-encoded-body`); `fault` (`reset-before-write`, `reset-after-write`, `timeout`, `truncated-body`, `bad-encoding`, `short-encoded-body`); `delayHeaders`/`trickleHeaders`; `bodyGap`. `expect.realTime.max` is a real-seconds ceiling.
 - Seams: `random` (default `[0]`) and `keys` sequences (asking for more keys than listed fails); `client.seams.bodyInactivityLimit`; internal webhook clock; `clock.sleepOverrun` (seconds, default 0) delays positive sleeps except those cut at a wait/deadline bound; windows and `elapsed` include it.
 - Steps start when the previous call step ended or at `at`; a cancel step is a virtual-clock event at `at` cancelling its target and isn't a step; `elapsed` ends with the last call step.
-- Outcomes match `value` partially against the normalised value, `meta`, `error` (exact class, not is-a; in Go the outermost error; fields per the schema, including `present`/`absent`, message substrings with `{concept}`/`{call.<name>}`, `secretsAbsent`, cause/serialisation keys), or `cancelled`, plus `elapsed`, `distinctIdempotencyKeys` and `distinctSteps`. `meta.present`/`absent` may name the five optional fields and `idempotencyKey`; `replayed` is always a value; an error's `present` may also name `idempotencyKey`. An unexpected request always fails.
+- Outcomes match `value` partially against the normalised value, `meta`, `error` (exact class, not is-a; in Go the outermost error; fields per the schema, including `present`/`absent`, at most one message key phrase with `{concept}` placeholders, `secretsAbsent`, cause/serialisation keys), or `cancelled`, plus `elapsed`, `distinctIdempotencyKeys` and `distinctSteps`. `meta.present`/`absent` may name the five optional fields and `idempotencyKey`; `replayed` is always a value; an error's `present` may also name `idempotencyKey`. An unexpected request always fails.
 - Cause/serialisation keys: `hasCause`; `serialisedKeeps`/`serialisedDrops` (PHP `unserialize(serialize())`, Python `pickle.loads(pickle.dumps())`, TypeScript `JSON.parse(JSON.stringify())`; .NET/Rust/Go have none); `searchInputsOmit` lists strings absent from normalised `searchInputs` JSON. Checker vectors prove each matcher.
 - Patterns use RE2/ECMAScript shared syntax with search semantics (anchored only with `^`/`$`); the User-Agent pattern requires one `(<runtime>/<version>)`.
 
@@ -1279,7 +1231,7 @@ A `requires` names one of the conditions below (`contract/requires.json`), which
 
 ### Webhook vectors
 
-`webhooks/vectors/*.json` hold the raw body as base64, signing key, ordered headers, `now`, tolerance, forms that run it (`raw`, `stream`, `request`), body cap, and expected event or error with `reason`. `now` is the scenario clock start, 1796126400, or a fractional value for tolerance-fraction vectors; the runner sets its clock to that number. Bodies are fixtures and a few literals of `tools/vectors.py` encoded by PHP `json_encode`, or recorded v1/v1.1 bodies under `webhooks/bodies/server-test/` with matching SHA-256 provenance. Signatures come from `openssl mac`; `signedWith` records how they were made and the check recomputes them with Python's hmac. v1.1 bodies that verify are validated against the strict spec overlay (except `overlayExempt` vectors that must break it); each v1 vector's expected event must equal its paired v1.1 event with v1 differences: format `v1`; `eventId`/`type`/`environment` null; queries only for `success` searches, every query kept, without results giving null status (`""`) and no results. `WebhookMalformedBodyError` vectors must have bodies decoding rejects. `python tools/vectors.py build` rewrites vectors.
+`webhooks/vectors/*.json` hold the raw body as base64, signing key, ordered headers, `now`, tolerance, forms that run it (`raw`, `stream`, `request`), body cap, and expected event or error with `reason`. `now` is the scenario clock start, 1796126400, or a fractional value for tolerance-fraction vectors; the runner sets its clock to that number. Bodies are fixtures and a few literals of `tools/vectors.py` encoded by PHP `json_encode`, or recorded v1/v1.1 bodies under `webhooks/bodies/server-test/` with matching SHA-256 provenance. Signatures come from `openssl mac`; `signedWith` records how they were made and the check recomputes them with Python's hmac. v1.1 bodies that verify are validated against the strict spec overlay (except `overlayExempt` vectors that must break it); a recorded v1 body expects `WebhookMalformedBodyError`, because it came through API v1. `WebhookMalformedBodyError` vectors must have bodies decoding rejects. `python tools/vectors.py build` rewrites vectors.
 
 `onlyFor` limits languages (absent: all six). `reads` on a `request` vector sets `chunkBytes`, `maxChunksRead` and `cancelled` (the overload cancels the reader whenever it refuses, including on `Content-Length` over the cap); the check derives `maxChunksRead` as 0 when `Content-Length` is over the cap, else `floor(maxBodyBytes / chunkBytes) + 1`.
 

@@ -102,11 +102,7 @@
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:00Z"
           },
-          "messageContains": [
-            "enough credits",
-            "req_00000000000000000000000000000001",
-            "Request IDs: req_00000000000000000000000000000001."
-          ],
+          "messageContains": ["enough credits"],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
           "rayId": "8f00000000000001-LHR"

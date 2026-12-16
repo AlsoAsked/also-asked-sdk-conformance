@@ -34,6 +34,7 @@ from typing import Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from tools import decisions, references
 from tools.check_results import check as check_results
 from tools.check_results import expected_results
 from tools.common import (
@@ -62,8 +63,6 @@ PACKAGE_DENY = (
     re.compile(r"(^|/)(scenarios|fixtures|mock|examples)/"),
 )
 CONTENT_TYPE = re.compile(r"^application/json(; ?charset=utf-8)?$", re.IGNORECASE)
-# The words of `suffix.searchKnown` (errors.json) that follow the search ID in a message part.
-SEARCH_KNOWN_STEM = " was created. To keep waiting for it"
 
 
 def _json(value: object) -> str:
@@ -222,32 +221,59 @@ def render_defaults(
     return "\n".join([*lines, "", *problems_section(problems)]) + "\n", problems
 
 
-def _says_search_known(node: dict[str, Any]) -> bool:
-    """Whether an error expectation carries `suffix.searchKnown` (performSearch, ID known)."""
-    return any(
-        isinstance(part, str) and SEARCH_KNOWN_STEM in part
-        for part in node.get("messageContains", [])
+def _search_known_steps(scenario: dict[str, Any]) -> set[str]:
+    """Return the steps whose performSearch error is raised once the search ID is known."""
+    refs = references.ScenarioReferences(
+        references.Contract(), scenario, str(scenario.get("id", "scenario"))
     )
+    model = decisions.Decisions(refs)
+    return {
+        step
+        for step, outcome in scenario.get("expect", {}).get("steps", {}).items()
+        if isinstance(outcome, dict)
+        and "error" in outcome
+        and model.search_known(step, refs.outcome_exchanges(step))
+    }
 
 
-def _collect_retryable(node: Any, out: list[tuple[str, bool, int | None]]) -> None:  # noqa: ANN401
+def _says_search_known(node: dict[str, Any], step: str | None, skip_steps: set[str]) -> bool:
+    """Whether an error expectation is one performSearch raises once the search ID is known."""
+    return step in skip_steps and node.get("class") not in {
+        "SearchWaitTimeoutError",
+        "SearchDeletedError",
+        "NotFoundError",
+    }
+
+
+def _collect_retryable(
+    node: Any,  # noqa: ANN401
+    out: list[tuple[str, bool, int | None]],
+    *,
+    step: str | None = None,
+    skip_steps: set[str] | None = None,
+) -> None:
     """Collect (class, retryable, statusCode) from the error expectations of an `expect`.
 
     An error `performSearch` raises once the search ID is known is false whatever its class
     (CONTRACT.md, "Errors"), so it says nothing about the class's own `retryable`.
     """
+    skip = skip_steps or set()
     if isinstance(node, dict):
         if (
             isinstance(node.get("class"), str)
             and isinstance(node.get("retryable"), bool)
-            and not _says_search_known(node)
+            and not _says_search_known(node, step, skip)
         ):
             out.append((node["class"], node["retryable"], node.get("statusCode")))
-        for child in node.values():
-            _collect_retryable(child, out)
+        for key, child in node.items():
+            if key == "steps" and isinstance(child, dict):
+                for step_id, step_node in child.items():
+                    _collect_retryable(step_node, out, step=step_id, skip_steps=skip)
+            else:
+                _collect_retryable(child, out, step=step, skip_steps=skip)
     elif isinstance(node, list):
         for child in node:
-            _collect_retryable(child, out)
+            _collect_retryable(child, out, step=step, skip_steps=skip)
 
 
 def asserted_retryable(docs: dict[str, dict[str, Any]], manifest: dict[str, Any]) -> Asserted:
@@ -263,7 +289,11 @@ def asserted_retryable(docs: dict[str, dict[str, Any]], manifest: dict[str, Any]
             if cache_key not in cache:
                 cache[cache_key] = []
                 scenario = _case_scenario(expected["entry"], case)
-                _collect_retryable(scenario.get("expect", {}), cache[cache_key])
+                _collect_retryable(
+                    scenario.get("expect", {}),
+                    cache[cache_key],
+                    skip_steps=_search_known_steps(scenario),
+                )
             for name, value, status in cache[cache_key]:
                 found[language].setdefault((name, status), set()).add(value)
     return found

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -72,36 +71,20 @@ def _committed() -> dict[str, dict[str, Any]]:
 
 
 class DerivedChecksTest(unittest.TestCase):
-    def test_the_committed_v1_pairs_match(self) -> None:
-        self.assertEqual(vectors.check_v1_pairs(_committed()), [])
+    def test_recorded_v1_vectors_expect_the_malformed_error(self) -> None:
+        for name in (
+            "v1-full-success-depth-3",
+            "v1-partial-failure",
+            "v1-failed",
+            "v1-no-results",
+        ):
+            with self.subTest(vector=name):
+                vector = _vector(name)
+                self.assertEqual(vector["expect"]["error"]["class"], "WebhookMalformedBodyError")
+                self.assertIn("API v1", vector["expect"]["error"]["messageContains"])
+                from tools import scenarios  # noqa: PLC0415 - jsonschema is a dev dependency
 
-    def test_a_v1_event_off_its_v1_1_event_is_caught(self) -> None:
-        committed = _committed()
-        search = committed["v1-full-success-depth-3"]["expect"]["event"]["search"]
-        search["queries"][0]["results"][1]["position"] = [3]
-        problems = "\n".join(vectors.check_v1_pairs(committed))
-        self.assertIn("v1-full-success-depth-3.json: the normalised v1 event differs", problems)
-
-    def test_a_v1_event_dropping_a_partial_failures_queries_is_caught(self) -> None:
-        committed = _committed()
-        committed["v1-partial-failure"]["expect"]["event"]["search"]["queries"] = []
-        problems = "\n".join(vectors.check_v1_pairs(committed))
-        self.assertIn("v1-partial-failure.json: the normalised v1 event differs", problems)
-
-    def test_a_v1_event_with_a_status_v1_cant_know_is_caught(self) -> None:
-        committed = _committed()
-        query = committed["v1-partial-failure"]["expect"]["event"]["search"]["queries"][1]
-        query["status"] = "error"
-        self.assertTrue(vectors.check_v1_pairs(committed))
-
-    def test_the_sandbox_v1_body_has_no_copies_and_pairs_with_its_v1_1_body(self) -> None:
-        vector = _vector("v1-sandbox-plain-tree")
-        body = json.loads(base64.b64decode(vector["body"]["base64"]))
-        self.assertNotIn("event_id", body)
-        results = body["queries"][0]["results"]
-        self.assertEqual(len(results), 1)
-        self.assertNotIn("position", results[0])
-        self.assertEqual(vectors.V1_PAIRS["v1-sandbox-plain-tree"], "valid-sandbox-environment")
+                self.assertEqual(vectors.check_bodies(name, vector, scenarios.Checker()), [])
 
     def test_the_event_header_names_the_bodys_event_type(self) -> None:
         for name in (

@@ -96,7 +96,6 @@
       "s1": {
         "error": {
           "retryable": false,
-          "messageNotContains": ["may have been created", "was created"],
           "secretsAbsent": true,
           "class": "NotFoundError",
           "type": "not_found",
@@ -192,7 +191,6 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageNotContains": ["may have been created", "was created"],
               "secretsAbsent": true,
               "class": "NotFoundError",
               "type": "not_found",
@@ -320,8 +318,7 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageContains": ["was created", "{call.waitForSearch}", "don't perform it again"],
-              "messageNotContains": ["may have been created"],
+              "messageContains": ["{helper.waitForSearch}"],
               "secretsAbsent": true,
               "class": "ServerError",
               "type": "internal_server",
@@ -441,8 +438,7 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageContains": ["was created", "{call.waitForSearch}", "don't perform it again"],
-              "messageNotContains": ["may have been created"],
+              "messageContains": ["{helper.waitForSearch}"],
               "secretsAbsent": true,
               "class": "ApiConnectionError",
               "attempts": 3,
@@ -536,13 +532,13 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageNotContains": ["may have been created"],
               "secretsAbsent": true,
               "class": "SearchDeletedError",
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "present": ["requestId", "rayId", "credits", "rateLimit"],
-              "absent": ["retryAfter"]
+              "absent": ["retryAfter"],
+              "messageContains": ["deleted"]
             }
           }
         },
@@ -638,7 +634,6 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageNotContains": ["may have been created", "was created"],
               "secretsAbsent": true,
               "class": "NotFoundError",
               "type": "not_found",

@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "requests/api-key-trailing-newline",
   "title": "An API key with whitespace or a control character is a ConfigurationError that never shows the key",
-  "description": "CONTRACT.md, \"Configuration and secrets\": an empty key, or a key with whitespace or control characters, is a ConfigurationError at construction, and its message never contains the key. The usual cause is a key read from a file or a secret store with its trailing newline. The SDK never trims the key: it refuses it, so the caller fixes the source. The check holds with a custom baseUrl, which turns off only the prefix check. Nothing is sent. The error's message and every string and serialised form must lack the key, trimmed or not (secretsAbsent; messageNotContains checks the key's distinctive part).",
+  "description": "CONTRACT.md, \"Configuration and secrets\": an empty key, or a key with whitespace or control characters, is a ConfigurationError at construction, and its message never contains the key. The usual cause is a key read from a file or a secret store with its trailing newline. The SDK never trims the key: it refuses it, so the caller fixes the source. The check holds with a custom baseUrl, which turns off only the prefix check. Nothing is sent. The error's message and every string and serialised form must lack the key, trimmed or not (secretsAbsent).",
   "contract": ["2.2", "2.5"],
   "tags": ["local", "synthetic"],
   "provenance": {
@@ -34,7 +34,6 @@
       "error": {
         "class": "ConfigurationError",
         "retryable": false,
-        "messageNotContains": ["conformance0000000000000000000000000000"],
         "secretsAbsent": true,
         "present": [],
         "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
@@ -80,7 +79,6 @@
           "error": {
             "class": "ConfigurationError",
             "retryable": false,
-            "messageNotContains": ["0000000000000000000000000000"],
             "secretsAbsent": true,
             "present": [],
             "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]

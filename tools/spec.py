@@ -289,19 +289,19 @@ def build_models(spec: dict[str, Any]) -> dict[str, Any]:
                 "type": {"kind": "string"},
                 "wireNullable": False,
                 "alwaysPresent": True,
-                "missing": None,
-                "modelNullable": True,
-                "rename": "null for a v1 body",
+                "missing": "malformed",
+                "modelNullable": False,
+                "rename": "absent raises WebhookMalformedBodyError (a body created through API v1)",
             },
             {
                 "wire": None,
                 "concept": "format",
-                "type": {"kind": "enum", "name": "WebhookFormat", "values": ["v1", "v1.1"]},
+                "type": {"kind": "enum", "name": "WebhookFormat", "values": ["v1.1"]},
                 "wireNullable": False,
                 "alwaysPresent": True,
-                "missing": "derived",
+                "missing": "v1.1",
                 "modelNullable": False,
-                "rename": "derived: v1.1 when event_id is present, else v1",
+                "rename": "always v1.1",
             },
             {
                 **_field(
@@ -310,7 +310,7 @@ def build_models(spec: dict[str, Any]) -> dict[str, Any]:
                 "concept": "type",
                 "missing": None,
                 "modelNullable": True,
-                "rename": "recorded exception: event_type becomes type; null for a v1 body",
+                "rename": "recorded exception: event_type becomes type",
             },
             {
                 **_field(
@@ -318,7 +318,7 @@ def build_models(spec: dict[str, Any]) -> dict[str, Any]:
                 ),
                 "missing": None,
                 "modelNullable": True,
-                "rename": "null for a v1 body",
+                "rename": "",
             },
             {
                 "wire": "*",

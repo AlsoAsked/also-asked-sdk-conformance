@@ -177,7 +177,6 @@
       "s1": {
         "error": {
           "retryable": false,
-          "messageNotContains": ["may have been created", "was created"],
           "secretsAbsent": true,
           "class": "NotFoundError",
           "type": "not_found",
@@ -195,8 +194,7 @@
             "resetAt": "2026-12-01T12:05:05Z"
           },
           "requestIds": ["req_00000000000000000000000000000003"],
-          "rayIds": ["8f00000000000003-LHR"],
-          "messageContains": ["Request IDs: req_00000000000000000000000000000003."]
+          "rayIds": ["8f00000000000003-LHR"]
         }
       }
     },
@@ -352,7 +350,6 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageNotContains": ["may have been created", "was created"],
               "secretsAbsent": true,
               "class": "NotFoundError",
               "type": "not_found",
@@ -370,8 +367,7 @@
                 "resetAt": "2026-12-01T12:05:05Z"
               },
               "requestIds": ["req_00000000000000000000000000000003"],
-              "rayIds": ["8f00000000000003-LHR"],
-              "messageContains": ["Request IDs: req_00000000000000000000000000000003."]
+              "rayIds": ["8f00000000000003-LHR"]
             }
           }
         },
@@ -605,14 +601,7 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageContains": [
-                "was created",
-                "{call.waitForSearch}",
-                "don't perform it again",
-                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-                "Request IDs: req_00000000000000000000000000000003, req_00000000000000000000000000000004, req_00000000000000000000000000000005."
-              ],
-              "messageNotContains": ["may have been created"],
+              "messageContains": ["{helper.waitForSearch}"],
               "secretsAbsent": true,
               "class": "ServerError",
               "type": "internal_server",
@@ -824,14 +813,7 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageContains": [
-                "was created",
-                "{call.waitForSearch}",
-                "don't perform it again",
-                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-                "No response; last attempt sent at 2026-12-01T12:00:07Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-              ],
-              "messageNotContains": ["may have been created"],
+              "messageContains": ["{helper.waitForSearch}"],
               "secretsAbsent": true,
               "class": "ApiConnectionError",
               "attempts": 3,
@@ -1009,13 +991,13 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageNotContains": ["may have been created"],
               "secretsAbsent": true,
               "class": "SearchDeletedError",
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"],
+              "messageContains": ["deleted"],
               "requestId": "req_00000000000000000000000000000003",
               "rayId": "8f00000000000003-LHR",
               "credits": 995,
@@ -1023,8 +1005,7 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:05Z"
-              },
-              "messageContains": ["Request IDs: req_00000000000000000000000000000003."]
+              }
             }
           }
         },
@@ -1189,7 +1170,6 @@
           "s1": {
             "error": {
               "retryable": false,
-              "messageNotContains": ["may have been created", "was created"],
               "secretsAbsent": true,
               "class": "NotFoundError",
               "type": "not_found",
@@ -1207,8 +1187,7 @@
                 "resetAt": "2026-12-01T12:05:05Z"
               },
               "requestIds": ["req_00000000000000000000000000000003"],
-              "rayIds": ["8f00000000000003-LHR"],
-              "messageContains": ["Request IDs: req_00000000000000000000000000000003."]
+              "rayIds": ["8f00000000000003-LHR"]
             }
           }
         },

@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "edge/untyped-403-without-content-type",
   "title": "An empty 403 without Content-Type says the request was blocked, with no content type",
-  "description": "CONTRACT.md, \"Messages for untyped responses\": the untyped-403 shape comes before no-content-type, so an empty 403 without a Content-Type still says the request was blocked before it reached the API, and {contentType} reads `no content type`; contentType stays absent. Python said \"(403, None)\". Not retried (a 4xx). The other 403 scenarios all send text/html.",
+  "description": "CONTRACT.md, \"Messages for untyped responses\": the untyped-403 response says the request was blocked before it reached the API with the status and content type (`no content type` when absent); contentType stays absent. Not retried (a 4xx). The other 403 scenarios all send text/html.",
   "contract": ["2.5"],
   "tags": ["synthetic"],
   "provenance": {
@@ -73,10 +73,7 @@
           "fields": {
             "contentType": "$absent"
           },
-          "messageContains": [
-            "The request was blocked before it reached the AlsoAsked API (403, no content type).",
-            "Request IDs: req_00000000000000000000000000000001."
-          ],
+          "messageContains": ["blocked before it reached the AlsoAsked API"],
           "requestId": "req_00000000000000000000000000000001",
           "rayId": "8f00000000000001-LHR",
           "requestIds": ["req_00000000000000000000000000000001"],

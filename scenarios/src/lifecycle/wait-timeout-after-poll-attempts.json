@@ -151,7 +151,7 @@
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
-          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{call.waitForSearch}"],
+          "messageContains": ["still running"],
           "secretsAbsent": true
         }
       },
@@ -165,7 +165,7 @@
           "credits": 995,
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
-          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{call.waitForSearch}"],
+          "messageContains": ["still running"],
           "secretsAbsent": true
         }
       }

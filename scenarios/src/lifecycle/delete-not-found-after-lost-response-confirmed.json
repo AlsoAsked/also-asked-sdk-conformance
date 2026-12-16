@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "lifecycle/delete-not-found-after-lost-response-confirmed",
-  "title": "A DELETE whose retry gets not_found succeeds once one GET confirms deleted: true",
-  "description": "Plan section 2.6: the first DELETE's response is lost (or a 5xx), so the retry's typed not_found may mean the first attempt deleted the search. One GET confirms deleted: true and deleteSearch succeeds. Its value is the ResponseMeta of the DELETE's last response (the not_found); the confirming GET isn't one of its attempts. The 429 doesn't clear an earlier lost response or 5xx, so the two failures can come in either order. The first DELETE's response is lost (after-lost-response) or a typed 500 (after-500), and the 429 can come after it (after-lost-response-then-429) or before it (after-429-then-500); after-500-then-429 puts a typed 500 before a 429.",
+  "title": "A DELETE whose retry gets not_found counts as success",
+  "description": "Plan section 2.6: the first DELETE's response is lost (or a 5xx), so the retry's typed not_found may mean the first attempt deleted the search; it counts as success with no confirming GET. Its value is the ResponseMeta of the DELETE's last response (the not_found). The 429 doesn't clear an earlier lost response or 5xx, so the two failures can come in either order. The first DELETE's response is lost (after-lost-response) or a typed 500 (after-500), and the 429 can come after it (after-lost-response-then-429) or before it (after-429-then-500); after-500-then-429 puts a typed 500 before a 429.",
   "contract": ["2.6"],
   "tags": ["synthetic"],
   "provenance": {
@@ -44,22 +44,6 @@
         "status": 404,
         "body": {
           "fixture": "not-found"
-        }
-      }
-    },
-    {
-      "id": "x3",
-      "step": "s1",
-      "request": {
-        "method": "GET",
-        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-        "query": {},
-        "window": [0.5, 0.51]
-      },
-      "reply": {
-        "status": 200,
-        "body": {
-          "fixture": "search-deleted"
         }
       }
     }
@@ -120,27 +104,11 @@
               "fixture": "not-found"
             }
           }
-        },
-        {
-          "id": "x3",
-          "step": "s1",
-          "request": {
-            "method": "GET",
-            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "query": {},
-            "window": [0.5, 0.51]
-          },
-          "reply": {
-            "status": 200,
-            "body": {
-              "fixture": "search-deleted"
-            }
-          }
         }
       ]
     },
     "after-lost-response-then-429": {
-      "description": "The first DELETE is reset after the write, the retry gets a 429, and the second retry's typed not_found is confirmed. The 429 doesn't clear the earlier lost response, so the order of the two failures doesn't matter.",
+      "description": "The first DELETE is reset after the write, the retry gets a 429, and the next retry's typed not_found counts as success. The 429 doesn't clear the earlier lost response, so the order of the two failures doesn't matter.",
       "exchanges": [
         {
           "id": "x1",
@@ -187,22 +155,6 @@
               "fixture": "not-found"
             }
           }
-        },
-        {
-          "id": "x4",
-          "step": "s1",
-          "request": {
-            "method": "GET",
-            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "query": {},
-            "window": [2.5, 2.51]
-          },
-          "reply": {
-            "status": 200,
-            "body": {
-              "fixture": "search-deleted"
-            }
-          }
         }
       ],
       "expect": {
@@ -227,7 +179,7 @@
       }
     },
     "after-500-then-429": {
-      "description": "The first DELETE gets a typed 500, the retry gets a 429, and the second retry's typed not_found is confirmed: the 5xx before the 429 still makes the not_found a possible success.",
+      "description": "The first DELETE gets a typed 500, the retry gets a 429, and the next retry's typed not_found counts as success: the 5xx before the 429 still makes the not_found a possible success.",
       "exchanges": [
         {
           "id": "x1",
@@ -277,22 +229,6 @@
               "fixture": "not-found"
             }
           }
-        },
-        {
-          "id": "x4",
-          "step": "s1",
-          "request": {
-            "method": "GET",
-            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "query": {},
-            "window": [2.5, 2.51]
-          },
-          "reply": {
-            "status": 200,
-            "body": {
-              "fixture": "search-deleted"
-            }
-          }
         }
       ],
       "expect": {
@@ -317,7 +253,7 @@
       }
     },
     "after-429-then-500": {
-      "description": "The first DELETE gets a 429, the retry gets a typed 500, and the next retry's typed not_found is confirmed: the 5xx after the 429 still makes the not_found a possible success.",
+      "description": "The first DELETE gets a 429, the retry gets a typed 500, and the next retry's typed not_found counts as success: the 5xx after the 429 still makes the not_found a possible success.",
       "exchanges": [
         {
           "id": "x1",
@@ -365,22 +301,6 @@
             "status": 404,
             "body": {
               "fixture": "not-found"
-            }
-          }
-        },
-        {
-          "id": "x4",
-          "step": "s1",
-          "request": {
-            "method": "GET",
-            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "query": {},
-            "window": [3, 3.01]
-          },
-          "reply": {
-            "status": 200,
-            "body": {
-              "fixture": "search-deleted"
             }
           }
         }

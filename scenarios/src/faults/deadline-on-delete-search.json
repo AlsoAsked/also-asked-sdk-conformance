@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "faults/deadline-on-delete-search",
-  "title": "A deadline that ends deleteSearch raises ApiTimeoutError, or the 429's RateLimitError, with the last response's metadata",
-  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": for a call that sends no POST /search and waits on no search ID, a deadline that ends a backoff sleep raises ApiTimeoutError carrying the last response's metadata, and one that ends a 429 sleep the 429's RateLimitError. deleteSearch gets a 0.3 s deadline; random 0. typed-500-backoff: a typed 500 whose 0.5 s backoff is cut. 429-sleep: a 429 whose 10 s Retry-After is within maxRetryWait but past the deadline. PHP, Python's sync client and Go run it: Rust's deleteSearch has no deadline option, and .NET, TypeScript and async Python end a call on their native deadline like a cancellation.",
+  "title": "A deadline that ends deleteSearch raises ApiTimeoutError with the last response's metadata",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": for a call that sends no POST /search and waits on no search ID, a deadline that ends a backoff or 429 sleep raises ApiTimeoutError carrying the last response's metadata. deleteSearch gets a 0.3 s deadline; random 0. typed-500-backoff: a typed 500 whose 0.5 s backoff is cut. 429-sleep: a 429 whose 10 s Retry-After is within maxRetryWait but past the deadline. PHP, Python's sync client and Go run it: Rust's deleteSearch has no deadline option, and .NET, TypeScript and async Python end a call on their native deadline like a cancellation.",
   "contract": ["2.4", "2.6", "2.8"],
   "tags": ["synthetic", "in-process"],
   "onlyFor": ["php", "python", "go"],
@@ -61,7 +61,7 @@
       "description": "The deadline cuts a typed 500's backoff: ApiTimeoutError."
     },
     "429-sleep": {
-      "description": "The deadline cuts a 429's sleep: the 429's RateLimitError.",
+      "description": "The deadline cuts a 429's sleep: ApiTimeoutError.",
       "exchanges": [
         {
           "id": "x1",
@@ -85,7 +85,7 @@
         "steps": {
           "s1": {
             "error": {
-              "class": "RateLimitError",
+              "class": "ApiTimeoutError",
               "retryable": true,
               "retryAfter": 10,
               "secretsAbsent": true

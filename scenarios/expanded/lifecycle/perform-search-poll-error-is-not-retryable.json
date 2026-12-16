@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/perform-search-poll-error-is-not-retryable",
   "title": "A poll's error from performSearch is not retryable and says the search was created; waitForSearch's keeps the class's own",
-  "description": "retryable means \"sending this exact call again is safe\". Once the POST's 2xx has given the search ID, a failed poll leaves a created and charged search, and calling performSearch again generates a new key and creates a second one. So s1, performSearch, raises the poll's error with retryable false whatever its class, and its message adds the searchKnown sentence (the search was created; call waitForSearch with its ID and don't perform it again) before the request-ID sentence. s2, waitForSearch on the same ID, fails the same way and keeps the class's own retryable, with no such sentence: calling waitForSearch again is safe. maxRetries 2, backoff with random 0: 0.5 s, then 1 s. The base script is three typed 500s; the cases are three untyped 502s (ApiError), three resets, a poll that times out three times and a 200 that isn't JSON (UnexpectedResponseError, never retried). In process, the runner's transport seam advances the virtual clock by each timed-out attempt's limit.",
+  "description": "retryable means \"sending this exact call again is safe\". Once the POST's 2xx has given the search ID, a failed poll leaves a created and charged search, and calling performSearch again generates a new key and creates a second one. So s1, performSearch, raises the poll's error with retryable false whatever its class, and its message says the search was created and points to waitForSearch with its ID. s2, waitForSearch on the same ID, fails the same way and keeps the class's own retryable, with no such sentence: calling waitForSearch again is safe. maxRetries 2, backoff with random 0: 0.5 s, then 1 s. The base script is three typed 500s; the cases are three untyped 502s (ApiError), three resets, a poll that times out three times and a 200 that isn't JSON (UnexpectedResponseError, never retried). In process, the runner's transport seam advances the virtual clock by each timed-out attempt's limit.",
   "contract": ["2.5", "2.8"],
   "tags": ["synthetic", "in-process"],
   "provenance": {
@@ -343,13 +343,7 @@
           "class": "ServerError",
           "retryable": false,
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-          "messageContains": [
-            "was created",
-            "{call.waitForSearch}",
-            "don't perform it again",
-            "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-            "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
-          ],
+          "messageContains": ["{helper.waitForSearch}"],
           "requestId": "req_00000000000000000000000000000004",
           "rayId": "8f00000000000004-LHR",
           "credits": 995,
@@ -376,7 +370,6 @@
           "class": "ServerError",
           "retryable": true,
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-          "messageNotContains": ["was created", "don't perform it again"],
           "requestId": "req_00000000000000000000000000000007",
           "rayId": "8f00000000000007-LHR",
           "credits": 995,
@@ -394,9 +387,6 @@
           "attempts": 3,
           "statusCode": 500,
           "type": "internal_server",
-          "messageContains": [
-            "Request IDs: req_00000000000000000000000000000005, req_00000000000000000000000000000006, req_00000000000000000000000000000007."
-          ],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }
@@ -666,13 +656,7 @@
               "statusCode": 502,
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "messageContains": [
-                "was created",
-                "{call.waitForSearch}",
-                "don't perform it again",
-                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-                "No request ID; Ray ID 8f00000000000004-LHR, last response at 2026-12-01T12:00:06Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-              ],
+              "messageContains": ["{helper.waitForSearch}"],
               "rayId": "8f00000000000004-LHR",
               "requestIds": [],
               "rayIds": ["8f00000000000002-LHR", "8f00000000000003-LHR", "8f00000000000004-LHR"],
@@ -687,14 +671,10 @@
               "statusCode": 502,
               "retryable": true,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "messageNotContains": ["was created", "don't perform it again"],
               "rayId": "8f00000000000007-LHR",
               "requestIds": [],
               "rayIds": ["8f00000000000005-LHR", "8f00000000000006-LHR", "8f00000000000007-LHR"],
               "attempts": 3,
-              "messageContains": [
-                "No request ID; Ray ID 8f00000000000007-LHR, last response at 2026-12-01T12:00:08Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-              ],
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
@@ -921,13 +901,7 @@
               "class": "ApiConnectionError",
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "messageContains": [
-                "was created",
-                "{call.waitForSearch}",
-                "don't perform it again",
-                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-                "No response; last attempt sent at 2026-12-01T12:00:06Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-              ],
+              "messageContains": ["{helper.waitForSearch}"],
               "requestIds": [],
               "rayIds": [],
               "attempts": 3,
@@ -943,16 +917,12 @@
               "class": "ApiConnectionError",
               "retryable": true,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "messageNotContains": ["was created", "don't perform it again"],
               "requestIds": [],
               "rayIds": [],
               "attempts": 3,
               "hasCause": true,
               "serialisedKeeps": ["requestIds", "attempts"],
               "serialisedDrops": ["cause"],
-              "messageContains": [
-                "No response; last attempt sent at 2026-12-01T12:00:08Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
@@ -1185,13 +1155,7 @@
               "class": "ApiTimeoutError",
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "messageContains": [
-                "was created",
-                "{call.waitForSearch}",
-                "don't perform it again",
-                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-                "No response; last attempt sent at 2026-12-01T12:01:06Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-              ],
+              "messageContains": ["{helper.waitForSearch}"],
               "requestIds": [],
               "rayIds": [],
               "attempts": 3,
@@ -1204,13 +1168,9 @@
               "class": "ApiTimeoutError",
               "retryable": true,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "messageNotContains": ["was created", "don't perform it again"],
               "requestIds": [],
               "rayIds": [],
               "attempts": 3,
-              "messageContains": [
-                "No response; last attempt sent at 2026-12-01T12:02:38Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
@@ -1367,13 +1327,7 @@
               "class": "UnexpectedResponseError",
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "messageContains": [
-                "was created",
-                "{call.waitForSearch}",
-                "don't perform it again",
-                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-                "No request ID; last response at 2026-12-01T12:00:05Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-              ],
+              "messageContains": ["{helper.waitForSearch}"],
               "requestIds": [],
               "rayIds": [],
               "attempts": 1,
@@ -1387,14 +1341,10 @@
               "class": "UnexpectedResponseError",
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "messageNotContains": ["was created", "don't perform it again"],
               "requestIds": [],
               "rayIds": [],
               "attempts": 1,
               "statusCode": 200,
-              "messageContains": [
-                "No request ID; last response at 2026-12-01T12:00:05Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }

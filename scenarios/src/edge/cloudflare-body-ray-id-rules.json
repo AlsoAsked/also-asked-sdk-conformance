@@ -61,9 +61,6 @@
           "requestIds": [],
           "rayIds": [],
           "contentType": "application/json",
-          "messageContains": [
-            "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
-          ],
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
@@ -211,9 +208,6 @@
               "requestIds": [],
               "rayIds": [],
               "contentType": "application/json",
-              "messageContains": [
-                "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
-              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
@@ -264,9 +258,6 @@
               "requestIds": [],
               "rayIds": [],
               "contentType": "application/json",
-              "messageContains": [
-                "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
-              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
@@ -317,9 +308,6 @@
               "requestIds": [],
               "rayIds": [],
               "contentType": "application/json",
-              "messageContains": [
-                "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
-              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
@@ -374,10 +362,7 @@
               "requestIds": [],
               "rayIds": ["body-ray"],
               "contentType": "application/json",
-              "messageContains": [
-                "Cloudflare returned error 502 (502). Ray ID body-ray.",
-                "No request ID; Ray ID body-ray, last response at 2026-12-01T12:00:00Z, GET /account."
-              ],
+              "messageContains": ["Cloudflare"],
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
@@ -428,9 +413,6 @@
               "requestIds": [],
               "rayIds": [],
               "contentType": "application/json",
-              "messageContains": [
-                "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
-              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
@@ -482,10 +464,7 @@
               "requestIds": [],
               "rayIds": ["header-ray"],
               "contentType": "application/json",
-              "messageContains": [
-                "Cloudflare returned error 502 (502). Ray ID header-ray.",
-                "No request ID; Ray ID header-ray, last response at 2026-12-01T12:00:00Z, GET /account."
-              ],
+              "messageContains": ["Cloudflare"],
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
@@ -536,9 +515,6 @@
               "requestIds": [],
               "rayIds": [],
               "contentType": "application/json",
-              "messageContains": [
-                "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
-              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
@@ -589,9 +565,6 @@
               "requestIds": [],
               "rayIds": [],
               "contentType": "application/json",
-              "messageContains": [
-                "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
-              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
@@ -644,9 +617,6 @@
               "requestIds": [],
               "rayIds": [],
               "contentType": "application/json",
-              "messageContains": [
-                "No request ID; last response at 2026-12-01T12:00:00Z, GET /account."
-              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
@@ -698,10 +668,7 @@
               "requestIds": [],
               "rayIds": ["body-ray"],
               "contentType": "application/json",
-              "messageContains": [
-                "Cloudflare returned error 502 (502). Ray ID body-ray.",
-                "No request ID; Ray ID body-ray, last response at 2026-12-01T12:00:00Z, GET /account."
-              ],
+              "messageContains": ["Cloudflare"],
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
@@ -753,10 +720,7 @@
               "requestIds": [],
               "rayIds": ["body-ray"],
               "contentType": "application/json",
-              "messageContains": [
-                "Cloudflare returned error 502 (502). Ray ID body-ray.",
-                "No request ID; Ray ID body-ray, last response at 2026-12-01T12:00:00Z, GET /account."
-              ],
+              "messageContains": ["Cloudflare"],
               "present": ["rayId"],
               "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }

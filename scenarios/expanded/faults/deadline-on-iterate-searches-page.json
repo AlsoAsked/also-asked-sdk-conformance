@@ -297,9 +297,6 @@
             "req_00000000000000000000000000000004"
           ],
           "rayIds": ["8f00000000000003-LHR", "8f00000000000004-LHR"],
-          "messageContains": [
-            "Request IDs: req_00000000000000000000000000000003, req_00000000000000000000000000000004."
-          ],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }

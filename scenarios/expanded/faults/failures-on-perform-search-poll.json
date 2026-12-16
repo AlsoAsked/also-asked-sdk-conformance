@@ -203,10 +203,6 @@
           "hasCause": true,
           "serialisedKeeps": ["requestIds", "attempts"],
           "serialisedDrops": ["cause"],
-          "messageContains": [
-            "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-            "Request IDs: req_00000000000000000000000000000002."
-          ],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }
@@ -389,10 +385,6 @@
               "hasCause": true,
               "serialisedKeeps": ["requestIds", "attempts"],
               "serialisedDrops": ["cause"],
-              "messageContains": [
-                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-                "Request IDs: req_00000000000000000000000000000002."
-              ],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }
@@ -553,10 +545,6 @@
               "hasCause": true,
               "serialisedKeeps": ["requestIds", "attempts"],
               "serialisedDrops": ["cause"],
-              "messageContains": [
-                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-                "No response; last attempt sent at 2026-12-01T12:00:06Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-              ],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
@@ -773,10 +761,6 @@
               "statusCode": 500,
               "type": "internal_server",
               "retryable": false,
-              "messageContains": [
-                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-                "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
-              ],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }
@@ -967,10 +951,6 @@
               "attempts": 3,
               "statusCode": 502,
               "retryable": false,
-              "messageContains": [
-                "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-                "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
-              ],
               "present": ["requestId", "rayId"],
               "absent": ["credits", "rateLimit", "retryAfter"]
             }
@@ -1092,7 +1072,6 @@
             "error": {
               "class": "NotFoundError",
               "retryable": false,
-              "messageNotContains": ["was created"],
               "requestId": "req_00000000000000000000000000000002",
               "rayId": "8f00000000000002-LHR",
               "credits": 995,
@@ -1106,7 +1085,6 @@
               "attempts": 1,
               "statusCode": 404,
               "type": "not_found",
-              "messageContains": ["Request IDs: req_00000000000000000000000000000002."],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }

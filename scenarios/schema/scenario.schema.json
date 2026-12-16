@@ -90,7 +90,7 @@
       "minLength": 1
     },
     "negativeControlProblem": {
-      "description": "The expectation key the reference checks report for this control, when it differs from the key a runner's reason opens with (`messageNotContains` for `message`). The checks drop problems about that key only.",
+      "description": "The expectation key the reference checks report for this control, when it differs from the key a runner's reason opens with (`messageContains` for `message`). The checks drop problems about that key only.",
       "type": "string",
       "minLength": 1
     },
@@ -120,7 +120,7 @@
       }
     },
     "random": {
-      "description": "Values the randomness seam returns in turn, each in [0, 1): one draw per jittered sleep (backoff, 429, 409), in order; after the list ends its last value repeats. Default [0].",
+      "description": "Values the randomness seam returns in turn, each in [0, 1); after the list ends its last value repeats. A scenario with more than one jittered sleep uses one value, because the contract doesn't pin draw order. Default [0].",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -939,9 +939,7 @@
           "description": "Which of requestId, rayId, credits, rateLimit and retryAfter the error lacks."
         },
         "messageContains": {
-          "$ref": "#/$defs/messageParts"
-        },
-        "messageNotContains": {
+          "description": "At most one short key phrase the error message carries, in each SDK's own wording; a names.json concept ID in braces is filled with that SDK's name.",
           "$ref": "#/$defs/messageParts"
         },
         "secretsAbsent": {
@@ -970,8 +968,9 @@
       }
     },
     "messageParts": {
-      "description": "Literal text, a names.json concept in braces ({op.performSearch}) that the runner fills with its own name, or {call.<name>}, filled with the language's call form from contract/errors.json callForms and the error expectation's searchId or idempotencyKey.",
+      "description": "One short key phrase: literal text or a names.json concept ID in braces ({op.performSearch}, {arg.searchId}, {input.terms}) that the runner fills with its own name. Per-language call forms are no longer pinned.",
       "type": "array",
+      "maxItems": 1,
       "items": {
         "type": "string"
       }

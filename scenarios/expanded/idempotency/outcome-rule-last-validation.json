@@ -160,7 +160,6 @@
               "message": "must contain text other than spaces and quotes."
             }
           ],
-          "messageNotContains": ["The search may have been created"],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
           "requestId": "req_00000000000000000000000000000002",
@@ -170,8 +169,7 @@
             "limit": 200,
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:00Z"
-          },
-          "messageContains": ["Request IDs: req_00000000000000000000000000000002."]
+          }
         }
       }
     },
@@ -296,7 +294,6 @@
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "requestIds": ["req_00000000000000000000000000000002"],
               "rayIds": ["8f00000000000002-LHR"],
-              "messageNotContains": ["The search may have been created"],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"],
               "requestId": "req_00000000000000000000000000000002",
@@ -306,8 +303,7 @@
                 "limit": 200,
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:00Z"
-              },
-              "messageContains": ["Request IDs: req_00000000000000000000000000000002."]
+              }
             }
           }
         },

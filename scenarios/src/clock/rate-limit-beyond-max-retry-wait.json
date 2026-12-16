@@ -64,7 +64,6 @@
           "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
           "absent": ["credits"],
           "messageContains": ["30 seconds"],
-          "messageNotContains": ["12:05"],
           "secretsAbsent": true
         }
       }

@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "requests/bom-body-excerpt",
   "title": "An untyped error body's leading UTF-8 BOM stays in bodyExcerpt",
-  "description": "CONTRACT.md, \"Errors\": an untyped response's bodyExcerpt is the first bodyExcerptLength code points of the body, decoded as UTF-8 with replacement; a leading UTF-8 byte order mark is a code point like any other and is not stripped. The 500 body starts with EF BB BF then \"blocked\"; the excerpt is U+FEFF followed by \"blocked\", and the message is the html-or-empty text naming the status and content type. maxRetries is 0, so there is one attempt.",
+  "description": "CONTRACT.md, \"Errors\": an untyped response's bodyExcerpt is the first bodyExcerptLength code points of the body, decoded as UTF-8 with replacement; a leading UTF-8 byte order mark is a code point like any other and is not stripped. The 500 body starts with EF BB BF then \"blocked\"; the excerpt is U+FEFF followed by \"blocked\", and its message says the status and content type. maxRetries is 0, so there is one attempt.",
   "contract": ["2.5"],
   "tags": ["synthetic"],
   "provenance": {
@@ -55,10 +55,7 @@
           "fields": {
             "bodyExcerpt": "\ufeffblocked"
           },
-          "messageContains": [
-            "The AlsoAsked API returned 500 with a text/plain body.",
-            "Request IDs: req_00000000000000000000000000000001."
-          ],
+          "messageContains": ["text/plain"],
           "secretsAbsent": true
         }
       }

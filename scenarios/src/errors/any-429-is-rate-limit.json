@@ -9,7 +9,7 @@
     "kind": "synthetic",
     "source": "the contract"
   },
-  "random": [0, 0],
+  "random": [0],
   "steps": [
     {
       "id": "s1",

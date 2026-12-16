@@ -87,7 +87,7 @@
           "fields": {
             "bodyExcerpt": "<html>\r\n<head><title>405 Not Allowed</title></head>\r\n<body>\r\n<center><h1>405 Not Allowed</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
           },
-          "messageContains": ["405", "Check the base URL and the HTTP method."],
+          "messageContains": ["HTTP method"],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
         }
@@ -104,7 +104,7 @@
           "fields": {
             "bodyExcerpt": "<html>\r\n<head><title>405 Not Allowed</title></head>\r\n<body>\r\n<center><h1>405 Not Allowed</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n"
           },
-          "messageContains": ["405", "Check the base URL and the HTTP method."],
+          "messageContains": ["HTTP method"],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"

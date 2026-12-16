@@ -34,10 +34,7 @@
       "error": {
         "class": "ConfigurationError",
         "retryable": false,
-        "messageContains": [
-          "https://api.example.test",
-          "Include the API version, for example https://alsoaskedapi.com/v1.1."
-        ],
+        "messageContains": ["Include the API version"],
         "secretsAbsent": true,
         "present": [],
         "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
@@ -73,10 +70,7 @@
           "error": {
             "class": "ConfigurationError",
             "retryable": false,
-            "messageContains": [
-              "http://127.0.0.1:8080",
-              "Include the API version, for example https://alsoaskedapi.com/v1.1."
-            ],
+            "messageContains": ["Include the API version"],
             "secretsAbsent": true,
             "present": [],
             "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]

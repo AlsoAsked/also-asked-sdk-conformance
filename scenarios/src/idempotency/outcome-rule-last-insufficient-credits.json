@@ -88,7 +88,6 @@
           "requestIds": ["req_00000000000000000000000000000002"],
           "rayIds": ["8f00000000000002-LHR"],
           "credits": 0,
-          "messageNotContains": ["The search may have been created"],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }

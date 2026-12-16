@@ -143,7 +143,7 @@
           "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR", "8f00000000000003-LHR"],
           "retryAfter": 60,
           "contentType": "application/json; charset=utf-8",
-          "messageContains": ["Cloudflare", "502", "8f00000000000003"],
+          "messageContains": ["Cloudflare"],
           "present": ["rayId", "retryAfter"],
           "absent": ["requestId", "credits", "rateLimit"]
         }

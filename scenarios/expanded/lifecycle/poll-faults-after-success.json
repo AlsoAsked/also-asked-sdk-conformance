@@ -232,13 +232,7 @@
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
           "secretsAbsent": true,
-          "messageContains": [
-            "was created",
-            "{call.waitForSearch}",
-            "don't perform it again",
-            "No response; last attempt sent at 2026-12-01T12:00:16Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba.",
-            "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again."
-          ],
+          "messageContains": ["{helper.waitForSearch}"],
           "hasCause": true,
           "serialisedKeeps": ["requestIds", "attempts"],
           "serialisedDrops": ["cause"]

@@ -345,11 +345,7 @@
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
-          "messageContains": [
-            "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "{call.waitForSearch}",
-            "No response; last attempt sent at 2026-12-01T12:00:15Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-          ],
+          "messageContains": ["still running"],
           "secretsAbsent": true
         }
       },
@@ -363,11 +359,7 @@
           "credits": 995,
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
-          "messageContains": [
-            "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "{call.waitForSearch}",
-            "Request IDs: req_00000000000000000000000000000006."
-          ],
+          "messageContains": ["still running"],
           "secretsAbsent": true,
           "rateLimit": {
             "limit": 200,

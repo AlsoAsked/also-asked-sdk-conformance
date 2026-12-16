@@ -72,8 +72,7 @@
           "retryAfter": 240,
           "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
           "absent": ["credits"],
-          "messageContains": ["The rate limit has been exceeded.", "240 seconds"],
-          "messageNotContains": ["12:05"],
+          "messageContains": ["The rate limit has been exceeded."],
           "secretsAbsent": true
         }
       }

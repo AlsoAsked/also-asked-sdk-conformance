@@ -168,8 +168,7 @@
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
               "requestIds": [],
-              "rayIds": [],
-              "messageContains": ["Request IDs: req_00000000000000000000000000000001."]
+              "rayIds": []
             }
           }
         }

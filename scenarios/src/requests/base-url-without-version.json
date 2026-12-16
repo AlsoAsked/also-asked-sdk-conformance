@@ -103,10 +103,7 @@
           "statusCode": 404,
           "retryable": false,
           "attempts": 1,
-          "messageContains": [
-            "The AlsoAsked API has no endpoint at this path. Check that the URL includes the API version, for example https://alsoaskedapi.com/v1.1/search."
-          ],
-          "messageNotContains": ["Check that the base URL includes"]
+          "messageContains": ["API version"]
         }
       },
       "s2": {
@@ -117,10 +114,7 @@
           "retryable": false,
           "attempts": 1,
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-          "messageContains": [
-            "The AlsoAsked API has no endpoint at this path. Check that the URL includes the API version, for example https://alsoaskedapi.com/v1.1/search."
-          ],
-          "messageNotContains": ["Check that the base URL includes"]
+          "messageContains": ["API version"]
         }
       }
     }

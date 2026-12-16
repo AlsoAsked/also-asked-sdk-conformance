@@ -82,7 +82,6 @@
               "message": "must contain text other than spaces and quotes."
             }
           ],
-          "messageContains": ["req_00000000000000000000000000000001"],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }

@@ -216,17 +216,6 @@
       ],
       "note": "A deleted search: every option and queries are null."
     },
-    "webhook-v1-unnormalisable": {
-      "fixture": "search",
-      "patch": [
-        {
-          "op": "replace",
-          "path": "/queries",
-          "value": "not a list of queries"
-        }
-      ],
-      "note": "A v1 body (no event_id) whose queries can't be normalised."
-    },
     "search-list-newest-two": {
       "fixture": "search-list",
       "patch": [

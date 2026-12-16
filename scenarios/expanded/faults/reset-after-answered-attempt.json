@@ -140,8 +140,7 @@
           },
           "hasCause": true,
           "serialisedKeeps": ["requestIds", "attempts"],
-          "serialisedDrops": ["cause"],
-          "messageContains": ["Request IDs: req_00000000000000000000000000000001."]
+          "serialisedDrops": ["cause"]
         }
       }
     },

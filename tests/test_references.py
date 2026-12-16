@@ -263,12 +263,6 @@ class ReferencesTest(unittest.TestCase):
         scenario["exchanges"][0]["request"]["window"] = [7, 7.01]
         self.assertEqual(refs.server_time(exchanges, 0), refs.server_start + 7)
 
-    def test_jitter_draws_repeat_the_last_value_and_backoff_counts_the_429(self) -> None:
-        scenario = _scenario("clock/jitter-draw-order")
-        self.assertEqual(_problems(scenario), "")
-        scenario["random"] = [0.5, 0.25, 0.5]
-        self.assertIn("timing model gives 5.75", _problems(scenario))
-
     def test_a_429_without_a_usable_retry_after_backs_off(self) -> None:
         scenario = _scenario("clock/rate-limit-within-max-retry-wait")
         reply = scenario["exchanges"][0]["reply"]
@@ -298,7 +292,7 @@ class ReferencesTest(unittest.TestCase):
         self.assertIn("timing model gives 0", _problems(scenario))
 
     def test_a_delete_counts_only_its_own_attempts(self) -> None:
-        scenario = _scenario("lifecycle/delete-not-found-after-lost-response-unconfirmed")
+        scenario = _scenario("lifecycle/delete-429-then-not-found")
         self.assertEqual(_problems(scenario), "")
         scenario["expect"]["steps"]["s1"]["error"]["attempts"] = 3
         self.assertIn("error.attempts is 3; the script gives 2", _problems(scenario))
@@ -655,11 +649,6 @@ class TimingModelTest(unittest.TestCase):
         )
         self.assertIn("timing model gives 0.505", late)
 
-    def test_without_the_overrun_a_late_429_sleep_isnt_a_cut(self) -> None:
-        sid = "clock/429-sleep-returns-late-past-wait-timeout"
-        wrong = _mutated(sid, _set(["clock", "sleepOverrun"], 0))
-        self.assertIn("the script ends here, but the SDK retries", wrong)
-
     def test_a_sleep_cut_at_the_bound_returns_on_time(self) -> None:
         # The overrun applies only to a sleep the bound doesn't cut: the cut one ends at the bound.
         scenario = _scenario("lifecycle/typed-500-wait-timeout-cut")
@@ -669,16 +658,7 @@ class TimingModelTest(unittest.TestCase):
         self.assertEqual(model._lateness(0.0, 10_000.0), 0.0)  # noqa: SLF001
         self.assertEqual(model._lateness(0.0, 0.2), 0.005)  # noqa: SLF001
 
-    def test_an_attempt_that_ends_the_call_draws_nothing(self) -> None:
-        # Drawing for s1's last 429 would give s2 the draw 0.5: a 0.75 s backoff.
-        wrong = _mutated("clock/no-jitter-draw-for-ending-attempt", _window(3, 1.75))
-        self.assertIn("timing model gives 1.5", wrong)
-
-    def test_a_sleep_cut_at_a_bound_takes_its_draw(self) -> None:
-        wrong = _mutated("clock/cut-sleep-takes-its-jitter-draw", _window(2, 0.3))
-        self.assertIn("timing model gives 0.8", wrong)
-
-    def test_a_sleep_cut_by_a_cancel_takes_its_draw(self) -> None:
+    def test_a_sleep_cut_by_a_cancel_still_applies_jitter(self) -> None:
         wrong = _mutated("cancel/cancel-during-conflict-sleep", _window(2, 1.0))
         self.assertIn("timing model gives 1.5", wrong)
 
@@ -708,27 +688,12 @@ class TimingModelTest(unittest.TestCase):
 
 
 class LateSleepClassTest(unittest.TestCase):
-    def test_a_late_429_sleep_raises_the_429_without_an_exception(self) -> None:
-        sid = "clock/429-sleep-returns-late-past-wait-timeout"
-        wrong = _mutated(sid, _set(ERROR_CLASS, "ApiTimeoutError"))
-        self.assertIn("calls for RateLimitError", wrong)
-
-    def test_a_late_429_sleep_after_an_ambiguous_post_is_outcome_unknown(self) -> None:
-        sid = "clock/429-sleep-returns-late-after-ambiguous-post"
-        wrong = _mutated(sid, _set(ERROR_CLASS, "RateLimitError"))
-        self.assertIn("calls for SearchOutcomeUnknownError", wrong)
-
-    def test_a_late_429_sleep_with_a_known_search_id_is_a_wait_timeout(self) -> None:
-        sid = "clock/429-sleep-returns-late-with-known-search-id"
-        wrong = _mutated(sid, _set(ERROR_CLASS, "RateLimitError"))
-        self.assertIn("calls for SearchWaitTimeoutError", wrong)
-
     def test_start_search_cut_by_a_deadline_gives_the_outcome_rule_class(self) -> None:
         scenario = _scenario("lifecycle/start-search-deadline")
         for name, wanted in (
             ("lost-then-typed-500", "SearchOutcomeUnknownError"),
             ("typed-500", "ApiTimeoutError"),
-            ("429-sleep", "RateLimitError"),
+            ("429-sleep", "ApiTimeoutError"),
             ("lost-then-429", "SearchOutcomeUnknownError"),
         ):
             with self.subTest(case=name):
@@ -884,7 +849,7 @@ class HandAuthoredExpectationsTest(unittest.TestCase):
         self.assertIn("error.searchId is", wrong)
         self.assertIn("9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", wrong)
         poll = _mutated(
-            "clock/429-sleep-returns-late-with-known-search-id",
+            "lifecycle/poll-fails-after-retried-post",
             _set(
                 ["expect", "steps", "s1", "error", "searchId"],
                 "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",

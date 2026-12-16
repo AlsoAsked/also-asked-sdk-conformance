@@ -111,11 +111,7 @@
               "isComplete": false
             }
           },
-          "messageContains": [
-            "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "{call.waitForSearch}",
-            "Request IDs: req_00000000000000000000000000000001."
-          ],
+          "messageContains": ["still running"],
           "secretsAbsent": true
         }
       }

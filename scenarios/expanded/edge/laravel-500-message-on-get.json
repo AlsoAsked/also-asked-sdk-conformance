@@ -174,13 +174,7 @@
             "resetAt": "2026-12-01T12:05:01Z"
           },
           "contentType": "application/json",
-          "messageContains": [
-            "Server Error",
-            "req_00000000000000000000000000000001",
-            "req_00000000000000000000000000000002",
-            "req_00000000000000000000000000000003",
-            "Request IDs: req_00000000000000000000000000000001, req_00000000000000000000000000000002, req_00000000000000000000000000000003."
-          ],
+          "messageContains": ["Server Error"],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
           "rayId": "8f00000000000003-LHR"

@@ -220,13 +220,7 @@
           "type": "internal_server",
           "statusCode": 500,
           "retryable": false,
-          "messageContains": [
-            "was created",
-            "{call.waitForSearch}",
-            "don't perform it again",
-            "Search 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba was created. To keep waiting for it, call {call.waitForSearch}; don't perform it again.",
-            "Request IDs: req_00000000000000000000000000000002, req_00000000000000000000000000000003, req_00000000000000000000000000000004."
-          ],
+          "messageContains": ["{helper.waitForSearch}"],
           "attempts": 3,
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",

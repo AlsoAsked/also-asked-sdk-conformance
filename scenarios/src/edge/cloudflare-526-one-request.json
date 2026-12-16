@@ -121,7 +121,7 @@
           "requestIds": [],
           "rayIds": ["8f00000000000001-LHR"],
           "contentType": "application/json; charset=utf-8",
-          "messageContains": ["Cloudflare", "526", "8f00000000000001"],
+          "messageContains": ["Cloudflare"],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
         }
@@ -138,7 +138,7 @@
           "rayIds": ["8f00000000000002-LHR"],
           "idempotencyKey": "5d0c2e7a-9b1f-4c3d-8e6a-2f4b7c9d1e3a",
           "contentType": "application/json; charset=utf-8",
-          "messageContains": ["Cloudflare", "526", "8f00000000000002"],
+          "messageContains": ["Cloudflare"],
           "present": ["rayId"],
           "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
         }

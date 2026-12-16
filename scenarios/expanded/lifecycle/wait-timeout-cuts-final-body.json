@@ -383,11 +383,7 @@
               "isComplete": false
             }
           },
-          "messageContains": [
-            "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "{call.waitForSearch}",
-            "Request IDs: req_00000000000000000000000000000003."
-          ],
+          "messageContains": ["still running"],
           "secretsAbsent": true,
           "rayId": "8f00000000000003-LHR",
           "credits": 995,
@@ -413,11 +409,7 @@
               "isComplete": false
             }
           },
-          "messageContains": [
-            "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "{call.waitForSearch}",
-            "Request IDs: req_00000000000000000000000000000006."
-          ],
+          "messageContains": ["still running"],
           "secretsAbsent": true,
           "rayId": "8f00000000000006-LHR",
           "credits": 995,

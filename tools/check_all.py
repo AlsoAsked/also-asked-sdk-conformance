@@ -82,7 +82,7 @@ CHECKS: dict[str, Callable[[], list[str]]] = {
     "spec pin and derived files": spec.check,
     "names.json rows and rules": names.check,
     "CONTRACT.md generated tables": contract.check,
-    "message call forms": messages.check,
+    "message expectations": messages.check,
     "scenarios, manifest and backlog": scenarios.check,
     "example scenarios": examples.check,
     "webhook vectors": vectors.check,

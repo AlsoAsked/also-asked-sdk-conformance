@@ -53,7 +53,7 @@ PLACEHOLDER_VALUES = {
     "$sandboxKey": SANDBOX_KEY,
     "$liveKey": LIVE_KEY,
 }
-ERROR_SKIP = {"class", "messageContains", "messageNotContains", "secretsAbsent"}
+ERROR_SKIP = {"class", "messageContains", "secretsAbsent"}
 
 
 def _schema_keys(definition: str) -> frozenset[str]:
@@ -163,19 +163,12 @@ def _placeholder_key(scenario: dict[str, Any]) -> str:
 
 
 def _fill_placeholder(text: str, scenario: dict[str, Any], language: str) -> str:
-    """Fill a scenario message part as the SDK's own call form and names."""
+    """Fill a scenario message key phrase with the SDK's own names."""
     messages = _messages(language)
     key = _placeholder_key(scenario)
     values = {
         "idempotencyKey": key,
         "searchId": SEARCH_ID,
-        "call.waitForSearch": messages.fill(
-            messages.forms["waitForSearch"][language], {"searchId": SEARCH_ID}
-        ),
-        "call.performSearchWithKey": messages.fill(
-            messages.forms["performSearchWithKey"][language],
-            {"idempotencyKey": key, "terms": "terms"},
-        ),
     }
     return messages.fill(text, values)
 
@@ -315,12 +308,6 @@ def _check_error(
         )
         if text not in message
     )
-    forbidden = [
-        _fill_placeholder(item, scenario, language) for item in wanted.get("messageNotContains", [])
-    ]
-    problem = _vector_matches({"messageNotContains": forbidden}, {"message": message})
-    if problem:
-        failures.append(f"{prefix}: message {problem.removeprefix('the message ')}")
     failures.extend(f"{prefix}: {item}" for item in _repeated_sentences(message))
     if wanted.get("secretsAbsent"):
         failures.extend(_secrets_problem(prefix, error_observation, scenario, root))

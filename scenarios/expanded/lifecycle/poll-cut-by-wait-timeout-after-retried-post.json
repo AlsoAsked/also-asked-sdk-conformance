@@ -181,8 +181,8 @@
           "retryable": false,
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-          "messageNotContains": ["may have been created"],
           "secretsAbsent": true,
+          "messageContains": ["still running"],
           "requestId": "req_00000000000000000000000000000003",
           "rayId": "8f00000000000003-LHR",
           "credits": 995,
@@ -191,7 +191,6 @@
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:05Z"
           },
-          "messageContains": ["Request IDs: req_00000000000000000000000000000003."],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }
@@ -350,8 +349,8 @@
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "messageNotContains": ["may have been created"],
               "secretsAbsent": true,
+              "messageContains": ["still running"],
               "requestId": "req_00000000000000000000000000000003",
               "rayId": "8f00000000000003-LHR",
               "credits": 995,
@@ -360,7 +359,6 @@
                 "remaining": 199,
                 "resetAt": "2026-12-01T12:05:05Z"
               },
-              "messageContains": ["Request IDs: req_00000000000000000000000000000003."],
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"]
             }
@@ -505,11 +503,8 @@
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "messageNotContains": ["may have been created"],
               "secretsAbsent": true,
-              "messageContains": [
-                "No response; last attempt sent at 2026-12-01T12:00:05Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-              ],
+              "messageContains": ["still running"],
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }

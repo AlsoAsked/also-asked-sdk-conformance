@@ -31,10 +31,7 @@
         "secretsAbsent": true,
         "present": [],
         "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
-        "messageContains": [
-          "points at API v1",
-          "Use /v1.1 instead, for example https://alsoaskedapi.com/v1.1."
-        ]
+        "messageContains": ["API v1"]
       }
     },
     "steps": {}
@@ -59,8 +56,7 @@
             "retryable": false,
             "secretsAbsent": true,
             "present": [],
-            "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
-            "messageNotContains": ["s3cr3t-userinfo"]
+            "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
           }
         },
         "steps": {}

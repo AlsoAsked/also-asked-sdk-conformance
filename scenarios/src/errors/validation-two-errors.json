@@ -89,7 +89,6 @@
               "message": "value 101 must be less or equal to 100."
             }
           ],
-          "messageContains": ["req_00000000000000000000000000000001"],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }

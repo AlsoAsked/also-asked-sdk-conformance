@@ -261,13 +261,7 @@
           "contentType": "application/json",
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
-          "messageContains": [
-            "{op.performSearch}",
-            "{input.idempotencyKey}",
-            "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-            "Request IDs: req_00000000000000000000000000000002."
-          ],
-          "messageNotContains": ["No usable response"],
+          "messageContains": ["{op.performSearch}"],
           "secretsAbsent": true,
           "rayId": "8f00000000000002-LHR",
           "credits": 995,

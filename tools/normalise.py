@@ -8,24 +8,15 @@ contract defines is produced: concept field names, RFC 3339 UTC times with `Z`, 
 order), Query (its results and their descendants) and Result (its descendants, without itself),
 each in pre-order. Standard library only.
 
-A webhook body without `event_id` is an API v1 body, normalised first: the
-top-level copies of child results are removed by multiset subtraction of subtrees, positions are
-rebuilt from the tree, and each query's status is derived from its results (`success` when it
-has any, else null: v1 can't tell `error` from `no_results`). `queries` keeps every query whenever
-the search's status is `success`, the one status the server lists v1 queries for; otherwise it
-is null when the wire's is null and empty when it isn't. A live v1 body lists every result with
-a parent ID at the top level, and root results store an empty parent ID, so each child result
-appears once nested under its parent and again at the top level with its own subtree (the web
-repo's LivePublicApiSearchResultsPresenter); a sandbox v1 body is a plain tree with no copies.
+A webhook body without `event_id` is an API v1 body: the SDK raises WebhookMalformedBodyError,
+because the search was created through API v1 rather than API v1.1.
 """
 
 from __future__ import annotations
 
-import copy
 import json
 import math
 import re
-from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
@@ -191,8 +182,12 @@ class Normaliser:
                 rest = {k: v for k, v in wire.items() if k not in ENVELOPE}
                 out[field["concept"]] = self.model(field["type"]["name"], rest)
             elif not source:
-                out[field["concept"]] = "v1.1" if "event_id" in wire else "v1"
-            elif field.get("missing") == "error" and not isinstance(wire.get(source), str):
+                out[field["concept"]] = "v1.1"
+            elif (
+                isinstance(field.get("missing"), str)
+                and field["missing"] in {"error", "malformed"}
+                and not isinstance(wire.get(source), str)
+            ):
                 found = wire.get(source)
                 state = "missing or null" if found is None else f"a JSON {type(found).__name__}"
                 msg = f"{name}.{field['concept']}: the wire field {source} is {state}, not a string"
@@ -232,96 +227,7 @@ class Normaliser:
             out["resultsDepthFirst"] = _pre_order(out["results"])
 
 
-def _malformed(text: str) -> MalformedWebhookBodyError:
-    return MalformedWebhookBodyError(f"v1 body can't be normalised: {text}")
-
-
-def _results_list(value: object, where: str) -> list[dict[str, Any]]:
-    """Return a v1 results list (null or missing is empty), checking every result is an object."""
-    if value is None:
-        return []
-    if not isinstance(value, list):
-        msg = f"{where} is {type(value).__name__}, not a list"
-        raise _malformed(msg)
-    for index, item in enumerate(value):
-        if not isinstance(item, dict):
-            msg = f"{where}[{index}] is {type(item).__name__}, not an object"
-            raise _malformed(msg)
-        _results_list(item.get("results"), f"{where}[{index}].results")
-    return value
-
-
-def _canonical(value: object) -> str:
-    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-
-
-def _descendants(result: dict[str, Any]) -> list[dict[str, Any]]:
-    out: list[dict[str, Any]] = []
-    for child in result.get("results") or []:
-        out.append(child)
-        out.extend(_descendants(child))
-    return out
-
-
-def _with_positions(results: list[dict[str, Any]], parent: list[int]) -> list[dict[str, Any]]:
-    out = []
-    for index, result in enumerate(results, start=1):
-        position = [*parent, index]
-        children = _with_positions(result.get("results") or [], position)
-        out.append({**result, "position": position, "results": children})
-    return out
-
-
-def v1_roots(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return a v1 query's root results with positions: top-level copies of children removed.
-
-    Removal is a multiset subtraction. The top-level results are taken from the largest subtree
-    down, and among equal sizes from the last listed back, so a root comes before every copy of
-    its descendants. One whose whole subtree is still owed by a kept root is a copy: it is removed
-    and pays one occurrence. Any other is a root: it is kept and owes each of its strict
-    descendants once. So a root whose content equals a result nested under another root stays,
-    and of identical top-level results the copies are the last ones listed. A body without copies
-    (a sandbox v1 body) keeps every result. The kept roots stay in v1's order.
-    """
-    canonical = [_canonical(result) for result in results]
-    sizes = [len(_descendants(result)) for result in results]
-    owed: Counter[str] = Counter()
-    kept = set()
-    for index in sorted(range(len(results)), key=lambda i: (-sizes[i], -i)):
-        if owed[canonical[index]] > 0:
-            owed[canonical[index]] -= 1
-            continue
-        kept.add(index)
-        owed.update(_canonical(d) for d in _descendants(results[index]))
-    roots = [result for index, result in enumerate(results) if index in kept]
-    return _with_positions(roots, [])
-
-
-def normalise_v1(body: dict[str, Any]) -> dict[str, Any]:
-    """Return a v1 body as the v1.1-shaped wire object it normalises to.
-
-    Raises MalformedWebhookBodyError when `queries` or a results list isn't a list of objects.
-    """
-    queries = body.get("queries")
-    if queries is not None and not isinstance(queries, list):
-        msg = f"queries is {type(queries).__name__}, not a list"
-        raise _malformed(msg)
-    normalised = []
-    for index, query in enumerate(queries or []):
-        if not isinstance(query, dict):
-            msg = f"queries[{index}] is {type(query).__name__}, not an object"
-            raise _malformed(msg)
-        roots = v1_roots(_results_list(query.get("results"), f"queries[{index}].results"))
-        # v1 has no query status: a query with results succeeded. One without can be error or
-        # no_results, which v1 can't tell apart, so its status is null.
-        normalised.append({**query, "status": "success" if roots else None, "results": roots})
-    out = copy.deepcopy(body)
-    if queries is not None and body.get("status") != "success":
-        # The server lists v1 queries for a successful search only. null stays null (an
-        # incomplete search), so isComplete reads the same as for the raw body.
-        normalised = []
-    out["queries"] = None if queries is None else normalised
-    return out
+API_V1_MESSAGE = "This search was created through API v1, which this SDK doesn't support."
 
 
 def _check_required(body: dict[str, Any]) -> None:
@@ -337,8 +243,7 @@ def webhook_event(raw: bytes, normaliser: Normaliser | None = None) -> dict[str,
 
     Raises MalformedWebhookBodyError where the SDK raises WebhookMalformedBodyError: a body that
     isn't UTF-8 JSON (one that starts with a BOM included: it is never stripped), isn't an object,
-    has a wrong-typed
-    `event_id` or `id`, or is a v1 body that can't be normalised.
+    has no `event_id` (a search created through API v1), or has a wrong-typed `event_id` or `id`.
     """
     try:
         body = json.loads(raw.decode("utf-8"))
@@ -348,43 +253,15 @@ def webhook_event(raw: bytes, normaliser: Normaliser | None = None) -> dict[str,
     if not isinstance(body, dict):
         msg = f"body is a JSON {type(body).__name__}, not an object"
         raise MalformedWebhookBodyError(msg)
-    _check_required(body)
     if "event_id" not in body:
-        body = normalise_v1(body)
+        raise MalformedWebhookBodyError(API_V1_MESSAGE)
+    _check_required(body)
     try:
         return (normaliser or Normaliser()).model("WebhookEvent", body)
     except MalformedWebhookBodyError:
         raise
     except CheckError as exc:
         raise MalformedWebhookBodyError(str(exc)) from exc
-
-
-def v1_view_of(event: dict[str, Any]) -> dict[str, Any]:
-    """Return the event a v1 body should normalise to, from the v1.1 event of the same search.
-
-    The documented v1 differences: format v1; eventId, type and environment
-    null; queries only when the search's status is success, and then every query, but only a
-    query whose status is success and that has results keeps them and its status (v1 can't tell
-    error from no_results, so any other query has a null status, which decodes to "", and no
-    results).
-    """
-    search = copy.deepcopy(event["search"])
-    if search.get("status") != "success":
-        search["queries"] = []
-    for query in search["queries"]:
-        if not (query.get("status") == "success" and query.get("results")):
-            query.update(status="", isSuccess=False, results=[], resultsDepthFirst=[])
-    search["resultsDepthFirst"] = [
-        position for query in search["queries"] for position in query["resultsDepthFirst"]
-    ]
-    return {
-        **event,
-        "eventId": None,
-        "format": "v1",
-        "type": None,
-        "environment": None,
-        "search": search,
-    }
 
 
 def mismatches(actual: object, expected: object, path: str = "value") -> list[str]:

@@ -103,13 +103,7 @@
           "class": "SearchOutcomeUnknownError",
           "retryable": false,
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-          "messageContains": [
-            "{op.performSearch}",
-            "{input.idempotencyKey}",
-            "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-            "3 attempts",
-            "2026-12-02T12:00:00"
-          ],
+          "messageContains": ["{input.idempotencyKey}"],
           "secretsAbsent": true,
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
@@ -208,13 +202,7 @@
               "class": "SearchOutcomeUnknownError",
               "retryable": false,
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "messageContains": [
-                "{op.performSearch}",
-                "{input.idempotencyKey}",
-                "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-                "3 attempts",
-                "2026-12-02T12:00:00"
-              ],
+              "messageContains": ["{input.idempotencyKey}"],
               "secretsAbsent": true,
               "present": [],
               "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],

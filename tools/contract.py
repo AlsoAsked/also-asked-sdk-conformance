@@ -248,28 +248,13 @@ def render_errors(errors: dict[str, Any]) -> str:
         [
             cell(entry["shape"]),
             cell(entry["match"]),
-            f"`{cell(entry['message'])}`"
+            cell(entry["message"])
             + (" (p)" if entry.get("proposed") else "")
             + (f" {cell(entry['note'])}" if entry.get("note") else ""),
         ]
         for entry in errors["untypedMessages"]
     ]
-    templates = [
-        [
-            f"`{name}`",
-            f"`{cell(entry['text'])}`"
-            + (" (p)" if entry.get("proposed") else "")
-            + (f" {cell(entry['note'])}" if entry.get("note") else ""),
-        ]
-        for name, entry in errors["templates"].items()
-    ]
     placeholders = [[f"`{{{key}}}`", cell(value)] for key, value in errors["placeholders"].items()]
-    forms = {name: value for name, value in errors["callForms"].items() if name != "$comment"}
-    languages = ["php", "typescript", "dotnet", "python", "rust", "go"]
-    call_forms = [
-        [f"`{{call.{name}}}`", *(f"`{cell(value[lang])}`" for lang in languages)]
-        for name, value in forms.items()
-    ]
     rules = "\n".join(f"- {cell(rule)}" for rule in errors["messageRules"])
     return "\n\n".join(
         [
@@ -282,16 +267,11 @@ def render_errors(errors: dict[str, Any]) -> str:
             "#### Webhook verification reasons\n\n"
             + cell([f"`{r}`" for r in errors["webhookReasons"]]),
             "#### Messages for untyped responses\n\n"
-            + table(["Shape", "Match", "Message"], untyped),
+            + table(["Shape", "Match", "What the message says"], untyped),
             "#### Message rules\n\n" + rules,
-            "#### Message templates\n\n" + table(["Template", "Text"], templates),
+            "#### Message templates\n\n" + cell(errors["templatesNote"]),
             "#### Placeholders\n\n" + table(["Placeholder", "Filled with"], placeholders),
-            "#### Call forms\n\n"
-            + cell(errors["callForms"]["$comment"])
-            + "\n\n"
-            + table(
-                ["Placeholder", "PHP", "TypeScript", ".NET", "Python", "Rust", "Go"], call_forms
-            ),
+            "#### Call forms\n\n" + cell(errors["callFormsNote"]),
         ]
     )
 
@@ -427,6 +407,8 @@ def render_decoding(models: dict[str, Any]) -> str:
             missing = field.get("missing")
             if missing == "error":
                 missing_text = "`UnexpectedResponseError`"
+            elif missing == "malformed":
+                missing_text = "`WebhookMalformedBodyError`"
             elif isinstance(missing, str) and missing != "":
                 missing_text = cell(missing)
             else:

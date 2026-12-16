@@ -6,8 +6,6 @@ that returns an earlier response's value fails:
 
 - on an error expectation: `requestId`, `rayId`, `credits`, `rateLimit` and `retryAfter` (the last
   response's, each when sent and the class has it), and `requestIds`, `rayIds` and `attempts`;
-- on the error of a call that sent a request, the request-ID sentence that ends its message
-  (`MessageCheck.suffix`), as a `messageContains` part, unless its time isn't fixed by the script;
 - on a SearchOutcomeUnknownError, and on an ApiConnectionError a reset ended, the cause and
   serialisation rules: `hasCause`, `serialisedKeeps`, `serialisedDrops`, and for the outcome-unknown
   error `searchInputsOmit` with the idempotency key it carries;
@@ -25,10 +23,8 @@ differently fails. Standard library only.
 
 from __future__ import annotations
 
-import math
 from typing import Any
 
-from tools.messages import MessageCheck
 from tools.references import Contract, ScenarioReferences, headers_received, merge_case
 
 ERROR_KEYS = (
@@ -54,15 +50,6 @@ MISSING = object()
 # A value that differs with the lane a parallel call takes: neither derived nor absent.
 VARIES = object()
 
-# Errors a call raises before it sends anything, or that no request belongs to: their messages
-# have no request-ID sentence (CONTRACT.md, "Errors").
-LOCAL_ERRORS = {
-    "ConfigurationError",
-    "InvalidArgumentError",
-    "WebhookVerificationError",
-    "WebhookMalformedBodyError",
-    "WebhookBodyTooLargeError",
-}
 RESETS = {"reset-before-write", "reset-after-write"}
 # What a serialised error must keep and drop (CONTRACT.md, "Errors": it keeps the fields and drops
 # the transport cause), per class the rule is asserted on.
@@ -122,8 +109,6 @@ def fill(scenario: dict[str, Any], contract: Contract | None = None) -> None:
                 "error": (
                     *ERROR_KEYS,
                     "searchInputs",
-                    "messageSuffix",
-                    "messageSearchKnown",
                     *CAUSE_KEYS,
                 ),
                 "meta": META_VALUES,
@@ -176,59 +161,8 @@ def _error_references(
     errors = references.error_references()
     for step, values in errors.items():
         error = merged["expect"]["steps"][step]["error"]
-        values.update(_message_suffix(references, step, error))
-        values.update(_search_known_sentence(references, step, error))
         values.update(_cause_rules(references, step, error))
     return errors
-
-
-def _search_known_sentence(
-    references: ScenarioReferences, step: str, error: dict[str, Any]
-) -> dict[str, Any]:
-    """Return the sentence a performSearch error carries once the search ID is known."""
-    if error["class"] in LOCAL_ERRORS:
-        return {}
-    exchanges = references.outcome_exchanges(step)
-    attempts = references.failing_attempts(exchanges)
-    if not attempts:
-        return {}
-    check = MessageCheck(references, references.contract.messages)
-    values = check.values(error, exchanges, attempts)
-    sentence = check.search_known_sentence(step, error, exchanges, values, keep_call=True)
-    return {} if sentence is None else {"messageSearchKnown": sentence}
-
-
-def _message_suffix(
-    references: ScenarioReferences, step: str, error: dict[str, Any]
-) -> dict[str, Any]:
-    """Return the request-ID sentence a step's error message ends with, when the script fixes it.
-
-    The `No request ID` and `No response` forms name a time to the second: the step's last attempt
-    needs a window whose start and end fall in the same second, so the sentence holds for every
-    SDK that sends the attempt inside its window.
-    """
-    if error["class"] in LOCAL_ERRORS:
-        return {}
-    exchanges = references.outcome_exchanges(step)
-    attempts = references.failing_attempts(exchanges)
-    if not attempts:
-        return {}
-    check = MessageCheck(references, references.contract.messages)
-    suffix = check.suffix(check.values(error, exchanges, attempts), attempts)
-    if "{" in suffix:
-        return {}
-    if not suffix.startswith("Request IDs: "):
-        answered = [
-            e for e in attempts if headers_received(e["reply"], limit=references.attempt_limit(e))
-        ]
-        # The `No request ID` form names when the last answered attempt's headers arrived, the
-        # `No response` form when the last attempt was sent.
-        last = answered[-1] if answered else attempts[-1]
-        window = last["request"].get("window")
-        delay = float(last["reply"].get("delayHeaders", 0)) if answered else 0.0
-        if window is None or math.floor(window[0] + delay) != math.floor(window[1] + delay):
-            return {}
-    return {"messageSuffix": suffix}
 
 
 def _cause_rules(
@@ -258,8 +192,15 @@ def _cause_rules(
         "serialisedDrops": ["cause"],
     }
     if cls == "SearchOutcomeUnknownError":
-        check = MessageCheck(references, references.contract.messages)
-        key = check.key(error, references.outcome_exchanges(step))
+        exchanges = references.outcome_exchanges(step)
+        post = next((e for e in exchanges if e["request"]["method"] == "POST"), None)
+        sent = (post or {}).get("request", {}).get("headers", {}).get("required", {})
+        key = error.get("idempotencyKey")
+        if not isinstance(key, str):
+            key = sent.get("Idempotency-Key")
+        if not isinstance(key, str):
+            keys = references.scenario.get("keys") or []
+            key = str(keys[0]) if keys else None
         if key is not None and not key.startswith("$"):
             out["searchInputsOmit"] = [key]
     return out
@@ -309,17 +250,11 @@ def _fill_error(error: dict[str, Any], keys: dict[str, list[Any]], count: int) -
 
 
 def _fill_message_and_cause(error: dict[str, Any], keys: dict[str, list[Any]], count: int) -> None:
-    """Add the request-ID sentence to the message parts, and the cause and serialisation keys."""
+    """Add the cause and serialisation keys."""
     for key in CAUSE_KEYS:
         value = _agreed(keys[key], count)
         if key not in error and value is not MISSING:
             error[key] = value
-    parts = error.get("messageContains", [])
-    for key in ("messageSearchKnown", "messageSuffix"):
-        sentence = _agreed(keys[key], count)
-        if sentence is not MISSING and not any(sentence in part for part in parts):
-            parts = [*parts, sentence]
-            error["messageContains"] = parts
 
 
 def _fill_meta(outcome: dict[str, Any], keys: dict[str, list[Any]], count: int) -> None:

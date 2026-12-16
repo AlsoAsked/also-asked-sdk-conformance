@@ -8,6 +8,9 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Changed
 
+- Webhook bodies without `event_id` are searches created through API v1: `verifyWebhook` raises `WebhookMalformedBodyError` with a message saying so, and v1 normalisation, vectors and v1/v1.1 pair checks are gone.
+- Jitter draw order is no longer pinned; a bound or deadline gives `SearchWaitTimeoutError` while waiting on a known search ID, `SearchOutcomeUnknownError` after an ambiguous POST /search attempt and `ApiTimeoutError` otherwise. Messages are each SDK's own wording, scenarios assert at most one key phrase, and the request-ID suffix templates and per-language call forms are gone.
+- DELETE treats a typed `not_found` on a retry after an earlier no-response or 5xx as success with no confirming GET.
 - `requestTimeout` maps to each HTTP stack's native per-attempt timeout; the body inactivity limit maps to its read or idle timeout where it has one, and each SDK's docs page states what its timeouts cover. The per-SDK PHP timeout matrix is gone, and `wire/injected-client-timeouts` now checks only the injected default client's stack timeout and the .NET `HttpClient.Timeout` case.
 - `Retry-After` and `Date` parse with the language's standard HTTP-date parser, which accepts IMF-fixdate, RFC 850 and asctime per RFC 9110; the server-`Date` skew correction and the 365-day clamp stay. Rate-limit and credits headers parse into the language's integer type, and overflow is unusable: the 2^53-1 and year-9999 caps are gone.
 - The base URL parses with the language's standard URL parser and requires https, or http to a host the parser reports as loopback; userinfo, a query or a fragment and an empty path are refused, the `/v1` hint stays, and paths are appended to its path.
@@ -20,6 +23,9 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 
 ### Removed
 
+- API v1 webhook body normalisation and the `webhooks/v1-sandbox-plain-tree` vector; the other recorded v1 vectors and `webhooks/v1-*` scenarios now assert `WebhookMalformedBodyError`.
+- `clock/jitter-draw-order`, `clock/cut-sleep-takes-its-jitter-draw`, `clock/no-jitter-draw-for-ending-attempt`, `clock/429-sleep-returns-late-after-ambiguous-post`, `clock/429-sleep-returns-late-past-wait-timeout`, `clock/429-sleep-returns-late-with-known-search-id`, `lifecycle/delete-confirming-get-retried`, `lifecycle/delete-not-found-after-lost-response-unconfirmed`, `controls/wrong-message-not-contains`, `lifecycle/wait-timeout-sentence-no-ids`, `lifecycle/wait-timeout-sentence-ray-id`, `lifecycle/wait-timeout-sentence-request-ids`, `errors/200-not-json-on-get-search`, `errors/200-not-json-with-ray-id-on-get-search`, `edge/reset-on-get-search`, `edge/html-502-on-get-account` and `edge/cloudflare-524-without-request-id`.
+- `contract/errors.json` message templates, call forms and `messageNotContains` expectations, and the Go-only `member.APIError.unwrap` names row: a deadline that ends a 429 sleep raises `ApiTimeoutError`.
 - `wire/trickled-headers`, the PHP timeout matrix in CONTRACT.md and DECISIONS.md, and `wire/injected-client-timeouts#request-timeout`.
 - `rate-limits/malformed-retry-after` cases for an RFC 3339 value, an IMF-fixdate without GMT, decimal and negative seconds, RFC 850, asctime, a wrong weekday and a nonexistent date; the four cap cases of `rate-limits/malformed-rate-limit-headers`; and the `requires` conditions for raw Retry-After and raw Date header text and for bounding an injected client's time to headers per request.
 - `requests/base-url-refused` cases for empty, dot and percent-encoded path segments, backslashes, whitespace, empty and non-ASCII hosts, ports, empty queries and fragments and userinfo's empty path; `requests/plain-http-non-loopback` shorthand and IPv4-mapped cases; and `requests/from-env-non-loopback-http#trailing-newline`.

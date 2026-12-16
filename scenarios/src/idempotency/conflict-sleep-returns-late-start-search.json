@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "idempotency/conflict-sleep-returns-late-start-search",
-  "title": "A 409 sleep that returns late past startSearch's conflict budget sends no second POST and keeps the 409 message",
-  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": startSearch keeps retrying a typed 409 until startSearchConflictBudget, 15 s from the call's start; a sleep that returns late past that budget ends the call without another POST. The one POST gets 409 Retry-After 1 s at once; random 0 makes its un-jittered 1 s conflict sleep, and sleepOverrun 20 s makes the sleep return at 21 s, past the 15 s budget. No second POST is sent. The error is SearchOutcomeUnknownError with attempts 1 and the 409 template (\"another request is still using the idempotency key\", \"6 minutes\"), not the generic template or another attempt.",
+  "title": "A 409 sleep that returns late past startSearch's conflict budget sends no second POST and keeps the 409 outcome",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": startSearch keeps retrying a typed 409 until startSearchConflictBudget, 15 s from the call's start; a sleep that returns late past that budget ends the call without another POST. The one POST gets 409 Retry-After 1 s at once; random 0 makes its un-jittered 1 s conflict sleep, and sleepOverrun 20 s makes the sleep return at 21 s, past the 15 s budget. No second POST is sent. The error is SearchOutcomeUnknownError with attempts 1 and the 409 outcome message (\"the idempotency key\", \"6 minutes\"), not the generic outcome-unknown message or another attempt.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
@@ -63,11 +63,7 @@
           "retryable": false,
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
           "attempts": 1,
-          "messageContains": [
-            "another request is still using the idempotency key",
-            "6 minutes",
-            "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
-          ],
+          "messageContains": ["{input.idempotencyKey}"],
           "secretsAbsent": true
         }
       }

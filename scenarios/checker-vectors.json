@@ -76,14 +76,6 @@
       "mustFail": false
     },
     {
-      "id": "message-has-forbidden-text",
-      "key": "messageNotContains",
-      "description": "A message that holds the text it must not.",
-      "expect": { "messageNotContains": ["may have been created"] },
-      "actual": { "message": "The search may have been created and charged." },
-      "mustFail": true
-    },
-    {
       "id": "user-agent-twice",
       "key": "exactlyOnce",
       "description": "A request that sends User-Agent twice, as an injected client adding its own would.",

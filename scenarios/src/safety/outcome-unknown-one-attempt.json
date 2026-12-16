@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "safety/outcome-unknown-one-attempt",
-  "title": "One attempt reads \"1 attempt\" in the outcome-unknown message",
-  "description": "maxRetries 0: the reset after the request was written is the only attempt. The template's `{attempts} attempts` reads `1 attempt` (CONTRACT.md, \"Message rules\").",
+  "title": "One-attempt outcome-unknown carries the key and attempts 1",
+  "description": "maxRetries 0: the reset after the request was written is the only attempt. The error is SearchOutcomeUnknownError with attempts 1 and the call's key, and a message naming the key for the safe resend.",
   "contract": ["2.5"],
   "tags": ["synthetic"],
   "provenance": {
@@ -63,12 +63,7 @@
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
           "requestIds": [],
           "rayIds": [],
-          "messageContains": [
-            "after 1 attempt.",
-            "{call.performSearchWithKey}",
-            "2026-12-02T12:00:00"
-          ],
-          "messageNotContains": ["1 attempts"],
+          "messageContains": ["{input.idempotencyKey}"],
           "secretsAbsent": true,
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],

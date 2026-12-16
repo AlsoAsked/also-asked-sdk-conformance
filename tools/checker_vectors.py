@@ -20,7 +20,6 @@ VECTORS = ROOT / "scenarios" / "checker-vectors.json"
 KEYS = {
     "secretsAbsent",
     "stringFormsOmit",
-    "messageNotContains",
     "exactlyOnce",
     "uuid4",
     "replayed",
@@ -65,10 +64,6 @@ def _compare(  # noqa: C901, PLR0911, PLR0912 - one branch per key
         for text in wanted:
             if any(text in form for form in strings):
                 return f"a string form shows {text!r}"
-    elif key == "messageNotContains":
-        for text in wanted:
-            if text in actual.get("message", ""):
-                return f"the message contains {text!r}"
     elif key == "exactlyOnce":
         for name in wanted:
             sent = [h for h in actual.get("headers", []) if h[0].lower() == name.lower()]

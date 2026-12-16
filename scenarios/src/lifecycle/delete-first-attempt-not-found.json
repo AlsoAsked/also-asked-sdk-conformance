@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "lifecycle/delete-first-attempt-not-found",
-  "title": "A typed not_found on the first DELETE attempt is NotFoundError, with no confirming GET",
-  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": DELETE counts a typed not_found as success only on a retry that followed no response or a 5xx, after one GET confirms deleted: true. A 404 on the first attempt is always NotFoundError, so no GET confirms it and the DELETE's one attempt is the error's only attempt and request ID.",
+  "title": "A typed not_found on the first DELETE attempt is NotFoundError",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": DELETE counts a typed not_found as success only on a retry that followed no response or a 5xx. A 404 on the first attempt is always NotFoundError; the DELETE's one attempt is the error's only attempt and request ID.",
   "contract": ["2.6", "2.5"],
   "tags": ["synthetic"],
   "provenance": {

@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "webhooks/v1-partial-failure",
-  "title": "verifyWebhook keeps every query of a signed API v1 body of a search with a failed term",
-  "description": "Runs two vectors through the raw-bytes form, with each vector's now on the internal clock seam. Both bodies are API v1 bodies the web repo's ConformanceWebhookBodiesTest recorded byte for byte. s1, webhooks/vectors/v1-partial-failure.json (partial-failure-v1.json): the search's status is success, one term succeeded and one errored. The server lists v1 queries whenever the search's status is success, so the event keeps both (CONTRACT.md, \"Webhooks\"). v1 has no query status: the term with results gets success, and the errored term, whose results are null as a no_results term's can be, gets a null status (decoded to \"\") and no results. The search is success and complete. It catches an SDK that empties queries unless every query has results (the earlier rule, which dropped the results of a successful search), one that drops the query without results, and one that guesses error or no_results for it. s2, webhooks/vectors/v1-failed.json (failed-v1.json): a search whose every term errored, where v1 sends queries null (v1 lists the queries of a successful search only); it decodes to status error, complete, with no queries. The v1.1 bodies of the same searches list the queries with their statuses (webhooks/v1-1-same-search).",
+  "title": "A signed API v1 body is WebhookMalformedBodyError: the search came through API v1",
+  "description": "Runs webhooks/vectors/v1-partial-failure.json and v1-failed.json through the raw-bytes form, with each vector's now on the internal clock seam. Both bodies are API v1 bodies the web repo's ConformanceWebhookBodiesTest recorded byte for byte (partial-failure-v1.json and failed-v1.json). Neither has an event_id: the searches were created through API v1, so verifyWebhook raises WebhookMalformedBodyError and its message says the search was created through API v1 (CONTRACT.md, \"Webhooks\").",
   "contract": ["2.11", "2.15"],
   "tags": ["local", "synthetic"],
   "provenance": {
@@ -30,50 +30,23 @@
   "expect": {
     "steps": {
       "s1": {
-        "value": {
-          "eventId": null,
-          "format": "v1",
-          "type": null,
-          "environment": null,
-          "search": {
-            "id": "x6jrklWy2MObeLmy6gL5G3BDQg9avNEo",
-            "status": "success",
-            "depth": 2,
-            "isComplete": true,
-            "isDeleted": false,
-            "queries": [
-              {
-                "term": "How to grow broad beans?",
-                "status": "success",
-                "isSuccess": true,
-                "resultsDepthFirst": [[1], [1, 1]]
-              },
-              {
-                "term": "Can you eat broad bean leaves?",
-                "status": "",
-                "isSuccess": false,
-                "results": [],
-                "resultsDepthFirst": []
-              }
-            ],
-            "resultsDepthFirst": [[1], [1, 1]]
-          }
+        "error": {
+          "class": "WebhookMalformedBodyError",
+          "retryable": false,
+          "messageContains": ["API v1"],
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
       },
       "s2": {
-        "value": {
-          "eventId": null,
-          "format": "v1",
-          "type": null,
-          "environment": null,
-          "search": {
-            "id": "aroDMR0qJ9b3YXMZVgP5VKgWnOEvGyxk",
-            "status": "error",
-            "isComplete": true,
-            "isDeleted": false,
-            "queries": [],
-            "resultsDepthFirst": []
-          }
+        "error": {
+          "class": "WebhookMalformedBodyError",
+          "retryable": false,
+          "messageContains": ["API v1"],
+          "secretsAbsent": true,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
       }
     }

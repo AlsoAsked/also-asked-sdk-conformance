@@ -279,9 +279,6 @@
           "requestIds": [],
           "rayIds": [],
           "attempts": 3,
-          "messageContains": [
-            "No response; last attempt sent at 2026-12-01T12:01:01Z, GET /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-          ],
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
@@ -293,9 +290,6 @@
           "requestIds": [],
           "rayIds": [],
           "attempts": 3,
-          "messageContains": [
-            "No response; last attempt sent at 2026-12-01T12:02:33Z, GET /search."
-          ],
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
@@ -307,9 +301,6 @@
           "requestIds": [],
           "rayIds": [],
           "attempts": 3,
-          "messageContains": [
-            "No response; last attempt sent at 2026-12-01T12:04:04Z, DELETE /search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba."
-          ],
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }

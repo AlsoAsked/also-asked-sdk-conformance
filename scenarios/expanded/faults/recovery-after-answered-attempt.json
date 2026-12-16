@@ -1058,7 +1058,6 @@
           "attempts": 1,
           "statusCode": 404,
           "type": "not_found",
-          "messageContains": ["Request IDs: req_00000000000000000000000000000009."],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"]
         }

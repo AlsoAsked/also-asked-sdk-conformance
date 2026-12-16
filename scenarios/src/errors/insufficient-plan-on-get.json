@@ -60,7 +60,7 @@
             "remaining": 199,
             "resetAt": "2026-12-01T12:05:00Z"
           },
-          "messageContains": ["Pro plan", "req_00000000000000000000000000000001"],
+          "messageContains": ["Pro plan"],
           "secretsAbsent": true,
           "present": ["requestId", "rayId", "rateLimit"],
           "absent": ["credits", "retryAfter"]

@@ -31,6 +31,15 @@ CONTRACT.md; this file records how they were reached.
   URLs parse with the standard URL parser, require https or loopback http, refuse userinfo, a query or a fragment and
   an empty path, keep the `/v1` hint and append paths. Other raw-text base URL refusals and the per-PHP-handler timeout
   matrix are no longer pinned.
+- 2026-12-16 (sensibleness review, contract items 7-8): webhook bodies without `event_id` raise
+  `WebhookMalformedBodyError` with a message saying the search was created through API v1, and v1
+  normalisation, v1 vectors and the v1/v1.1 pair checks are gone. Jitter draw order is no longer
+  pinned; a bound or deadline gives `SearchWaitTimeoutError` while waiting on a known search ID,
+  `SearchOutcomeUnknownError` after an ambiguous POST and `ApiTimeoutError` otherwise. Messages are
+  each SDK's own wording, with at most one scenario key phrase; the request-ID suffix templates and
+  per-language call forms are gone. DELETE treats a typed `not_found` on a retry after an earlier
+  no-response or 5xx as success with no confirming GET. This supersedes the older v1 envelope and
+  message-suffix rules recorded above.
 - Locale constants: the pinned spec dropped `cu` and `kp`; `tools/spec.py` fails if a pinned spec lists them again.
 - Model helpers: a Python test asserts each helper is a property, because a bound method is always truthy.
 
