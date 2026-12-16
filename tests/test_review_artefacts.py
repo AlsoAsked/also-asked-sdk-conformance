@@ -307,7 +307,7 @@ class TracesTest(unittest.TestCase):
         text, _ = self._render({"php": document, "python": _results("python")})
         row = next(line for line in text.splitlines() if line.startswith(f"| `{key}`"))
         self.assertIn("MISSING (not reported)", row)
-        other = next(line for line in text.splitlines() if "wire/trickled-headers" in line)
+        other = next(line for line in text.splitlines() if "requests/use-after-close" in line)
         self.assertIn("not owed (onlyFor", other)
 
     def test_a_skipped_result_needs_its_reason_in_the_skips_file(self) -> None:

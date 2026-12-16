@@ -15,9 +15,10 @@ from the retry table in CONTRACT.md, "Retries, timeouts and deadlines", and `con
   attempt of `performSearch`: an attempt is synchronous exactly for one term with the effective
   `requestTimeout`, the remaining `waitTimeout` and the remaining `deadline` all at or above
   serverSynchronousWait + asyncFirstMargin;
-- `timeToHeaders` is the smallest of the configured `requestTimeout` (else the default for the
-  attempt), the remaining `waitTimeout` of performSearch and waitForSearch (never for
-  waitForSearch's first GET), and the remaining `deadline`;
+- the attempt's timeout, recorded as `timeToHeaders`, is the smallest of the configured
+  `requestTimeout` (else the default for the attempt), the remaining `waitTimeout` of
+  performSearch and waitForSearch (never for waitForSearch's first GET), and the remaining
+  `deadline`;
 - an expected `value` is what the scripted reply decodes to (`tools/normalise.py`).
 
 A decision the script can't settle (a local error, a wait-call error, a call without exchanges)
@@ -166,8 +167,8 @@ class Decisions:
     ) -> bool:
         """Whether a POST /search attempt's reply leaves the outcome unknown (the retry table).
 
-        `limit` is the attempt's time-to-headers limit: delayed headers that reach it are a
-        timeout whatever the step ends in.
+        `limit` is the attempt's timeout: delayed headers that reach it are a timeout
+        whatever the step ends in.
         """
         fault = reply.get("fault")
         status = reply.get("status", 0)
@@ -535,7 +536,7 @@ class Decisions:
         return [bound - elapsed for bound in bounds if bound is not None]
 
     def time_to_headers(self, exchange: dict[str, Any], exchanges: list[dict[str, Any]]) -> float:
-        """Return the time-to-headers limit the contract gives an attempt.
+        """Return the attempt timeout the contract gives an attempt (the scenario's timeToHeaders).
 
         The first GET of waitForSearch isn't capped by `waitTimeout`, only by `requestTimeout`
         and the deadline, so a `waitTimeout` of 0 still reads one search (CONTRACT.md,
@@ -559,7 +560,7 @@ class Decisions:
         return float(min([limit, *(remaining or [])]))
 
     def check_time_to_headers(self, exchanges: list[dict[str, Any]]) -> None:
-        """Check each attempt's time-to-headers limit against the options, defaults and bounds.
+        """Check each attempt's timeout against the options, defaults and bounds.
 
         The limit is the configured `requestTimeout` or the attempt's default, capped by the
         remaining `waitTimeout` (except on waitForSearch's first GET) and deadline (CONTRACT.md,

@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "rate-limits/retry-after-with-malformed-date-header",
-  "title": "A Date header that isn't a valid IMF-fixdate counts as absent: an HTTP-date Retry-After is measured against the local clock",
-  "description": "CONTRACT.md, \"Rate limits\": a Date header that isn't a valid IMF-fixdate is treated as absent, so the SDK measures an IMF-fixdate Retry-After against its local clock. The local clock reads 12:00:00 and the Retry-After is 12:00:10: a 10 s wait (random 0). Each case's Date says 12:00:05 in a form a lenient parser accepts (RFC 850, RFC 3339, an IMF-fixdate with the wrong weekday), so an SDK that reads it waits 5 s, and one that drops the Retry-After because Date is unusable backs off 0.5 s.",
+  "title": "A Date header that isn't an HTTP-date counts as absent: an HTTP-date Retry-After is measured against the local clock",
+  "description": "CONTRACT.md, \"Rate limits\": a Date header the standard HTTP-date parser rejects is treated as absent, so the SDK measures an HTTP-date Retry-After against its local clock. The local clock reads 12:00:00 and the Retry-After is 12:00:10: a 10 s wait (random 0). An SDK that reads the invalid Date as 12:00:05 waits 5 s, and one that drops the Retry-After because Date is unusable backs off 0.5 s.",
   "contract": ["2.10"],
   "tags": ["synthetic"],
   "provenance": {
@@ -31,10 +31,7 @@
         "body": {
           "fixture": "rate-limit-exceeded"
         },
-        "headers": [
-          ["Retry-After", "Tue, 01 Dec 2026 12:00:10 GMT"],
-          ["Date", "Tuesday, 01-Dec-26 12:00:05 GMT"]
-        ]
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:10 GMT"], ["Date", "not a date"]]
       }
     },
     {
@@ -65,94 +62,6 @@
     "elapsed": {
       "min": 10,
       "max": 10.05
-    }
-  },
-  "cases": {
-    "rfc850-date": {
-      "description": "Date 'Tuesday, 01-Dec-26 12:00:05 GMT'.",
-      "requires": "the HTTP stack gives the raw Date header text"
-    },
-    "iso-date": {
-      "description": "Date '2026-12-01T12:00:05Z'.",
-      "exchanges": [
-        {
-          "id": "x1",
-          "step": "s1",
-          "request": {
-            "method": "GET",
-            "path": "/account",
-            "query": {},
-            "window": [0, 0.01]
-          },
-          "reply": {
-            "status": 429,
-            "body": {
-              "fixture": "rate-limit-exceeded"
-            },
-            "headers": [
-              ["Retry-After", "Tue, 01 Dec 2026 12:00:10 GMT"],
-              ["Date", "2026-12-01T12:00:05Z"]
-            ]
-          }
-        },
-        {
-          "id": "x2",
-          "step": "s1",
-          "request": {
-            "method": "GET",
-            "path": "/account",
-            "query": {},
-            "window": [10, 10.01]
-          },
-          "reply": {
-            "status": 200,
-            "body": {
-              "fixture": "account"
-            }
-          }
-        }
-      ]
-    },
-    "wrong-weekday-date": {
-      "description": "Date 'Mon, 01 Dec 2026 12:00:05 GMT'.",
-      "exchanges": [
-        {
-          "id": "x1",
-          "step": "s1",
-          "request": {
-            "method": "GET",
-            "path": "/account",
-            "query": {},
-            "window": [0, 0.01]
-          },
-          "reply": {
-            "status": 429,
-            "body": {
-              "fixture": "rate-limit-exceeded"
-            },
-            "headers": [
-              ["Retry-After", "Tue, 01 Dec 2026 12:00:10 GMT"],
-              ["Date", "Mon, 01 Dec 2026 12:00:05 GMT"]
-            ]
-          }
-        },
-        {
-          "id": "x2",
-          "step": "s1",
-          "request": {
-            "method": "GET",
-            "path": "/account",
-            "query": {},
-            "window": [10, 10.01]
-          },
-          "reply": {
-            "status": 200,
-            "body": {
-              "fixture": "account"
-            }
-          }
-        }
-      ]
     }
   }
 }

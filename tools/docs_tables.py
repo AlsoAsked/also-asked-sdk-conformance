@@ -77,7 +77,9 @@ OPTION_MEANINGS = {
         "with a configuration error before any request. Use it in tests."
     ),
     "option.baseUrl": "Another server for the requests, for example a mock server.",
-    "option.requestTimeout": "How long to wait for the response headers of each request.",
+    "option.requestTimeout": (
+        "How long each request attempt may take, as the SDK's HTTP client applies it."
+    ),
     "option.maxRetries": (
         "How many times to send a request again after no response, a `5xx` status code, or a "
         "`429 Too Many Requests` response. `0` turns retries off."

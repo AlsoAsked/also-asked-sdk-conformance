@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "requests/plain-http-non-loopback",
   "title": "Plain http is accepted only to a loopback host, with no opt-out",
-  "description": "CONTRACT.md, \"Requests\": https is required; plain http only to a loopback host as written: localhost, a four-part dotted-decimal 127.x.y.z or [:1]. Any other http base URL is a ConfigurationError at construction and nothing is sent. The look-alike hosts catch a prefix or substring test on the host name (localhost.example.test, 127.0.0.1.example.test); 10.0.0.1 and 0.0.0.0 aren't loopback, and neither are the shorthand 127.1 or the IPv4-mapped [:ffff:127.0.0.1], which some parsers turn into 127.0.0.1. The accepted cases build the client and run one local step, so a loopback URL that isn't listening is never contacted.",
+  "description": "CONTRACT.md, \"Requests\": https is required; plain http only to a host the standard URL parser reports as loopback, with no opt-out. Any other http base URL is a ConfigurationError at construction and nothing is sent. The look-alike hosts catch a prefix or substring test on the host name (localhost.example.test, 127.0.0.1.example.test); 10.0.0.1 and 0.0.0.0 aren't loopback. The shorthand 127.1 and the IPv4-mapped [::ffff:127.0.0.1] are whatever the parser reports, so they aren't pinned. The accepted cases build the client and run one local step, so a loopback URL that isn't listening is never contacted.",
   "contract": ["2.3", "2.2"],
   "tags": ["local", "synthetic"],
   "provenance": {
@@ -76,26 +76,6 @@
         "options": {
           "environment": "sandbox",
           "baseUrl": "http://0.0.0.0/v1.1"
-        }
-      }
-    },
-    "ipv4-shorthand": {
-      "description": "http://127.1/v1.1: a URL parser may read it as 127.0.0.1, but loopback is decided on the host as written, a four-part dotted-decimal 127.x.y.z.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "http://127.1/v1.1"
-        }
-      }
-    },
-    "ipv4-mapped-ipv6": {
-      "description": "http://[::ffff:127.0.0.1]/v1.1: an IPv4-mapped IPv6 address isn't [::1].",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "http://[::ffff:127.0.0.1]/v1.1"
         }
       }
     },

@@ -98,6 +98,23 @@ class ReferencesTest(unittest.TestCase):
         scenario["expect"]["steps"]["s1"]["meta"]["rateLimit"]["resetAt"] = "2025-12-01T12:05:00Z"
         self.assertIn("rateLimit.resetAt", _problems(scenario))
 
+    def test_header_integers_above_the_old_caps_are_usable(self) -> None:
+        scenario = _scenario("operations/get-account")
+        reply = scenario["exchanges"][0]["reply"]
+        for pair in reply["headers"]:
+            name = pair[0].lower()
+            if name == "x-ratelimit-limit":
+                pair[1] = str(2**53)
+            elif name == "x-ratelimit-remaining":
+                pair[1] = str(2**53 - 1)
+            elif name == "x-alsoasked-credits":
+                pair[1] = str(2**53)
+        meta = scenario["expect"]["steps"]["s1"]["meta"]
+        meta["credits"] = 2**53
+        meta["rateLimit"]["limit"] = 2**53
+        meta["rateLimit"]["remaining"] = 2**53 - 1
+        self.assertEqual(_problems(scenario), "")
+
     def test_retry_after_follows_the_header(self) -> None:
         scenario = _scenario("clock/rate-limit-beyond-max-retry-wait")
         scenario["expect"]["steps"]["s1"]["error"]["retryAfter"] = 31
@@ -120,14 +137,13 @@ class ReferencesTest(unittest.TestCase):
             references.retry_after_seconds("Tue, 01 Dec 2026 11:59:00 GMT", 1796126400), 0
         )
         self.assertEqual(references.retry_after_seconds("30", 0), 30)
-        self.assertIsNone(references.retry_after_seconds("1 Dec 2026 12:00:30 GMT", 1796126400))
         self.assertIsNone(references.retry_after_seconds("\u0663\u0660", 0))
         self.assertIsNone(references.retry_after_seconds("soon", 0))
-        # The obsolete RFC 850 and asctime forms are unusable too (IMF-fixdate only).
-        self.assertIsNone(
-            references.retry_after_seconds("Tuesday, 01-Dec-26 12:00:30 GMT", 1796126400)
+        # The standard HTTP-date parser accepts all three RFC 9110 forms.
+        self.assertEqual(
+            references.retry_after_seconds("Tuesday, 01-Dec-26 12:00:30 GMT", 1796126400), 30
         )
-        self.assertIsNone(references.retry_after_seconds("Tue Dec  1 12:00:30 2026", 1796126400))
+        self.assertEqual(references.retry_after_seconds("Tue Dec  1 12:00:30 2026", 1796126400), 30)
 
     def test_retries_follow_max_retries_and_max_retry_wait(self) -> None:
         scenario = _scenario("lifecycle/poll-three-typed-500")
@@ -760,13 +776,12 @@ class HeaderParsingTest(unittest.TestCase):
             references.retry_after_seconds("Fri, 31 Dec 9999 23:59:59 GMT", self.NOW), year
         )
 
-    def test_a_wrong_weekday_or_a_date_that_doesnt_exist_is_unusable(self) -> None:
+    def test_a_date_that_doesnt_exist_is_unusable(self) -> None:
         self.assertEqual(
             references.retry_after_seconds("Tue, 01 Dec 2026 12:00:30 GMT", self.NOW), 30
         )
-        for value in ("Mon, 01 Dec 2026 12:00:30 GMT", "Tue, 31 Feb 2026 12:00:30 GMT"):
-            with self.subTest(value=value):
-                self.assertIsNone(references.retry_after_seconds(value, self.NOW))
+        self.assertIsNone(references.retry_after_seconds("Tue, 31 Feb 2026 12:00:30 GMT", self.NOW))
+        self.assertIsNone(references.retry_after_seconds("not a date", self.NOW))
 
     def test_a_malformed_date_header_counts_as_absent(self) -> None:
         sid = "rate-limits/retry-after-with-malformed-date-header"

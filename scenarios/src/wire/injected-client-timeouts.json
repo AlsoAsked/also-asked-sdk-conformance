@@ -1,7 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "wire/injected-client-timeouts",
-  "title": "Timeouts hold on an injected default client",
+  "title": "An injected client keeps its stack's own timeout while requestTimeout overrides the stack default",
+  "description": "CONTRACT.md, \"Injected clients\" and \"Retries, timeouts and deadlines\": an injected client supplies only transport, and the stack's native timeout still applies. With the stack's default client injected and headers 6 s late, the SDK's default requestTimeout (30 s) lets the reply arrive on every stack, including stacks whose own default is shorter (httpx2's 5 s). .NET alone runs a case with HttpClient.Timeout 2 s on the injected client: its own timeout caps the attempt and the call raises ApiTimeoutError. Where the injected stack owns its timeout and the SDK can't set one per request, requestTimeout isn't pinned on the wire.",
   "contract": ["2.3", "2.15"],
   "tags": ["synthetic", "wire-only"],
   "provenance": {
@@ -14,9 +15,6 @@
       "environment": "sandbox",
       "baseUrl": "$mockBaseUrl",
       "maxRetries": 0,
-      "requestTimeout": {
-        "seconds": 1
-      },
       "httpClient": "default"
     }
   },
@@ -40,68 +38,20 @@
         "body": {
           "fixture": "account"
         },
-        "delayHeaders": 2
+        "delayHeaders": 6
       }
     }
   ],
   "expect": {
     "steps": {
       "s1": {
-        "error": {
-          "class": "ApiTimeoutError",
-          "retryable": true,
-          "attempts": 1,
-          "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
         }
       }
     }
   },
   "cases": {
-    "request-timeout": {
-      "description": "requestTimeout 1 s, headers at 2 s: ApiTimeoutError at about 1 s.",
-      "requires": "the SDK can bound an injected client's time to headers per request"
-    },
-    "stack-default-shorter": {
-      "description": "Where the stack's own default is under 30 s (httpx2: 5 s): headers at 6 s under the default requestTimeout succeed.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "$mockBaseUrl",
-          "maxRetries": 0,
-          "httpClient": "default"
-        }
-      },
-      "exchanges": [
-        {
-          "id": "x1",
-          "step": "s1",
-          "request": {
-            "method": "GET",
-            "path": "/account",
-            "query": {}
-          },
-          "reply": {
-            "status": 200,
-            "body": {
-              "fixture": "account"
-            },
-            "delayHeaders": 6
-          }
-        }
-      ],
-      "expect": {
-        "steps": {
-          "s1": {
-            "value": {
-              "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
-            }
-          }
-        }
-      },
-      "onlyFor": ["python"]
-    },
     "dotnet-httpclient-timeout": {
       "description": ".NET only: HttpClient.Timeout 2 s on the injected client, requestTimeout at its default, headers at 6 s: ApiTimeoutError at about 2 s.",
       "client": {
@@ -131,6 +81,19 @@
           }
         }
       ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "error": {
+              "class": "ApiTimeoutError",
+              "retryable": true,
+              "attempts": 1,
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+            }
+          }
+        }
+      },
       "onlyFor": ["dotnet"]
     }
   }

@@ -1,0 +1,235 @@
+{
+  "schemaVersion": "0.1",
+  "id": "rate-limits/http-date-forms",
+  "title": "Retry-After and Date accept the three HTTP-date forms RFC 9110 requires",
+  "description": "CONTRACT.md, \"Rate limits\": Retry-After and Date parse with the standard HTTP-date parser, which RFC 9110 requires to accept IMF-fixdate, RFC 850 and asctime. The local clock reads 12:00:00 and each case waits 10 s (random 0): either the Retry-After is 12:00:10 against a 12:00:00 Date, or the Date is 12:00:05 and the Retry-After 12:00:15. A parser that accepts only the IMF-fixdate form sleeps 0.5 s (backoff) or 15 s.",
+  "contract": ["2.10"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "the contract"
+  },
+  "random": [0],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "Tue, 01 Dec 2026 12:00:10 GMT"]]
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [10, 10.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002"
+        }
+      }
+    },
+    "elapsed": {
+      "min": 10,
+      "max": 10.05
+    }
+  },
+  "cases": {
+    "imf-fixdate": {
+      "description": "Retry-After 'Tue, 01 Dec 2026 12:00:10 GMT'."
+    },
+    "rfc850": {
+      "description": "Retry-After 'Tuesday, 01-Dec-26 12:00:10 GMT', the RFC 850 form.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tuesday, 01-Dec-26 12:00:10 GMT"]],
+            "outsideSpec": "An RFC 850 HTTP-date, which RFC 9110 requires recipients to accept and the standard parser accepts."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [10, 10.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "asctime": {
+      "description": "Retry-After 'Tue Dec  1 12:00:10 2026', the asctime form.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [["Retry-After", "Tue Dec  1 12:00:10 2026"]],
+            "outsideSpec": "An asctime HTTP-date, which RFC 9110 requires recipients to accept and the standard parser accepts."
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [10, 10.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "rfc850-date": {
+      "description": "Date 'Tuesday, 01-Dec-26 12:00:05 GMT' and Retry-After 12:00:15: the wait is 10 s, not 15 s from the local clock.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [
+              ["Retry-After", "Tue, 01 Dec 2026 12:00:15 GMT"],
+              ["Date", "Tuesday, 01-Dec-26 12:00:05 GMT"]
+            ]
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [10, 10.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    },
+    "asctime-date": {
+      "description": "Date 'Tue Dec  1 12:00:05 2026' and Retry-After 12:00:15: the wait is 10 s, not 15 s from the local clock.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 429,
+            "body": {
+              "fixture": "rate-limit-exceeded"
+            },
+            "headers": [
+              ["Retry-After", "Tue, 01 Dec 2026 12:00:15 GMT"],
+              ["Date", "Tue Dec  1 12:00:05 2026"]
+            ]
+          }
+        },
+        {
+          "id": "x2",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/account",
+            "query": {},
+            "window": [10, 10.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "account"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

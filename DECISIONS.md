@@ -23,14 +23,16 @@ CONTRACT.md; this file records how they were reached.
   the language's standard RFC 3339/ISO 8601 parser with an offset required, converted to UTC, and rejected or
   unrepresentable values decode as missing; response compression is negotiated and decoded by the HTTP stack. This
   supersedes the exact-JSON-token and hand-parsed timestamp rules recorded above.
+- 2026-12-16 (sensibleness review, contract items 4-6): `requestTimeout` maps to each HTTP stack's native per-attempt
+  timeout, a read or idle timeout covers large bodies and each SDK's docs page states what its timeouts cover.
+  `Retry-After` and `Date` parse with the language's standard HTTP-date parser, accepting IMF-fixdate, RFC 850 and
+  asctime per RFC 9110, with the server-`Date` skew correction and 365-day clamp kept; rate-limit and credits headers
+  parse into the language's integer type and overflow is unusable, so the 2^53-1 and year-9999 caps are gone. Base
+  URLs parse with the standard URL parser, require https or loopback http, refuse userinfo, a query or a fragment and
+  an empty path, keep the `/v1` hint and append paths. Other raw-text base URL refusals and the per-PHP-handler timeout
+  matrix are no longer pinned.
 - Locale constants: the pinned spec dropped `cu` and `kp`; `tools/spec.py` fails if a pinned spec lists them again.
 - Model helpers: a Python test asserts each helper is a property, because a bound method is always truthy.
-
-## PHP timeout options per client
-
-Measured on 2026-12-06 against the mock server's slow-headers and slow-body cases (Guzzle 7.17.0 and 8.6.0, curl and
-stream handlers, `allow_url_fopen` on and off; Symfony HttpClient 8.2.0 curl and native). The measured table and the
-rules are in CONTRACT.md, "PHP timeout options per client".
 
 ## Redirected requests in .NET
 

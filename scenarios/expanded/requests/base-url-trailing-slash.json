@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "requests/base-url-trailing-slash",
   "title": "One trailing slash on the base URL is removed before the path is appended",
-  "description": "CONTRACT.md, \"Requests\": the SDK removes one trailing slash and appends the path by concatenation, so a base URL ending in /v1.1/ sends /v1.1/account, never /v1.1//account (which the mock server matches as the path //account and fails). The base URL is the session's base URL followed by \"/\".",
+  "description": "CONTRACT.md, \"Requests\": the SDK parses the base URL, removes one trailing slash from its path and appends the path by concatenation, so a base URL ending in /v1.1/ sends /v1.1/account, never /v1.1//account (which the mock server matches as the path //account and fails). The base URL is the session's base URL followed by \"/\".",
   "contract": ["2.3"],
   "tags": ["synthetic"],
   "provenance": {

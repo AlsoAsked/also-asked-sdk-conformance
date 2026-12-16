@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "requests/base-url-refused",
-  "title": "A base URL that can't be the API's version path is a ConfigurationError at construction",
-  "description": "CONTRACT.md, \"Requests\": after the one trailing slash is removed, a base URL whose path's last segment is exactly v1, whose path has an empty segment, whose path has a `.` or `..` segment (including percent-encoded forms), that contains a backslash or a control character or whitespace anywhere, that has userinfo, a query or a fragment (empty ones included), whose host is empty or not ASCII, or whose port is outside 1 to 65535 is a ConfigurationError at construction; the message never contains the key or the userinfo. The SDKs disagreed: PHP sent /v1.1//account, TypeScript and PHP accepted port 0 and a non-ASCII host, all three trimmed whitespace, PHP accepted an inner tab, Python resolved dot segments away (dropping the version path), Go and PHP forwarded them and backslashes raw, and a v1 path silently got API v1 (default depth 3, no query status). The accepted cases guard against an over-eager check: a punycode host, port 65535, and v1 as an earlier segment. Nothing is sent; the refused cases never run the step (CONTRACT.md, \"Construction, arguments and forms\").",
+  "title": "A base URL the standard URL parser accepts but the contract refuses is a ConfigurationError at construction",
+  "description": "CONTRACT.md, \"Requests\": the base URL is parsed with the standard URL parser. Construction refuses it with a ConfigurationError when its scheme isn't https, or http to a host the parser reports as loopback; when it has userinfo, a query or a fragment (the message never contains the key or the userinfo); or when its parsed path, after one trailing slash is removed, is empty or its last segment is exactly v1. The v1 check is only the last segment, so a v1 earlier in the path is accepted. Other forms, such as dot or empty segments, percent-encoded segments, ports, whitespace and non-ASCII hosts, are whatever the standard parser does and aren't pinned here. Nothing is sent; the refused cases never run the step (CONTRACT.md, \"Construction, arguments and forms\").",
   "contract": ["2.3", "2.5"],
   "tags": ["local", "synthetic"],
   "provenance": {
@@ -30,199 +30,18 @@
         "retryable": false,
         "secretsAbsent": true,
         "present": [],
-        "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+        "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+        "messageContains": [
+          "points at API v1",
+          "Use /v1.1 instead, for example https://alsoaskedapi.com/v1.1."
+        ]
       }
     },
     "steps": {}
   },
   "cases": {
     "v1-path": {
-      "description": "https://api.example.test/v1: the API serves v1 there, so the ConfigurationError.v1BasePath message says to use /v1.1.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1"
-        }
-      },
-      "expect": {
-        "construct": {
-          "error": {
-            "class": "ConfigurationError",
-            "retryable": false,
-            "messageContains": [
-              "points at API v1",
-              "Use /v1.1 instead, for example https://alsoaskedapi.com/v1.1."
-            ],
-            "secretsAbsent": true,
-            "present": [],
-            "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
-          }
-        },
-        "steps": {}
-      }
-    },
-    "v1-path-trailing-slash": {
-      "description": "https://api.example.test/v1/: the last segment is v1 once the trailing slash is removed.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1/"
-        }
-      },
-      "expect": {
-        "construct": {
-          "error": {
-            "class": "ConfigurationError",
-            "retryable": false,
-            "messageContains": [
-              "points at API v1",
-              "Use /v1.1 instead, for example https://alsoaskedapi.com/v1.1."
-            ],
-            "secretsAbsent": true,
-            "present": [],
-            "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
-          }
-        },
-        "steps": {}
-      }
-    },
-    "v1-after-prefix": {
-      "description": "https://api.example.test/gateway/v1: a prefix doesn't help; the last segment is v1.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/gateway/v1"
-        }
-      },
-      "expect": {
-        "construct": {
-          "error": {
-            "class": "ConfigurationError",
-            "retryable": false,
-            "messageContains": [
-              "points at API v1",
-              "Use /v1.1 instead, for example https://alsoaskedapi.com/v1.1."
-            ],
-            "secretsAbsent": true,
-            "present": [],
-            "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
-          }
-        },
-        "steps": {}
-      }
-    },
-    "empty-segment": {
-      "description": "https://api.example.test//v1.1: an empty segment before the version.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test//v1.1"
-        }
-      }
-    },
-    "empty-segment-at-end": {
-      "description": "https://api.example.test/v1.1//: one trailing slash is removed, and an empty segment is left.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1//"
-        }
-      }
-    },
-    "dot-segment": {
-      "description": "https://api.example.test/v1.1/./gateway: a `.` path segment is refused rather than resolved.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1/./gateway"
-        }
-      }
-    },
-    "dot-dot-segment": {
-      "description": "https://api.example.test/v1.1/../gateway: a `..` path segment is refused rather than resolved.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1/../gateway"
-        }
-      }
-    },
-    "percent-encoded-dot-segment": {
-      "description": "https://api.example.test/v1.1/%2e/gateway: a percent-encoded `.` segment counts as `.`.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1/%2e/gateway"
-        }
-      }
-    },
-    "percent-encoded-dot-segment-uppercase": {
-      "description": "https://api.example.test/v1.1/%2E/gateway: `%2E` is the same dot segment.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1/%2E/gateway"
-        }
-      }
-    },
-    "percent-encoded-dot-dot-segment": {
-      "description": "https://api.example.test/v1.1/.%2E/gateway: a mixed `.` and `%2E` segment counts as `..`.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1/.%2E/gateway"
-        }
-      }
-    },
-    "backslash": {
-      "description": "https://api.example.test/v1.1 followed by a backslash and gateway: a backslash anywhere in the URL is refused.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1\\gateway"
-        }
-      }
-    },
-    "inner-tab": {
-      "description": "a tab inside the path, between v1.1 and /gateway, is refused, not trimmed or encoded.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1\t/gateway"
-        }
-      }
-    },
-    "inner-space": {
-      "description": "https://api.example.test/v1.1 /gateway: a space inside the path is refused.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1 /gateway"
-        }
-      }
-    },
-    "inner-newline": {
-      "description": "a newline inside the path is refused.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1\n/gateway"
-        }
-      }
+      "description": "https://api.example.test/v1: the API serves v1 there, so the ConfigurationError.v1BasePath message says to use /v1.1."
     },
     "userinfo": {
       "description": "https://user:s3cr3t-userinfo@api.example.test/v1.1: userinfo is refused, and the message doesn't repeat it.",
@@ -238,33 +57,10 @@
           "error": {
             "class": "ConfigurationError",
             "retryable": false,
-            "messageNotContains": ["s3cr3t-userinfo"],
             "secretsAbsent": true,
             "present": [],
-            "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
-          }
-        },
-        "steps": {}
-      }
-    },
-    "userinfo-empty-path": {
-      "description": "https://user:s3cr3t-userinfo@api.example.test: whichever rule the SDK reports, the message doesn't repeat the userinfo.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://user:s3cr3t-userinfo@api.example.test"
-        }
-      },
-      "expect": {
-        "construct": {
-          "error": {
-            "class": "ConfigurationError",
-            "retryable": false,
-            "messageNotContains": ["s3cr3t-userinfo"],
-            "secretsAbsent": true,
-            "present": [],
-            "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+            "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+            "messageNotContains": ["s3cr3t-userinfo"]
           }
         },
         "steps": {}
@@ -278,16 +74,18 @@
           "environment": "sandbox",
           "baseUrl": "https://api.example.test/v1.1?region=gb"
         }
-      }
-    },
-    "empty-query": {
-      "description": "https://api.example.test/v1.1?: an empty query is still a query, and concatenation would build /v1.1?/account.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1?"
-        }
+      },
+      "expect": {
+        "construct": {
+          "error": {
+            "class": "ConfigurationError",
+            "retryable": false,
+            "secretsAbsent": true,
+            "present": [],
+            "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          }
+        },
+        "steps": {}
       }
     },
     "fragment": {
@@ -298,154 +96,18 @@
           "environment": "sandbox",
           "baseUrl": "https://api.example.test/v1.1#top"
         }
-      }
-    },
-    "empty-fragment": {
-      "description": "https://api.example.test/v1.1#: an empty fragment is still a fragment.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1#"
-        }
-      }
-    },
-    "empty-host": {
-      "description": "https://:8443/v1.1: no host. Not for .NET: its baseUrl option is a System.Uri, and new Uri(...) refuses an empty host with a UriFormatException, so a caller can't pass it.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://:8443/v1.1"
-        }
-      },
-      "onlyFor": ["php", "typescript", "python", "rust", "go"]
-    },
-    "non-ascii-host": {
-      "description": "https://ex\u00e4mple.test/v1.1: a host that isn't ASCII (its punycode form is accepted, below).",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://ex\u00e4mple.test/v1.1"
-        }
-      }
-    },
-    "port-zero": {
-      "description": "https://api.example.test:0/v1.1: port 0 is outside 1 to 65535.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test:0/v1.1"
-        }
-      }
-    },
-    "port-too-large": {
-      "description": "https://api.example.test:65536/v1.1: port 65536 is outside 1 to 65535. Not for .NET: its baseUrl option is a System.Uri, and new Uri(...) refuses port 65536 with a UriFormatException, so a caller can't pass it.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test:65536/v1.1"
-        }
-      },
-      "onlyFor": ["php", "typescript", "python", "rust", "go"]
-    },
-    "empty-port": {
-      "description": "https://api.example.test:/v1.1: a colon with no port is refused, not read as the default port. .NET runs it too: System.Uri accepts the text and reports port 443, so the SDK must read Uri.OriginalString.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test:/v1.1"
-        }
-      }
-    },
-    "empty-port-http-loopback": {
-      "description": "http://127.0.0.1:/v1.1: the same for a loopback host that may use plain http. .NET runs it too: System.Uri accepts the text and reports port 80, so the SDK must read Uri.OriginalString.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "http://127.0.0.1:/v1.1"
-        }
-      }
-    },
-    "leading-space": {
-      "description": "\" https://api.example.test/v1.1\": never trimmed.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": " https://api.example.test/v1.1"
-        }
-      }
-    },
-    "trailing-space": {
-      "description": "\"https://api.example.test/v1.1 \": never trimmed.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1 "
-        }
-      }
-    },
-    "trailing-newline": {
-      "description": "\"https://api.example.test/v1.1\\n\": never trimmed.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test/v1.1\n"
-        }
-      }
-    },
-    "punycode-host-accepted": {
-      "description": "https://xn--exmple-cua.test/v1.1, the punycode form of the non-ASCII host, is accepted.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://xn--exmple-cua.test/v1.1"
-        }
       },
       "expect": {
         "construct": {
-          "value": {
-            "environment": "sandbox",
-            "baseUrl": "https://xn--exmple-cua.test/v1.1"
+          "error": {
+            "class": "ConfigurationError",
+            "retryable": false,
+            "secretsAbsent": true,
+            "present": [],
+            "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
           }
         },
-        "steps": {
-          "s1": {
-            "value": "$uuid4"
-          }
-        }
-      }
-    },
-    "highest-port-accepted": {
-      "description": "https://api.example.test:65535/v1.1 is accepted.",
-      "client": {
-        "apiKey": "$sandboxKey",
-        "options": {
-          "environment": "sandbox",
-          "baseUrl": "https://api.example.test:65535/v1.1"
-        }
-      },
-      "expect": {
-        "construct": {
-          "value": {
-            "environment": "sandbox",
-            "baseUrl": "https://api.example.test:65535/v1.1"
-          }
-        },
-        "steps": {
-          "s1": {
-            "value": "$uuid4"
-          }
-        }
+        "steps": {}
       }
     },
     "v1-before-last-segment-accepted": {

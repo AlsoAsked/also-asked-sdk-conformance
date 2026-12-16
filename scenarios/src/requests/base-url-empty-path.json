@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "requests/base-url-empty-path",
   "title": "A base URL with an empty path is a ConfigurationError at construction",
-  "description": "CONTRACT.md, \"Requests\": a base URL with an empty path is a ConfigurationError at construction, with the ConfigurationError.emptyBasePath message (the base URL, then the advice to include the API version). A single \"/\" is empty once the SDK removes the one trailing slash. The check doesn't depend on the scheme: a loopback http URL with no path fails the same way. Nothing is sent; the step is never run (CONTRACT.md, \"Construction, arguments and forms\").",
+  "description": "CONTRACT.md, \"Requests\": a base URL whose parsed path is empty after one trailing slash is removed is a ConfigurationError at construction, with the ConfigurationError.emptyBasePath message (the base URL, then the advice to include the API version). The check doesn't depend on the scheme: a loopback http URL with no path fails the same way. Nothing is sent; the step is never run (CONTRACT.md, \"Construction, arguments and forms\").",
   "contract": ["2.3", "2.5"],
   "tags": ["local", "synthetic"],
   "provenance": {

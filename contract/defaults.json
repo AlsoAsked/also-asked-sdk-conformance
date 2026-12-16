@@ -17,7 +17,7 @@
         "other": 30
       },
       "unit": "s",
-      "meaning": "Per attempt, to the response headers. When set, it applies to every request. The remaining waitTimeout (except on the first attempt of waitForSearch's first GET) and deadline cap it."
+      "meaning": "Per attempt; maps to the HTTP stack's native timeout. When set, it applies to every request. The remaining waitTimeout (except on the first attempt of waitForSearch's first GET) and deadline cap it."
     },
     {
       "name": "maxRetries",
@@ -117,7 +117,7 @@
       "name": "bodyInactivityLimit",
       "value": 30,
       "unit": "s",
-      "meaning": "Time without receiving body bytes before the read fails with ApiTimeoutError."
+      "meaning": "Time without receiving body bytes before the read fails with ApiTimeoutError; maps to the stack's read or idle timeout where it has one."
     },
     {
       "name": "serverSynchronousWait",

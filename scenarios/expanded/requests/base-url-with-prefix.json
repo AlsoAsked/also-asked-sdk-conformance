@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "requests/base-url-with-prefix",
   "title": "A base URL with a path prefix before the version keeps the prefix on every path",
-  "description": "CONTRACT.md, \"Requests\": the SDK appends /account, /search and /search/{id} to the base URL by concatenation, never by reference resolution. The base URL has a prefix in front of the version path (a gateway mounted at /gateway/alsoasked), so resolving \"/account\" against it would drop the whole path and resolving \"account\" would drop /v1.1; either sends the request outside the session's path, which the mock server answers with unknown_endpoint and fails. Every operation's path form is sent once.",
+  "description": "CONTRACT.md, \"Requests\": the SDK parses the base URL and appends /account, /search and /search/{id} to its path by concatenation, never by reference resolution. The base URL has a prefix in front of the version path (a gateway mounted at /gateway/alsoasked), so resolving \"/account\" against it would drop the whole path and resolving \"account\" would drop /v1.1; either sends the request outside the session's path, which the mock server answers with unknown_endpoint and fails. Every operation's path form is sent once.",
   "contract": ["2.3"],
   "tags": ["synthetic"],
   "provenance": {

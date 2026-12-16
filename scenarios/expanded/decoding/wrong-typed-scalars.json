@@ -184,10 +184,10 @@
             "registered_at": "2023-01-01T00:00:00+00:00"
           }
         },
+        "omitHeaders": ["X-AlsoAsked-Credits"],
         "headers": [
           ["Content-Type", "application/json"],
           ["X-Request-Id", "req_00000000000000000000000000000002"],
-          ["X-AlsoAsked-Credits", "9223372036854775808"],
           ["X-RateLimit-Limit", "200"],
           ["X-RateLimit-Remaining", "199"],
           ["X-RateLimit-Reset", "1796126700"],

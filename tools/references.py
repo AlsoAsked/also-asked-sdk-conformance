@@ -21,10 +21,11 @@ scripted replies and compare it with the expectation:
 - Windows follow the timing model of CONTRACT.md, "Retries, timeouts and deadlines": backoff
   `min(backoffCap, backoffBase * 2^(n-1)) * (0.5 + 0.5 r)`, a 429's Retry-After plus jitter `r`,
   a 409's `min(conflictIntervalCap, max(Retry-After, conflictMinimumWait) * 2^(k-1)) + r`, the
-  poll gaps, and a timeout fault's time to headers; `r` is the next value of `random`, drawn once
+  poll gaps, and a timeout fault's attempt timeout; `r` is the next value of `random`, drawn once
   per jittered sleep in order, the last value repeating once the list runs out. Backoff's n counts
   the request's retries that `maxRetries` covers (no response, 5xx and 429); 409s count apart.
-  A 5xx's Retry-After never sets the wait. Retry-After dates are IMF-fixdates only.
+  A 5xx's Retry-After never sets the wait. Retry-After and Date use the standard HTTP-date parser
+  (IMF-fixdate, RFC 850 and asctime).
 
 Standard library only.
 """
@@ -36,6 +37,7 @@ import json
 import math
 import re
 from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import TYPE_CHECKING, Any
 
 from tools import expand
@@ -55,23 +57,15 @@ from tools.messages import MessageCheck, Messages, reply_ray_id
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-IMF_FIXDATE = re.compile(
-    r"(Mon|Tue|Wed|Thu|Fri|Sat|Sun), ([0-9]{2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) "
-    r"([0-9]{4}) ([0-9]{2}):([0-9]{2}):([0-9]{2}) GMT"
-)
-WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 # Every Retry-After delay is clamped to 365 days before use (CONTRACT.md, "Rate limits").
 MAX_RETRY_AFTER = 31536000
 META_NAMES = ("requestId", "rayId", "credits", "rateLimit", "retryAfter")
-MAX_SAFE_INTEGER = 2**53 - 1
-MAX_RESET_AT = 253402300799
 IDEMPOTENCY_KEY_MAX_LENGTH = 255
 
 
-def _usable(value: str, maximum: int) -> bool:
-    """Whether a numeric header is `^[0-9]+$` and at most `maximum` (CONTRACT.md, "Rate limits")."""
-    return re.fullmatch(r"[0-9]+", value) is not None and int(value) <= maximum
+def _usable(value: str) -> bool:
+    """Whether a numeric header is `^[0-9]+$` (CONTRACT.md, "Rate limits")."""
+    return re.fullmatch(r"[0-9]+", value) is not None
 
 
 META_CALLS = {
@@ -199,39 +193,28 @@ class Contract:
         }
 
 
-def imf_fixdate(value: str) -> float | None:
-    """Return an IMF-fixdate's epoch seconds, or None when it isn't a valid one.
+def http_date(value: str) -> float | None:
+    """Return an HTTP-date's epoch seconds, or None when the standard parser rejects it.
 
-    The form must match exactly, the date and time must exist (no 31 Feb) and the weekday must be
-    the date's own (CONTRACT.md, "Rate limits").
+    The standard parser accepts the three RFC 9110 forms: IMF-fixdate, RFC 850 and asctime
+    (CONTRACT.md, "Rate limits").
     """
-    match = IMF_FIXDATE.fullmatch(value)
-    if match is None:
-        return None
-    weekday, day, month, year, hour, minute, second = match.groups()
     try:
-        parsed = datetime(
-            int(year),
-            MONTHS.index(month) + 1,
-            int(day),
-            int(hour),
-            int(minute),
-            int(second),
-            tzinfo=UTC,
-        )
-    except ValueError:
+        parsed = parsedate_to_datetime(value)
+    except (IndexError, TypeError, ValueError):
         return None
-    if WEEKDAYS[parsed.weekday()] != weekday:
-        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
     return parsed.timestamp()
 
 
 def retry_after_seconds(value: str | None, server_now: float) -> float | None:
     """Return a Retry-After value in seconds from receipt (CONTRACT.md, "Rate limits").
 
-    `^[0-9]+$` is seconds, whatever its length; a valid IMF-fixdate is measured against the
-    response's `Date` (or the local clock) and a past one is zero; anything else is unusable
-    (None), and backoff applies. Either form is clamped to 0 to MAX_RETRY_AFTER (365 days).
+    `^[0-9]+$` is seconds, whatever its length; otherwise the standard HTTP-date parser's date
+    is measured against the response's `Date` (or the local clock) and a past one is zero;
+    anything else is unusable (None), and backoff applies. Either form is clamped to 0 to
+    MAX_RETRY_AFTER (365 days).
     """
     if value is None:
         return None
@@ -241,7 +224,7 @@ def retry_after_seconds(value: str | None, server_now: float) -> float | None:
         if len(digits) > len(str(MAX_RETRY_AFTER)) or int(digits) > MAX_RETRY_AFTER:
             return float(MAX_RETRY_AFTER)
         return float(digits)
-    epoch = imf_fixdate(value)
+    epoch = http_date(value)
     if epoch is None:
         return None
     return min(float(MAX_RETRY_AFTER), max(0.0, epoch - server_now))
@@ -356,7 +339,7 @@ class ScenarioReferences:
             if isinstance(seam, dict)
             else float(self.contract.limits["bodyInactivityLimit"])
         )
-        # The time-to-headers limit of an attempt that doesn't state one (tools/decisions.py).
+        # The attempt timeout of one that doesn't state one (tools/decisions.py).
         self.limit_of: Callable[[dict[str, Any]], float] = lambda _exchange: 0.0
         self.calls = {
             call["id"]: call.get("call")
@@ -441,7 +424,7 @@ class ScenarioReferences:
         return float(reply.get("bodyGap", 0)) >= self.inactivity_limit
 
     def attempt_limit(self, exchange: dict[str, Any]) -> float:
-        """Return an attempt's time-to-headers limit: its stated one, else the contract's."""
+        """Return an attempt's timeout: its stated one, else the contract's."""
         return float(exchange["request"].get("timeToHeaders", self.limit_of(exchange)))
 
     def call_exchanges(self, call: str) -> list[dict[str, Any]]:
@@ -461,11 +444,11 @@ class ScenarioReferences:
 
         That is its reply's Date, else the server's clock at the last window start in script
         order, across steps (0 without one), as the mock server sends it; a reply that omits Date,
-        or sets one that isn't a valid IMF-fixdate, gives the SDK only its local clock
+        or sets one the standard HTTP-date parser rejects, gives the SDK only its local clock
         (CONTRACT.md, "Rate limits" and "Runners").
         """
         reply = exchanges[index]["reply"]
-        date = imf_fixdate(_headers(reply).get("date") or "")
+        date = http_date(_headers(reply).get("date") or "")
         if date is not None:
             return date
         offset = 0.0
@@ -479,7 +462,7 @@ class ScenarioReferences:
                 offset = float(window[0])
         omitted = {str(name).lower() for name in reply.get("omitHeaders", [])}
         if "date" in omitted or any(name.lower() == "date" for name, _ in reply.get("headers", [])):
-            # No Date, or one that isn't a valid IMF-fixdate (or repeats): the local clock.
+            # No Date, or one the standard HTTP-date parser rejects (or repeats): the local clock.
             return self.start + offset
         # The Date header the server sends carries whole seconds.
         return float(math.floor(self.server_start + offset))
@@ -656,19 +639,23 @@ class ScenarioReferences:
             derived["requestId"] = headers["x-request-id"]
         if (ray := reply_ray_id(reply)) is not None:
             derived["rayId"] = ray
-        if _usable(headers.get("x-alsoasked-credits", ""), MAX_SAFE_INTEGER):
-            derived["credits"] = int(headers["x-alsoasked-credits"])
-        usable = (
-            _usable(headers.get("x-ratelimit-limit", ""), MAX_SAFE_INTEGER)
-            and _usable(headers.get("x-ratelimit-remaining", ""), MAX_SAFE_INTEGER)
-            and _usable(headers.get("x-ratelimit-reset", ""), MAX_RESET_AT)
-        )
-        if usable:
-            derived["rateLimit"] = {
-                "limit": int(headers["x-ratelimit-limit"]),
-                "remaining": int(headers["x-ratelimit-remaining"]),
-                "resetAt": iso(int(headers["x-ratelimit-reset"])),
-            }
+        credit_header = headers.get("x-alsoasked-credits", "")
+        if _usable(credit_header):
+            derived["credits"] = int(credit_header)
+        limit = headers.get("x-ratelimit-limit", "")
+        remaining = headers.get("x-ratelimit-remaining", "")
+        reset = headers.get("x-ratelimit-reset", "")
+        if _usable(limit) and _usable(remaining) and _usable(reset):
+            try:
+                reset_at: str | None = iso(int(reset))
+            except (OverflowError, OSError, ValueError):
+                reset_at = None
+            if reset_at is not None:
+                derived["rateLimit"] = {
+                    "limit": int(limit),
+                    "remaining": int(remaining),
+                    "resetAt": reset_at,
+                }
         if "retry-after" in headers:
             seconds = retry_after_seconds(
                 headers["retry-after"], self.server_time(exchanges, index)
@@ -1276,12 +1263,12 @@ class _StepModel:
     """Replays one call's exchanges through the timing and retry rules of CONTRACT.md.
 
     Each attempt is sent when the previous response arrived (its send time plus any delayed
-    headers, or the time-to-headers limit when the delay or a timeout fault outlasted it, plus a
-    body gap) plus the wait the rules give: backoff, a 429's or 409's Retry-After with jitter, or
-    the poll gap. `maxRetries` counts no-response, 5xx and 429 retries of one request (a poll's
-    429 excepted), `maxRetryWait` bounds a 429's delay (polls excepted), and no attempt starts
-    after the call's bound: `waitTimeout` for the wait calls, the deadline, and for startSearch's
-    409 retries `startSearchConflictBudget`, each from the call's start.
+    headers, or the attempt timeout when the delay or a timeout fault outlasted it, plus a body
+    gap) plus the wait the rules give: backoff, a 429's or 409's Retry-After with jitter, or the
+    poll gap. `maxRetries` counts no-response, 5xx and 429 retries of one request (a poll's 429
+    excepted), `maxRetryWait` bounds a 429's delay (polls excepted), and no attempt starts after
+    the call's bound: `waitTimeout` for the wait calls, the deadline, and for startSearch's 409
+    retries `startSearchConflictBudget`, each from the call's start.
     """
 
     def __init__(self, refs: ScenarioReferences, step: str, draws: _Draws, *, first: bool) -> None:

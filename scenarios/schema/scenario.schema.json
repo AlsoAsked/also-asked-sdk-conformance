@@ -586,7 +586,7 @@
           "maxItems": 2
         },
         "timeToHeaders": {
-          "description": "The time-to-headers limit, in seconds, the SDK gave this attempt (from its transport seam).",
+          "description": "The attempt's timeout, in seconds, the SDK gave this attempt (from its transport seam).",
           "$ref": "#/$defs/seconds"
         },
         "outsideSpec": {

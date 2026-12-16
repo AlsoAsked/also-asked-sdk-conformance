@@ -4,6 +4,26 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
+## [Unreleased]
+
+### Changed
+
+- `requestTimeout` maps to each HTTP stack's native per-attempt timeout; the body inactivity limit maps to its read or idle timeout where it has one, and each SDK's docs page states what its timeouts cover. The per-SDK PHP timeout matrix is gone, and `wire/injected-client-timeouts` now checks only the injected default client's stack timeout and the .NET `HttpClient.Timeout` case.
+- `Retry-After` and `Date` parse with the language's standard HTTP-date parser, which accepts IMF-fixdate, RFC 850 and asctime per RFC 9110; the server-`Date` skew correction and the 365-day clamp stay. Rate-limit and credits headers parse into the language's integer type, and overflow is unusable: the 2^53-1 and year-9999 caps are gone.
+- The base URL parses with the language's standard URL parser and requires https, or http to a host the parser reports as loopback; userinfo, a query or a fragment and an empty path are refused, the `/v1` hint stays, and paths are appended to its path.
+- `decoding/wrong-typed-scalars` omits `X-AlsoAsked-Credits` on its out-of-range body so a now language-dependent header overflow isn't pinned.
+- `rate-limits/malformed-rate-limit-headers-on-error` uses an unusable non-numeric `X-RateLimit-Reset` and credits value, so the error's `rateLimit` and `credits` are absent in every language.
+
+### Added
+
+- `rate-limits/http-date-forms` covers Retry-After and Date in the IMF-fixdate, RFC 850 and asctime forms.
+
+### Removed
+
+- `wire/trickled-headers`, the PHP timeout matrix in CONTRACT.md and DECISIONS.md, and `wire/injected-client-timeouts#request-timeout`.
+- `rate-limits/malformed-retry-after` cases for an RFC 3339 value, an IMF-fixdate without GMT, decimal and negative seconds, RFC 850, asctime, a wrong weekday and a nonexistent date; the four cap cases of `rate-limits/malformed-rate-limit-headers`; and the `requires` conditions for raw Retry-After and raw Date header text and for bounding an injected client's time to headers per request.
+- `requests/base-url-refused` cases for empty, dot and percent-encoded path segments, backslashes, whitespace, empty and non-ASCII hosts, ports, empty queries and fragments and userinfo's empty path; `requests/plain-http-non-loopback` shorthand and IPv4-mapped cases; and `requests/from-env-non-loopback-http#trailing-newline`.
+
 ## [contract-v3.0.0] - 2026-12-16
 
 ### Changed

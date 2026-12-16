@@ -409,7 +409,6 @@ class CheckResultsTest(unittest.TestCase):
 
 
 RESEND = "the HTTP stack doesn't resend a request after a connection reset"
-RAW_RETRY_AFTER = "the HTTP stack gives the raw Retry-After header text"
 NO_REDIRECT = "the stack's default HTTP client doesn't follow a redirect"
 DEFAULT_REQUIRES = {
     "edge/reset-on-get-search": RESEND,
@@ -424,9 +423,6 @@ CASE_REQUIRES = {
     "requests/secrets-redaction#sdk": RESEND,
     "requests/secrets-redaction#readme-form": RESEND,
     "requests/secrets-redaction#injected": NO_REDIRECT,
-    "rate-limits/malformed-retry-after#asctime": RAW_RETRY_AFTER,
-    "rate-limits/malformed-retry-after#rfc850": RAW_RETRY_AFTER,
-    "rate-limits/malformed-retry-after#imf-fixdate-without-gmt": RAW_RETRY_AFTER,
 }
 
 
@@ -443,12 +439,6 @@ class DotnetRequirementsTest(unittest.TestCase):
             scenario_id, name = key.split("#")
             case = next(c for c in entries[scenario_id]["cases"] if c["name"] == name)
             self.assertEqual(case.get("requires"), requirement, key)
-        rfc3339 = next(
-            c
-            for c in entries["rate-limits/malformed-retry-after"]["cases"]
-            if c["name"] == "rfc3339"
-        )
-        self.assertNotIn("requires", rfc3339)
 
     def test_dotnet_may_leave_out_the_socket_pass_of_each_case_and_no_other(self) -> None:
         keys = expected_results(self.manifest, "dotnet")
@@ -499,8 +489,6 @@ class DotnetRequirementsTest(unittest.TestCase):
             if "negative-control" in entry["tags"]:
                 continue
             allowed = "requires" in entry or (case is not None and "requires" in case)
-            if key == "wire/injected-client-timeouts#request-timeout":
-                allowed = False  # only PHP may claim its condition
             self.assertEqual(key in refused, not allowed, key)
 
 

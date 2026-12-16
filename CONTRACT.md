@@ -615,16 +615,13 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 
 ## Requests
 
-- Base URL = origin + version path. The SDK removes one trailing slash and appends `/account`, `/search` and `/search/{id}` by concatenation, never reference resolution.
-- `https` required; plain `http` only to a loopback host, with no opt-out. Loopback is judged on the host as written: `localhost`, four-part dotted-decimal `127.x.y.z`, or `[::1]`; `0.0.0.0`, `127.1`, `[::ffff:127.0.0.1]` and other forms aren't.
-- After removing one trailing slash, construction refuses a base URL with `ConfigurationError` (message never containing the key or userinfo) when:
-  - its path is empty: `ConfigurationError.emptyBasePath` says to include `/v1.1`;
-  - its last path segment is exactly `v1`: `ConfigurationError.v1BasePath` says to use `/v1.1` (only the last segment counts, so `/v1/alsoasked/v1.1` works);
-  - its path has an empty segment (`//`), a `.`/`..` segment, or a percent-encoded dot segment (`%2e`, `%2E`, mixed forms);
-  - it contains a backslash, or a control character or whitespace anywhere (never trimmed, from the option or `ALSOASKED_BASE_URL`);
+- The base URL is parsed with the language's standard URL parser. The SDK removes one trailing slash from its path and appends `/account`, `/search` and `/search/{id}` to that path by concatenation, never reference resolution.
+- Construction refuses a base URL with `ConfigurationError` (message never containing the key or userinfo) when:
+  - the scheme isn't `https`, or is `http` to a host the standard URL parser doesn't report as loopback; plain `http` is never allowed to another host, with no opt-out;
   - it has userinfo, a query or a fragment;
-  - its host is empty or isn't ASCII (punycode `xn--` is ASCII);
-  - its port is outside 1–65535 or empty (`https://host:/v1.1`), which is refused, not defaulted. On .NET an empty host and out-of-range port can't be built with `System.Uri`; .NET runs empty-port cases and reads the port from `Uri.OriginalString`.
+  - after removing one trailing slash from its path, the path is empty: `ConfigurationError.emptyBasePath` says to include `/v1.1`;
+  - after removing one trailing slash from its path, its last segment is exactly `v1`: `ConfigurationError.v1BasePath` says to use `/v1.1` (only the last segment counts, so `/v1/alsoasked/v1.1` works).
+- Other base URL forms, such as dot or empty segments, percent-encoded segments, ports, whitespace, non-ASCII hosts and empty queries or fragments, are whatever the standard URL parser does; they aren't pinned. On .NET the option is a `System.Uri`.
 - Redirects are never followed. A 3xx is `UnexpectedResponseError` naming `Location`, or saying none was present with no `location` field. A 3xx with a cut-off/failed-decompression body is the same error (not `ApiConnectionError`) and isn't retried; on `POST /search` after an ambiguous attempt it is `SearchOutcomeUnknownError` caused by that error.
 - Every request sends `Accept: application/json` and the User-Agent. `POST /search` also sends `Content-Type: application/json` set by the SDK (`charset=utf-8` fine); bodies are UTF-8 JSON, never compressed. No request sends `Content-Encoding` or `X-Request-Id`.
 - Unset optionals are omitted, never null. `false`/`0` are sent when set (Go's `page`/`count`: 0 omits). Integer fields (`depth`, `page`, `count`) are JSON integer tokens, never `2.0`. Golden bodies compare parsed JSON.
@@ -641,27 +638,12 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 
 | Stack | Rule |
 |---|---|
-| PHP | Any PSR-18 client. For `GuzzleHttp\ClientInterface` the SDK calls `send()` with `allow_redirects => false`, `http_errors => false` and its timeout options. For Symfony `HttpClientInterface` it uses `withOptions()` with `max_redirects: 0` and `timeout` (an inactivity limit). The SDK-built Guzzle client names its handler: curl when ext-curl is loaded, with `connect_timeout` and curl's low-speed options as the body inactivity limit, otherwise the stream handler. An injected Guzzle client gets only options every handler accepts. Any other PSR-18 client owns its timeouts and redirects, and the README warns that a redirect-following client sends `X-Api-Key` to the new host. Factories come from probing `GuzzleHttp\Psr7\HttpFactory` and `Nyholm\Psr7\Factory\Psr17Factory`; with neither, construction raises `ConfigurationError` with the `composer require` line. A Symfony client wrapped as `Psr18Client` gets the probed factory. |
+| PHP | Any PSR-18 client. For `GuzzleHttp\ClientInterface` the SDK calls `send()` with `allow_redirects => false`, `http_errors => false` and its timeout options. For Symfony `HttpClientInterface` it uses `withOptions()` with `max_redirects: 0` and its timeout. The SDK-built Guzzle client names its handler: curl when ext-curl is loaded, otherwise the stream handler. Any other PSR-18 client owns its timeouts and redirects, and the README warns that a redirect-following client sends `X-Api-Key` to the new host. Factories come from probing `GuzzleHttp\Psr7\HttpFactory` and `Nyholm\Psr7\Factory\Psr17Factory`; with neither, construction raises `ConfigurationError` with the `composer require` line. A Symfony client wrapped as `Psr18Client` gets the probed factory. |
 | TypeScript | Any `fetch`-compatible function. The SDK passes `redirect: 'manual'` and its own `AbortSignal` per request. |
 | .NET | An injected `HttpClient` keeps its redirect setting, and its `Timeout` caps each attempt. The README's IHttpClientFactory snippet sets `AllowAutoRedirect = false` and `Timeout = Timeout.InfiniteTimeSpan`. A `TaskCanceledException` with an inner `TimeoutException` maps to `ApiTimeoutError`. |
-| Python | An httpx2 client; the SDK sets timeouts and `follow_redirects=False` per request. The sync client the SDK creates holds `requestTimeout`, `waitTimeout` and `deadline` in total; an injected sync client limits each socket read, so its time to headers, and the time it takes to read a body, can run past all three. The async client holds them in total with `asyncio.timeout`. |
+| Python | An httpx2 client; the SDK sets its native timeouts and `follow_redirects=False` per request. The sync and async clients use the same timeout semantics, stated on the docs page. |
 | Rust | A `Transport` implementation, which must not follow redirects (the trait's doc says so). `examples/custom_transport.rs` builds its `reqwest::Client` with `redirect(Policy::none())`. |
 | Go | A shallow copy of the injected `*http.Client` with its own `CheckRedirect` (returning `http.ErrUseLastResponse`) and `Timeout = 0`, sharing its Transport and Jar. |
-
-### PHP timeout options per client
-
-Measured on 2026-12-06; see [DECISIONS.md](DECISIONS.md#php-timeout-options-per-client).
-
-| Client and handler | Connect | Header phase | Body inactivity | Total |
-|---|---|---|---|---|
-| Guzzle 7 and 8, curl | `connect_timeout` | curl low-speed (`CURLOPT_LOW_SPEED_LIMIT` 1 byte/s over `CURLOPT_LOW_SPEED_TIME`); Guzzle 8 also a `progress` callback that throws | the same low-speed option (`read_timeout` is ignored on curl) | `timeout` |
-| Guzzle 7, stream | `timeout` (`connect_timeout` is ignored) | `timeout`, an inactivity limit | `read_timeout` | none |
-| Guzzle 8, stream | `read_timeout` (`connect_timeout` is ignored) | `read_timeout` (default 60 s) | `read_timeout` | `timeout` |
-| Symfony curl and native | `timeout` | `timeout` (inactivity) | `timeout` | `max_duration` |
-
-- No PHP client bounds time to response headers on its own, so PHP documents `requestTimeout` as an inactivity limit until headers arrive. Where one option covers both phases (Guzzle curl low-speed, Guzzle 8 stream `read_timeout`, Symfony `timeout`), the SDK sets it to the larger of `requestTimeout` and body inactivity limit. Guzzle `timeout` and Symfony `max_duration` are totals carrying only remaining `deadline`/`waitTimeout`, never `requestTimeout` (Guzzle 7 stream `timeout` is idle).
-- curl's low-speed check averages over its window, firing up to a few seconds late after a fast start; a curl runner allows for that in the slow-body wire case.
-- An injected Guzzle client gets `connect_timeout`, `read_timeout`, `timeout` (remaining deadline only), plus a throwing `progress` callback for headers on Guzzle 8; injected Guzzle 7 on curl/stream has no header-phase bound except the deadline (docs state this), and a Guzzle 7 runner reports `wire/injected-client-timeouts#request-timeout` not-applicable under `requires`. Symfony native reports a header timeout as `TransportException` and Guzzle 7 stream as `ConnectException`, so the SDK maps timeouts by elapsed time, not exception class.
 
 ### Redirected requests in .NET
 
@@ -977,9 +959,9 @@ The retry rule is by response class, not a closed status list.
 - Go's net/http resend of a keyed POST isn't an SDK attempt and doesn't count against `maxRetries`. Symfony curl (GET) and .NET Framework `HttpWebRequest` (any request) also resend after a reset; not SDK attempts, and a keyed POST stays safe. Scenarios counting reset requests `requires` no stack resend; a resending runner omits only its socket pass.
 - DELETE: a typed `not_found` on a retry after any earlier no-response or 5xx (either order with a 429) counts as success after one GET shows `deleted: true`. A first-attempt 404 is `NotFoundError`. The confirming GET isn't a DELETE attempt: `deleteSearch` returns the DELETE's last ResponseMeta; if the GET fails or doesn't show `deleted: true`, the DELETE's `NotFoundError` is raised with its attempts and IDs. The GET follows GET retry policy with its own `maxRetries`, backoff and call `deadline`; only when its attempts run out does the DELETE error stand.
 - Every operation accepts per-call `requestTimeout`, `maxRetries`, `maxRetryWait` overrides (forms in "Constructors and option carriers" and names); absent values use client options. They apply to every attempt, retry and poll and validate at the call boundary: zero/negative `requestTimeout`, or negative/non-finite `maxRetries`/`maxRetryWait`, raises `InvalidArgumentError` naming the argument and sends nothing. Rust returns a new client per override; Go passes call options.
-- `requestTimeout` is total time to response headers per attempt; trickled headers don't extend it. Exceptions: PHP's inactivity limit and an injected sync Python client's per-read limit (docs state this; Python's also covers `deadline`/`waitTimeout` and body reads).
-- Each attempt's time-to-headers limit is the smallest of `requestTimeout` (or default), remaining `waitTimeout` (in `performSearch`/`waitForSearch`) and remaining readable deadline. The first `waitForSearch` GET isn't `waitTimeout`-capped: limit is smaller of `requestTimeout` (or default) and remaining deadline, and `waitTimeout` doesn't cut its body read, so `waitTimeout` 0 reads one search; later attempts, including its retries, are capped.
-- The body inactivity limit bounds each gap without body bytes. `waitTimeout` bounds `performSearch` and `waitForSearch` including the final body.
+- `requestTimeout` maps to the HTTP stack's native per-attempt timeout; the SDK doesn't add its own header-phase timer or wrapper. `bodyInactivityLimit` maps to the stack's read or idle timeout where it has one and otherwise bounds each gap without body bytes. Each SDK's docs page states what its timeouts cover (connect, response headers, body read; total or inactivity), so a trickling server or a large body follows the stack's semantics.
+- Each attempt's timeout is the smallest of `requestTimeout` (or default), remaining `waitTimeout` (in `performSearch`/`waitForSearch`) and remaining readable deadline. The first `waitForSearch` GET isn't `waitTimeout`-capped: limit is smaller of `requestTimeout` (or default) and remaining deadline, and `waitTimeout` doesn't cut its body read, so `waitTimeout` 0 reads one search; later attempts, including its retries, are capped.
+- `waitTimeout` bounds `performSearch` and `waitForSearch` including the final body. A large body is covered by the read or idle timeout above, per gap; the attempt's own timeout and a deadline bound it as the SDK's docs page states.
 - `deadline` bounds a whole call where there is no native deadline: PHP, sync Python and Rust's builder. Rust's other calls use a native timeout, which cancels by dropping the future.
 - Go, .NET, TypeScript and async Python use native deadline/cancellation. Go's context deadline gives the `deadline` option's error classes wrapping `context.DeadlineExceeded`; a deadline is told from a cancel by comparing the clock seam with `ctx.Deadline()`, never `ctx.Err()`. .NET tokens, `AbortSignal` and asyncio timeouts act like cancellation. A native deadline spans what the caller wraps (usually the whole `iterateSearches` walk); `iterateSearches`'s `deadline` option bounds each page.
 - Every call accepts native cancellation for requests, body reads, sleeps and polls; a cancelled call sends nothing more. Cancelling neither stops nor refunds a search, and an auto-generated key is lost unless read or supplied.
@@ -998,7 +980,7 @@ The retry rule is by response class, not a closed status list.
 
 | Option | Type | Default | Unit | Meaning |
 |---|---|---|---|---|
-| `requestTimeout` | duration | synchronousPerformSearchPost: 130 s; other: 30 s | s | Per attempt, to the response headers. When set, it applies to every request. The remaining waitTimeout (except on the first attempt of waitForSearch's first GET) and deadline cap it. |
+| `requestTimeout` | duration | synchronousPerformSearchPost: 130 s; other: 30 s | s | Per attempt; maps to the HTTP stack's native timeout. When set, it applies to every request. The remaining waitTimeout (except on the first attempt of waitForSearch's first GET) and deadline cap it. |
 | `maxRetries` | integer | 2 | count | Retries of one request after no response, a 5xx or a 429; 0 turns retries off. 409 retries and a poll's 429s don't count. |
 | `maxRetryWait` | duration | 60 | s | Longest 429 Retry-After slept before a retry; 0 is valid. Polls inside the wait calls are bounded by waitTimeout instead. |
 | `waitTimeout` | duration | 1200 | s | Overall bound of performSearch and waitForSearch, including reading the final body; it doesn't cap the first attempt of waitForSearch's first GET. |
@@ -1029,7 +1011,7 @@ The retry rule is by response class, not a closed status list.
 | `conflictMinimumWait` | 1 | s | A 409 waits max(Retry-After, this) with backoff. |
 | `conflictIntervalCap` | 30 | s | Largest wait between 409 retries, so each 409 costs few rate-limit requests. |
 | `startSearchConflictBudget` | 15 | s | How long startSearch keeps retrying a 409, from the call's start; the last sleep is cut at it. performSearch keeps going until waitTimeout or the deadline. |
-| `bodyInactivityLimit` | 30 | s | Time without receiving body bytes before the read fails with ApiTimeoutError. |
+| `bodyInactivityLimit` | 30 | s | Time without receiving body bytes before the read fails with ApiTimeoutError; maps to the stack's read or idle timeout where it has one. |
 | `serverSynchronousWait` | 90 | s | How long the server holds a synchronous POST /search (production PUBLIC_API_SYNCHRONOUS_TIMEOUT, checked 2026-12-04). |
 | `asyncFirstMargin` | 10 | s | A performSearch POST attempt sends async: true when the effective requestTimeout, the remaining waitTimeout or the readable remaining deadline is below serverSynchronousWait plus this margin; re-checked before every attempt. |
 | `pollGaps` | 5, 10, 20, 40 | s | Waits before the first polls, each from the previous response's arrival (polls at 5, 15, 35 and 75 s after a POST answered at once). |
@@ -1075,7 +1057,7 @@ The retry rule is by response class, not a closed status list.
 | performSearch, one term (POST) | 252 s (about 4.2 minutes) |
 | performSearch and waitForSearch, whole call | 1200 s (about 20.0 minutes) |
 
-Reading a large body adds time that only the body inactivity limit bounds, per gap; a deadline (the native one, or the `deadline` option) is the only total bound.
+Reading a large body adds time beyond the response headers: the body inactivity limit bounds each gap without bytes, and the stack's native request timeout and a deadline (the native one, or the `deadline` option) bound the attempt and call as the SDK's docs page states.
 <!-- END generated: blocking-times -->
 ## Idempotency keys
 
@@ -1111,9 +1093,9 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 ## Rate limits
 
 - `RateLimit {limit, remaining, resetAt}` comes from `X-RateLimit-*` and is absent when any of the three is missing or unusable. `resetAt` is the window end, not a retry time.
-- An unusable header counts as missing, never as zero, clamped value or invalid date: `credits` (`X-AlsoAsked-Credits`), `X-RateLimit-Limit` and `X-RateLimit-Remaining` must match `^[0-9]+$` and be at most 9007199254740991 (2^53 − 1); `X-RateLimit-Reset` must match `^[0-9]+$` and be at most 253402300799 (9999-12-31T23:59:59Z). Then `rateLimit` and `credits` are absent; nothing else changes.
-- `Retry-After` (429/409): `^[0-9]+$` is seconds from receipt, parsed without overflow whatever its length; otherwise an IMF-fixdate minus the response `Date`; else unparsable. `+`, `0x`, exponents, digit separators, obsolete RFC 850/asctime forms, and an IMF-fixdate with wrong weekday or nonexistent date (31 Feb) are unparsable.
-- An invalid `Date` counts as absent; without one the SDK uses its local clock. Every delay clamps to 0..31536000 s (365 days) before use and reporting `retryAfter`; raw values never reach lenient parsers.
+- An unusable header counts as missing, never as zero, clamped value or invalid date: `credits` (`X-AlsoAsked-Credits`), `X-RateLimit-Limit` and `X-RateLimit-Remaining` must match `^[0-9]+$` and parse into the language's integer type; `X-RateLimit-Reset` must match `^[0-9]+$`, parse into that type and be a timestamp the language can represent. A value beyond the integer type, or a reset the timestamp type can't represent, is unusable. Then `rateLimit` and `credits` are absent; nothing else changes.
+- `Retry-After` (429/409): `^[0-9]+$` is seconds from receipt, parsed without overflow whatever its length; otherwise the standard HTTP-date parser (accepting IMF-fixdate, RFC 850 and asctime per RFC 9110) minus the response `Date`; else unparsable. Signs, `0x`, exponents, digit separators and values that aren't an HTTP-date are unparsable.
+- An invalid `Date` counts as absent; without one the SDK uses its local clock. Every delay clamps to 0..31536000 s (365 days) before use and reporting `retryAfter`.
 - An unparsable/missing `Retry-After` on a 429 means backoff. On a typed 409 `idempotency_key_in_progress` it is 0 in the conflict formula, so `conflictMinimumWait` is the floor, never backoff.
 - Sleep = delay + Retry-After jitter. `maxRetryWait` checks the un-jittered delay; beyond it the SDK raises at once (429 only). Errors expose `retryAfter`. Classification ignores `remaining`. The `RateLimitError` message states whole seconds and never `resetAt`.
 - No client-side throttle and no constant for 200 or 300 s.
@@ -1245,9 +1227,9 @@ Runners compare outcomes against a normalised dump:
 
 ### Runners
 
-SDKs have internal seams for transport, clock, sleep, randomness and key generation; only the transport is public. The transport seam takes each attempt's time-to-headers limit as a duration and returns a streaming body, so the body inactivity limit and `truncated-body` fault work in process; a Go SDK never expresses `requestTimeout` as a context deadline, which would cut the body read.
+SDKs have internal seams for transport, clock, sleep, randomness and key generation; only the transport is public. The transport seam takes each attempt's timeout as a duration and returns a streaming body, so the body inactivity limit and `truncated-body` fault work in process.
 
-A runner builds each client through the public constructor, or `fromEnv()` for an environment-built scenario, passing only scenario-stated options; seams attach through the internal API. It never supplies a default itself, so omitted options test the constructor's default. Scenarios run in process on virtual time, then once through the mock server (the socket pass, in one matrix cell on the newest runtime), except `in-process` scenarios; `wire-only` scenarios and wire cases run only through the server, in every matrix cell. The socket pass keeps the virtual clock and sleep seams; the server checks order, method, path, query, headers and body, sends `Date` per the scenario's timing, and doesn't check windows or time-to-headers. In-process runners synthesise `Date` by the same rule and omit it when `omitHeaders` lists `Date`.
+A runner builds each client through the public constructor, or `fromEnv()` for an environment-built scenario, passing only scenario-stated options; seams attach through the internal API. It never supplies a default itself, so omitted options test the constructor's default. Scenarios run in process on virtual time, then once through the mock server (the socket pass, in one matrix cell on the newest runtime), except `in-process` scenarios; `wire-only` scenarios and wire cases run only through the server, in every matrix cell. The socket pass keeps the virtual clock and sleep seams; the server checks order, method, path, query, headers and body, sends `Date` per the scenario's timing, and doesn't check windows or attempt timeouts. In-process runners synthesise `Date` by the same rule and omit it when `omitHeaders` lists `Date`.
 
 A runner fails on an unknown field or step kind, an unconsumed reply or an unexpected request; a cancelled step excuses neither. In process it also checks the socket-pass wire rules: exact query; each required header sent once and forbidden headers absent; each request's `Idempotency-Key` (same across `sameIdempotencyKeyAs`, different across `distinctIdempotencyKeys`); `exactlyOnce` headers; and no sentence repeated in a message. Negative-control matcher checks live in `scenarios/checker-vectors.json`, fed to each runner's matcher in a unit test (`tools/checker_vectors.py` is the reference).
 
@@ -1281,11 +1263,8 @@ A `requires` names one of the conditions below (`contract/requires.json`), which
 | `requires` | Passes it may leave out | Claimed by | Where it doesn't hold |
 |---|---|---|---|
 | `the HTTP stack doesn't resend a request after a connection reset` | `socket` | any | A stack that resends a request itself after a connection reset ("Retries, timeouts and deadlines"): the server sees more requests than the SDK made attempts. The in-process transport never resends. |
-| `the HTTP stack gives the raw Retry-After header text` | `socket` | any | A stack that hands the SDK a parsed or normalised `Retry-After` instead of the header's own text, so an obsolete date form reads as a valid one. The in-process transport hands over the scripted text. |
-| `the HTTP stack gives the raw Date header text` | `socket` | .NET | A stack that parses each response header and hands the SDK its canonical form, so an obsolete RFC 850 `Date` reads as a valid IMF-fixdate (.NET Framework's `System.Net.Http`, which has no `NonValidated` view). The in-process transport hands over the scripted text. |
 | `the stack's default HTTP client doesn't follow a redirect` | `socket` | any | A default client that follows the 3xx before the SDK sees it (.NET's `HttpClient`). The in-process transport never follows one. |
 | `the HTTP stack delivers a 407 response` | `socket` | any | A stack that turns a 407 into a network error before the SDK sees it (Node's `fetch`, per the Fetch spec). The in-process transport delivers it. |
-| `the SDK can bound an injected client's time to headers per request` | `socket` | PHP | An injected client whose header phase the SDK can't bound per request: an injected Guzzle 7 client has no header-phase bound except the deadline ("PHP timeout options per client"). |
 | `brotli is importable` | `socket` | Python | Python without the brotli decoder, which httpx2 needs to ask for and decode `br`. |
 | `httpx2 asks for zstd: Python 3.14 or later, or backports.zstd` | `socket` | Python | Python without a zstd decoder, so httpx2 doesn't ask for `zstd`. |
 <!-- END generated: requires -->
@@ -1386,4 +1365,4 @@ The `queue_job` and `testing` examples use:
 
 Python unit tests fake HTTP with `httpx2.MockTransport` via `http_client=` (same API from 2.12.0 to 2.16.2).
 
-Decisions settled at the stub step, PHP timeout measurements and webhook framework check dates are in [DECISIONS.md](DECISIONS.md).
+Decisions settled at the stub step and webhook framework check dates are in [DECISIONS.md](DECISIONS.md).

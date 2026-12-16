@@ -410,8 +410,10 @@ def render_blocking(defaults: dict[str, Any]) -> str:
     ]
     return (
         table(["Operation", "Worst case to the last response headers, defaults"], rows)
-        + "\n\nReading a large body adds time that only the body inactivity limit bounds, "
-        "per gap; a deadline (the native one, or the `deadline` option) is the only total bound."
+        + "\n\nReading a large body adds time beyond the response headers: the body inactivity "
+        "limit bounds each gap without bytes, and the stack's native request timeout and a "
+        "deadline (the native one, or the `deadline` option) bound the attempt and call as the "
+        "SDK's docs page states."
     )
 
 

@@ -294,7 +294,7 @@
           "type": "boolean"
         },
         "timeToHeaders": {
-          "description": "The time-to-headers limit the SDK set on this attempt, from its transport seam.",
+          "description": "The attempt timeout the SDK set on this attempt, from its transport seam.",
           "type": ["number", "null"]
         },
         "at": {

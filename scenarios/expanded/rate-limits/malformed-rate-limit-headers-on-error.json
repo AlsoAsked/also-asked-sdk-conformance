@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "rate-limits/malformed-rate-limit-headers-on-error",
   "title": "An error's rateLimit and credits are absent when their headers are unusable",
-  "description": "A 404 whose X-RateLimit-Reset is 253402300800 and X-AlsoAsked-Credits is `many`: the NotFoundError has requestId and rayId but no rateLimit and no credits, and its status classification is unchanged.",
+  "description": "A 404 whose X-RateLimit-Reset is `many` and X-AlsoAsked-Credits is `many`: the NotFoundError has requestId and rayId but no rateLimit and no credits, and its status classification is unchanged.",
   "contract": ["2.4", "2.10"],
   "tags": ["synthetic"],
   "provenance": {
@@ -67,7 +67,7 @@
           ["X-AlsoAsked-Credits", "many"],
           ["X-RateLimit-Limit", "200"],
           ["X-RateLimit-Remaining", "199"],
-          ["X-RateLimit-Reset", "253402300800"],
+          ["X-RateLimit-Reset", "many"],
           ["CF-Ray", "8f00000000000001-LHR"]
         ]
       }
