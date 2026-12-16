@@ -183,3 +183,58 @@ class HelpersAndPlaceholdersTest(unittest.TestCase):
         self.assertEqual(normalise.mismatches({"a": None}, {"a": "$absent"}), [])
         self.assertEqual(normalise.mismatches({}, {"a": "$absent"}), [])
         self.assertEqual(normalise.mismatches({"a": 1}, {"a": "$absent"}), ["value.a is present"])
+
+
+class StandardDecodingTest(unittest.TestCase):
+    """The reference normaliser follows the standard-number and standard-timestamp rules."""
+
+    def _search(self, **wire: object) -> dict[str, Any]:
+        return normalise.Normaliser().model("Search", {"id": "search", **wire})
+
+    def test_integer_fields_take_the_standard_decoders_integer_only(self) -> None:
+        self.assertEqual(self._search(depth=52)["depth"], 52)
+        self.assertEqual(self._search(depth=2147483647)["depth"], 2147483647)
+        # Integral floats are optional and not pinned, so the reference treats them as missing.
+        self.assertIsNone(self._search(depth=52.0)["depth"])
+        self.assertIsNone(self._search(depth=52.5)["depth"])
+        self.assertIsNone(self._search(depth="52")["depth"])
+        self.assertIsNone(self._search(depth=True)["depth"])
+        self.assertIsNone(self._search(depth=2147483648)["depth"])
+        account = normalise.Normaliser().model(
+            "Account",
+            {
+                "id": "account",
+                "credits": 9223372036854775808,
+                "web_credits": 52,
+                "api_credits": 52.0,
+            },
+        )
+        self.assertEqual(account["credits"], 0)
+        self.assertEqual(account["planCredits"], 52)
+        self.assertEqual(account["payAsYouGoCredits"], 0)
+
+    def test_coordinates_accept_finite_standard_numbers(self) -> None:
+        coordinates = self._search(latitude=52, longitude=-0.1276)["coordinates"]
+        self.assertEqual(coordinates, {"latitude": 52, "longitude": -0.1276})
+        self.assertIsNone(self._search(latitude="52", longitude=0)["coordinates"])
+
+    def test_timestamps_use_the_standard_parser_with_an_offset(self) -> None:
+        self.assertEqual(
+            self._search(created_at="2026-12-01T17:30:00+05:30")["createdAt"],
+            "2026-12-01T12:00:00Z",
+        )
+        self.assertEqual(
+            self._search(created_at="2026-12-01T12:00:00.125Z")["createdAt"],
+            "2026-12-01T12:00:00.125Z",
+        )
+        for value in (
+            "2026-12-01T12:00:00",
+            "2026-12-01",
+            "Tue, 01 Dec 2026 12:00:00 GMT",
+            "2026-02-30T12:00:00Z",
+            1796126400,
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    self._search(created_at=value)["createdAt"], "1970-01-01T00:00:00Z"
+                )

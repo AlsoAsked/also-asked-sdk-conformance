@@ -4,6 +4,20 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
+## [Unreleased]
+
+### Changed
+
+- Integer fields take whatever the standard JSON decoder yields as an integer within the field's type range; anything else decodes as missing, and accepting an integral float is optional and not pinned. Coordinates still accept any finite standard-parser number. The exact-JSON-token rule, token scanners and derived expectations are gone.
+- Timestamps decode with the language's standard RFC 3339 or ISO 8601 parser, with an offset required and the result converted to UTC; parser failures and times the type can't hold decode as missing. Lower case, long fractions, odd offsets and the 0001–9999 range are no longer pinned.
+- Response compression is negotiated and decoded by the HTTP stack. Per-SDK `Accept-Encoding` rules, concatenated gzip members, trailing bytes, missing trailers and a truncated second gzip member are no longer pinned.
+
+### Removed
+
+- `decoding/exact-number-tokens`, the raw exact-token body files, and the integral-float, exponent-form and `1e400` cases of `decoding/wrong-typed-scalars`; deterministic plain-integer, wrong-type, fractional, out-of-range and coordinate cases remain.
+- `decoding/timestamp-forms` cases for lower case, long and one-digit fractions, an extreme offset and the 0001–9999 bounds; `decoding/unusable-timestamps` keeps zone-less, date-only and not-a-string.
+- `wire/compressed-body#gzip-concatenated`, `wire/compressed-body#gzip-trailing-bytes`, `wire/compressed-body-short#gzip-no-trailer`, `wire/compressed-body-short#gzip-second-member-truncated` and the Rust-only `edge/rust-br-on-200`.
+
 ## [contract-v2.0.4] - 2026-12-16
 
 ### Changed

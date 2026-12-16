@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
-from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -16,16 +15,6 @@ def load_json(path: Path) -> Any:  # noqa: ANN401 - JSON documents have no fixed
     """Read a UTF-8 JSON file."""
     with path.open(encoding="utf-8") as handle:
         return json.load(handle)
-
-
-def load_json_exact(path: Path) -> Any:  # noqa: ANN401 - JSON documents have no fixed type
-    """Read a UTF-8 JSON file with fractional/exponent tokens as exact Decimals.
-
-    Integer-field decoding judges integrality and range from the JSON token, not from an
-    IEEE-754 double rounding (CONTRACT.md, "Responses").
-    """
-    with path.open(encoding="utf-8") as handle:
-        return json.load(handle, parse_float=Decimal)
 
 
 def dump_json(value: object) -> str:

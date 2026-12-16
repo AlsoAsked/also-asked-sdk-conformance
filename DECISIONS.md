@@ -18,6 +18,11 @@ CONTRACT.md; this file records how they were reached.
 - 2026-12-07: PHP SDK exceptions implement `__serialize()` keeping message, code, file, line and every error field
   (all scalars, lists or SDK value objects), dropping only `previous` and the trace, and `__unserialize()` restores
   them.
+- 2026-12-16 (sensibleness review): integer fields take the standard JSON decoder's integer within the field's type
+  range and anything else decodes as missing (accepting an integral float is optional and not pinned); timestamps use
+  the language's standard RFC 3339/ISO 8601 parser with an offset required, converted to UTC, and rejected or
+  unrepresentable values decode as missing; response compression is negotiated and decoded by the HTTP stack. This
+  supersedes the exact-JSON-token and hand-parsed timestamp rules recorded above.
 - Locale constants: the pinned spec dropped `cu` and `kp`; `tools/spec.py` fails if a pinned spec lists them again.
 - Model helpers: a Python test asserts each helper is a property, because a bound method is always truthy.
 

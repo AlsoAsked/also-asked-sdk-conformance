@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "wire/compressed-body-short",
   "title": "A compressed 200 body that ends inside its stream gives ApiConnectionError",
-  "description": "The compressed body is cut inside the stream and sent under a Content-Length that matches what is sent, so the HTTP framing is intact and only the decoder can tell the stream is short (the truncated-body fault cuts the framing, which the HTTP stack catches whatever the encoding). The call isn't retried here (maxRetries 0) and ends with a retryable ApiConnectionError. The server fails the session when the request's Accept-Encoding doesn't list the case's encoding. The gzip-second-member-truncated case has a complete first gzip member followed by a second member that starts with the gzip magic and is cut short: a second member that starts another gzip member is decoded as part of the stream, so it is a read failure, not ignored trailing bytes.",
+  "description": "The compressed body is cut inside the stream and sent under a Content-Length that matches what is sent, so the HTTP framing is intact and only the stack's decoder can tell the stream is short (the truncated-body fault cuts the framing, which the HTTP stack catches whatever the encoding). The call isn't retried here (maxRetries 0) and ends with a retryable ApiConnectionError. The HTTP stack negotiates and decodes; the mock server fails the session when the request's Accept-Encoding doesn't allow the case's encoding.",
   "contract": ["2.4", "8a"],
   "tags": ["synthetic", "wire-only"],
   "provenance": {
@@ -103,53 +103,6 @@
     "gzip-half": {
       "description": "Every SDK: half the gzip stream."
     },
-    "gzip-no-trailer": {
-      "description": "Every SDK but TypeScript: the whole gzip stream but its 8-byte CRC and length trailer. Node, Bun and Deno decode gzip inside `fetch` with a lenient final flush, so a stream that lacks only its trailer reads as a whole body and TypeScript has no way to tell; it still detects a stream cut inside its JSON (`gzip-half`).",
-      "exchanges": [
-        {
-          "id": "x1",
-          "step": "s1",
-          "request": {
-            "method": "GET",
-            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "query": {},
-            "body": null,
-            "headers": {
-              "required": {
-                "Accept": "application/json",
-                "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
-                },
-                "X-Api-Key": "$apiKey"
-              },
-              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
-            }
-          },
-          "reply": {
-            "status": 200,
-            "encoding": {
-              "contentEncoding": "gzip",
-              "file": "bodies/encoded/search.json.gz.b64",
-              "cut": {
-                "dropTail": 8
-              }
-            },
-            "fault": "short-encoded-body",
-            "headers": [
-              ["Content-Type", "application/json"],
-              ["X-Request-Id", "req_00000000000000000000000000000001"],
-              ["X-AlsoAsked-Credits", "995"],
-              ["X-RateLimit-Limit", "200"],
-              ["X-RateLimit-Remaining", "199"],
-              ["X-RateLimit-Reset", "1796126700"],
-              ["CF-Ray", "8f00000000000001-LHR"],
-              ["Vary", "Accept-Encoding"]
-            ]
-          }
-        }
-      ],
-      "onlyFor": ["php", "python", "dotnet", "go", "rust"]
-    },
     "br-half": {
       "description": "Python with brotli importable.",
       "exchanges": [
@@ -245,52 +198,6 @@
       ],
       "onlyFor": ["python"],
       "requires": "httpx2 asks for zstd: Python 3.14 or later, or backports.zstd"
-    },
-    "gzip-second-member-truncated": {
-      "description": "Every SDK: a complete first gzip member followed by a second member that starts with the gzip magic and is cut short is a read failure.",
-      "exchanges": [
-        {
-          "id": "x1",
-          "step": "s1",
-          "request": {
-            "method": "GET",
-            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "query": {},
-            "body": null,
-            "headers": {
-              "required": {
-                "Accept": "application/json",
-                "User-Agent": {
-                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
-                },
-                "X-Api-Key": "$apiKey"
-              },
-              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
-            }
-          },
-          "reply": {
-            "status": 200,
-            "encoding": {
-              "contentEncoding": "gzip",
-              "file": "bodies/encoded/search-concat.json.gz.b64",
-              "cut": {
-                "dropTail": 100
-              }
-            },
-            "fault": "short-encoded-body",
-            "headers": [
-              ["Content-Type", "application/json"],
-              ["X-Request-Id", "req_00000000000000000000000000000001"],
-              ["X-AlsoAsked-Credits", "995"],
-              ["X-RateLimit-Limit", "200"],
-              ["X-RateLimit-Remaining", "199"],
-              ["X-RateLimit-Reset", "1796126700"],
-              ["CF-Ray", "8f00000000000001-LHR"],
-              ["Vary", "Accept-Encoding"]
-            ]
-          }
-        }
-      ]
     }
   }
 }

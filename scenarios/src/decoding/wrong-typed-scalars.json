@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "decoding/wrong-typed-scalars",
-  "title": "Wrong-typed scalars, fractional or out-of-range integers decode like missing fields; integral numbers and coordinates whose double value is finite are accepted",
-  "description": "CONTRACT.md, \"Responses\" and \"Decoding\": a wrong-typed scalar, a fractional number in an integer field, or a number outside the field's declared int32/int64 range decodes like a missing field (its manifest default, or null where the field is nullable). Integer fields accept JSON numbers with an integral mathematical value (52, 52.0, 1.1e2) within the declared range; numeric coordinates accept any JSON number whose double value is finite (1e400 is finite JSON but infinite as a double and decodes to null); id still fails when it is missing, null or not a string (decoding/2xx-without-id). s1: Account credits as a string, planCredits as a boolean and payAsYouGoCredits as a fraction all decode to 0, and name, email and planType of wrong types decode to \"\". s2: credits over the int64 maximum and planCredits below the int64 minimum decode to 0, while payAsYouGoCredits 52.0 decodes to 52. s3: Search depth 52.0 decodes to 52. s4-s7: depth 52.5, \"52\", true and 2147483648 (past int32) decode to null. s8: the raw body writes depth as the JSON token 1.1e2 (decodes to 110) and latitude as 1e400 (finite JSON but infinite as a double, so the coordinate decodes like missing and coordinates is null). s9: a Result position list accepts 1, 2.0, 52.0 and 1.1e2 as 1, 2, 52 and 110, and decodes 3.9, \"4\", true, 2147483648, -2147483649 and null to 0. s10: wrong-typed Search and Query scalars decode to their defaults or null: deleted false, cached and language null, term and status \"\", the fallback booleans null, and a non-list results []. s11: a Result's wrong-typed question is \"\", position is [], nullable answerExcerpt is null, aiOverview is false, and non-list aiOverviewHrefs and aiOverviewPageTitles are []. s12: coordinates with a string latitude or a boolean longitude are null. The expected values are checked through the concept normaliser.",
+  "title": "Wrong-typed scalars, fractional or out-of-range integers decode like missing fields; integer numbers and finite coordinates are accepted",
+  "description": "CONTRACT.md, \"Responses\" and \"Decoding\": a wrong-typed scalar, a fractional number in an integer field, or an out-of-range integer decodes like a missing field (its manifest default, or null where the field is nullable); integer fields take whatever the standard decoder yields as an integer within the declared range, and accepting an integral float is optional and not pinned; coordinates accept any finite number the standard decoder yields. id still fails when it is missing, null or not a string (decoding/2xx-without-id). s1: Account credits as a string, planCredits as a boolean and payAsYouGoCredits as a fraction all decode to 0, and name, email and planType of wrong types decode to \"\". s2: credits past the int64 maximum decodes to 0, while planCredits 52 decodes to 52 and payAsYouGoCredits 0 to 0. s3: Search depth 52 decodes to 52. s4-s7: depth 52.5, \"52\", true and 2147483648 (past int32) decode to null. s8: depth 2147483647 (int32 maximum) decodes to 2147483647. s9: a Result position list accepts 1, 2147483647 and -2147483648 and decodes 3.9, \"4\", true, 2147483648, -2147483649 and null to 0. s10: wrong-typed Search and Query scalars decode to their defaults or null: deleted false, cached and language null, term and status \"\", the fallback booleans null, and a non-list results []. s11: a Result's wrong-typed question is \"\", position is [], nullable answerExcerpt is null, aiOverview is false, and non-list aiOverviewHrefs and aiOverviewPageTitles are []. s12: coordinates with a string latitude or a boolean longitude are null. The expected values are checked through the concept normaliser.",
   "contract": ["2.4"],
   "tags": ["synthetic"],
   "provenance": {
@@ -160,12 +160,12 @@
             {
               "op": "replace",
               "path": "/web_credits",
-              "value": -9223372036854775809
+              "value": 52
             },
             {
               "op": "replace",
               "path": "/api_credits",
-              "value": 52.0
+              "value": 0
             }
           ]
         }
@@ -188,7 +188,7 @@
             {
               "op": "replace",
               "path": "/depth",
-              "value": 52.0
+              "value": 52
             }
           ]
         }
@@ -298,7 +298,14 @@
       "reply": {
         "status": 200,
         "body": {
-          "file": "bodies/search-raw-number-tokens.json"
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/depth",
+              "value": 2147483647
+            }
+          ]
         }
       }
     },
@@ -319,7 +326,7 @@
             {
               "op": "replace",
               "path": "/queries/0/results/0/results/1/position",
-              "value": [1, 2.0, 52.0, 110.0, 3.9, "4", true, 2147483648, -2147483649, null]
+              "value": [1, 2147483647, -2147483648, 3.9, "4", true, 2147483648, -2147483649, null]
             }
           ]
         }
@@ -483,8 +490,8 @@
         "value": {
           "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
           "credits": 0,
-          "planCredits": 0,
-          "payAsYouGoCredits": 52
+          "planCredits": 52,
+          "payAsYouGoCredits": 0
         },
         "meta": {
           "requestId": "req_00000000000000000000000000000002",
@@ -544,10 +551,7 @@
       "s8": {
         "value": {
           "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-          "depth": 110,
-          "coordinates": null,
-          "status": "running",
-          "isComplete": false
+          "depth": 2147483647
         },
         "meta": {
           "requestId": "req_00000000000000000000000000000008",
@@ -566,7 +570,7 @@
                   "results": [
                     {},
                     {
-                      "position": [1, 2, 52, 110, 0, 0, 0, 0, 0, 0]
+                      "position": [1, 2147483647, -2147483648, 0, 0, 0, 0, 0, 0]
                     }
                   ]
                 }

@@ -26,8 +26,7 @@ import json
 import math
 import re
 from collections import Counter
-from datetime import UTC, datetime, timedelta, timezone
-from decimal import Decimal
+from datetime import UTC, datetime
 from typing import Any
 
 from tools.common import ROOT, CheckError, load_json
@@ -41,35 +40,23 @@ class MalformedWebhookBodyError(CheckError):
     """An authentic webhook body the SDK can't use: the SDK raises WebhookMalformedBodyError."""
 
 
-MAX_OFFSET_HOURS = 23
-MAX_OFFSET_MINUTES = 59
-RFC3339 = re.compile(
-    r"([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]+))?"
-    r"(?:[Zz]|([+-])([0-9]{2}):([0-9]{2}))"
-)
-
-
 def parse_rfc3339(value: object) -> datetime | None:
     """Return a wire timestamp as a UTC datetime with its fraction truncated to milliseconds.
 
-    None when it isn't an RFC 3339 date-time with `Z` or a numeric offset that names a real date
-    and time: a zone-less or date-only value, another format, or a value that isn't a string
-    decodes as if the field were missing (CONTRACT.md, "Responses").
+    Uses Python's standard ISO 8601 parser (`datetime.fromisoformat`) and converts an aware result
+    to UTC. None when the value isn't a string, has no offset (zone-less or date-only), doesn't
+    parse, or the type can't hold the instant: that decodes as if the field were missing
+    (CONTRACT.md, "Responses").
     """
-    match = RFC3339.fullmatch(value) if isinstance(value, str) else None
-    if match is None:
+    if not isinstance(value, str):
         return None
-    year, month, day, hour, minute, second = (int(part) for part in match.group(1, 2, 3, 4, 5, 6))
-    millis = int((match.group(7) or "0")[:3].ljust(3, "0"))
-    offset = timedelta(0)
-    if match.group(8):
-        offset_hours, offset_minutes = int(match.group(9)), int(match.group(10))
-        if offset_hours > MAX_OFFSET_HOURS or offset_minutes > MAX_OFFSET_MINUTES:
-            return None
-        offset = timedelta(hours=offset_hours, minutes=offset_minutes)
-        offset = -offset if match.group(8) == "-" else offset
     try:
-        moment = datetime(year, month, day, hour, minute, second, millis * 1000, timezone(offset))
+        moment = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        return None
+    try:
         return moment.astimezone(UTC)
     except (ValueError, OverflowError):
         return None
@@ -152,24 +139,13 @@ class Normaliser:
                 return INVALID
             return rfc3339(value) if parse_rfc3339(value) is not None else INVALID
         if kind == "integer":
-            if type(value) is bool:
+            if type(value) is not int:
                 return INVALID
-            if isinstance(value, Decimal):
-                if not value.is_finite() or value != value.to_integral_value():
-                    return INVALID
-                number = int(value)
-            elif isinstance(value, float):
-                if not math.isfinite(value) or not value.is_integer():
-                    return INVALID
-                number = int(value)
-            elif isinstance(value, int):
-                number = value
-            else:
-                return INVALID
+            number = value
             low, high = INT_RANGES.get(field_type.get("format", "int64"), INT_RANGES["int64"])
             return number if low <= number <= high else INVALID
         if kind == "number":
-            if type(value) is bool or not isinstance(value, (int, float, Decimal)):
+            if type(value) is bool or not isinstance(value, (int, float)):
                 return INVALID
             try:
                 double = float(value)

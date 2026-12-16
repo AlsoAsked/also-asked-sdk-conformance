@@ -223,11 +223,6 @@
     },
     {
       "scenario": "decoding/wrong-typed-scalars",
-      "exchange": "x2",
-      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
-    },
-    {
-      "scenario": "decoding/wrong-typed-scalars",
       "exchange": "x3",
       "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
     },
@@ -275,41 +270,6 @@
       "scenario": "decoding/wrong-typed-scalars",
       "exchange": "x12",
       "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
-    },
-    {
-      "scenario": "decoding/exact-number-tokens",
-      "exchange": "x1",
-      "reason": "A raw Search depth token 2147483647 (int32 maximum) beyond the spec maximum of 3, to test the int32 lower/upper bounds (CONTRACT.md, \"Responses\")."
-    },
-    {
-      "scenario": "decoding/exact-number-tokens",
-      "exchange": "x2",
-      "reason": "A raw Search depth token -2147483648 (int32 minimum) below the spec minimum of 1, to test the int32 lower/upper bounds (CONTRACT.md, \"Responses\")."
-    },
-    {
-      "scenario": "decoding/exact-number-tokens",
-      "exchange": "x3",
-      "reason": "A raw Search depth token 2147483647.0000000001 whose double rounds to 2147483647, to test exact-token integrality (CONTRACT.md, \"Responses\")."
-    },
-    {
-      "scenario": "decoding/exact-number-tokens",
-      "exchange": "x4",
-      "reason": "A raw Search depth token 2147483648 past int32 and the spec maximum of 3, to test the declared range (CONTRACT.md, \"Responses\")."
-    },
-    {
-      "scenario": "decoding/exact-number-tokens",
-      "exchange": "x5",
-      "reason": "A raw Account planCredits token -9223372036854775808 (int64 minimum) below the spec minimum of 0, to test the int64 lower bound (CONTRACT.md, \"Responses\")."
-    },
-    {
-      "scenario": "decoding/exact-number-tokens",
-      "exchange": "x6",
-      "reason": "Raw Account credit tokens, including api_credits -9223372036854775809.0 below the spec minimum of 0, to test exact-token int64 range (CONTRACT.md, \"Responses\")."
-    },
-    {
-      "scenario": "decoding/exact-number-tokens",
-      "exchange": "x7",
-      "reason": "A raw Result position item -2147483648 (int32 minimum) below the spec minimum of 1, with exact fractional tokens, to test list-item defaults (CONTRACT.md, \"Responses\")."
     }
   ]
 }
