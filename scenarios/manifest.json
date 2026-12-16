@@ -3371,7 +3371,7 @@
           "name": "sdk-client"
         }
       ],
-      "onlyFor": ["php", "typescript", "dotnet", "python", "go"]
+      "onlyFor": ["python"]
     },
     {
       "id": "requests/user-agent-and-accept-injected",

@@ -7,9 +7,9 @@
       "package": "alsoasked/also-asked-php",
       "import": "AlsoAsked\\Api\\AlsoAskedClient",
       "userAgent": "also-asked-php/<version>",
-      "install": "composer require alsoasked/also-asked-php guzzlehttp/guzzle",
+      "install": "composer require alsoasked/also-asked-php",
       "floor": "PHP 8.3",
-      "runtimes": "PHP 8.3 or later, with Guzzle or symfony/http-client",
+      "runtimes": "PHP 8.3 or later",
       "released": true,
       "packagePaths": ["src/", "composer.json"]
     },

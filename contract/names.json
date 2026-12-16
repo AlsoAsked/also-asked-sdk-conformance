@@ -312,29 +312,15 @@
       "section": "2.2",
       "owner": "type.AlsoAskedClient",
       "cells": {
-        "php": {
-          "symbol": "close"
-        },
-        "typescript": {
-          "symbol": "close"
-        },
-        "dotnet": {
-          "symbol": "Dispose",
-          "note": "IDisposable"
-        },
         "python": {
           "symbol": "close",
           "note": "the client is also a context manager"
         },
         "rust": {
           "note": "dropping the client closes it"
-        },
-        "go": {
-          "symbol": "Close",
-          "signature": "Close() error"
         }
       },
-      "note": "Optional; closes only what the SDK created."
+      "note": "Python only; closes the httpx2 client the SDK created. Other SDKs own no connection and have no close; Rust closes on drop."
     },
     {
       "id": "option.environment",

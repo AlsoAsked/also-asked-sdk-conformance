@@ -136,7 +136,7 @@ unlisted public member.
 | `ctor.fromEnv` | static method | `type.AlsoAskedClient` | `fromEnv` | `fromEnv` | `FromEnvironmentVariables` | `from_env` (class method) | `from_env` | `alsoasked.NewClientFromEnv` (function) top level |
 | `ctor.builder` | static method | `type.AlsoAskedClient` |  |  |  |  | `builder` |  |
 | `prop.environment` | property | `type.AlsoAskedClient` | `environment` (method) | `environment` | `Environment` | `environment` | `environment` (method) | `Environment` (method) |
-| `method.close` | method | `type.AlsoAskedClient` | `close` | `close` | `Dispose`; IDisposable | `close`; the client is also a context manager | dropping the client closes it | `Close` |
+| `method.close` | method | `type.AlsoAskedClient` |  |  |  | `close`; the client is also a context manager | dropping the client closes it |  |
 | `ctor.SearchOptions` | constructor | `type.SearchOptions` | `__construct` |  | `.ctor` |  |  | none: a struct literal, &alsoasked.SearchOptions{Depth: new(3)}; nil for no options |
 | `ctor.ClientOptions` | constructor | `type.ClientOptions` |  |  | `.ctor` |  |  |  |
 | `ctor.Coordinates` | constructor | `model.Coordinates` | `__construct` | an object literal, { latitude, longitude } | `.ctor` | the dataclass constructor, Coordinates(latitude=..., longitude=...), keyword-only | `new` (static method) | a struct literal, &alsoasked.Coordinates{Latitude: 51.5, Longitude: -0.12} |
@@ -475,7 +475,6 @@ unlisted public member.
 | `ctor.fromEnv` | Rust | `Client::from_env() -> Result<Client, Error>` |
 | `ctor.fromEnv` | Go | `NewClientFromEnv(opts ...ClientOption) (*Client, error)` |
 | `ctor.builder` | Rust | `Client::builder(api_key) -> ClientBuilder` |
-| `method.close` | Go | `Close() error` |
 | `op.listSearches` | Rust | `async fn list_searches(&self, page: Option<i64>, count: Option<i64>) -> Result<SearchPage, Error>` |
 | `op.listSearches` | Go | `ListSearches(ctx context.Context, page, count int, opts ...RequestOption) (*SearchPage, error)` |
 | `op.deleteSearch` | Go | `DeleteSearch(ctx context.Context, searchID string, opts ...RequestOption) (*ResponseMeta, error)` |
@@ -574,7 +573,7 @@ unlisted public member.
 | `type.AsyncAlsoAskedClient` | Python only: asyncio client with the same members as AlsoAskedClient. |
 | `ctor.fromEnv` | Reads ALSOASKED_API_KEY and, if set, ALSOASKED_BASE_URL. .NET's name is settled. |
 | `prop.environment` | Read-only. PHP, Rust and Go expose it as a method. Inferred from a known key prefix even with a custom base URL; null (Python None, Go "") when no environment option was given and the key has no known prefix. |
-| `method.close` | Optional; closes only what the SDK created. |
+| `method.close` | Python only; closes the httpx2 client the SDK created. Other SDKs own no connection and have no close; Rust closes on drop. |
 | `option.baseUrl` | .NET BaseUrl is a System.Uri; Go WithBaseURL. |
 | `option.httpClient` | The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust Transport, Go *http.Client. |
 | `type.SearchOptions` | Named type where the language needs one (Go, .NET, PHP); TypeScript exports the options type. |
@@ -705,16 +704,17 @@ unlisted public member.
   `__unserialize()` restoring them (owner, 2026-12-07). Errors carry the search inputs as sent, never headers:
   `SearchInputs` holds the terms and the options the call passed, never the idempotency key, which is the error's own
   `idempotencyKey` (a generated key included).
-- A client is immutable after construction and safe to share across threads and tasks. Closing it is optional and
-  closes only what the SDK created. After `close()` (.NET `Dispose`, Go `Close`) every call on the client raises
-  `ConfigurationError` before sending anything, with a message that says the client is closed, also when the
-  transport is an injected client (`requests/use-after-close`); `newIdempotencyKey` is the one exception: it sends
-  no request and remains usable after close. Rust has no close, since dropping the client closes it.
+- A client is immutable after construction and safe to share across threads and tasks. Only Python has a
+  `close()` (also a context manager): it closes the httpx2 client the SDK created. After `close()` every call on
+  the Python client raises `ConfigurationError` before sending anything, with a message that says the client is
+  closed, also when the transport is an injected client (`requests/use-after-close`); `newIdempotencyKey` is the
+  one exception: it sends no request and remains usable after close. PHP, TypeScript, .NET and Go own no connection
+  and have no close; Rust closes on drop.
   Python docs say to create the client in each worker after a fork.
 - Closing while a call is in flight doesn't interrupt it: a call already in progress when `close()` happens runs to
   completion, including its retries and wait polls. A lazily fetched `iterateSearches` page is a new call, so the
-  next page after `close()` raises `ConfigurationError`. An SDK that owns a transport closes it only after
-  in-flight calls finish.
+  next page after `close()` raises `ConfigurationError`. Python closes its transport only after in-flight calls
+  finish.
 - User-Agent: `also-asked-<lang>/<version> (<runtime>/<version>)`, then a space and `userAgentSuffix` if given, on
   every request, including through an injected client. No other telemetry headers.
 - Proxy and CA trust come from the HTTP stack's defaults; the one supported way to change them is the injected client.
@@ -1912,7 +1912,7 @@ URLs of the same shape. A request's `path` is the path after that base URL.
   `{"$number": "Infinity"}` and `{"$number": "-Infinity"}` for IEEE floating-point values (also as a duration's
   `seconds`, in the client options and the arguments), and (Python only) `{"$set": [...]}` and
   `{"$frozenset": [...]}`. `terms` given as a string is a bare string, not a list.
-- A step may also call `method.close`, which closes the client and returns nothing (`requests/use-after-close`).
+- A step may also call `method.close` (Python only), which closes the client and returns nothing (`requests/use-after-close`).
 - An InvalidArgumentError's `argument` is matched as literal text, a `{concept}` placeholder filled from the SDK's
   names (`{input.terms}`), or `{"pattern": regex}` for a parameter the names table has no row for, such as the search
   ID.

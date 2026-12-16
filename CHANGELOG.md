@@ -9,6 +9,9 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 ### Changed
 
 - The public contract, scenarios, vectors, examples and tooling no longer cite internal planning or review documents or personal account data. Wording only; no contract rule changes.
+- The contract removes `close()` from PHP, TypeScript, .NET and Go; Python keeps it and Rust closes on drop. The webhook scenario `requests/use-after-close` runs only for Python.
+- The PHP install line is `composer require alsoasked/also-asked-php` now that Guzzle is a required dependency.
+- The shared CI template skips `ci-passed` for fork pull requests, and the release template no longer copies the Go-only `GO_SUM` env into every SDK.
 
 ## [contract-v1.12.2] - 2026-12-16
 

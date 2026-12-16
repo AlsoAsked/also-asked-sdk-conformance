@@ -1,11 +1,11 @@
 {
   "schemaVersion": "0.1",
   "id": "requests/use-after-close",
-  "title": "Every call after close() except newIdempotencyKey is a ConfigurationError that says the client is closed, and nothing is sent",
-  "description": "CONTRACT.md, \"Configuration and secrets\": closing is optional, but after it every call on the client raises ConfigurationError before sending anything, with a message that says the client is closed. newIdempotencyKey is the one exception: it sends no request and remains usable after close, so the final step returns a UUID v4. Python raised a bare RuntimeError, which `except AlsoAskedError` misses, and TypeScript and PHP stayed usable; Go and Python returned a key after close while .NET, PHP and TypeScript refused it. The calls cover a GET, the keyed POST of performSearch, a DELETE and the key helper. The injected-client case closes a client built on the stack's default client, which the SDK doesn't close but still refuses to use. Not for Rust, which has no close: dropping the client closes it.",
+  "title": "Every call on the Python client after close() except newIdempotencyKey is a ConfigurationError that says the client is closed, and nothing is sent",
+  "description": "CONTRACT.md, \"Configuration and secrets\": only Python has close(). After close every call on the Python client raises ConfigurationError before sending anything, with a message that says the client is closed. newIdempotencyKey is the one exception: it sends no request and remains usable after close, so the final step returns a UUID v4. The calls cover a GET, the keyed POST of performSearch, a DELETE and the key helper. The injected-client case closes a client built on the stack's default client, which the SDK doesn't close but still refuses to use. PHP, TypeScript, .NET and Go own no connection and have no close; Rust drops the client.",
   "contract": ["2.2", "2.5"],
   "tags": ["local", "synthetic"],
-  "onlyFor": ["php", "typescript", "dotnet", "python", "go"],
+  "onlyFor": ["python"],
   "provenance": {
     "kind": "synthetic",
     "source": "the contract"
