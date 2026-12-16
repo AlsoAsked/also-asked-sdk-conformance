@@ -70,11 +70,9 @@ timeout-minutes: 15
 
 # BEGIN template: install-tools
 - name: Install tools
-  env:
-    GITHUB_TOKEN: ${{ github.token }}
-    MISE_LOCKED_VERIFY_PROVENANCE: "true"
-    MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
-  run: mise install --locked
+  uses: ./.github/actions/install-tools  # zizmor: ignore[self-repository] actionlint rejects the $/ form
+  with:
+    tools: ${{ env.MISE_TOOLS }}
 # END template: install-tools
 
 # BEGIN template: mock-server

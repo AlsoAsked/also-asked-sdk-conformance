@@ -20,8 +20,8 @@ CHANGELOG.md entry.
 - [mock/server.py](mock/server.py): the mock server, one standard-library Python file.
 - [examples/](examples/): one example scenario per runnable SDK example, as a source (`src/`) and expanded
   (`expanded/`).
-- [shared/](shared/): the shared lint configs, the Vale SDK variant and the shared blocks of `mise.toml`,
-  `.editorconfig` and `.gitattributes`.
+- [shared/](shared/): the shared lint configs, the Vale SDK variant, the shared blocks of `mise.toml`,
+  `.editorconfig` and `.gitattributes`, and the `install-tools` composite action under `shared/gh-actions/`.
 - [ci/](ci/): the CI and release templates, the release scripts and the weekly health checks.
 - [tools/](tools/): the repository checks, the README check, the snippet script and the fixture check.
 - [llm-eval/](llm-eval/): the advisory eval protocol and tasks. [checklists/](checklists/): the review checklists.
@@ -148,7 +148,7 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 | `tools/names.py` | here | Write and check `contract/names.json`'s generated rows |
 | `tools/expand.py`, `tools/derive.py`, `tools/references.py`, `tools/decisions.py`, `tools/messages.py`, `tools/normalise.py` | here | Expand scenarios, write the values the reference checks derive into them, and check their references, decisions, messages and normalised values |
 | `tools/review_artefacts.py` | here, cross-SDK review | Render defaults, error tables, scenario verdicts, User-Agents and package contents side by side |
-| `tools/sync_shared.py` | SDK repos and here | Copy and check the shared blocks |
+| `tools/sync_shared.py` | SDK repos and here | Copy and check the shared blocks and the `install-tools` action |
 | `tools/readme_check.py`, `tools/snippets.py` | SDK repos, spec repo | The README template and snippet sync |
 | `tools/docs_tables.py` | spec repo, through `snippets.py` | Render the developer docs' contract tables |
 | `tools/check_all.py` | here | Run every repository check |

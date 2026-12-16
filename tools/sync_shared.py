@@ -5,8 +5,10 @@ Usage, from an SDK repo with this repo mounted at `conformance/`:
     python3 conformance/tools/sync_shared.py --check .     # what each repo's lint job runs
 
 The marked blocks sit between `# BEGIN shared` and `# END shared` in mise.toml, .editorconfig and
-.gitattributes. Whole files: .vale.ini must equal shared/vale/sdk.vale.ini, and outside the
-TypeScript repo biome.json must extend the shared JSON-only config. Standard library only.
+.gitattributes. Whole files: .github/actions/install-tools/action.yml is copied from
+shared/gh-actions/install-tools/action.yml into every repo (this one included), .vale.ini must equal
+shared/vale/sdk.vale.ini, and outside the TypeScript repo biome.json must extend the shared
+JSON-only config. Standard library only.
 """
 
 from __future__ import annotations
@@ -64,6 +66,9 @@ def expected_files(repo: Path, submodule: str) -> dict[Path, str]:
         out[repo / ".vale.ini"] = vale
         if not (repo / "package.json").exists():
             out[repo / "biome.json"] = BIOME_TEMPLATE.format(path=submodule)
+    out[repo / ".github" / "actions" / "install-tools" / "action.yml"] = (
+        SHARED / "gh-actions" / "install-tools" / "action.yml"
+    ).read_text(encoding="utf-8")
     return out
 
 
@@ -88,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         if current == content:
             continue
         if args.write:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8", newline="\n")
         else:
             drift.append(path.relative_to(repo).as_posix())
