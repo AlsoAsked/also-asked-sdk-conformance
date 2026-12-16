@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "wire/compressed-body-short",
   "title": "A compressed 200 body that ends inside its stream gives ApiConnectionError",
-  "description": "The compressed body is cut inside the stream and sent under a Content-Length that matches what is sent, so the HTTP framing is intact and only the decoder can tell the stream is short (the truncated-body fault cuts the framing, which the HTTP stack catches whatever the encoding). The call isn't retried here (maxRetries 0) and ends with a retryable ApiConnectionError. The server fails the session when the request's Accept-Encoding doesn't list the case's encoding.",
+  "description": "The compressed body is cut inside the stream and sent under a Content-Length that matches what is sent, so the HTTP framing is intact and only the decoder can tell the stream is short (the truncated-body fault cuts the framing, which the HTTP stack catches whatever the encoding). The call isn't retried here (maxRetries 0) and ends with a retryable ApiConnectionError. The server fails the session when the request's Accept-Encoding doesn't list the case's encoding. The gzip-second-member-truncated case has a complete first gzip member followed by a second member that starts with the gzip magic and is cut short: a second member that starts another gzip member is decoded as part of the stream, so it is a read failure, not ignored trailing bytes.",
   "contract": ["2.4", "8a"],
   "tags": ["synthetic", "wire-only"],
   "provenance": {
@@ -140,6 +140,32 @@
       ],
       "onlyFor": ["python"],
       "requires": "httpx2 asks for zstd: Python 3.14 or later, or backports.zstd"
+    },
+    "gzip-second-member-truncated": {
+      "description": "Every SDK: a complete first gzip member followed by a second member that starts with the gzip magic and is cut short is a read failure.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {}
+          },
+          "reply": {
+            "status": 200,
+            "encoding": {
+              "contentEncoding": "gzip",
+              "file": "bodies/encoded/search-concat.json.gz.b64",
+              "cut": {
+                "dropTail": 100
+              }
+            },
+            "headers": [["Vary", "Accept-Encoding"]],
+            "fault": "short-encoded-body"
+          }
+        }
+      ]
     }
   },
   "client": {

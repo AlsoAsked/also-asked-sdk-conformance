@@ -27,6 +27,7 @@ import math
 import re
 from collections import Counter
 from datetime import UTC, datetime, timedelta, timezone
+from decimal import Decimal
 from typing import Any
 
 from tools.common import ROOT, CheckError, load_json
@@ -151,22 +152,30 @@ class Normaliser:
                 return INVALID
             return rfc3339(value) if parse_rfc3339(value) is not None else INVALID
         if kind == "integer":
-            if type(value) is bool or not isinstance(value, (int, float)):
+            if type(value) is bool:
                 return INVALID
-            if isinstance(value, float):
+            if isinstance(value, Decimal):
+                if not value.is_finite() or value != value.to_integral_value():
+                    return INVALID
+                number = int(value)
+            elif isinstance(value, float):
                 if not math.isfinite(value) or not value.is_integer():
                     return INVALID
                 number = int(value)
-            else:
+            elif isinstance(value, int):
                 number = value
+            else:
+                return INVALID
             low, high = INT_RANGES.get(field_type.get("format", "int64"), INT_RANGES["int64"])
             return number if low <= number <= high else INVALID
         if kind == "number":
-            if type(value) is bool or not isinstance(value, (int, float)):
+            if type(value) is bool or not isinstance(value, (int, float, Decimal)):
                 return INVALID
-            if isinstance(value, float) and not math.isfinite(value):
+            try:
+                double = float(value)
+            except (OverflowError, ValueError):
                 return INVALID
-            return value
+            return double if math.isfinite(double) else INVALID
         return value
 
     def _item(self, field_type: dict[str, Any], item: object) -> object:

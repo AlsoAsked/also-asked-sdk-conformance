@@ -1,0 +1,334 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/exact-number-tokens",
+  "title": "Integer-range and integrality checks use the exact JSON number token, and coordinates use the double value",
+  "description": "CONTRACT.md, \"Responses\" and \"Decoding\": a wrong-typed scalar, a fractional number in an integer field, or a number outside the field's declared int32/int64 range decodes like a missing field; whether a JSON number is integral and in range is judged from its exact JSON token, not from its IEEE-754 double rounding; numeric coordinates accept any JSON number whose double value is finite. The replies are raw body files so the exact tokens reach the SDK unchanged. s1-s4: Search depth 2147483647 and -2147483648 are accepted int32 values; 2147483647.0000000001 (whose nearest double is 2147483647) is not integral and 2147483648 is past int32, so both decode to null. s5: Account credits 9223372036854775807 and planCredits -9223372036854775808 are accepted int64 bounds. s6: credits 52.0000000000000001 is not integral, while planCredits 9223372036854775808.0 and payAsYouGoCredits -9223372036854775809.0 are past int64, so all three decode to 0. s7: a Result position list accepts 2147483647 and -2147483648 and decodes the non-integral tokens 52.0000000000000001 and 2147483647.0000000001 to 0. s8: latitude 1.7976931348623157e308 has a finite double value, so the coordinates are kept. s9: latitude 1e400 is finite JSON but infinite as a double, so it decodes like missing and coordinates is null. The expected values are checked through the concept normaliser.",
+  "contract": ["2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "CONTRACT.md \"Responses\" and \"Decoding\"; follow-up review 2026-12-16 (F3-F6)"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s3",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s4",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s5",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s6",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s7",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s8",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s9",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/exact/search-depth-2147483647.json"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/exact/search-depth-minus-2147483648.json"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/exact/search-depth-2147483647-fraction.json"
+        }
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s4",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/exact/search-depth-2147483648.json"
+        }
+      }
+    },
+    {
+      "id": "x5",
+      "step": "s5",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/exact/account-int64-bounds.json"
+        }
+      }
+    },
+    {
+      "id": "x6",
+      "step": "s6",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/exact/account-int64-rejected.json"
+        }
+      }
+    },
+    {
+      "id": "x7",
+      "step": "s7",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/exact/search-position-int32-bounds.json"
+        }
+      }
+    },
+    {
+      "id": "x8",
+      "step": "s8",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/exact/search-coordinates-finite-double.json"
+        }
+      }
+    },
+    {
+      "id": "x9",
+      "step": "s9",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/exact/search-coordinates-infinite-double.json"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "depth": 2147483647
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "depth": -2147483648
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s3": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "depth": null
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000003",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s4": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "depth": null
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000004",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s5": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
+          "credits": 9223372036854775807,
+          "planCredits": -9223372036854775808
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000005",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s6": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
+          "credits": 0,
+          "planCredits": 0,
+          "payAsYouGoCredits": 0
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000006",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s7": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "queries": [
+            {
+              "results": [
+                {
+                  "results": [
+                    {},
+                    {
+                      "position": [2147483647, -2147483648, 0, 0]
+                    }
+                  ]
+                }
+              ]
+            },
+            {},
+            {}
+          ]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000007",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s8": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "coordinates": {
+            "latitude": 1.7976931348623157e308,
+            "longitude": -0.1276
+          }
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000008",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s9": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "coordinates": null
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000009",
+          "absent": ["idempotencyKey"]
+        }
+      }
+    }
+  }
+}

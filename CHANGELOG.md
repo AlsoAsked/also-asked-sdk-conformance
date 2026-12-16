@@ -4,6 +4,42 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
+## [contract-v1.12.0] - 2026-12-16
+
+Follow-up review fixes for the 2026-12-16 comparison. A minor release (CONTRACT.md, "Versions"): it adds required
+results for the new scenarios and corrections that change Python, PHP and Go behaviour. Each SDK ships it in at
+least a minor release.
+
+### Added
+
+- `decoding/exact-number-tokens`, using raw body files: int32 bounds (`2147483647`, `-2147483648`) accepted and
+  exact fractional/overflow tokens (`2147483647.0000000001`, `2147483648`) decoded as missing; int64 bounds
+  (`9223372036854775807`, `-9223372036854775808`) accepted and exact fractional/overflow tokens
+  (`52.0000000000000001`, `9223372036854775808.0`, `-9223372036854775809.0`) decoded to 0; position list items at
+  int32 bounds and exact fractional tokens; coordinate `1.7976931348623157e308` accepted and `1e400` decoded as null.
+- `wire/compressed-body-short#gzip-second-member-truncated`: a complete gzip member followed by a second member
+  that starts with the gzip magic and is cut short is a read failure (`ApiConnectionError`).
+- `wire/empty-compressed-body`: a DELETE 204 with `Content-Encoding: gzip` and no body bytes succeeds and returns
+  the DELETE's `ResponseMeta`; the empty body isn't decompressed or rejected.
+
+### Changed
+
+- CONTRACT.md states that redaction applies only where server-controlled text becomes error text, while successful
+  response values and metadata are returned as received and never rewritten; that an empty body stays empty even
+  when `Content-Encoding` names an encoding; that Go sets and decodes `Accept-Encoding: gzip` itself while
+  TypeScript lets the stack decode; that trailing bytes not starting another gzip member are ignored but a
+  truncated or corrupt second gzip member is a read failure; that integer integrality and range are judged from the
+  exact JSON token, not a double rounding; that coordinates accept any JSON number whose double value is finite;
+  and that a null or wrong-typed scalar list item decodes to its item type's default.
+- **Correction:** integer-field integrality and range are judged from the exact JSON number token and coordinates
+  from their double value, and list items decode individually to their item type's default; Python, PHP and Go
+  decoding follows these rules.
+- **Correction:** Go sets `Accept-Encoding: gzip` itself, including with an injected transport and overriding
+  `DisableCompression`, and decodes the body itself after the bounded read; an empty compressed body stays empty,
+  and a second gzip member that starts with the magic and is truncated or corrupt is a read failure.
+- `tools/normalise.py` and `tools/decisions.py` parse raw JSON body files with exact decimal tokens for integer
+  checks and decode coordinates from their double value.
+
 ## [contract-v1.11.0] - 2026-12-16
 
 ### Added

@@ -39,6 +39,7 @@ from tools.common import (
     headers_delayed_out,
     is_idempotency_conflict,
     load_json,
+    load_json_exact,
     new_page,
 )
 from tools.normalise import Normaliser, mismatches, webhook_event
@@ -100,7 +101,7 @@ def _json_body(reply: dict[str, Any]) -> object:
     if isinstance(body, dict) and "json" in body:
         return body["json"]
     if isinstance(body, dict) and "file" in body and str(body["file"]).endswith(".json"):
-        return load_json(ROOT / "scenarios" / body["file"])
+        return load_json_exact(ROOT / "scenarios" / body["file"])
     encoding = reply.get("encoding")
     if isinstance(encoding, dict):
         return encoded_json(reply)

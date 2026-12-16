@@ -49,6 +49,42 @@
       "of": "search.json",
       "made": "Python gzip.compress(compresslevel=9, mtime=0) of search.json plus three trailing zero bytes, then base64 -w 76",
       "sha256": "c453250839c78cc187629373b36c671ad682de27ae21d82ec6385042b384e1ee"
+    },
+    "exact/search-depth-2147483647.json": {
+      "made": "Python json.dumps of the search-running fixture with depth written as the raw JSON token 2147483647, no trailing newline",
+      "sha256": "12c23303d699751200da5910b21ea6f5a7878444a98c30781f4654d684dc00ec"
+    },
+    "exact/search-depth-minus-2147483648.json": {
+      "made": "Python json.dumps of the search-running fixture with depth written as the raw JSON token -2147483648, no trailing newline",
+      "sha256": "d90c99142989a6ead965ff098329a24cf926fba5877c2779511edb51b1a164b5"
+    },
+    "exact/search-depth-2147483647-fraction.json": {
+      "made": "Python json.dumps of the search-running fixture with depth written as the raw JSON token 2147483647.0000000001, no trailing newline",
+      "sha256": "242c73131e52f2b7c437387eb823e2ee404b3e072cbee86c41be34bd75374c2d"
+    },
+    "exact/search-depth-2147483648.json": {
+      "made": "Python json.dumps of the search-running fixture with depth written as the raw JSON token 2147483648, no trailing newline",
+      "sha256": "df4b69eb29bff2b9be1554b560f31d3db77b331ac50440b29f68d6a7a1a8a952"
+    },
+    "exact/account-int64-bounds.json": {
+      "made": "Python json.dumps of the account fixture with credits written as 9223372036854775807 and web_credits as -9223372036854775808, no trailing newline",
+      "sha256": "937b9d80098dc41dfdd1880ecbb0fbac30a3d30e8d8b8a75fc6b72f28624f3b3"
+    },
+    "exact/account-int64-rejected.json": {
+      "made": "Python json.dumps of the account fixture with credits written as 52.0000000000000001, web_credits as 9223372036854775808.0 and api_credits as -9223372036854775809.0, no trailing newline",
+      "sha256": "e0d50bc2f7f7f081d57375fabc2685c114276d632a1e347ef10cc4fd5a10a44e"
+    },
+    "exact/search-position-int32-bounds.json": {
+      "made": "Python json.dumps of the search fixture with the leaf Result position written as [2147483647,-2147483648,52.0000000000000001,2147483647.0000000001], no trailing newline",
+      "sha256": "90a9f392d6a7f004dbe633f946150690536e40b113457bfdb80c6577e57864fd"
+    },
+    "exact/search-coordinates-finite-double.json": {
+      "made": "Python json.dumps of the search-running fixture with latitude written as the raw JSON token 1.7976931348623157e308, no trailing newline",
+      "sha256": "7cadd68403913e8870b3dd491b65bb51484fc84004f732784708fcb9480f5402"
+    },
+    "exact/search-coordinates-infinite-double.json": {
+      "made": "Python json.dumps of the search-running fixture with latitude written as the raw JSON token 1e400, no trailing newline",
+      "sha256": "b30409504b348c63928a807e3b111b5a159ac5b2728e52715b5bcf466e818db3"
     }
   }
 }

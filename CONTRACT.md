@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.11.0`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.12.0`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -688,7 +688,10 @@ unlisted public member.
   `traceback.format_exception`; .NET `ToString()`; Rust `{:?}`; Go `%+v`; TypeScript `util.inspect` and
   `JSON.stringify`. For .NET the conformance-checked form is `ToString()`: a caller-supplied cause or exception's
   own `Message` is the caller's and the SDK doesn't rewrite it, while the checked SDK string forms (including the
-  outer `ToString()` of the chain) redact the key.
+  outer `ToString()` of the chain) redact the key. Redaction applies only where server-controlled text becomes
+  error text; successful response values and metadata are returned as received and are never rewritten. An error
+  nonetheless never contains the API key or the webhook signing key in any string, debug, JSON or pickled form (the
+  forms checked above).
 - Transport exceptions hold the request with its `X-Api-Key`, so Python keeps the stack's exception only as
   `__cause__`, never in an attribute. PHP keeps no stack exception that holds the request: `previous` is a
   request-free copy that keeps the original class name and message, so the key never reaches any string or debug
@@ -837,16 +840,21 @@ callers to set `AllowAutoRedirect = false`.
 
 - Compression: PHP sends `Accept-Encoding: gzip` when ext-zlib is loaded and decodes only when the response says
   `Content-Encoding: gzip` and the body starts with `1f 8b`. .NET sends `Accept-Encoding: gzip` on every request and
-  wraps the stream in GZipStream when the response still carries `Content-Encoding: gzip`. Go and TypeScript never
-  set the header; the stack negotiates and decodes. Python never sets it either, but httpx2 builds it from the
-  decoders it can import (`zstd` with Python 3.14 or later, or with backports.zstd) and the SDK decodes the body
-  itself, so the SDK decodes every encoding httpx2 asks for. A runner gates each encoding case on what the runtime
-  asks for, as the API answers, never on what the SDK can decode. Rust enables reqwest's `gzip` feature only, and a
-  response that still has `Content-Encoding` (a `br` 200, say) is an `UnexpectedResponseError`, never retried, whose
-  message names the encoding (`edge/rust-br-on-200`). Every SDK does the same for a 2xx whose `Content-Encoding` it
-  can't decode, whatever its stack does with the bytes (`edge/unknown-content-encoding-on-200`). Concatenated gzip
-  members decode as one stream, and trailing bytes after a complete gzip member are ignored
-  (`wire/compressed-body#gzip-concatenated`, `wire/compressed-body#gzip-trailing-bytes`).
+  wraps the stream in GZipStream when the response still carries `Content-Encoding: gzip`. Go sets
+  `Accept-Encoding: gzip` itself, including with an injected transport and overriding `DisableCompression`, and
+  decodes the body itself after the bounded read. TypeScript never sets the header; the stack negotiates and
+  decodes. Python never sets it either, but httpx2 builds it from the decoders it can import (`zstd` with Python
+  3.14 or later, or with backports.zstd) and the SDK decodes the body itself, so the SDK decodes every encoding
+  httpx2 asks for. A runner gates each encoding case on what the runtime asks for, as the API answers, never on what
+  the SDK can decode. Rust enables reqwest's `gzip` feature only, and a response that still has `Content-Encoding` (a
+  `br` 200, say) is an `UnexpectedResponseError`, never retried, whose message names the encoding
+  (`edge/rust-br-on-200`). Every SDK does the same for a 2xx whose `Content-Encoding` it can't decode, whatever its
+  stack does with the bytes (`edge/unknown-content-encoding-on-200`). An empty body stays empty even when
+  `Content-Encoding` names an encoding: a 204 or other empty successful response isn't decompressed and doesn't fail
+  decoding (`wire/empty-compressed-body`). Concatenated gzip members decode as one stream. After a complete gzip
+  member, bytes that do not start another gzip member are ignored; a second member that starts with the gzip magic
+  (`1f 8b`) and is truncated or corrupt is a read failure (`wire/compressed-body#gzip-concatenated`,
+  `wire/compressed-body#gzip-trailing-bytes`, `wire/compressed-body-short#gzip-second-member-truncated`).
 - TypeScript can't see a gzip stream that is whole but for its trailer, because Node, Bun and Deno decode inside
   `fetch` with a lenient final flush, so `wire/compressed-body-short#gzip-no-trailer` isn't run for it. It still
   treats a compressed 2xx body that stops inside its JSON document as a cut-off transfer (`gzip-half`).
@@ -854,10 +862,15 @@ callers to set `AllowAutoRedirect = false`.
   become empty lists. A 2xx never fails on a missing or null field other than `id`; "Decoding" states what each
   missing field decodes to. A wrong-typed scalar, a fractional number in an integer field, or a number outside the
   field's declared int32/int64 range decodes like a missing field (its manifest default, or null where the field is
-  nullable). Integer fields accept JSON numbers with an integral mathematical value (`52`, `52.0`, `1.1e2`) within the
-  declared range; numeric coordinates accept any finite JSON number. An `id` (of a search, the account or a history
-  item) that is missing, null or not a JSON string fails the call with `UnexpectedResponseError`
-  (`decoding/2xx-without-id`; `decoding/wrong-typed-scalars`).
+  nullable). Whether a JSON number is integral and within an integer field's range is judged from its exact JSON
+  token, not from its IEEE-754 double rounding: `2147483647.0000000001` is not integral for an int32 field, and
+  `9223372036854775808.0` is out of int64 range. Integer fields accept JSON numbers with an integral mathematical
+  value (`52`, `52.0`, `1.1e2`) within the declared range; numeric coordinates accept any JSON number whose double
+  value is finite (`1.7976931348623157e308`; `1e400` is finite JSON but infinite as a double and decodes to null).
+  A null or wrong-typed scalar list item decodes to its item type's default (`0`, `""`, `false`, and so on), not the
+  list's default. An `id` (of a search, the account or a history item) that is missing, null or not a JSON string
+  fails the call with `UnexpectedResponseError` (`decoding/2xx-without-id`; `decoding/wrong-typed-scalars`,
+  `decoding/exact-number-tokens`).
 - A 2xx body that starts with a UTF-8 byte order mark isn't JSON text: an `UnexpectedResponseError`, as for a webhook
   body, even when the stack's decoder would strip it (`decoding/2xx-with-bom`).
 - A timestamp decodes only from an RFC 3339 date-time with `Z` or a numeric offset (`2026-12-01T12:00:00Z`,
@@ -918,11 +931,14 @@ strings and enums, `false`, `0`, an empty list, and the Unix epoch `1970-01-01T0
 non-nullable in the model. A null where the spec doesn't allow one decodes the same way, and so does a timestamp
 that isn't an RFC 3339 date-time with an offset ("Responses"). `id` is the one exception: without it, or when it
 isn't a JSON string, decoding fails with `UnexpectedResponseError`. A wrong-typed scalar, a fractional number in an
-integer field, or a number outside the field's declared int32/int64 range decodes like a missing field; integer
-fields accept JSON numbers with an integral mathematical value (`52`, `52.0`, `1.1e2`) within the declared range, and
-numeric coordinates accept any finite JSON number ("Responses"; `decoding/wrong-typed-scalars`). The webhook
-envelope's `eventId`, `type` and `environment` are null for a v1 body. Lists decode null and absent to an empty
-list.
+integer field, or a number outside the field's declared int32/int64 range decodes like a missing field; whether a
+JSON number is integral and in range is judged from its exact JSON token, not from its IEEE-754 double rounding.
+Integer fields accept JSON numbers with an integral mathematical value (`52`, `52.0`, `1.1e2`) within the declared
+range, and numeric coordinates accept any JSON number whose double value is finite ("Responses";
+`decoding/wrong-typed-scalars`, `decoding/exact-number-tokens`). A null or wrong-typed scalar list item decodes to
+its item type's default (`0`, `""`, `false`, and so on), not the list's default ("Responses";
+`decoding/wrong-typed-scalars` s9). The webhook envelope's `eventId`, `type` and `environment` are null for a v1
+body. Lists decode null and absent to an empty list.
 
 <!-- BEGIN generated: decoding -->
 | Model | Field | Wire | Type | Null on the wire | Always present | Missing decodes to | Note |
