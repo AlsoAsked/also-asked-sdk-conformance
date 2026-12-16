@@ -40,8 +40,10 @@ class ReleaseScriptsTest(unittest.TestCase):
         self.assertEqual(
             ci_green.conformance_jobs_of("AlsoAsked/also-asked-go"), ["test (Go 1.27)"]
         )
-        with self.assertRaises(common.ReleaseError):
-            ci_green.conformance_jobs_of("AlsoAsked/also-asked-rust")
+        self.assertEqual(
+            ci_green.conformance_jobs_of("AlsoAsked/also-asked-rust"),
+            ["conformance results", "coverage"],
+        )
         self.assertEqual(
             ci_green.conformance_jobs_of("AlsoAsked/also-asked-python"), ["test (3.15.2)"]
         )
