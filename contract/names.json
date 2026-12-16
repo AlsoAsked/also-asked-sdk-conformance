@@ -90,7 +90,7 @@
       "constructor": "constructor named arguments",
       "clientOptions": "named arguments of the constructor and fromEnv()",
       "searchOptions": "SearchOptions (final readonly, named arguments)",
-      "callOptions": "named arguments (waitTimeout:, deadline:)",
+      "callOptions": "named arguments (waitTimeout:, deadline:, requestTimeout:, maxRetries:, maxRetryWait:)",
       "errors": "exceptions in AlsoAsked\\Api\\Exception, all extending AlsoAskedException",
       "localeConstants": "backed enum cases Language::ZhCN",
       "webhookHelpers": "static Webhooks::verify()",
@@ -101,7 +101,7 @@
       "constructor": "new AlsoAskedClient(apiKey, options?)",
       "clientOptions": "ClientOptions object",
       "searchOptions": "one options object: search inputs plus waitTimeout and signal",
-      "callOptions": "fields of the options object",
+      "callOptions": "fields of the options object (signal, waitTimeout, requestTimeout, maxRetries, maxRetryWait)",
       "errors": "classes extending AlsoAskedError, each with a Symbol.for brand",
       "localeConstants": "Language.ZH_CN (const object)",
       "webhookHelpers": "verifyWebhook() and its web-request overload",
@@ -112,7 +112,7 @@
       "constructor": "new AlsoAskedClient(apiKey, options)",
       "clientOptions": "AlsoAskedClientOptions (settable properties, copied at construction)",
       "searchOptions": "SearchOptions (settable properties, copied per call)",
-      "callOptions": "parameters (TimeSpan? waitTimeout, CancellationToken cancellationToken)",
+      "callOptions": "parameters (waitTimeout, cancellationToken, requestTimeout, maxRetries, maxRetryWait)",
       "errors": "exceptions extending AlsoAskedException",
       "localeConstants": "Language.ZhCN",
       "webhookHelpers": "static Webhooks.Verify() and Webhooks.VerifyAsync()",
@@ -123,7 +123,7 @@
       "constructor": "AlsoAskedClient(api_key, *, ...)",
       "clientOptions": "keyword-only arguments",
       "searchOptions": "keyword-only arguments of perform_search() and start_search()",
-      "callOptions": "keyword-only arguments (wait_timeout, deadline)",
+      "callOptions": "keyword-only arguments (wait_timeout, deadline, request_timeout, max_retries, max_retry_wait)",
       "errors": "exceptions extending AlsoAskedError",
       "localeConstants": "Language.ZH_CN (StrEnum-like constants)",
       "webhookHelpers": "verify_webhook()",
@@ -134,7 +134,7 @@
       "constructor": "Client::new(api_key) and Client::builder(api_key)",
       "clientOptions": "ClientBuilder methods",
       "searchOptions": "request builder methods, awaited through IntoFuture",
-      "callOptions": "request builder methods (.wait_timeout(), .deadline())",
+      "callOptions": "request builder methods (.wait_timeout(), .deadline()); Client methods (with_request_timeout, with_max_retries, with_max_retry_wait)",
       "errors": "alsoasked::Error with error.kind() -> ErrorKind",
       "localeConstants": "Language::ZH_CN (associated constants on an open newtype)",
       "webhookHelpers": "verify_webhook()",
@@ -145,7 +145,7 @@
       "constructor": "alsoasked.NewClient(apiKey, opts ...ClientOption)",
       "clientOptions": "functional ClientOption values (WithBaseURL...)",
       "searchOptions": "*SearchOptions struct (nil for none)",
-      "callOptions": "WaitOption for the wait calls, RequestOption elsewhere",
+      "callOptions": "call options (WithCallRequestTimeout, WithCallMaxRetries, WithCallMaxRetryWait, WithWaitTimeout) usable on every method",
       "errors": "*APIError for responses, Err... sentinels for errors.Is, typed errors for errors.As; no catch-all",
       "localeConstants": "alsoasked.LanguageZhCN",
       "webhookHelpers": "VerifyWebhook() and VerifyWebhookRequest()",
@@ -596,6 +596,45 @@
           "note": "returns a ClientOption"
         }
       }
+    },
+    {
+      "id": "option.logger",
+      "kind": "client option",
+      "owner": "ctor.new",
+      "cells": {
+        "php": {
+          "symbol": "logger",
+          "kind": "named argument",
+          "alsoOwners": ["ctor.fromEnv"]
+        },
+        "typescript": {
+          "symbol": "logger",
+          "kind": "property",
+          "owner": "type.ClientOptions"
+        },
+        "dotnet": {
+          "symbol": "Logger",
+          "kind": "property",
+          "owner": "type.ClientOptions"
+        },
+        "python": {
+          "symbol": "logger",
+          "kind": "keyword argument",
+          "alsoOwners": ["ctor.fromEnv"]
+        },
+        "rust": {
+          "symbol": "logger",
+          "kind": "method",
+          "owner": "type.ClientBuilder"
+        },
+        "go": {
+          "symbol": "alsoasked.WithLogger",
+          "kind": "function",
+          "owner": null,
+          "note": "returns a ClientOption"
+        }
+      },
+      "note": "Optional logging hook for human-readable diagnostics; never includes the API key or the webhook signing key. Default: none."
     },
     {
       "id": "op.getAccount",
@@ -1229,6 +1268,219 @@
         }
       },
       "alsoOwners": ["op.performSearch"]
+    },
+    {
+      "id": "call.requestTimeout",
+      "kind": "call option",
+      "owner": "op.getAccount",
+      "cells": {
+        "php": {
+          "symbol": "requestTimeout",
+          "kind": "named argument",
+          "alsoOwners": [
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.waitForSearch",
+            "helper.iterateSearches"
+          ]
+        },
+        "typescript": {
+          "symbol": "requestTimeout",
+          "kind": "option property",
+          "alsoOwners": [
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.waitForSearch",
+            "helper.iterateSearches"
+          ]
+        },
+        "dotnet": {
+          "symbol": "requestTimeout",
+          "kind": "parameter",
+          "alsoOwners": [
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.waitForSearch",
+            "helper.iterateSearches"
+          ]
+        },
+        "python": {
+          "symbol": "request_timeout",
+          "kind": "keyword argument",
+          "alsoOwners": [
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.waitForSearch",
+            "helper.iterateSearches"
+          ]
+        },
+        "rust": {
+          "symbol": "with_request_timeout",
+          "kind": "method",
+          "owner": "type.AlsoAskedClient"
+        },
+        "go": {
+          "symbol": "alsoasked.WithCallRequestTimeout",
+          "kind": "function",
+          "owner": null,
+          "note": "returns a call option"
+        }
+      },
+      "note": "Per-call override of the client's requestTimeout; applies only to this call, including its retries and polls."
+    },
+    {
+      "id": "call.maxRetries",
+      "kind": "call option",
+      "owner": "op.getAccount",
+      "cells": {
+        "php": {
+          "symbol": "maxRetries",
+          "kind": "named argument",
+          "alsoOwners": [
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.waitForSearch",
+            "helper.iterateSearches"
+          ]
+        },
+        "typescript": {
+          "symbol": "maxRetries",
+          "kind": "option property",
+          "alsoOwners": [
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.waitForSearch",
+            "helper.iterateSearches"
+          ]
+        },
+        "dotnet": {
+          "symbol": "maxRetries",
+          "kind": "parameter",
+          "alsoOwners": [
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.waitForSearch",
+            "helper.iterateSearches"
+          ]
+        },
+        "python": {
+          "symbol": "max_retries",
+          "kind": "keyword argument",
+          "alsoOwners": [
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.waitForSearch",
+            "helper.iterateSearches"
+          ]
+        },
+        "rust": {
+          "symbol": "with_max_retries",
+          "kind": "method",
+          "owner": "type.AlsoAskedClient"
+        },
+        "go": {
+          "symbol": "alsoasked.WithCallMaxRetries",
+          "kind": "function",
+          "owner": null,
+          "note": "returns a call option"
+        }
+      },
+      "note": "Per-call override of the client's maxRetries; applies only to this call."
+    },
+    {
+      "id": "call.maxRetryWait",
+      "kind": "call option",
+      "owner": "op.getAccount",
+      "cells": {
+        "php": {
+          "symbol": "maxRetryWait",
+          "kind": "named argument",
+          "alsoOwners": [
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.waitForSearch",
+            "helper.iterateSearches"
+          ]
+        },
+        "typescript": {
+          "symbol": "maxRetryWait",
+          "kind": "option property",
+          "alsoOwners": [
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.waitForSearch",
+            "helper.iterateSearches"
+          ]
+        },
+        "dotnet": {
+          "symbol": "maxRetryWait",
+          "kind": "parameter",
+          "alsoOwners": [
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.waitForSearch",
+            "helper.iterateSearches"
+          ]
+        },
+        "python": {
+          "symbol": "max_retry_wait",
+          "kind": "keyword argument",
+          "alsoOwners": [
+            "op.listSearches",
+            "op.getSearch",
+            "op.deleteSearch",
+            "op.performSearch",
+            "op.startSearch",
+            "helper.waitForSearch",
+            "helper.iterateSearches"
+          ]
+        },
+        "rust": {
+          "symbol": "with_max_retry_wait",
+          "kind": "method",
+          "owner": "type.AlsoAskedClient"
+        },
+        "go": {
+          "symbol": "alsoasked.WithCallMaxRetryWait",
+          "kind": "function",
+          "owner": null,
+          "note": "returns a call option"
+        }
+      },
+      "note": "Per-call override of the client's maxRetryWait; applies only to this call."
     },
     {
       "id": "call.deadline",

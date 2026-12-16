@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.12.3`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v2.0.0`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -16,22 +16,20 @@ the same. A cell marked `(p)` is a recommendation that awaits the owner's review
 
 A contract change is one commit that updates this file, the JSON sources and the scenarios together, plus a
 `CHANGELOG.md` entry. Contract versions are tags in full SemVer, `contract-vX.Y.Z`, from `contract-v1.0.0` at the
-freeze.
+freeze. SDK versions are independent of contract versions: no contract change forces an SDK version bump, and each
+SDK's next release pins the contract tag it builds against. SDK SemVer follows the SDK's own public API and
+behaviour.
 
-- Patch: test-only, wording, shared-config or release-script changes that neither an SDK nor a conformance runner
-  must act on. No SDK release is needed; each SDK's next release pins it.
-- Minor: an addition, such as a new optional behaviour, option, field, error subtype or response enum value. A
-  change a conformance runner must adopt before its SDK can move its pin (a new scenario field, a change to the
-  results format, a newly required result) is at least a minor, even when no SDK behaviour changes. Each SDK ships a
-  minor in at least a minor release.
-- Correction: a change that makes an SDK do what the contract already meant, or what the real API needs, where
-  following the old text would misbehave against the API (a header the old text let an SDK corrupt, a retry the API's
-  transient failures need, a message that repeats the API's own). An existing call may then return or throw
-  something different for the same input, yet a correction is a minor release, and its CHANGELOG entry, under
-  "Changed", starts with **Correction:**.
-- Major: an existing call returns or throws something different for the same input for any reason other than a
-  correction, a default changes, or an option or field is removed. It is a major release for every SDK.
-- Changes are additive where possible, and once any SDK is at 1.0 they must be, corrections aside.
+- Patch: conformance-data, wording, shared-config or release-script changes that don't change an SDK's public API or
+  behaviour. Scenario, fixture and vector changes, test-only changes and tooling changes are patches; a conformance
+  runner adopts them by moving its pin, with no SDK release needed.
+- Minor: additive changes to the SDK-facing surface or behaviour, such as a new optional behaviour, option, field,
+  error subtype or response enum value.
+- Major: any change to an existing call's result or error for the same input, a changed default, or a removed
+  option, field, method or type. A correction that makes an SDK behave differently is a major release, not a
+  relabelled minor; there is no Correction class.
+- Freeze: once any SDK is at 1.0, contract changes are additive until an owner-approved major. New behaviour that
+  would change an existing call needs an opt-in option or a major release.
 
 The release commit turns `[Unreleased]` into the `## [contract-vX.Y.Z] - YYYY-MM-DD` section and sets the `Contract
 version:` line above to the same tag; the tag goes on that commit and no other. `python tools/contract.py check`
@@ -152,6 +150,7 @@ unlisted public member.
 | `option.maxRetryWait` | client option | `ctor.new` | `maxRetryWait` (named argument) also on `ctor.fromEnv` | `maxRetryWait` (property) on `type.ClientOptions` | `MaxRetryWait` (property) on `type.ClientOptions` | `max_retry_wait` (keyword argument) also on `ctor.fromEnv` | `max_retry_wait` (method) on `type.ClientBuilder` | `alsoasked.WithMaxRetryWait` (function) top level; returns a ClientOption |
 | `option.httpClient` | client option | `ctor.new` | `httpClient` (named argument) also on `ctor.fromEnv` | `httpClient` (property) on `type.ClientOptions` | `HttpClient` (property) on `type.ClientOptions` | `http_client` (keyword argument) also on `ctor.fromEnv` | `http_client` (method) on `type.ClientBuilder` | `alsoasked.WithHTTPClient` (function) top level; returns a ClientOption |
 | `option.userAgentSuffix` | client option | `ctor.new` | `userAgentSuffix` (named argument) also on `ctor.fromEnv` | `userAgentSuffix` (property) on `type.ClientOptions` | `UserAgentSuffix` (property) on `type.ClientOptions` | `user_agent_suffix` (keyword argument) also on `ctor.fromEnv` | `user_agent_suffix` (method) on `type.ClientBuilder` | `alsoasked.WithUserAgentSuffix` (function) top level; returns a ClientOption |
+| `option.logger` | client option | `ctor.new` | `logger` (named argument) also on `ctor.fromEnv` | `logger` (property) on `type.ClientOptions` | `Logger` (property) on `type.ClientOptions` | `logger` (keyword argument) also on `ctor.fromEnv` | `logger` (method) on `type.ClientBuilder` | `alsoasked.WithLogger` (function) top level; returns a ClientOption |
 | `option.maxBodyBytes` | call option | `helper.verifyWebhook.request` |  | `maxBodyBytes` (option property) | `maxBodyBytes` (parameter) |  |  | `alsoasked.WithMaxBodyBytes` (function) top level; returns a WebhookOption |
 
 #### Operations and helpers
@@ -185,6 +184,9 @@ unlisted public member.
 | `type.StartSearchRequest` | type |  |  |  |  |  | `alsoasked::StartSearchRequest` (struct) |  |
 | `type.WaitForSearchRequest` | type |  |  |  |  |  | `alsoasked::WaitForSearchRequest` (struct) |  |
 | `call.waitTimeout` | call option | `helper.waitForSearch`, `op.performSearch` | `waitTimeout` (named argument) | `waitTimeout` (option property) | `waitTimeout` (parameter) | `wait_timeout` (keyword argument) | `wait_timeout` (method) on `type.WaitForSearchRequest` also on `type.PerformSearchRequest` | `alsoasked.WithWaitTimeout` (function) top level also on ; returns a WaitOption |
+| `call.requestTimeout` | call option | `op.getAccount` | `requestTimeout` (named argument) also on `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.waitForSearch`, `helper.iterateSearches` | `requestTimeout` (option property) also on `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.waitForSearch`, `helper.iterateSearches` | `requestTimeout` (parameter) also on `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.waitForSearch`, `helper.iterateSearches` | `request_timeout` (keyword argument) also on `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.waitForSearch`, `helper.iterateSearches` | `with_request_timeout` (method) on `type.AlsoAskedClient` | `alsoasked.WithCallRequestTimeout` (function) top level; returns a call option |
+| `call.maxRetries` | call option | `op.getAccount` | `maxRetries` (named argument) also on `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.waitForSearch`, `helper.iterateSearches` | `maxRetries` (option property) also on `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.waitForSearch`, `helper.iterateSearches` | `maxRetries` (parameter) also on `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.waitForSearch`, `helper.iterateSearches` | `max_retries` (keyword argument) also on `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.waitForSearch`, `helper.iterateSearches` | `with_max_retries` (method) on `type.AlsoAskedClient` | `alsoasked.WithCallMaxRetries` (function) top level; returns a call option |
+| `call.maxRetryWait` | call option | `op.getAccount` | `maxRetryWait` (named argument) also on `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.waitForSearch`, `helper.iterateSearches` | `maxRetryWait` (option property) also on `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.waitForSearch`, `helper.iterateSearches` | `maxRetryWait` (parameter) also on `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.waitForSearch`, `helper.iterateSearches` | `max_retry_wait` (keyword argument) also on `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.waitForSearch`, `helper.iterateSearches` | `with_max_retry_wait` (method) on `type.AlsoAskedClient` | `alsoasked.WithCallMaxRetryWait` (function) top level; returns a call option |
 | `call.deadline` | call option | `helper.waitForSearch` | `deadline` (named argument) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | pass an AbortSignal, for example AbortSignal.timeout() | pass a CancellationToken | `deadline` (keyword argument) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches`; sync client only; the async client uses asyncio timeouts | `deadline` (method) on `type.WaitForSearchRequest` also on `type.PerformSearchRequest`, `type.StartSearchRequest` | use the context.Context deadline; it gives the deadline option's error classes, wrapping context.DeadlineExceeded |
 | `call.cancellation` | call option | `helper.waitForSearch` | none: PHP calls are synchronous | `signal` (option property) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | `cancellationToken` (parameter) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches` | asyncio task cancellation | drop the future | `ctx` (parameter) also on `op.getAccount`, `op.listSearches`, `op.getSearch`, `op.deleteSearch`, `op.performSearch`, `op.startSearch`, `helper.iterateSearches`; the first parameter, a context.Context |
 | `arg.searchId` | parameter | `op.getSearch`, `op.deleteSearch`, `helper.waitForSearch` | `searchId` (named argument) | `searchId` | `searchId` | `search_id` | `search_id` | `searchID` |
@@ -532,7 +534,7 @@ unlisted public member.
 | constructor | constructor named arguments | new AlsoAskedClient(apiKey, options?) | new AlsoAskedClient(apiKey, options) | AlsoAskedClient(api_key, *, ...) | Client::new(api_key) and Client::builder(api_key) | alsoasked.NewClient(apiKey, opts ...ClientOption) |
 | clientOptions | named arguments of the constructor and fromEnv() | ClientOptions object | AlsoAskedClientOptions (settable properties, copied at construction) | keyword-only arguments | ClientBuilder methods | functional ClientOption values (WithBaseURL...) |
 | searchOptions | SearchOptions (final readonly, named arguments) | one options object: search inputs plus waitTimeout and signal | SearchOptions (settable properties, copied per call) | keyword-only arguments of perform_search() and start_search() | request builder methods, awaited through IntoFuture | *SearchOptions struct (nil for none) |
-| callOptions | named arguments (waitTimeout:, deadline:) | fields of the options object | parameters (TimeSpan? waitTimeout, CancellationToken cancellationToken) | keyword-only arguments (wait_timeout, deadline) | request builder methods (.wait_timeout(), .deadline()) | WaitOption for the wait calls, RequestOption elsewhere |
+| callOptions | named arguments (waitTimeout:, deadline:, requestTimeout:, maxRetries:, maxRetryWait:) | fields of the options object (signal, waitTimeout, requestTimeout, maxRetries, maxRetryWait) | parameters (waitTimeout, cancellationToken, requestTimeout, maxRetries, maxRetryWait) | keyword-only arguments (wait_timeout, deadline, request_timeout, max_retries, max_retry_wait) | request builder methods (.wait_timeout(), .deadline()); Client methods (with_request_timeout, with_max_retries, with_max_retry_wait) | call options (WithCallRequestTimeout, WithCallMaxRetries, WithCallMaxRetryWait, WithWaitTimeout) usable on every method |
 | errors | exceptions in AlsoAsked\Api\Exception, all extending AlsoAskedException | classes extending AlsoAskedError, each with a Symbol.for brand | exceptions extending AlsoAskedException | exceptions extending AlsoAskedError | alsoasked::Error with error.kind() -> ErrorKind | *APIError for responses, Err... sentinels for errors.Is, typed errors for errors.As; no catch-all |
 | localeConstants | backed enum cases Language::ZhCN | Language.ZH_CN (const object) | Language.ZhCN | Language.ZH_CN (StrEnum-like constants) | Language::ZH_CN (associated constants on an open newtype) | alsoasked.LanguageZhCN |
 | webhookHelpers | static Webhooks::verify() | verifyWebhook() and its web-request overload | static Webhooks.Verify() and Webhooks.VerifyAsync() | verify_webhook() | verify_webhook() | VerifyWebhook() and VerifyWebhookRequest() |
@@ -576,10 +578,14 @@ unlisted public member.
 | `method.close` | Python only; closes the httpx2 client the SDK created. Other SDKs own no connection and have no close; Rust closes on drop. |
 | `option.baseUrl` | .NET BaseUrl is a System.Uri; Go WithBaseURL. |
 | `option.httpClient` | The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust Transport, Go *http.Client. |
+| `option.logger` | Optional logging hook for human-readable diagnostics; never includes the API key or the webhook signing key. Default: none. |
 | `type.SearchOptions` | Named type where the language needs one (Go, .NET, PHP); TypeScript exports the options type. |
 | `type.PerformSearchRequest` | Rust's request builder for performSearch, awaited through IntoFuture (no .send(), Appendix A). |
 | `type.StartSearchRequest` | Rust's request builder for startSearch; it takes the same inputs. |
 | `type.WaitForSearchRequest` | Rust's request builder for waitForSearch and performSearch's wait. |
+| `call.requestTimeout` | Per-call override of the client's requestTimeout; applies only to this call, including its retries and polls. |
+| `call.maxRetries` | Per-call override of the client's maxRetries; applies only to this call. |
+| `call.maxRetryWait` | Per-call override of the client's maxRetryWait; applies only to this call. |
 | `call.deadline` | Only where the language has no native deadline. |
 | `type.RequestOption` | Exported with no options in v1. |
 | `type.SearchPager` | Stream impl behind the futures-03 feature. |
@@ -715,6 +721,9 @@ unlisted public member.
   completion, including its retries and wait polls. A lazily fetched `iterateSearches` page is a new call, so the
   next page after `close()` raises `ConfigurationError`. Python closes its transport only after in-flight calls
   finish.
+- `logger`: an optional logging hook for human-readable diagnostics. The SDK calls it synchronously with one
+  string per request attempt, retry or response; the message never contains the API key or the webhook signing
+  key. Default: none. The hook should not throw; the SDK doesn't catch its exceptions.
 - User-Agent: `also-asked-<lang>/<version> (<runtime>/<version>)`, then a space and `userAgentSuffix` if given, on
   every request, including through an injected client. No other telemetry headers.
 - Proxy and CA trust come from the HTTP stack's defaults; the one supported way to change them is the injected client.
@@ -1344,6 +1353,12 @@ The retry rule is by response class, not a closed status list.
   `maxRetries` budget, backoff and the call's `deadline`: a 5xx or a reset on it is retried, and a later GET that shows
   `deleted: true` confirms the deletion. Only when its attempts run out does the DELETE's `NotFoundError` stand
   (`lifecycle/delete-confirming-get-retried`).
+- Every operation accepts optional per-call overrides for `requestTimeout`, `maxRetries` and `maxRetryWait`
+  for that call (language forms in "Constructors and option carriers" and the names table); absent values use the
+  client's options. An override applies to every attempt of that call, its retries and its polls, and validates at
+  the call boundary: a zero or negative `requestTimeout`, or a negative or non-finite `maxRetries` or
+  `maxRetryWait`, raises `InvalidArgumentError` naming the argument and sends nothing. Rust returns a new client
+  from each override method, and Go passes call options to the call.
 - `requestTimeout` is measured to the response headers per attempt, in total: a server that sends the headers a few
   bytes at a time doesn't extend it (`wire/trickled-headers`). PHP's inactivity limit (below) and an injected sync
   Python client's per-read limit are the exceptions, and each SDK's docs page says so; the Python exception covers `deadline`
@@ -1674,10 +1689,10 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 The shared surface (client construction with the options and `fromEnv()`, one injection form, the eight methods,
 `verifyWebhook`, `signWebhookForTesting` in its test-only home, `newIdempotencyKey`, the models and the errors) and the
 per-language allow-list in the names table are exhaustive. Not in v1: a .NET DI package; PHP `Testing\*` other than
-`WebhookSigner`, and `toArray`; a PHP PSR-7 webhook form; TypeScript `logger`, `defaultHeaders`, `appInfo`,
-`dangerouslyAllowBrowser`; Python `raw`; Go `WithLogger`, `WebhookHandler`, `WithResponseMeta`; any public reqwest
-type; a Rust blocking client; every `withResponse` variant; flat results; find-my-search helpers; per-call retry
-overrides; an `llms.txt`, in a repo or a package. Every Go method except the wait calls takes a trailing `opts ...RequestOption`
+`WebhookSigner`, and `toArray`; a PHP PSR-7 webhook form; TypeScript `defaultHeaders`, `appInfo`,
+`dangerouslyAllowBrowser`; Python `raw`; Go `WebhookHandler`, `WithResponseMeta`; any public reqwest
+type; a Rust blocking client; every `withResponse` variant; flat results; find-my-search helpers;
+an `llms.txt`, in a repo or a package. Every Go method except the wait calls takes a trailing `opts ...RequestOption`
 from v1.
 
 ## README

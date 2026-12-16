@@ -4,12 +4,18 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
-## [contract-v1.12.3] - 2026-12-16
+## [contract-v2.0.0] - 2026-12-16
+
+### Added
+
+- A `logger` client option in every SDK: an optional logging hook receiving human-readable diagnostics, never containing the API key or signing key.
+- Per-call `requestTimeout`, `maxRetries` and `maxRetryWait` overrides on every API operation (Rust returns a derived client from `with_request_timeout`, `with_max_retries` and `with_max_retry_wait`; Go exposes `WithCallRequestTimeout`, `WithCallMaxRetries` and `WithCallMaxRetryWait`).
 
 ### Changed
 
 - The public contract, scenarios, vectors, examples and tooling no longer cite internal planning or review documents or personal account data. Wording only; no contract rule changes.
 - The contract removes `close()` from PHP, TypeScript, .NET and Go; Python keeps it and Rust closes on drop. The webhook scenario `requests/use-after-close` runs only for Python.
+- Versioning is decoupled: scenario, fixture, vector and tooling changes are contract patches and never force an SDK release; SDK versions follow each SDK's own API and behaviour. The Correction class is removed (a behaviour correction is a major), and after 1.0 contract changes are additive until an owner-approved major.
 - The PHP install line is `composer require alsoasked/also-asked-php` now that Guzzle is a required dependency.
 - The shared CI template skips `ci-passed` for fork pull requests, and the release template no longer copies the Go-only `GO_SUM` env into every SDK.
 
