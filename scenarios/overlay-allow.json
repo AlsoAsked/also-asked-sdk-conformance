@@ -190,6 +190,91 @@
       "scenario": "decoding/unusable-timestamps",
       "exchange": "n1",
       "reason": "Timestamps given as Unix seconds, a number where the spec has a date-time string: they decode as if missing (CONTRACT.md, \"Responses\")."
+    },
+    {
+      "scenario": "decoding/null-non-nullable-fields",
+      "exchange": "x1",
+      "reason": "A non-nullable field is null, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/null-non-nullable-fields",
+      "exchange": "x2",
+      "reason": "A non-nullable field is null, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/null-non-nullable-fields",
+      "exchange": "x3",
+      "reason": "A non-nullable field is null, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/null-non-nullable-fields",
+      "exchange": "x4",
+      "reason": "A non-nullable field is null, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/null-non-nullable-fields",
+      "exchange": "x5",
+      "reason": "A non-nullable field is null, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/wrong-typed-scalars",
+      "exchange": "x1",
+      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/wrong-typed-scalars",
+      "exchange": "x2",
+      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/wrong-typed-scalars",
+      "exchange": "x3",
+      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/wrong-typed-scalars",
+      "exchange": "x4",
+      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/wrong-typed-scalars",
+      "exchange": "x5",
+      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/wrong-typed-scalars",
+      "exchange": "x6",
+      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/wrong-typed-scalars",
+      "exchange": "x7",
+      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/wrong-typed-scalars",
+      "exchange": "x8",
+      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/wrong-typed-scalars",
+      "exchange": "x9",
+      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/wrong-typed-scalars",
+      "exchange": "x10",
+      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/wrong-typed-scalars",
+      "exchange": "x11",
+      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
+    },
+    {
+      "scenario": "decoding/wrong-typed-scalars",
+      "exchange": "x12",
+      "reason": "A wrong-typed scalar or out-of-range number, which the spec doesn't allow; it decodes like a missing field (CONTRACT.md, \"Responses\" and \"Decoding\")."
     }
   ]
 }

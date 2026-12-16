@@ -35,6 +35,20 @@
       "of": "not-found.json",
       "made": "gzip -9 -n, then base64 -w 76",
       "sha256": "17836dd24c161debedf639740b070f15f0353b0cc9a7a60320062558bda66cf1"
+    },
+    "search-raw-number-tokens.json": {
+      "made": "Python json.dumps of the search-running fixture, with depth written as the JSON token 1.1e2 and latitude as the JSON token 1e400, no trailing newline",
+      "sha256": "711b830d2c21a60ed341e5a68c78f36590e078f4fd65d8e54b6fa98d2e43c05d"
+    },
+    "encoded/search-concat.json.gz.b64": {
+      "of": "search.json",
+      "made": "Python gzip.compress(compresslevel=9, mtime=0) of two gzip members split at byte 100 of search.json, concatenated, then base64 -w 76",
+      "sha256": "0035f73cf3421f33cd93973fbb287483c4655bad3502f29b5e77031d6d04e6de"
+    },
+    "encoded/search-trailing.json.gz.b64": {
+      "of": "search.json",
+      "made": "Python gzip.compress(compresslevel=9, mtime=0) of search.json plus three trailing zero bytes, then base64 -w 76",
+      "sha256": "c453250839c78cc187629373b36c671ad682de27ae21d82ec6385042b384e1ee"
     }
   }
 }

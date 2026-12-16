@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "0.1",
+  "id": "safety/redirect-without-location",
+  "title": "A 3xx without a Location header is an UnexpectedResponseError that says so, with no location field",
+  "description": "CONTRACT.md, \"Requests\": redirects are never followed; a 3xx is an UnexpectedResponseError that names the Location, or says there was no Location header and has no location field. This 302 sends no Location header (the spec declares none for a 3xx, so the reply is outside the spec), so the error has no location field and its message names the missing header. It isn't retried (maxRetries 0 keeps one attempt), and the CF-Ray header is the Ray ID.",
+  "contract": ["2.3"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "CONTRACT.md, \"Requests\"; PHP, Python and Go redirect-without-location tests"
+  },
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "maxRetries": 0
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 302,
+        "body": null,
+        "outsideSpec": "A 3xx from an intermediary with no Location header: the API itself never redirects (contract)."
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "UnexpectedResponseError",
+          "statusCode": 302,
+          "retryable": false,
+          "attempts": 1,
+          "fields": {
+            "location": "$absent"
+          },
+          "messageContains": ["without a Location header"],
+          "present": ["rayId"],
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+          "secretsAbsent": true
+        }
+      }
+    }
+  }
+}

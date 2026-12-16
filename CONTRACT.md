@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.10.1`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.11.0`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -686,7 +686,9 @@ unlisted public member.
   `var_export` and `json_encode`, including the exception's trace arguments and its `previous` chain, and `__debugInfo`
   where defined; Python `pickle`, `repr` and
   `traceback.format_exception`; .NET `ToString()`; Rust `{:?}`; Go `%+v`; TypeScript `util.inspect` and
-  `JSON.stringify`.
+  `JSON.stringify`. For .NET the conformance-checked form is `ToString()`: a caller-supplied cause or exception's
+  own `Message` is the caller's and the SDK doesn't rewrite it, while the checked SDK string forms (including the
+  outer `ToString()` of the chain) redact the key.
 - Transport exceptions hold the request with its `X-Api-Key`, so Python keeps the stack's exception only as
   `__cause__`, never in an attribute. PHP keeps no stack exception that holds the request: `previous` is a
   request-free copy that keeps the original class name and message, so the key never reaches any string or debug
@@ -698,8 +700,13 @@ unlisted public member.
 - A client is immutable after construction and safe to share across threads and tasks. Closing it is optional and
   closes only what the SDK created. After `close()` (.NET `Dispose`, Go `Close`) every call on the client raises
   `ConfigurationError` before sending anything, with a message that says the client is closed, also when the
-  transport is an injected client (`requests/use-after-close`); Rust has no close, since dropping the client closes it.
+  transport is an injected client (`requests/use-after-close`); `newIdempotencyKey` is the one exception: it sends
+  no request and remains usable after close. Rust has no close, since dropping the client closes it.
   Python docs say to create the client in each worker after a fork.
+- Closing while a call is in flight doesn't interrupt it: a call already in progress when `close()` happens runs to
+  completion, including its retries and wait polls. A lazily fetched `iterateSearches` page is a new call, so the
+  next page after `close()` raises `ConfigurationError`. An SDK that owns a transport closes it only after
+  in-flight calls finish.
 - User-Agent: `also-asked-<lang>/<version> (<runtime>/<version>)`, then a space and `userAgentSuffix` if given, on
   every request, including through an injected client. No other telemetry headers.
 - Proxy and CA trust come from the HTTP stack's defaults; the one supported way to change them is the injected client.
@@ -721,15 +728,19 @@ unlisted public member.
     query status, so the `ConfigurationError.v1BasePath` message says to use `/v1.1`. Only the last segment counts, so
     a gateway prefix such as `/v1/alsoasked/v1.1` still works;
   - its path has an empty segment (`//`);
+  - its path has a segment that is `.` or `..`, including percent-encoded dot segments (`%2e`, `%2E`, and mixed
+    forms such as `.%2E`);
+  - it contains a backslash anywhere;
+  - it contains a control character or whitespace anywhere, leading, trailing or inner: the SDK never trims a base
+    URL, from the option or from `ALSOASKED_BASE_URL`;
   - it has userinfo, a query or a fragment;
   - its host is empty or isn't ASCII (a punycode `xn--` name is ASCII);
   - it gives a port outside 1 to 65535, or an empty one (`https://host:/v1.1`, a colon with no digits), which is
     refused, not read as the scheme's default port. On .NET, whose option is a `System.Uri`, an empty host and a port
     outside that range can't be built, so those two cases aren't run there; `System.Uri` does accept an empty port
-    (and reports 443 or 80), so .NET runs the empty-port cases and reads the port from `Uri.OriginalString`;
-  - it has leading or trailing whitespace: the SDK never trims a base URL, from the option or from
-    `ALSOASKED_BASE_URL`.
-- Redirects are never followed. A 3xx is an `UnexpectedResponseError` that names the `Location`; a 3xx whose body is
+    (and reports 443 or 80), so .NET runs the empty-port cases and reads the port from `Uri.OriginalString`.
+- Redirects are never followed. A 3xx is an `UnexpectedResponseError` that names the `Location`, or says there was
+  no `Location` header and has no `location` field (`safety/redirect-without-location`); a 3xx whose body is
   cut off or fails to decompress is that same error, not an `ApiConnectionError`, and isn't retried
   (`safety/redirect-with-cut-body`); on `POST /search`
   after an ambiguous attempt it is a `SearchOutcomeUnknownError` instead, with the 3xx's error as its cause, because
@@ -833,15 +844,20 @@ callers to set `AllowAutoRedirect = false`.
   asks for, as the API answers, never on what the SDK can decode. Rust enables reqwest's `gzip` feature only, and a
   response that still has `Content-Encoding` (a `br` 200, say) is an `UnexpectedResponseError`, never retried, whose
   message names the encoding (`edge/rust-br-on-200`). Every SDK does the same for a 2xx whose `Content-Encoding` it
-  can't decode, whatever its stack does with the bytes (`edge/unknown-content-encoding-on-200`).
+  can't decode, whatever its stack does with the bytes (`edge/unknown-content-encoding-on-200`). Concatenated gzip
+  members decode as one stream, and trailing bytes after a complete gzip member are ignored
+  (`wire/compressed-body#gzip-concatenated`, `wire/compressed-body#gzip-trailing-bytes`).
 - TypeScript can't see a gzip stream that is whole but for its trailer, because Node, Bun and Deno decode inside
   `fetch` with a lenient final flush, so `wire/compressed-body-short#gzip-no-trailer` isn't run for it. It still
   treats a compressed 2xx body that stops inside its JSON document as a cut-off transfer (`gzip-half`).
-- Unknown fields are ignored at every level; strict decoding happens only in tests of these fixtures. Any JSON number
-  is accepted (`52`, not only `52.0`). Null lists become empty lists. A 2xx never fails on a missing or null field
-  other than `id`; "Decoding" states what each missing field decodes to. An `id` (of a search, the account or a
-  history item) that is missing, null or not a JSON string fails the call with `UnexpectedResponseError`
-  (`decoding/2xx-without-id`).
+- Unknown fields are ignored at every level; strict decoding happens only in tests of these fixtures. Null lists
+  become empty lists. A 2xx never fails on a missing or null field other than `id`; "Decoding" states what each
+  missing field decodes to. A wrong-typed scalar, a fractional number in an integer field, or a number outside the
+  field's declared int32/int64 range decodes like a missing field (its manifest default, or null where the field is
+  nullable). Integer fields accept JSON numbers with an integral mathematical value (`52`, `52.0`, `1.1e2`) within the
+  declared range; numeric coordinates accept any finite JSON number. An `id` (of a search, the account or a history
+  item) that is missing, null or not a JSON string fails the call with `UnexpectedResponseError`
+  (`decoding/2xx-without-id`; `decoding/wrong-typed-scalars`).
 - A 2xx body that starts with a UTF-8 byte order mark isn't JSON text: an `UnexpectedResponseError`, as for a webhook
   body, even when the stack's decoder would strip it (`decoding/2xx-with-bom`).
 - A timestamp decodes only from an RFC 3339 date-time with `Z` or a numeric offset (`2026-12-01T12:00:00Z`,
@@ -901,8 +917,12 @@ makes nullable decodes to null and is nullable in the model; a non-nullable one 
 strings and enums, `false`, `0`, an empty list, and the Unix epoch `1970-01-01T00:00:00Z` for timestamps) and is
 non-nullable in the model. A null where the spec doesn't allow one decodes the same way, and so does a timestamp
 that isn't an RFC 3339 date-time with an offset ("Responses"). `id` is the one exception: without it, or when it
-isn't a JSON string, decoding fails with `UnexpectedResponseError`. The webhook envelope's `eventId`, `type` and
-`environment` are null for a v1 body. Lists decode null and absent to an empty list.
+isn't a JSON string, decoding fails with `UnexpectedResponseError`. A wrong-typed scalar, a fractional number in an
+integer field, or a number outside the field's declared int32/int64 range decodes like a missing field; integer
+fields accept JSON numbers with an integral mathematical value (`52`, `52.0`, `1.1e2`) within the declared range, and
+numeric coordinates accept any finite JSON number ("Responses"; `decoding/wrong-typed-scalars`). The webhook
+envelope's `eventId`, `type` and `environment` are null for a v1 body. Lists decode null and absent to an empty
+list.
 
 <!-- BEGIN generated: decoding -->
 | Model | Field | Wire | Type | Null on the wire | Always present | Missing decodes to | Note |

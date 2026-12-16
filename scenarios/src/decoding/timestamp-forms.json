@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "decoding/timestamp-forms",
   "title": "A timestamp with Z or a numeric offset decodes to that instant, its fraction truncated, never rounded",
-  "description": "CONTRACT.md, \"Responses\": a timestamp decodes from an RFC 3339 date-time with Z or a numeric offset, converted to UTC; a fraction of any length is truncated to the language's precision, never rounded. Every fixture so far had the +00:00 form the API sends, so an SDK that read only that form passed. The normalised dump truncates times to milliseconds (CONTRACT.md, \"Normalised values\"), so the long fraction checks truncation in every language: rounding it, at any precision, gives 12:00:01. createdAt, updatedAt and cachedAt all carry the case's form.",
+  "description": "CONTRACT.md, \"Responses\": a timestamp decodes from an RFC 3339 date-time with Z or a numeric offset, converted to UTC; T and Z may be lower case; a fraction of any length is truncated to the language's precision, never rounded; the UTC conversion must stay within 0001-01-01T00:00:00Z through 9999-12-31T23:59:59Z. The normalised dump truncates times to milliseconds (CONTRACT.md, \"Normalised values\"), so the long fraction checks truncation in every language: rounding it, at any precision, gives 12:00:01. createdAt, updatedAt and cachedAt all carry the case's form. Cases include lower case t and z, an extreme -23:59 offset, one-digit and long fractions, and the inclusive year 0001 and 9999 bounds.",
   "contract": ["2.4"],
   "tags": ["synthetic"],
   "provenance": {
@@ -331,6 +331,276 @@
               "createdAt": "2026-12-01T12:00:00.999Z",
               "updatedAt": "2026-12-01T12:00:00.999Z",
               "cachedAt": "2026-12-01T12:00:00.999Z"
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "lowercase-t-z": {
+      "description": "2026-12-01t12:00:00z: lower case t and z are RFC 3339.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-12-01t12:00:00z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-12-01t12:00:00z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-12-01t12:00:00z"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "2026-12-01T12:00:00Z",
+              "updatedAt": "2026-12-01T12:00:00Z",
+              "cachedAt": "2026-12-01T12:00:00Z"
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "extreme-negative-offset": {
+      "description": "2026-12-01T00:00:00-23:59: a valid -23:59 offset.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-12-01T00:00:00-23:59"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-12-01T00:00:00-23:59"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-12-01T00:00:00-23:59"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "2026-12-01T23:59:00Z",
+              "updatedAt": "2026-12-01T23:59:00Z",
+              "cachedAt": "2026-12-01T23:59:00Z"
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "one-digit-fraction": {
+      "description": "2026-12-01T12:00:00.5Z: one fractional digit, written without trailing zeros.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-12-01T12:00:00.5Z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-12-01T12:00:00.5Z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-12-01T12:00:00.5Z"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "2026-12-01T12:00:00.5Z",
+              "updatedAt": "2026-12-01T12:00:00.5Z",
+              "cachedAt": "2026-12-01T12:00:00.5Z"
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "boundary-min": {
+      "description": "0001-01-01T00:00:00Z: the inclusive lower bound.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "0001-01-01T00:00:00Z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "0001-01-01T00:00:00Z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "0001-01-01T00:00:00Z"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "0001-01-01T00:00:00Z",
+              "updatedAt": "0001-01-01T00:00:00Z",
+              "cachedAt": "0001-01-01T00:00:00Z"
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "boundary-max": {
+      "description": "9999-12-31T23:59:59Z: the inclusive upper bound.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "9999-12-31T23:59:59Z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "9999-12-31T23:59:59Z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "9999-12-31T23:59:59Z"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "9999-12-31T23:59:59Z",
+              "updatedAt": "9999-12-31T23:59:59Z",
+              "cachedAt": "9999-12-31T23:59:59Z"
             },
             "meta": {
               "requestId": "req_00000000000000000000000000000001",

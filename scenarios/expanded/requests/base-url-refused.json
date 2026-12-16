@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "requests/base-url-refused",
   "title": "A base URL that can't be the API's version path is a ConfigurationError at construction",
-  "description": "CONTRACT.md, \"Requests\": after the one trailing slash is removed, a base URL whose path's last segment is exactly v1, whose path has an empty segment, that has userinfo, a query or a fragment (empty ones included), whose host is empty or not ASCII, whose port is outside 1 to 65535, or that has leading or trailing whitespace is a ConfigurationError at construction; the message never contains the key or the userinfo. The SDKs disagreed: PHP sent /v1.1//account, TypeScript and PHP accepted port 0 and a non-ASCII host, all three trimmed whitespace, and a v1 path silently got API v1 (default depth 3, no query status). The accepted cases guard against an over-eager check: a punycode host, port 65535, and v1 as an earlier segment. Nothing is sent; the refused cases never run the step (CONTRACT.md, \"Construction, arguments and forms\").",
+  "description": "CONTRACT.md, \"Requests\": after the one trailing slash is removed, a base URL whose path's last segment is exactly v1, whose path has an empty segment, whose path has a `.` or `..` segment (including percent-encoded forms), that contains a backslash or a control character or whitespace anywhere, that has userinfo, a query or a fragment (empty ones included), whose host is empty or not ASCII, or whose port is outside 1 to 65535 is a ConfigurationError at construction; the message never contains the key or the userinfo. The SDKs disagreed: PHP sent /v1.1//account, TypeScript and PHP accepted port 0 and a non-ASCII host, all three trimmed whitespace, PHP accepted an inner tab, Python resolved dot segments away (dropping the version path), Go and PHP forwarded them and backslashes raw, and a v1 path silently got API v1 (default depth 3, no query status). The accepted cases guard against an over-eager check: a punycode host, port 65535, and v1 as an earlier segment. Nothing is sent; the refused cases never run the step (CONTRACT.md, \"Construction, arguments and forms\").",
   "contract": ["2.3", "2.5"],
   "tags": ["local", "synthetic"],
   "provenance": {
@@ -137,6 +137,96 @@
         "options": {
           "environment": "sandbox",
           "baseUrl": "https://api.example.test/v1.1//"
+        }
+      }
+    },
+    "dot-segment": {
+      "description": "https://api.example.test/v1.1/./gateway: a `.` path segment is refused rather than resolved.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "https://api.example.test/v1.1/./gateway"
+        }
+      }
+    },
+    "dot-dot-segment": {
+      "description": "https://api.example.test/v1.1/../gateway: a `..` path segment is refused rather than resolved.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "https://api.example.test/v1.1/../gateway"
+        }
+      }
+    },
+    "percent-encoded-dot-segment": {
+      "description": "https://api.example.test/v1.1/%2e/gateway: a percent-encoded `.` segment counts as `.`.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "https://api.example.test/v1.1/%2e/gateway"
+        }
+      }
+    },
+    "percent-encoded-dot-segment-uppercase": {
+      "description": "https://api.example.test/v1.1/%2E/gateway: `%2E` is the same dot segment.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "https://api.example.test/v1.1/%2E/gateway"
+        }
+      }
+    },
+    "percent-encoded-dot-dot-segment": {
+      "description": "https://api.example.test/v1.1/.%2E/gateway: a mixed `.` and `%2E` segment counts as `..`.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "https://api.example.test/v1.1/.%2E/gateway"
+        }
+      }
+    },
+    "backslash": {
+      "description": "https://api.example.test/v1.1 followed by a backslash and gateway: a backslash anywhere in the URL is refused.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "https://api.example.test/v1.1\\gateway"
+        }
+      }
+    },
+    "inner-tab": {
+      "description": "a tab inside the path, between v1.1 and /gateway, is refused, not trimmed or encoded.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "https://api.example.test/v1.1\t/gateway"
+        }
+      }
+    },
+    "inner-space": {
+      "description": "https://api.example.test/v1.1 /gateway: a space inside the path is refused.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "https://api.example.test/v1.1 /gateway"
+        }
+      }
+    },
+    "inner-newline": {
+      "description": "a newline inside the path is refused.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "https://api.example.test/v1.1\n/gateway"
         }
       }
     },

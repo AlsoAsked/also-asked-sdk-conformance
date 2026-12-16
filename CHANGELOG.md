@@ -4,7 +4,37 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
-## [Unreleased]
+## [contract-v1.11.0] - 2026-12-16
+
+### Added
+
+- `requests/use-after-close` checks that `newIdempotencyKey` still returns a UUID v4 after close,
+  sending no request.
+- `requests/base-url-refused` cases for `.` and `..` path segments (including `%2e`, `%2E` and
+  mixed forms), backslashes anywhere in the URL, and inner tabs, spaces and newlines.
+- `decoding/wrong-typed-scalars`: wrong-typed scalars, fractions in integer fields and out-of-range
+  integers decode like missing fields, while integral JSON numbers (including `52.0` and `1.1e2`)
+  in integer fields and finite numeric coordinates are accepted.
+- `decoding/null-non-nullable-fields`: nulls in non-nullable fields decode to their manifest
+  defaults; nullable fields stay null.
+- `decoding/timestamp-forms` and `decoding/unusable-timestamps` cases for lower-case `t` and `z`,
+  extreme offsets, one-digit fractions, the year bounds, and malformed offsets, times and dates.
+- `lifecycle/wait-timeout-cuts-final-body`, `lifecycle/delete-first-attempt-not-found`,
+  `safety/redirect-without-location`, delete-confirmation cases where a 5xx and a 429 precede a
+  typed `not_found` in either order, and `wire/compressed-body` cases for concatenated gzip
+  members and trailing bytes.
+
+### Changed
+
+- CONTRACT.md states that every call after `close()` except `newIdempotencyKey` raises
+  `ConfigurationError`, that an in-flight call finishes while the next `iterateSearches` page is a
+  new call, what the checked .NET secret form is, that a 3xx without `Location` names the missing
+  header, and the wrong-typed-scalar decoding rule, base-URL refusals and compressed-body shapes.
+- `tools/normalise.py` decodes wrong-typed scalars, fractional or out-of-range integers and
+  non-finite coordinates like missing fields, and rejects offsets with minutes past 59 or hours
+  past 23.
+- `mock/server.py`'s `plain_body_of` reads the body's provenance `of`, so encoded bodies need not
+  share their plain body's name.
 
 ### Fixed
 

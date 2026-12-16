@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import re
 from collections import Counter
 from datetime import UTC, datetime, timedelta, timezone
@@ -39,6 +40,8 @@ class MalformedWebhookBodyError(CheckError):
     """An authentic webhook body the SDK can't use: the SDK raises WebhookMalformedBodyError."""
 
 
+MAX_OFFSET_HOURS = 23
+MAX_OFFSET_MINUTES = 59
 RFC3339 = re.compile(
     r"([0-9]{4})-([0-9]{2})-([0-9]{2})[Tt]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]+))?"
     r"(?:[Zz]|([+-])([0-9]{2}):([0-9]{2}))"
@@ -59,7 +62,10 @@ def parse_rfc3339(value: object) -> datetime | None:
     millis = int((match.group(7) or "0")[:3].ljust(3, "0"))
     offset = timedelta(0)
     if match.group(8):
-        offset = timedelta(hours=int(match.group(9)), minutes=int(match.group(10)))
+        offset_hours, offset_minutes = int(match.group(9)), int(match.group(10))
+        if offset_hours > MAX_OFFSET_HOURS or offset_minutes > MAX_OFFSET_MINUTES:
+            return None
+        offset = timedelta(hours=offset_hours, minutes=offset_minutes)
         offset = -offset if match.group(8) == "-" else offset
     try:
         moment = datetime(year, month, day, hour, minute, second, millis * 1000, timezone(offset))
@@ -93,6 +99,13 @@ def _pre_order(results: list[dict[str, Any]]) -> list[list[int]]:
     return out
 
 
+INVALID = object()
+INT_RANGES = {
+    "int32": (-(2**31), 2**31 - 1),
+    "int64": (-(2**63), 2**63 - 1),
+}
+
+
 class Normaliser:
     """Decodes wire objects through the model manifest."""
 
@@ -100,18 +113,75 @@ class Normaliser:
         """Read spec/models.json unless a manifest is given."""
         self.models = (models or load_json(ROOT / "spec" / "models.json"))["models"]
 
-    def value(self, field_type: dict[str, Any], value: object) -> object:
-        """Decode one wire value of a field type."""
+    @staticmethod
+    def _default(field_type: dict[str, Any]) -> object:
+        """Return the type's default for a missing or wrong-typed scalar."""
         kind = field_type["kind"]
-        if value is None:
-            return [] if kind == "list" else None
-        if kind == "list" and isinstance(value, list):
-            return [self.value(field_type["items"], item) for item in value]
-        if kind == "model" and isinstance(value, dict):
+        if kind == "list":
+            return []
+        if kind == "boolean":
+            return False
+        if kind in {"integer", "number"}:
+            return 0
+        if kind == "datetime":
+            return "1970-01-01T00:00:00Z"
+        if kind in {"string", "enum"}:
+            return ""
+        return None
+
+    def _decode(  # noqa: C901, PLR0911, PLR0912
+        self, field_type: dict[str, Any], value: object
+    ) -> object:
+        """Decode a present non-null wire value, or return INVALID for a wrong type."""
+        kind = field_type["kind"]
+        if kind == "list":
+            if not isinstance(value, list):
+                return INVALID
+            return [self._item(field_type["items"], item) for item in value]
+        if kind == "model":
+            if not isinstance(value, dict):
+                return INVALID
             return self.model(field_type["name"], value)
-        if kind == "datetime" and isinstance(value, str):
-            return rfc3339(value)
+        if kind in {"string", "enum"}:
+            return value if isinstance(value, str) else INVALID
+        if kind == "boolean":
+            return value if type(value) is bool else INVALID
+        if kind == "datetime":
+            if not isinstance(value, str):
+                return INVALID
+            return rfc3339(value) if parse_rfc3339(value) is not None else INVALID
+        if kind == "integer":
+            if type(value) is bool or not isinstance(value, (int, float)):
+                return INVALID
+            if isinstance(value, float):
+                if not math.isfinite(value) or not value.is_integer():
+                    return INVALID
+                number = int(value)
+            else:
+                number = value
+            low, high = INT_RANGES.get(field_type.get("format", "int64"), INT_RANGES["int64"])
+            return number if low <= number <= high else INVALID
+        if kind == "number":
+            if type(value) is bool or not isinstance(value, (int, float)):
+                return INVALID
+            if isinstance(value, float) and not math.isfinite(value):
+                return INVALID
+            return value
         return value
+
+    def _item(self, field_type: dict[str, Any], item: object) -> object:
+        """Decode one list item; a wrong-typed item decodes to its type's default."""
+        decoded = self._decode(field_type, item)
+        return self._default(field_type) if decoded is INVALID else decoded
+
+    def value(self, field_type: dict[str, Any], value: object) -> object:
+        """Decode one wire value of a field type, defaulting a wrong-typed scalar."""
+        if value is None:
+            return [] if field_type["kind"] == "list" else None
+        decoded = self._decode(field_type, value)
+        if decoded is not INVALID:
+            return decoded
+        return self._default(field_type)
 
     def model(self, name: str, wire: dict[str, Any]) -> dict[str, Any]:
         """Decode a wire object as a model, with the contract's helper fields."""
@@ -120,11 +190,18 @@ class Normaliser:
             source = field["wire"]
             if isinstance(source, list):
                 parts = [wire.get(part) for part in source]
-                out[field["concept"]] = (
-                    None
-                    if any(part is None for part in parts)
-                    else self.model(field["type"]["name"], dict(zip(source, parts, strict=True)))
-                )
+                if any(part is None for part in parts):
+                    out[field["concept"]] = None
+                else:
+                    coordinates = self.model(
+                        field["type"]["name"], dict(zip(source, parts, strict=True))
+                    )
+                    fields = self.models[field["type"]["name"]]["fields"]
+                    out[field["concept"]] = (
+                        None
+                        if any(coordinates.get(item["concept"]) is None for item in fields)
+                        else coordinates
+                    )
             elif source == "*":
                 rest = {k: v for k, v in wire.items() if k not in ENVELOPE}
                 out[field["concept"]] = self.model(field["type"]["name"], rest)
@@ -135,24 +212,24 @@ class Normaliser:
                 state = "missing or null" if found is None else f"a JSON {type(found).__name__}"
                 msg = f"{name}.{field['concept']}: the wire field {source} is {state}, not a string"
                 raise CheckError(msg)
-            elif field["type"]["kind"] == "datetime" and wire.get(source) is not None:
-                # Only an RFC 3339 date-time with an offset decodes; any other value is missing.
-                usable = parse_rfc3339(wire[source]) is not None
-                out[field["concept"]] = self.value(
-                    field["type"], wire[source] if usable else field.get("missing")
-                )
-            elif wire.get(source) is not None or (source in wire and field.get("modelNullable")):
-                out[field["concept"]] = self.value(field["type"], wire[source])
             else:
-                # Absent, or null where the spec doesn't allow it: the manifest's missing value.
-                out[field["concept"]] = self.value(field["type"], field.get("missing"))
+                raw = wire.get(source)
+                if raw is None:
+                    out[field["concept"]] = self.value(field["type"], field.get("missing"))
+                else:
+                    decoded = self._decode(field["type"], raw)
+                    out[field["concept"]] = (
+                        self.value(field["type"], field.get("missing"))
+                        if decoded is INVALID
+                        else decoded
+                    )
         self._helpers(name, wire, out)
         return out
 
     @staticmethod
     def _helpers(name: str, wire: dict[str, Any], out: dict[str, Any]) -> None:
         if name in {"Search", "SearchSummary"}:
-            out["isDeleted"] = bool(wire.get("deleted"))
+            out["isDeleted"] = bool(out.get("deleted"))
         if name == "Search":
             status = out.get("status")
             known = status in TERMINAL or status in {"queueing", "pending", "running", "fetching"}

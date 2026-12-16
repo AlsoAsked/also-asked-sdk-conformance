@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "wire/compressed-body",
   "title": "A compressed 200 body is decoded once",
-  "description": "The server fails the session when the request's Accept-Encoding doesn't list the case's encoding. Run each case the runtime advertises; PHP and .NET advertise gzip only.",
+  "description": "The server fails the session when the request's Accept-Encoding doesn't list the case's encoding. Run each case the runtime advertises; PHP and .NET advertise gzip only. The cases include a gzip body made of two concatenated members and a complete gzip member followed by trailing zero bytes: both decode as the one search body.",
   "contract": ["2.4", "8a"],
   "tags": ["synthetic", "wire-only"],
   "provenance": {
@@ -182,6 +182,90 @@
       ],
       "onlyFor": ["python"],
       "requires": "httpx2 asks for zstd: Python 3.14 or later, or backports.zstd"
+    },
+    "gzip-concatenated": {
+      "description": "Every SDK: two concatenated gzip members decode as one body.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "body": null,
+            "headers": {
+              "required": {
+                "Accept": "application/json",
+                "User-Agent": {
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
+                },
+                "X-Api-Key": "$apiKey"
+              },
+              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+            }
+          },
+          "reply": {
+            "status": 200,
+            "encoding": {
+              "contentEncoding": "gzip",
+              "file": "bodies/encoded/search-concat.json.gz.b64"
+            },
+            "headers": [
+              ["Content-Type", "application/json"],
+              ["X-Request-Id", "req_00000000000000000000000000000001"],
+              ["X-AlsoAsked-Credits", "995"],
+              ["X-RateLimit-Limit", "200"],
+              ["X-RateLimit-Remaining", "199"],
+              ["X-RateLimit-Reset", "1796126700"],
+              ["CF-Ray", "8f00000000000001-LHR"],
+              ["Vary", "Accept-Encoding"]
+            ]
+          }
+        }
+      ]
+    },
+    "gzip-trailing-bytes": {
+      "description": "Every SDK: trailing bytes after a complete gzip member are ignored.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "body": null,
+            "headers": {
+              "required": {
+                "Accept": "application/json",
+                "User-Agent": {
+                  "pattern": "^also-asked-(php|typescript|dotnet|python|rust|go)/[^ ]+ \\([^ /()]+/[^ ()]+\\)( .+)?$"
+                },
+                "X-Api-Key": "$apiKey"
+              },
+              "forbidden": ["Content-Encoding", "X-Request-Id", "Idempotency-Key", "Content-Type"]
+            }
+          },
+          "reply": {
+            "status": 200,
+            "encoding": {
+              "contentEncoding": "gzip",
+              "file": "bodies/encoded/search-trailing.json.gz.b64"
+            },
+            "headers": [
+              ["Content-Type", "application/json"],
+              ["X-Request-Id", "req_00000000000000000000000000000001"],
+              ["X-AlsoAsked-Credits", "995"],
+              ["X-RateLimit-Limit", "200"],
+              ["X-RateLimit-Remaining", "199"],
+              ["X-RateLimit-Reset", "1796126700"],
+              ["CF-Ray", "8f00000000000001-LHR"],
+              ["Vary", "Accept-Encoding"]
+            ]
+          }
+        }
+      ]
     }
   }
 }

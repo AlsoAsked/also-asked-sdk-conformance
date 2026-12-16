@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "decoding/unusable-timestamps",
   "title": "A timestamp without an offset, or in another format, decodes as if the field were missing",
-  "description": "CONTRACT.md, \"Responses\": a zone-less value (never read as local time), a date alone, another format, a date that doesn't exist or a value that isn't a string decodes as if the field were missing: createdAt and updatedAt to the Unix epoch, the nullable cachedAt to null (CONTRACT.md, \"Decoding\"). The call still succeeds. TypeScript read a zone-less time as local time, so the result depended on the host's time zone; Python and TypeScript accepted a date alone, and PHP accepted a space for the T.",
+  "description": "CONTRACT.md, \"Responses\": a zone-less value (never read as local time), a date alone, another format, an offset without minutes or with an out-of-range hour or minute, a date or time that doesn't exist, a timestamp whose UTC conversion falls outside 0001-01-01T00:00:00Z through 9999-12-31T23:59:59Z, or a value that isn't a string decodes as if the field were missing: createdAt and updatedAt to the Unix epoch, the nullable cachedAt to null (CONTRACT.md, \"Decoding\"). The call still succeeds. TypeScript read a zone-less time as local time, so the result depended on the host's time zone; Python and TypeScript accepted a date alone, and PHP accepted a space for the T.",
   "contract": ["2.4"],
   "tags": ["synthetic"],
   "provenance": {
@@ -479,6 +479,384 @@
                   "op": "replace",
                   "path": "/cached_at",
                   "value": "9999-12-31T23:59:59-01:00"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "offset-without-minutes": {
+      "description": "2026-12-01T12:00:00+00: an offset without minutes isn't RFC 3339.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-12-01T12:00:00+00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-12-01T12:00:00+00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-12-01T12:00:00+00"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "offset-without-colon": {
+      "description": "2026-12-01T12:00:00+0530: an offset without the colon isn't RFC 3339.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-12-01T12:00:00+0530"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-12-01T12:00:00+0530"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-12-01T12:00:00+0530"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "offset-minute-60": {
+      "description": "2026-12-01T12:00:00+00:60: an offset minute past 59 doesn't exist.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-12-01T12:00:00+00:60"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-12-01T12:00:00+00:60"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-12-01T12:00:00+00:60"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "offset-hour-24": {
+      "description": "2026-12-01T12:00:00+24:00: an offset hour past 23 doesn't exist.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-12-01T12:00:00+24:00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-12-01T12:00:00+24:00"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-12-01T12:00:00+24:00"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "hour-24": {
+      "description": "2026-12-01T24:00:00Z: hour 24 doesn't exist.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-12-01T24:00:00Z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-12-01T24:00:00Z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-12-01T24:00:00Z"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "empty-fraction": {
+      "description": "2026-12-01T12:00:00.Z: a decimal point with no fractional digits isn't RFC 3339.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-12-01T12:00:00.Z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-12-01T12:00:00.Z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-12-01T12:00:00.Z"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "expect": {
+        "steps": {
+          "s1": {
+            "value": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "createdAt": "1970-01-01T00:00:00Z",
+              "updatedAt": "1970-01-01T00:00:00Z",
+              "cachedAt": null
+            },
+            "meta": {
+              "requestId": "req_00000000000000000000000000000001",
+              "absent": ["idempotencyKey"]
+            }
+          }
+        }
+      }
+    },
+    "leap-day-impossible": {
+      "description": "2026-02-29T12:00:00Z: 2026 isn't a leap year, so 29 February doesn't exist.",
+      "exchanges": [
+        {
+          "id": "x1",
+          "step": "s1",
+          "request": {
+            "method": "GET",
+            "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+            "query": {},
+            "window": [0, 0.01]
+          },
+          "reply": {
+            "status": 200,
+            "body": {
+              "fixture": "search",
+              "patch": [
+                {
+                  "op": "replace",
+                  "path": "/created_at",
+                  "value": "2026-02-29T12:00:00Z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/updated_at",
+                  "value": "2026-02-29T12:00:00Z"
+                },
+                {
+                  "op": "replace",
+                  "path": "/cached_at",
+                  "value": "2026-02-29T12:00:00Z"
                 }
               ]
             }

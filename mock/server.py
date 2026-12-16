@@ -2071,7 +2071,17 @@ CALL_OPERATIONS = {
 
 
 def plain_body_of(encoded: str) -> str:
-    """Return the byte-exact body an encoded one encodes: bodies/encoded/x.json.gz.b64 is x.json."""
+    """Return the byte-exact body an encoded one encodes: bodies/encoded/x.json.gz.b64 is x.json.
+
+    The bodies provenance names the source file when the encoded body isn't the plain body's
+    default name.
+    """
+    provenance = json.loads(
+        (ROOT / "scenarios" / "bodies-provenance.json").read_text(encoding="utf-8")
+    )
+    source = provenance["files"].get(encoded.removeprefix("bodies/"), {}).get("of")
+    if isinstance(source, str):
+        return f"bodies/{source}"
     name = encoded.removeprefix("bodies/encoded/").rsplit(".", 2)[0]
     return f"bodies/{name}"
 

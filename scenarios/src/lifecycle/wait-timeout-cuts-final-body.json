@@ -1,0 +1,198 @@
+{
+  "schemaVersion": "0.1",
+  "id": "lifecycle/wait-timeout-cuts-final-body",
+  "title": "waitTimeout bounds performSearch and waitForSearch including the final body read",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": waitTimeout bounds performSearch and waitForSearch including the final body. performSearch (s1) sends a pending POST, polls at 5 s and gets a running search, then polls at 15 s and the poll's body stalls for 2 s within the 30 s body inactivity limit; waitTimeout 15.5 s cuts the final body read at the bound, raising SearchWaitTimeoutError with the poll's metadata and the last complete search. waitForSearch (s2) reads its first GET at 15.5 s (waitTimeout doesn't cap that GET's body), polls at 20.5 s and 30.5 s, and the poll's body stalls; its bound cuts that body read at 31 s. Both polls' time-to-headers limits are the remaining waitTimeout, 0.5 s, and the body's pause outlasts only waitTimeout, not the inactivity limit.",
+  "contract": ["2.6", "2.8"],
+  "tags": ["synthetic", "in-process"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "CONTRACT.md, \"Retries, timeouts and deadlines\"; Python and TypeScript waitTimeout body tests"
+  },
+  "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.performSearch",
+      "args": {
+        "terms": ["When to plant out broad beans?"],
+        "waitTimeout": {
+          "seconds": 15.5
+        }
+      }
+    },
+    {
+      "id": "s2",
+      "call": "helper.waitForSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "waitTimeout": {
+          "seconds": 15.5
+        }
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "POST",
+        "path": "/search",
+        "body": {
+          "json": {
+            "terms": ["When to plant out broad beans?"],
+            "async": true
+          }
+        },
+        "window": [0, 0.01],
+        "timeToHeaders": 15.5,
+        "headers": {
+          "required": {
+            "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+          }
+        }
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-pending"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [5, 5.01],
+        "timeToHeaders": 10.5
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [15, 15.01],
+        "timeToHeaders": 0.5
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        },
+        "bodyGap": 2
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [15.5, 15.51],
+        "timeToHeaders": 30
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x5",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [20.5, 20.51],
+        "timeToHeaders": 10.5
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        }
+      }
+    },
+    {
+      "id": "x6",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [30.5, 30.51],
+        "timeToHeaders": 0.5
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search-running"
+        },
+        "bodyGap": 2
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "error": {
+          "class": "SearchWaitTimeoutError",
+          "retryable": false,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+          "requestId": "req_00000000000000000000000000000003",
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"],
+          "fields": {
+            "lastSearch": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "running",
+              "isComplete": false
+            }
+          },
+          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{call.waitForSearch}"],
+          "secretsAbsent": true
+        }
+      },
+      "s2": {
+        "error": {
+          "class": "SearchWaitTimeoutError",
+          "retryable": false,
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "requestId": "req_00000000000000000000000000000006",
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"],
+          "fields": {
+            "lastSearch": {
+              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "status": "running",
+              "isComplete": false
+            }
+          },
+          "messageContains": ["9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba", "{call.waitForSearch}"],
+          "secretsAbsent": true
+        }
+      }
+    },
+    "elapsed": {
+      "min": 31,
+      "max": 31.05
+    }
+  }
+}

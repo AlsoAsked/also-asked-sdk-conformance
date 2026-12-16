@@ -1,0 +1,659 @@
+{
+  "schemaVersion": "0.1",
+  "id": "decoding/wrong-typed-scalars",
+  "title": "Wrong-typed scalars, fractional or out-of-range integers decode like missing fields; integral numbers and finite coordinates are accepted",
+  "description": "CONTRACT.md, \"Responses\" and \"Decoding\": a wrong-typed scalar, a fractional number in an integer field, or a number outside the field's declared int32/int64 range decodes like a missing field (its manifest default, or null where the field is nullable). Integer fields accept JSON numbers with an integral mathematical value (52, 52.0, 1.1e2) within the declared range; numeric coordinates accept any finite JSON number; id still fails when it is missing, null or not a string (decoding/2xx-without-id). s1: Account credits as a string, planCredits as a boolean and payAsYouGoCredits as a fraction all decode to 0, and name, email and planType of wrong types decode to \"\". s2: credits over the int64 maximum and planCredits below the int64 minimum decode to 0, while payAsYouGoCredits 52.0 decodes to 52. s3: Search depth 52.0 decodes to 52. s4-s7: depth 52.5, \"52\", true and 2147483648 (past int32) decode to null. s8: the raw body writes depth as the JSON token 1.1e2 (decodes to 110) and latitude as 1e400 (a finite JSON number whose decoded value is not finite, so the coordinate decodes like missing and coordinates is null). s9: a Result position list accepts 1, 2.0, 52.0 and 1.1e2 as 1, 2, 52 and 110, and decodes 3.9, \"4\", true, 2147483648, -2147483649 and null to 0. s10: wrong-typed Search and Query scalars decode to their defaults or null: deleted false, cached and language null, term and status \"\", the fallback booleans null, and a non-list results []. s11: a Result's wrong-typed question is \"\", position is [], nullable answerExcerpt is null, aiOverview is false, and non-list aiOverviewHrefs and aiOverviewPageTitles are []. s12: coordinates with a string latitude or a boolean longitude are null. The expected values are checked through the concept normaliser.",
+  "contract": ["2.4"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "contract; CONTRACT.md \"Responses\" and \"Decoding\"; review"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s2",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s3",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s4",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s5",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s6",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s7",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s8",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s9",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s10",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s11",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    },
+    {
+      "id": "s12",
+      "call": "op.getSearch",
+      "args": {
+        "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/credits",
+              "value": "52"
+            },
+            {
+              "op": "replace",
+              "path": "/web_credits",
+              "value": true
+            },
+            {
+              "op": "replace",
+              "path": "/api_credits",
+              "value": 52.5
+            },
+            {
+              "op": "replace",
+              "path": "/name",
+              "value": 42
+            },
+            {
+              "op": "replace",
+              "path": "/email",
+              "value": false
+            },
+            {
+              "op": "replace",
+              "path": "/plan_type",
+              "value": 7
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/credits",
+              "value": 9223372036854775808
+            },
+            {
+              "op": "replace",
+              "path": "/web_credits",
+              "value": -9223372036854775809
+            },
+            {
+              "op": "replace",
+              "path": "/api_credits",
+              "value": 52.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/depth",
+              "value": 52.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s4",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/depth",
+              "value": 52.5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x5",
+      "step": "s5",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/depth",
+              "value": "52"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x6",
+      "step": "s6",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/depth",
+              "value": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x7",
+      "step": "s7",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/depth",
+              "value": 2147483648
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x8",
+      "step": "s8",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "file": "bodies/search-raw-number-tokens.json"
+        }
+      }
+    },
+    {
+      "id": "x9",
+      "step": "s9",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/queries/0/results/0/results/1/position",
+              "value": [1, 2.0, 52.0, 110.0, 3.9, "4", true, 2147483648, -2147483649, null]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x10",
+      "step": "s10",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/deleted",
+              "value": "true"
+            },
+            {
+              "op": "replace",
+              "path": "/cached",
+              "value": 1
+            },
+            {
+              "op": "replace",
+              "path": "/language",
+              "value": 5
+            },
+            {
+              "op": "replace",
+              "path": "/queries/0/term",
+              "value": 7
+            },
+            {
+              "op": "replace",
+              "path": "/queries/0/status",
+              "value": false
+            },
+            {
+              "op": "replace",
+              "path": "/queries/0/language_fallback",
+              "value": "false"
+            },
+            {
+              "op": "replace",
+              "path": "/queries/0/region_fallback",
+              "value": 0
+            },
+            {
+              "op": "replace",
+              "path": "/queries/0/results",
+              "value": "not-a-list"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x11",
+      "step": "s11",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/queries/0/results/0/results/1/question",
+              "value": 7
+            },
+            {
+              "op": "replace",
+              "path": "/queries/0/results/0/results/1/position",
+              "value": "not-a-list"
+            },
+            {
+              "op": "replace",
+              "path": "/queries/0/results/0/results/1/answer_excerpt",
+              "value": 42
+            },
+            {
+              "op": "replace",
+              "path": "/queries/0/results/0/results/1/ai_overview",
+              "value": "yes"
+            },
+            {
+              "op": "replace",
+              "path": "/queries/0/results/0/results/1/ai_overview_hrefs",
+              "value": "not-a-list"
+            },
+            {
+              "op": "replace",
+              "path": "/queries/0/results/0/results/1/ai_overview_page_titles",
+              "value": {
+                "a": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "x12",
+      "step": "s12",
+      "request": {
+        "method": "GET",
+        "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+        "query": {},
+        "window": [0, 0.01]
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "search",
+          "patch": [
+            {
+              "op": "replace",
+              "path": "/latitude",
+              "value": "51.5"
+            },
+            {
+              "op": "replace",
+              "path": "/longitude",
+              "value": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
+          "credits": 0,
+          "planCredits": 0,
+          "payAsYouGoCredits": 0,
+          "name": "",
+          "email": "",
+          "planType": ""
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb",
+          "credits": 0,
+          "planCredits": 0,
+          "payAsYouGoCredits": 52
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s3": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "depth": 52
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000003",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s4": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "depth": null
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000004",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s5": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "depth": null
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000005",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s6": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "depth": null
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000006",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s7": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "depth": null
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000007",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s8": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "depth": 110,
+          "coordinates": null,
+          "status": "running",
+          "isComplete": false
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000008",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s9": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "queries": [
+            {
+              "results": [
+                {
+                  "results": [
+                    {},
+                    {
+                      "position": [1, 2, 52, 110, 0, 0, 0, 0, 0, 0]
+                    }
+                  ]
+                }
+              ]
+            },
+            {},
+            {}
+          ]
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000009",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s10": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "language": null,
+          "deleted": false,
+          "isDeleted": false,
+          "cached": null,
+          "queries": [
+            {
+              "term": "",
+              "status": "",
+              "isSuccess": false,
+              "languageFallback": null,
+              "regionFallback": null,
+              "results": [],
+              "resultsDepthFirst": []
+            },
+            {},
+            {}
+          ]
+        },
+        "meta": {
+          "requestId": "req_0000000000000000000000000000000a",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s11": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "queries": [
+            {
+              "results": [
+                {
+                  "results": [
+                    {},
+                    {
+                      "question": "",
+                      "position": [],
+                      "answerExcerpt": null,
+                      "aiOverview": false,
+                      "aiOverviewHrefs": [],
+                      "aiOverviewPageTitles": [],
+                      "resultsDepthFirst": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {},
+            {}
+          ]
+        },
+        "meta": {
+          "requestId": "req_0000000000000000000000000000000b",
+          "absent": ["idempotencyKey"]
+        }
+      },
+      "s12": {
+        "value": {
+          "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "status": "success",
+          "isComplete": true,
+          "coordinates": null
+        },
+        "meta": {
+          "requestId": "req_0000000000000000000000000000000c",
+          "absent": ["idempotencyKey"]
+        }
+      }
+    }
+  }
+}
