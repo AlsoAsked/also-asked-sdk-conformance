@@ -159,7 +159,7 @@
       "name": "webhookTolerance",
       "value": 300,
       "unit": "s",
-      "meaning": "Timestamp tolerance, inclusive and symmetric, checked after the signature."
+      "meaning": "Timestamp tolerance, inclusive and symmetric, checked before reading the body and before the signature."
     },
     {
       "name": "idempotencyKeyRetention",

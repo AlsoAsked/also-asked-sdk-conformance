@@ -1465,7 +1465,7 @@ The retry rule is by response class, not a closed status list.
 | `pollInterval` | 60 | s | Wait between later polls. |
 | `bodyExcerptLength` | 500 | code points | Length bound of ApiError.bodyExcerpt and UnexpectedResponseError.bodyExcerpt. |
 | `webhookMaxBodyBytes` | 1073741824 | bytes | Body cap of the webhook stream and request forms (1 GiB); the raw-bytes form has none. |
-| `webhookTolerance` | 300 | s | Timestamp tolerance, inclusive and symmetric, checked after the signature. |
+| `webhookTolerance` | 300 | s | Timestamp tolerance, inclusive and symmetric, checked before reading the body and before the signature. |
 | `idempotencyKeyRetention` | 86400 | s | A search exists under its key for 24 hours from the first request (retryBefore). |
 | `idempotencyKeyClaimTimeout` | 360 | s | The server frees an abandoned key claim after 6 minutes (production default, checked 2026-12-05). |
 
