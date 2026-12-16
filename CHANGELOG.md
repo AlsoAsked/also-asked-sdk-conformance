@@ -4,6 +4,12 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
+## [contract-v2.0.4] - 2026-12-16
+
+### Changed
+
+- The central observation checker skips serialisation expectations for languages without a serialisation round trip, resolves `$ref` required headers from observed step outcomes, enforces `spec/requests.json` JSON types on request bodies, compares TypeScript numbers as IEEE doubles, checks `hasCause: false`, rejects unknown top-level expectation keys, and checks request-form webhook vector `reads`.
+
 ## [contract-v2.0.3] - 2026-12-16
 
 ### Added

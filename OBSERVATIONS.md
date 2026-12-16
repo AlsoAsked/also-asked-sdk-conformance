@@ -77,7 +77,10 @@ Each outcome is one of:
 The runner adds forms only when the scenario's expectation asks for them: `strings` (every string,
 debug, JSON, pickle and cause-chain form) for `secretsAbsent`, `displayStrings` for
 `stringFormsOmit`, and `serialised` (the concept fields left non-null after a serialisation round
-trip) for `serialisedKeeps` and `serialisedDrops`.
+trip) for `serialisedKeeps` and `serialisedDrops`. Serialisation expectations apply only to PHP,
+Python and TypeScript; .NET, Rust and Go have no serialisation round trip and the checker skips
+those keys for them. A request-form webhook vector observation may also carry `reads`
+(`maxChunksRead` and `cancelled`) when the vector's expectation asks for them.
 
 `requests` is the in-process transport's raw trace, with each request's parsed JSON `body`,
 `bodyPresent`, query and header pairs, `timeToHeaders`, virtual `at` and `laneStartedAt`. An
@@ -100,6 +103,11 @@ results document and writes `results` entries for every observation: `passed` wi
 `tools/messages.py` for message placeholders. A request trace is checked against the scenario's
 exchanges with the same rules as the mock server. The process exits non-zero when any observation
 failed; the results document is written either way.
+
+The checker compares PHP, Python, .NET, Rust and Go numbers exactly and TypeScript numbers as IEEE
+doubles, matching the language's JSON number semantics. Required headers that hold a `$ref` are
+resolved from the observed step outcomes. Request bodies follow `spec/requests.json`'s JSON types,
+so a `depth` sent as `3.0` fails the integer rule.
 
 The `--manifest` option reads another manifest, and `--output` omitted writes the results document
 to standard output. The merged results are then validated with `tools/check_results.py` as usual.

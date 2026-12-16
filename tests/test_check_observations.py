@@ -442,5 +442,204 @@ class VectorAndDocumentTest(unittest.TestCase):
         jsonschema.Draft202012Validator(schema).validate(document)
 
 
+class CentralCheckerRulesTest(unittest.TestCase):
+    def test_serialisation_keys_are_skipped_for_languages_without_a_round_trip(self) -> None:
+        scenario = {
+            "steps": [{"id": "s1", "call": "op.getAccount"}],
+            "exchanges": [],
+            "expect": {
+                "steps": {
+                    "s1": {
+                        "error": {
+                            "class": "ApiError",
+                            "serialisedKeeps": ["searchId"],
+                        }
+                    }
+                }
+            },
+        }
+        observed = observation(
+            steps={
+                "s1": {
+                    "kind": "error",
+                    "type": "ApiException",
+                    "error": {"class": "ApiError", "message": "x"},
+                    "cause": None,
+                }
+            }
+        )
+        self.assertEqual(
+            check_observations.result_for_scenario(scenario, observed, language="dotnet")["status"],
+            "passed",
+        )
+        self.assertEqual(
+            check_observations.result_for_scenario(scenario, observed, language="php")["status"],
+            "failed",
+        )
+
+    def test_typescript_numbers_compare_as_doubles(self) -> None:
+        scenario = copy.deepcopy(SCENARIO)
+        scenario["expect"]["steps"]["s1"]["value"] = {"id": 9223372036854775807}
+        observed = observation()
+        observed["steps"]["s1"]["value"] = {"id": 9223372036854776000}
+        self.assertEqual(
+            check_observations.result_for_scenario(scenario, observed, language="typescript")[
+                "status"
+            ],
+            "passed",
+        )
+        self.assertEqual(
+            check_observations.result_for_scenario(scenario, observed, language="python")["status"],
+            "failed",
+        )
+
+    def test_unknown_top_level_expectation_key_fails(self) -> None:
+        scenario = copy.deepcopy(SCENARIO)
+        scenario["expect"]["extra"] = True
+        result = check_observations.result_for_scenario(scenario, observation())
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("unknown expectation key 'extra'", result["reason"])
+
+    def test_has_cause_false_rejects_a_cause(self) -> None:
+        scenario = {
+            "steps": [{"id": "s1", "call": "op.getAccount"}],
+            "exchanges": [],
+            "expect": {"steps": {"s1": {"error": {"class": "ApiError", "hasCause": False}}}},
+        }
+        observed = observation(
+            steps={
+                "s1": {
+                    "kind": "error",
+                    "type": "ApiException",
+                    "error": {"class": "ApiError", "message": "x"},
+                    "cause": "cause",
+                }
+            }
+        )
+        result = check_observations.result_for_scenario(scenario, observed)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("hasCause", result["reason"])
+
+    def test_required_header_ref_is_resolved_from_the_step_outcome(self) -> None:
+        scenario = {
+            "steps": [{"id": "s1", "call": "op.getAccount"}],
+            "exchanges": [
+                {
+                    "id": "x1",
+                    "request": {
+                        "method": "GET",
+                        "path": "/account",
+                        "headers": {
+                            "required": {"Idempotency-Key": {"$ref": "s1.error.idempotencyKey"}}
+                        },
+                    },
+                }
+            ],
+            "expect": {"steps": {"s1": {"error": {"class": "ApiError"}}}},
+        }
+        observed = observation(
+            steps={
+                "s1": {
+                    "kind": "error",
+                    "type": "ApiException",
+                    "error": {
+                        "class": "ApiError",
+                        "message": "x",
+                        "idempotencyKey": "abc",
+                    },
+                    "cause": None,
+                }
+            },
+            requests=[
+                {
+                    "exchange": "x1",
+                    "method": "GET",
+                    "path": "/account",
+                    "urlPath": "/account",
+                    "query": [],
+                    "headers": [["Idempotency-Key", "abc"]],
+                    "body": None,
+                    "bodyPresent": False,
+                    "timeToHeaders": 30,
+                    "at": 0,
+                    "laneStartedAt": None,
+                }
+            ],
+        )
+        self.assertEqual(
+            check_observations.result_for_scenario(scenario, observed)["status"], "passed"
+        )
+        observed["requests"][0]["headers"] = [["Idempotency-Key", "other"]]
+        result = check_observations.result_for_scenario(scenario, observed)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("Idempotency-Key", result["reason"])
+
+    def test_request_body_enforces_json_integer_vs_number(self) -> None:
+        exchange = {
+            "id": "x1",
+            "request": {
+                "method": "POST",
+                "path": "/search",
+                "body": {"json": {"depth": 3}},
+            },
+        }
+        scenario = {
+            "steps": [],
+            "exchanges": [exchange],
+            "expect": {},
+        }
+        request = {
+            "exchange": "x1",
+            "method": "POST",
+            "path": "/search",
+            "urlPath": "/search",
+            "query": [],
+            "headers": [],
+            "body": {"depth": 3},
+            "bodyPresent": True,
+            "timeToHeaders": 130,
+            "at": 0,
+            "laneStartedAt": None,
+        }
+        observed = observation(steps={}, requests=[request])
+        self.assertEqual(
+            check_observations.result_for_scenario(scenario, observed)["status"], "passed"
+        )
+        observed["requests"][0]["body"] = {"depth": 3.0}
+        result = check_observations.result_for_scenario(scenario, observed)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("body", result["reason"])
+
+    def test_vector_reads_are_checked(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            vectors = root / "webhooks" / "vectors"
+            vectors.mkdir(parents=True)
+            (vectors / "read-cap.json").write_text(
+                json.dumps(
+                    {
+                        "id": "read-cap",
+                        "expect": {"event": {"id": "s"}},
+                        "reads": {"maxChunksRead": 5, "cancelled": True},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            observed: dict[str, Any] = {
+                "kind": "vector",
+                "pass": "in-process",
+                "outcome": {"kind": "value", "value": {"id": "s"}},
+                "reads": {"maxChunksRead": 5, "cancelled": True},
+            }
+            self.assertEqual(
+                check_observations.result_for_vector("read-cap", observed, root=root)["status"],
+                "passed",
+            )
+            observed["reads"]["maxChunksRead"] = 0
+            result = check_observations.result_for_vector("read-cap", observed, root=root)
+            self.assertEqual(result["status"], "failed")
+            self.assertIn("reads.maxChunksRead", result["reason"])
+
+
 if __name__ == "__main__":
     unittest.main()

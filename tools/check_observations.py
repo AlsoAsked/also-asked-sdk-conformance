@@ -81,11 +81,41 @@ def _camel(name: str) -> str:
     return head + "".join(part.title() for part in tail)
 
 
-def _matches(actual: object, expected: object) -> bool:
+SERIALISING_LANGUAGES = frozenset({"php", "python", "typescript"})
+
+
+@lru_cache(maxsize=1)
+def _expect_keys() -> frozenset[str]:
+    return _schema_keys("expect")
+
+
+def _double_numbers(value: object) -> object:
+    """Round JSON numbers to IEEE doubles for TypeScript's number semantics."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, list):
+        return [_double_numbers(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _double_numbers(item) for key, item in value.items()}
+    return value
+
+
+def _mismatches(
+    actual: object, expected: object, path: str = "value", language: str = "python"
+) -> list[str]:
+    if language == "typescript":
+        actual = _double_numbers(actual)
+        expected = _double_numbers(expected)
+    return mismatches(actual, expected, path)
+
+
+def _matches(actual: object, expected: object, language: str = "python") -> bool:
     """Whether `actual` passes the contract's partial match against `expected`."""
     if expected == "$absent":
         return actual is None
-    return not mismatches(actual, expected)
+    return not _mismatches(actual, expected, "value", language)
 
 
 def _api_key(scenario: dict[str, Any]) -> str:
@@ -210,7 +240,7 @@ def _error_rule_problem(  # noqa: C901, PLR0911, PLR0912 - one branch per error 
     elif key == "fields":
         failures = []
         for name, field in cast("dict[str, Any]", wanted).items():
-            if not _matches(error.get(_camel(name)), field):
+            if not _matches(error.get(_camel(name)), field, language):
                 failures.append(f"{prefix}: fields.{name} mismatch")
         return failures
     elif key == "present":
@@ -230,7 +260,11 @@ def _error_rule_problem(  # noqa: C901, PLR0911, PLR0912 - one branch per error 
             problem = _vector_matches({"hasCause": True}, {"cause": error_observation.get("cause")})
             if problem:
                 return [f"{prefix}: hasCause: {problem}"]
+        elif error_observation.get("cause") is not None:
+            return [f"{prefix}: hasCause: the error kept its cause"]
     elif key in {"serialisedKeeps", "serialisedDrops"}:
+        if language not in SERIALISING_LANGUAGES:
+            return []
         serialised = error_observation.get("serialised")
         if not isinstance(serialised, list):
             return [f"{prefix}: {key}: observation lacks serialised fields"]
@@ -248,7 +282,7 @@ def _error_rule_problem(  # noqa: C901, PLR0911, PLR0912 - one branch per error 
             return [f"{prefix}: searchInputsOmit: {problem}"]
     elif key not in ERROR_SKIP and key != "class":
         mapped = _camel(key)
-        if not _matches(error.get(mapped), wanted):
+        if not _matches(error.get(mapped), wanted, language):
             return [f"{prefix}: {mapped} {error.get(mapped)!r} != {wanted!r}"]
     return []
 
@@ -294,7 +328,7 @@ def _check_error(
 
 
 def _check_meta(  # noqa: C901 - one branch per meta expectation
-    prefix: str, observation: dict[str, Any], wanted: dict[str, Any]
+    prefix: str, observation: dict[str, Any], wanted: dict[str, Any], language: str = "python"
 ) -> list[str]:
     if not observation.get("hasMeta"):
         return [f"{prefix}: value has no meta"]
@@ -315,7 +349,7 @@ def _check_meta(  # noqa: C901 - one branch per meta expectation
     for key, value in wanted.items():
         if key in {"present", "absent"}:
             continue
-        if not _matches(normalized.get(_camel(key)), value):
+        if not _matches(normalized.get(_camel(key)), value, language):
             failures.append(f"{prefix}: meta.{key} mismatch")
     return failures
 
@@ -326,6 +360,7 @@ def _check_value_part(
     wanted: dict[str, Any],
     scenario: dict[str, Any],
     root: Path,
+    language: str = "python",
 ) -> list[str]:
     failures: list[str] = []
     if wanted.get("secretsAbsent"):
@@ -348,7 +383,9 @@ def _check_value_part(
             if problem:
                 failures.append(f"{prefix}: stringFormsOmit: {problem}")
     if "meta" in wanted:
-        failures.extend(_check_meta(prefix, observation, cast("dict[str, Any]", wanted["meta"])))
+        failures.extend(
+            _check_meta(prefix, observation, cast("dict[str, Any]", wanted["meta"]), language)
+        )
     if "value" in wanted:
         expected = wanted["value"]
         actual = observation.get("value")
@@ -356,7 +393,7 @@ def _check_value_part(
             if actual is not None:
                 failures.append(f"{prefix}: value is present")
         else:
-            failures.extend(mismatches(actual, expected, prefix))
+            failures.extend(_mismatches(actual, expected, prefix, language))
     return failures
 
 
@@ -411,7 +448,7 @@ def _check_outcome(  # noqa: PLR0911 - one return per expectation form
         return [*failures, f"{prefix}: expected a value, got {got}"]
     return [
         *failures,
-        *_check_value_part(prefix, observation, wanted, scenario, root),
+        *_check_value_part(prefix, observation, wanted, scenario, root, language),
     ]
 
 
@@ -433,7 +470,7 @@ def _check_construct(
         return [f"unexpected construction error {message}"]
     failures = []
     if "value" in wanted:
-        failures.extend(mismatches(observation.get("value"), wanted["value"], prefix))
+        failures.extend(_mismatches(observation.get("value"), wanted["value"], prefix, language))
     if wanted.get("secretsAbsent"):
         failures.extend(_secrets_problem(prefix, observation, scenario, root))
     return failures
@@ -460,11 +497,99 @@ def _resolve_header(value: object, scenario: dict[str, Any]) -> object:
     return value
 
 
-def _check_required_header(  # noqa: C901, PLR0911 - one branch per header rule
+_MISSING = object()
+
+
+def _resolve_observation_ref(ref: str, observation: dict[str, Any]) -> object:
+    head, *segments = ref.split(".")
+    current: object
+    if head == "client":
+        current = observation.get("client")
+    else:
+        outcome = (observation.get("steps") or {}).get(head)
+        if not isinstance(outcome, dict) or not segments:
+            return _MISSING
+        kind, *segments = segments
+        current = outcome.get(kind)
+    for part in segments:
+        if isinstance(current, dict):
+            if part not in current:
+                return _MISSING
+            current = current[part]
+        elif isinstance(current, list) and part.isdigit():
+            index = int(part)
+            if index >= len(current):
+                return _MISSING
+            current = current[index]
+        else:
+            return _MISSING
+    return current
+
+
+@lru_cache(maxsize=1)
+def _request_operations() -> dict[str, Any]:
+    return cast(
+        "dict[str, Any]",
+        load_json(HERE / "spec" / "requests.json")["operations"],
+    )
+
+
+def _body_types(method: str, path: str) -> dict[str, str]:
+    operations = _request_operations()
+    key = f"{method} {path}"
+    if key in operations:
+        return cast("dict[str, str]", operations[key].get("body") or {})
+    for name, operation in operations.items():
+        op_method, _, template = name.partition(" ")
+        if op_method != method or "{" not in template:
+            continue
+        prefix = template.split("{", 1)[0]
+        if path.startswith(prefix):
+            return cast("dict[str, str]", operation.get("body") or {})
+    return {}
+
+
+def _json_typed_equal(  # noqa: C901, PLR0911 - one check per JSON type
+    actual: object, expected: object, pointer: str, types: dict[str, str]
+) -> bool:
+    if isinstance(expected, dict):
+        if not isinstance(actual, dict) or set(actual) != set(expected):
+            return False
+        return all(
+            _json_typed_equal(actual[key], value, f"{pointer}/{key}", types)
+            for key, value in expected.items()
+        )
+    if isinstance(expected, list):
+        if not isinstance(actual, list) or len(actual) != len(expected):
+            return False
+        return all(
+            _json_typed_equal(a, e, f"{pointer}/*", types)
+            for a, e in zip(actual, expected, strict=True)
+        )
+    if expected is None:
+        return actual is None
+    if isinstance(expected, bool):
+        return isinstance(actual, bool) and actual == expected
+    if isinstance(expected, (int, float)):
+        if isinstance(actual, bool) or not isinstance(actual, (int, float)):
+            return False
+        wanted = types.get(pointer)
+        if wanted == "integer" and not isinstance(actual, int):
+            return False
+        if wanted in {"string", "boolean", "array"}:
+            return False
+        return actual == expected
+    if isinstance(expected, str):
+        return isinstance(actual, str) and actual == expected
+    return actual == expected
+
+
+def _check_required_header(  # noqa: C901, PLR0911, PLR0912 - one branch per header rule
     name: str,
     wanted: object,
     request: dict[str, Any],
     scenario: dict[str, Any],
+    observation: dict[str, Any],
 ) -> list[str]:
     values = _header_values(request, name)
     if len(values) > 1:
@@ -475,6 +600,11 @@ def _check_required_header(  # noqa: C901, PLR0911 - one branch per header rule
             return [f"header {name} {actual!r} is no UUID"]
         return []
     if isinstance(wanted, dict) and "$ref" in wanted:
+        resolved = _resolve_observation_ref(str(wanted["$ref"]), observation)
+        if resolved is _MISSING:
+            return [f"required header {name}: cannot resolve {wanted['$ref']}"]
+        if actual != resolved:
+            return [f"header {name} {actual!r} != {resolved!r}"]
         return []
     if isinstance(wanted, dict) and "mediaType" in wanted:
         if actual is None or actual.split(";")[0].strip() != wanted["mediaType"]:
@@ -495,12 +625,15 @@ def _check_required_header(  # noqa: C901, PLR0911 - one branch per header rule
 
 
 def _check_headers(
-    spec: dict[str, Any], request: dict[str, Any], scenario: dict[str, Any]
+    spec: dict[str, Any],
+    request: dict[str, Any],
+    scenario: dict[str, Any],
+    observation: dict[str, Any],
 ) -> list[str]:
     failures = []
     headers = spec.get("headers", {})
     for name, wanted in headers.get("required", {}).items():
-        failures.extend(_check_required_header(name, wanted, request, scenario))
+        failures.extend(_check_required_header(name, wanted, request, scenario, observation))
     names = {(str(header)).lower() for header, _ in request.get("headers", [])}
     for name in headers.get("forbidden", []):
         if name.lower() in names:
@@ -520,6 +653,7 @@ def _check_request_against_exchange(  # noqa: C901 - one check per request field
     exchange: dict[str, Any],
     request: dict[str, Any],
     scenario: dict[str, Any],
+    observation: dict[str, Any],
 ) -> list[str]:
     spec = exchange["request"]
     failures: list[str] = []
@@ -551,11 +685,12 @@ def _check_request_against_exchange(  # noqa: C901 - one check per request field
         failures.append(f"query {pairs} != {expected_query}")
     expected_body = spec.get("body")
     if expected_body is not None:
-        if request.get("body") != expected_body.get("json"):
+        body_types = _body_types(str(spec.get("method")), str(spec.get("path")))
+        if not _json_typed_equal(request.get("body"), expected_body.get("json"), "", body_types):
             failures.append(f"body {request.get('body')} != {expected_body.get('json')}")
     elif request.get("bodyPresent"):
         failures.append("unexpected body")
-    failures.extend(_check_headers(spec, request, scenario))
+    failures.extend(_check_headers(spec, request, scenario, observation))
     return failures
 
 
@@ -580,7 +715,7 @@ def _request_failures(scenario: dict[str, Any], observation: dict[str, Any]) -> 
             continue
         seen_exchanges.add(exchange_id)
         local = problems[exchange_id]
-        local.extend(_check_request_against_exchange(exchange, request, scenario))
+        local.extend(_check_request_against_exchange(exchange, request, scenario, observation))
         key = _request_key(request)
         sent_keys[exchange_id] = key
         same = exchange["request"].get("sameIdempotencyKeyAs")
@@ -759,6 +894,9 @@ def result_for_scenario(
     """Return the result entry for one scenario or case observation."""
     failures: list[str] = []
     expected = scenario.get("expect", {})
+    failures.extend(
+        f"unknown expectation key {key!r}" for key in expected if key not in _expect_keys()
+    )
     if "construct" in expected:
         construct = observation.get("construct")
         if not isinstance(construct, dict):
@@ -813,7 +951,18 @@ def result_for_vector(
         error = outcome.get("error") or {}
         failures = [f"{name}: unexpected {outcome.get('type')}: {error.get('message', '')}"]
     else:
-        failures = mismatches(outcome.get("value"), expected["event"], name)
+        failures = _mismatches(outcome.get("value"), expected["event"], name, language)
+    reads = vector.get("reads")
+    if isinstance(reads, dict):
+        actual_reads = observation.get("reads")
+        if not isinstance(actual_reads, dict):
+            failures.append(f"{name}: reads were not observed")
+        else:
+            for key in ("maxChunksRead", "cancelled"):
+                if key in reads and actual_reads.get(key) != reads[key]:
+                    failures.append(
+                        f"{name}: reads.{key} {actual_reads.get(key)!r} != {reads[key]!r}"
+                    )
     return _result(observation, failures)
 
 

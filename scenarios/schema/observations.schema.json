@@ -115,6 +115,20 @@
         "proxySawConnect": {
           "description": "Whether the mock proxy recorded a CONNECT during the socket pass.",
           "type": "boolean"
+        },
+        "reads": {
+          "description": "Read counts for a request-form webhook vector: chunks read and whether the reader was cancelled.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "maxChunksRead": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cancelled": {
+              "type": "boolean"
+            }
+          }
         }
       },
       "allOf": [
