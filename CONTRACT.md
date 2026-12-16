@@ -43,8 +43,9 @@ needs at least an SDK minor, a contract major an SDK major (or, before 1.0.0, a 
 
 Methods and fields take the language's casing: snake_case in Python and Rust, PascalCase in .NET and exported Go, an
 `Async` suffix on .NET methods that do I/O. Nothing else differs, except the per-language forms the tables record.
-A names check in each SDK diffs its exported names against `contract/names.json` in both directions and fails on an
-unlisted public member.
+A names check in each SDK checks one direction: every concept in `contract/names.json` must exist under its name
+and kind. Extra public surface is left to each language's baseline tool (api-extractor, `PublicAPI.Shipped`,
+gorelease, cargo-semver-checks).
 
 - Each cell of `names.json` is `{symbol, kind?, owner?, signature?, note?}`. `symbol` is the exact exported
   identifier: a member name when the cell or its row has an `owner`, otherwise the fully qualified name. `kind` and
@@ -106,8 +107,8 @@ unlisted public member.
   `performSearch`, and the cancellation and `deadline` arguments to every operation.
 - The SDK names check: each SDK writes its exported names to a surface file with an extractor in its own language,
   and `python3 conformance/tools/surface.py check --language <lang> --actual <file>` compares it with this table.
-  Types, callables and values (properties, fields, constants, enum cases) must match both ways, by owner and by
-  category of kind (so a property exported as a method fails); every value of every enum is expected, named by
+  Types, callables and values (properties, fields, constants, enum cases) must match, by owner and by category of
+  kind (so a property exported as a method fails); extra exported names are allowed; every value of every enum is expected, named by
   `caseRules`; members count after inheritance, and each error class must extend the expected parent; arguments
   (parameters, keyword and named arguments, the properties of a call's options object) are checked for presence
   only, because positional parameters such as a search ID aren't rows here. Members the language's base error

@@ -98,9 +98,6 @@ CATEGORIES = {
     },
 }
 CATEGORY_OF = {kind: category for category, kinds in CATEGORIES.items() for kind in kinds}
-# Positional parameters such as a search ID aren't rows of the names table; every other kind of
-# argument is, so an unlisted one is an unlisted member too.
-NAMED_ARGUMENTS = CATEGORIES["argument"] - {"parameter"}
 BASE_MEMBERS = {
     "php": {"getMessage", "getPrevious"},
     "typescript": {"message", "cause"},
@@ -362,11 +359,6 @@ def differences(
                 f"{show(key)} is a {found['kind']}, expected a {entry['kind']} ({entry['row']})"
             )
             found_differences.append(Difference(message, entry["row"], key[0]))
-    found_differences.extend(
-        Difference(f"unlisted {entry['kind']} {show(key)}", None, key[0])
-        for key, entry in sorted(have.items())
-        if key not in want and (entry["category"] != "argument" or entry["kind"] in NAMED_ARGUMENTS)
-    )
     for child, parent in sorted(expected.parents.items()):
         if actual_parents.get(child) != parent:
             message = f"{child} extends {actual_parents.get(child)}, expected {parent}"
@@ -409,9 +401,7 @@ def render_matrix(names: dict[str, Any], surfaces: dict[str, Path]) -> str:
             if mark not in marks:
                 marks.append(mark)
         status[lang] = compare(expected, actual, parents)
-        extras[lang] = [
-            p.removeprefix("unlisted ") for p in status[lang] if p.startswith("unlisted")
-        ]
+        extras[lang] = []
     lines = [
         "# Concept-by-language matrix",
         "",
