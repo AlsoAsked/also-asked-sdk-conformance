@@ -24,6 +24,8 @@ CHANGELOG.md entry.
   `.editorconfig` and `.gitattributes`, and the `install-tools` composite action under `shared/gh-actions/`.
 - [ci/](ci/): the CI and release templates, the release scripts and the weekly health checks.
 - [tools/](tools/): the repository checks, the README check, the snippet script and the fixture check.
+- [OBSERVATIONS.md](OBSERVATIONS.md): the raw observation format an SDK runner dumps, and the
+  standard-library checker that turns it into a results document.
 - [llm-eval/](llm-eval/): the advisory eval protocol and tasks. [checklists/](checklists/): the review checklists.
 
 ## Using it from an SDK repo

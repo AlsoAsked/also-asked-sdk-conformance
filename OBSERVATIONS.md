@@ -1,0 +1,105 @@
+# Raw observations and the central checker
+
+An SDK runner drives its SDK and records what it observed. The conformance repository checks that
+record against the expanded scenario's expectations and its exchanges, and writes the results
+document `tools/check_results.py` validates.
+
+This keeps the request matcher, outcome matcher, normaliser, checker-vector rules, failure-reason
+prefixes and trace in one standard-library Python checker instead of once per SDK. An SDK runner
+still builds its own client, drives its clock, sleep, random and key seams, and serialises its own
+values and errors into the contract's normalised dumps.
+
+## Document
+
+`scenarios/schema/observations.schema.json` is the format. A document is one run of one pass and
+one client lane:
+
+```json
+{
+  "format": "also-asked-observations/1",
+  "sdk": "python",
+  "sdkVersion": "1.0.1",
+  "contract": "contract-v2.0.2",
+  "contractCommit": "0123456789abcdef0123456789abcdef01234567",
+  "runtime": "CPython 3.15.2",
+  "mode": "in-process",
+  "client": "sync",
+  "observations": {
+    "operations/get-account": {
+      "kind": "scenario",
+      "pass": "in-process",
+      "construct": {"kind": "value", "type": "AlsoAskedClient", "value": {}},
+      "steps": {
+        "s1": {
+          "kind": "value",
+          "type": "Account",
+          "value": {"id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"},
+          "hasMeta": true,
+          "meta": {"requestId": "req_00000000000000000000000000000001", "replayed": false}
+        }
+      },
+      "requests": [
+        {
+          "exchange": "x1",
+          "method": "GET",
+          "path": "/account",
+          "urlPath": "/s/inprocess/v1.1/account",
+          "query": [],
+          "headers": [["X-Api-Key", "aa-sandbox-conformance0000000000000000000000000000"]],
+          "body": null,
+          "bodyPresent": false,
+          "timeToHeaders": 30,
+          "at": 0,
+          "laneStartedAt": null
+        }
+      ],
+      "startedAt": 0,
+      "elapsed": 0,
+      "realTime": 0.0003,
+      "keysAsked": 0
+    }
+  }
+}
+```
+
+The keys under `observations` are the keys of the results document: a scenario id, `id#case` for a
+case, or `webhook-vector/<name>` for a webhook vector. `kind` is `scenario` or `vector`; a vector
+observation carries its one outcome under `outcome`.
+
+Each outcome is one of:
+
+- `value`: the normalised dump in `value`, its runtime `type`, and its `meta` with `hasMeta`
+  saying whether the value carries a `ResponseMeta`.
+- `error`: the normalised error dump in `error`, the runtime `type`, and whether it has a
+  `cause`.
+- `cancelled` or `binding-error`.
+
+The runner adds forms only when the scenario's expectation asks for them: `strings` (every string,
+debug, JSON, pickle and cause-chain form) for `secretsAbsent`, `displayStrings` for
+`stringFormsOmit`, and `serialised` (the concept fields left non-null after a serialisation round
+trip) for `serialisedKeeps` and `serialisedDrops`.
+
+`requests` is the in-process transport's raw trace, with each request's parsed JSON `body`,
+`bodyPresent`, query and header pairs, `timeToHeaders`, virtual `at` and `laneStartedAt`. An
+exchange of `null` marks an unexpected request. `server` is the socket session's raw verdict
+(`failures`, `unconsumed`, `unchecked`), and `proxySawConnect` records the proxy case.
+
+## Checking it
+
+From an SDK repo with this repository at `conformance/`:
+
+```sh
+python3 conformance/tools/check_observations.py observations.json \
+  --language python --output results.json
+```
+
+The checker copies `sdk`, `sdkVersion`, `contract`, `contractCommit` and `runtime` into the
+results document and writes `results` entries for every observation: `passed` with an in-process
+`trace` when it passed in process, or `failed` with the concatenated failure reasons. It uses
+`tools/normalise.py`'s `mismatches`, `tools/checker_vectors.py`'s reference matcher, and
+`tools/messages.py` for message placeholders. A request trace is checked against the scenario's
+exchanges with the same rules as the mock server. The process exits non-zero when any observation
+failed; the results document is written either way.
+
+The `--manifest` option reads another manifest, and `--output` omitted writes the results document
+to standard output. The merged results are then validated with `tools/check_results.py` as usual.

@@ -4,6 +4,12 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
+## [Unreleased]
+
+### Added
+
+- `tools/check_observations.py` and `scenarios/schema/observations.schema.json`: SDK runners dump raw observations of a scenario, case or webhook vector, and one standard-library checker compares them against the expectations and checker vectors and returns the results document `tools/check_results.py` validates.
+
 ## [contract-v2.0.2] - 2026-12-16
 
 ### Changed

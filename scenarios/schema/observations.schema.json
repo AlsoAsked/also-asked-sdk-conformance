@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AlsoAsked/also-asked-sdk-conformance/main/scenarios/schema/observations.schema.json",
+  "title": "AlsoAsked SDK conformance raw observations",
+  "description": "What an SDK runner observed for each scenario, case or webhook vector. tools/check_observations.py answers it against the scenario's expectations and writes a results document for tools/check_results.py. Values and errors are the contract's normalised dumps; forms and serialisation fields are optional and needed only when an expectation asks for them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "sdk", "sdkVersion", "contract", "observations"],
+  "properties": {
+    "format": {
+      "const": "also-asked-observations/1"
+    },
+    "sdk": {
+      "enum": ["php", "typescript", "dotnet", "python", "rust", "go"]
+    },
+    "sdkVersion": {
+      "type": "string"
+    },
+    "contract": {
+      "type": "string"
+    },
+    "contractCommit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "runtime": {
+      "type": "string"
+    },
+    "mode": {
+      "description": "The pass the documented run took.",
+      "enum": ["in-process", "socket"]
+    },
+    "client": {
+      "description": "The client lane the run used, such as sync or async.",
+      "type": "string"
+    },
+    "observations": {
+      "description": "Keyed as the results document keys it: id, id#case or webhook-vector/<name>.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/observation"
+      }
+    }
+  },
+  "$defs": {
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "pass"],
+      "properties": {
+        "kind": {
+          "enum": ["scenario", "vector"]
+        },
+        "pass": {
+          "enum": ["in-process", "socket"]
+        },
+        "construct": {
+          "$ref": "#/$defs/outcome"
+        },
+        "steps": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/outcome"
+          }
+        },
+        "outcome": {
+          "$ref": "#/$defs/outcome"
+        },
+        "requests": {
+          "description": "The in-process transport trace: every request it received, in order, with the exchange it consumed. Null exchange means an unexpected request.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/request"
+          }
+        },
+        "startedAt": {
+          "description": "Virtual monotonic seconds at the start of the steps, for the trace's request times.",
+          "type": "number"
+        },
+        "elapsed": {
+          "description": "Virtual seconds from the scenario start to the end of the last call step.",
+          "type": "number"
+        },
+        "realTime": {
+          "description": "Real monotonic seconds from the first step to the last, when measured.",
+          "type": "number"
+        },
+        "keysAsked": {
+          "description": "How many times the key seam was asked for an idempotency key.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "server": {
+          "description": "The raw verdict of a socket session.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "failures": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "unconsumed": {
+              "type": "array"
+            },
+            "unchecked": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "proxySawConnect": {
+          "description": "Whether the mock proxy recorded a CONNECT during the socket pass.",
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "vector"
+              }
+            },
+            "required": ["kind"]
+          },
+          "then": {
+            "required": ["outcome"]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "scenario"
+              }
+            },
+            "required": ["kind"]
+          },
+          "then": {
+            "not": {
+              "required": ["outcome"]
+            }
+          }
+        }
+      ]
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "type"],
+      "properties": {
+        "kind": {
+          "enum": ["value", "error", "cancelled", "binding-error"]
+        },
+        "type": {
+          "description": "The SDK's runtime type name of the returned value or thrown error, or Cancelled / BindingError.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The normalised value dump (CONTRACT.md, \"Normalised values\")."
+        },
+        "hasMeta": {
+          "description": "Whether the value carries a ResponseMeta (Search, SearchSummary, Account, SearchPage or ResponseMeta itself).",
+          "type": "boolean"
+        },
+        "meta": {
+          "description": "The normalised ResponseMeta, or null when absent.",
+          "type": ["object", "null"]
+        },
+        "error": {
+          "description": "The normalised error dump: class, message, retryable, requestId, rayId, credits, rateLimit, retryAfter, searchId, type, statusCode, requestIds, rayIds, attempts, idempotencyKey, contentType, bodyExcerpt, fieldErrors, page, searchInputs, firstSentAt, retryBefore, lastSearch, reason, allow, location and argument when the class has them.",
+          "type": "object"
+        },
+        "message": {
+          "description": "A binding error's message, when kind is binding-error.",
+          "type": "string"
+        },
+        "strings": {
+          "description": "Every string, debug, JSON, pickle and cause-chain form, for secretsAbsent.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "displayStrings": {
+          "description": "The str, repr and traceback forms, for stringFormsOmit.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "serialised": {
+          "description": "The concept fields that remain non-null after the language's serialisation round trip.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cause": {
+          "description": "True or some marker when the error has a cause, null when it doesn't, for hasCause.",
+          "type": ["boolean", "string", "null"]
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exchange",
+        "method",
+        "path",
+        "urlPath",
+        "query",
+        "headers",
+        "body",
+        "bodyPresent",
+        "timeToHeaders",
+        "at",
+        "laneStartedAt"
+      ],
+      "properties": {
+        "exchange": {
+          "description": "The id of the exchange the transport served, or null for an unexpected request.",
+          "type": ["string", "null"]
+        },
+        "method": {
+          "type": "string"
+        },
+        "path": {
+          "description": "The path after the base URL's path.",
+          "type": "string"
+        },
+        "urlPath": {
+          "description": "The full request target path, for an unexpected request's failure text.",
+          "type": "string"
+        },
+        "query": {
+          "description": "The query parameters in order, duplicates kept.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "headers": {
+          "description": "The request headers in order, duplicates kept.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "body": {
+          "description": "The body parsed as JSON, or null when it isn't JSON or is empty."
+        },
+        "bodyPresent": {
+          "description": "Whether the request had any body bytes.",
+          "type": "boolean"
+        },
+        "timeToHeaders": {
+          "description": "The time-to-headers limit the SDK set on this attempt, from its transport seam.",
+          "type": ["number", "null"]
+        },
+        "at": {
+          "description": "Virtual monotonic seconds when the transport received the request.",
+          "type": "number"
+        },
+        "laneStartedAt": {
+          "description": "Virtual monotonic seconds when the exchange's lane started, or null when it has no lane.",
+          "type": ["number", "null"]
+        }
+      }
+    }
+  }
+}
