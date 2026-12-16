@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/cancel-during-poll-sleep",
   "title": "Cancelling during a poll sleep sends no further requests",
-  "description": "Polls honour cancellation (contract): native cancellation, or for PHP and sync Python the runner's cancel seam. The cancel at 3 s falls inside the 5 s gap before the first poll.",
+  "description": "Polls honour cancellation: native cancellation, or for PHP and sync Python the runner's cancel seam. The cancel at 3 s falls inside the 5 s gap before the first poll.",
   "contract": ["2.6", "2.8"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "steps": [
     {

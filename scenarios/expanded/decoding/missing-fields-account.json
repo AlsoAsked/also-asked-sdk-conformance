@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "decoding/missing-fields-account",
   "title": "An Account with every field but id missing decodes without error",
-  "description": "A 2xx never fails on a missing field other than id (contract). No Account field is nullable, so each decodes to its type's default (CONTRACT.md \"Decoding\"): name, email and planType to \"\", credits, planCredits and payAsYouGoCredits to 0, creditsResetAt and registeredAt to the Unix epoch. X-AlsoAsked-Credits keeps its default of 995 because the body has no credits to copy; Account.credits comes from the body only, so the value says 0 and meta isn't asserted on credits.",
+  "description": "A 2xx never fails on a missing field other than id. No Account field is nullable, so each decodes to its type's default (CONTRACT.md \"Decoding\"): name, email and planType to \"\", credits, planCredits and payAsYouGoCredits to 0, creditsResetAt and registeredAt to the Unix epoch. X-AlsoAsked-Credits keeps its default of 995 because the body has no credits to copy; Account.credits comes from the body only, so the value says 0 and meta isn't asserted on credits.",
   "contract": ["2.4"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; CONTRACT.md \"Decoding\""
+    "source": "CONTRACT.md \"Decoding\""
   },
   "client": {
     "apiKey": "$sandboxKey",

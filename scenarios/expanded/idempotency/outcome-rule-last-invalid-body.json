@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "idempotency/outcome-rule-last-invalid-body",
   "title": "Outcome rule: after a lost response, a 400 invalid_body proves no search exists and raises BadRequestError",
-  "description": "The app sends invalid_body only for a body that could never have created a search, so it proves that nothing exists under the key even though the first response was lost: the error matches the last response, BadRequestError, not SearchOutcomeUnknownError (contract, review). Backoff with random 0: 0.5 s.",
+  "description": "The app sends invalid_body only for a body that could never have created a search, so it proves that nothing exists under the key even though the first response was lost: the error matches the last response, BadRequestError, not SearchOutcomeUnknownError. Backoff with random 0: 0.5 s.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (review)"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

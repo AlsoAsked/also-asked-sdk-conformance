@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "requests/default-timeouts",
   "title": "Under the defaults a synchronous POST /search gets 130 s to headers and every other request 30 s",
-  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\" and defaults.json requestTimeout: with requestTimeout unset, a synchronous POST /search (a one-term performSearch, async false) gets 130 s to the response headers, above the 90 s server wait and Cloudflare's 125 s, and every other request 30 s: getAccount, the async POST of a multi-term performSearch, and its poll. The runner builds the client through the public constructor with no options and passes no default itself (CONTRACT.md, \"Runners\"), so a constructor whose own default drifted fails here. timeToHeaders is the limit the runner reads from its transport seam for each attempt (review). faults/reset-after-write-replay covers the retry after an ambiguous synchronous attempt, which is async and gets 30 s.",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\" and defaults.json requestTimeout: with requestTimeout unset, a synchronous POST /search (a one-term performSearch, async false) gets 130 s to the response headers, above the 90 s server wait and Cloudflare's 125 s, and every other request 30 s: getAccount, the async POST of a multi-term performSearch, and its poll. The runner builds the client through the public constructor with no options and passes no default itself (CONTRACT.md, \"Runners\"), so a constructor whose own default drifted fails here. timeToHeaders is the limit the runner reads from its transport seam for each attempt. faults/reset-after-write-replay covers the retry after an ambiguous synchronous attempt, which is async and gets 30 s.",
   "contract": ["2.6", "2.15"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (review)"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

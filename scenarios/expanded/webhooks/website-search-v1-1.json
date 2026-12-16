@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "webhooks/website-search-v1-1",
   "title": "verifyWebhook decodes a signed website-search body in the v1.1 format",
-  "description": "Runs webhooks/vectors/website-search-v1-1.json through the raw-bytes form, with the vector's now on the internal clock seam. The body is the one the web repo's ConformanceWebhookBodiesTest recorded byte for byte for a search made on the website (website-search-v1.1.json): such a search has no API version, and the server presents it as v1.1 since web 59fb95344 (contract, review), so it carries event_id, event_type and environment, query statuses and positions, and decodes as a v1.1 event. It is the depth-3 search of webhooks/v1-1-same-search under another ID.",
+  "description": "Runs webhooks/vectors/website-search-v1-1.json through the raw-bytes form, with the vector's now on the internal clock seam. The body is the one the web repo's ConformanceWebhookBodiesTest recorded byte for byte for a search made on the website (website-search-v1.1.json): such a search has no API version, and the server presents it as v1.1 since web 59fb95344, so it carries event_id, event_type and environment, query statuses and positions, and decodes as a v1.1 event. It is the depth-3 search of webhooks/v1-1-same-search under another ID.",
   "contract": ["2.11", "2.15"],
   "tags": ["local", "synthetic"],
   "provenance": {

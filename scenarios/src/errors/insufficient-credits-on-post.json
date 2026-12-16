@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "errors/insufficient-credits-on-post",
   "title": "A 402 insufficient_credits on POST /search is an InsufficientCreditsError with the credits header",
-  "description": "The credit check runs after the credits middleware is in place, so this 402 carries X-AlsoAsked-Credits (0 here: the account ran out); credits is present and is the header's value. The app's typed insufficient_credits proves no search was created under the key (contract), and the first attempt wasn't ambiguous, so the error is InsufficientCreditsError itself, with the key, never retried.",
+  "description": "The credit check runs after the credits middleware is in place, so this 402 carries X-AlsoAsked-Credits (0 here: the account ran out); credits is present and is the header's value. The app's typed insufficient_credits proves no search was created under the key, and the first attempt wasn't ambiguous, so the error is InsufficientCreditsError itself, with the key, never retried.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "spec example PaymentRequiredError InsufficientCreditsError; contract"
+    "source": "spec example PaymentRequiredError InsufficientCreditsError"
   },
   "keys": ["9d1f3b5c-7e9a-4b1c-a3d5-6f8b0c2e4a6d"],
   "steps": [

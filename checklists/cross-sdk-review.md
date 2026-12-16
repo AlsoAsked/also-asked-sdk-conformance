@@ -1,6 +1,6 @@
 # Cross-SDK review checklist
 
-Worked before each wave's 1.0 (contract): wave 1 reviews Python, PHP and TypeScript; wave 2 reviews all
+Worked before each wave's 1.0: wave 1 reviews Python, PHP and TypeScript; wave 2 reviews all
 six on the same contract version. It compares generated artefacts side by side, not source.
 
 Wave: ______ Contract tag: ______ SDK commits: ______
@@ -15,4 +15,4 @@ Wave: ______ Contract tag: ______ SDK commits: ______
 - [ ] User-Agents: `also-asked-<lang>/<version> (<runtime>/<version>)` from each, with the suffix rule.
 - [ ] Package contents: each package's allow-list holds; no conformance data, fixtures or `llms.txt` ships.
 - [ ] Messages: the outcome-unknown and wait-timeout messages use each SDK's own names.
-- [ ] Every SDK passes the eval thresholds (contract) and the packaging and post-publish tests.
+- [ ] Every SDK passes the eval thresholds and the packaging and post-publish tests.

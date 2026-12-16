@@ -1,4 +1,4 @@
-# Shared yamllint config (contract). Runs on YAML outside .github/workflows, which actionlint and zizmor check.
+# Shared yamllint config. Runs on YAML outside .github/workflows, which actionlint and zizmor check.
 extends: default
 
 ignore: |

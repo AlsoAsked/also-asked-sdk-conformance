@@ -1,4 +1,4 @@
-"""Checks of the weekly "SDK health" workflow (contract).
+"""Checks of the weekly "SDK health" workflow.
 
 Each prints Markdown for the job summary.
 
@@ -11,7 +11,7 @@ Usage:
     python3 ci/health/health.py sdk-table [--write README.md]
     python3 ci/health/health.py pin-report    # monthly: newer pins; never fails
 
-A check exits 1 only for the failures the plan lists: spec drift, a lookalike under another owner, a
+A check exits 1 only for the listed failures: spec drift, a lookalike under another owner, a
 Packagist mismatch and the 50-day reminder. Everything else goes to the summary. Standard library
 only; GH_TOKEN is the job's own token, which reads public repos only, so private SDK repos are
 skipped and the summary says so.

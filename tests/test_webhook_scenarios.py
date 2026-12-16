@@ -1,4 +1,4 @@
-"""The reference checks hold the webhook scenarios to their vectors (contract)."""
+"""The reference checks hold the webhook scenarios to their vectors."""
 
 from __future__ import annotations
 

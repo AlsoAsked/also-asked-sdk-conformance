@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/term-error-at-17-minutes",
   "title": "performSearch keeps polling until a stalled term turns error at 17 minutes, then returns the search",
-  "description": "The server fails a stalled term 16 to 17 minutes after the search was created (contract). The third term stalls; polls follow the fixed schedule (5, 15, 35 and 75 s, then every 60 s), and the poll at 1035 s (75 + 16 x 60, the first at or after 17 minutes) gets the complete search with that term errored. That is inside the 20-minute waitTimeout, so performSearch returns the search, errored term included, and raises nothing.",
+  "description": "The server fails a stalled term 16 to 17 minutes after the search was created. The third term stalls; polls follow the fixed schedule (5, 15, 35 and 75 s, then every 60 s), and the poll at 1035 s (75 + 16 x 60, the first at or after 17 minutes) gets the complete search with that term errored. That is inside the 20-minute waitTimeout, so performSearch returns the search, errored term included, and raises nothing.",
   "contract": ["2.8"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

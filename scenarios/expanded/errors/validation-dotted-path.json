@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "errors/validation-dotted-path",
   "title": "A 422 validation error on a dotted body path keeps `terms.3` as sent",
-  "description": "The fourth term has only spaces; the SDK never trims or rewrites terms (contract), so it sends it and the server answers the spec's example: field `terms.3`, the dotted path with a 0-based index. fieldErrors keep the wire path unchanged, never `terms[3]` or a camelCase name. Four terms, so the POST is async. A typed validation 422 is a ValidationError whose fieldErrors keep the wire field names unchanged (contract). On POST /search the app's typed 422 proves no search exists under the key, and the first attempt wasn't ambiguous, so the error is the ValidationError itself, with the key, never retried (contract).",
+  "description": "The fourth term has only spaces; the SDK never trims or rewrites terms, so it sends it and the server answers the spec's example: field `terms.3`, the dotted path with a 0-based index. fieldErrors keep the wire path unchanged, never `terms[3]` or a camelCase name. Four terms, so the POST is async. A typed validation 422 is a ValidationError whose fieldErrors keep the wire field names unchanged. On POST /search the app's typed 422 proves no search exists under the key, and the first attempt wasn't ambiguous, so the error is the ValidationError itself, with the key, never retried.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "spec example PerformSearchUnprocessableError ValidationError; contract"
+    "source": "spec example PerformSearchUnprocessableError ValidationError"
   },
   "client": {
     "apiKey": "$sandboxKey",

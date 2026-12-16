@@ -334,7 +334,7 @@
           "alwaysPresent": true,
           "missing": null,
           "modelNullable": true,
-          "rename": "recorded exception, contract: set only when both are non-null"
+          "rename": "recorded exception: set only when both are non-null"
         },
         {
           "wire": "status",
@@ -774,7 +774,7 @@
           "alwaysPresent": true,
           "missing": null,
           "modelNullable": true,
-          "rename": "recorded exception, contract: set only when both are non-null"
+          "rename": "recorded exception: set only when both are non-null"
         },
         {
           "wire": "status",
@@ -1180,7 +1180,7 @@
           "alwaysPresent": true,
           "missing": 0,
           "modelNullable": false,
-          "rename": "recorded exception, contract"
+          "rename": "recorded exception"
         },
         {
           "wire": "api_credits",
@@ -1193,7 +1193,7 @@
           "alwaysPresent": true,
           "missing": 0,
           "modelNullable": false,
-          "rename": "recorded exception, contract"
+          "rename": "recorded exception"
         },
         {
           "wire": "credits_reset_at",
@@ -1248,7 +1248,7 @@
     },
     "WebhookEvent": {
       "wireSchema": "SearchStatusChangedEvent",
-      "envelope": "recorded exception, contract",
+      "envelope": "recorded exception",
       "fields": [
         {
           "wire": "event_id",

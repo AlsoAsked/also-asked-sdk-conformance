@@ -11,7 +11,7 @@
   "negativeControlKey": "present",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "aa-sandbox-conformance0000000000000000000000000000\n",

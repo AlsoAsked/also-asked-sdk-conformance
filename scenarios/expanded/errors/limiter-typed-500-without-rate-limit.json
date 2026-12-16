@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "errors/limiter-typed-500-without-rate-limit",
   "title": "The limiter's typed 500 is a ServerError without rate-limit or credits headers, retried on GET",
-  "description": "When nginx's rate limiter fails (it fails closed), the Lua block answers a typed internal_server 500 before it sets any X-RateLimit header and before PHP runs, so the response has nginx's X-Request-Id and Cloudflare's CF-Ray but no rate limit and no credits: rateLimit and credits are absent, never zero-filled (contract). The type is internal_server, so ServerError, retryable, and GET retries it: three attempts with 0.5 s and 1 s backoff.",
+  "description": "When nginx's rate limiter fails (it fails closed), the Lua block answers a typed internal_server 500 before it sets any X-RateLimit header and before PHP runs, so the response has nginx's X-Request-Id and Cloudflare's CF-Ray but no rate limit and no credits: rateLimit and credits are absent, never zero-filled. The type is internal_server, so ServerError, retryable, and GET retries it: three attempts with 0.5 s and 1 s backoff.",
   "contract": ["2.4", "2.5", "2.6", "2.10"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "web 7c7f73f20 docker-images/also-asked-web-server-template/nginx/default.conf (the limiter's error branch in `location = /index.php`: Content-Type application/json and the internal_server body, equal to the spec example); contract"
+    "source": "web 7c7f73f20 docker-images/also-asked-web-server-template/nginx/default.conf (the limiter's error branch in `location = /index.php`: Content-Type application/json and the internal_server body, equal to the spec example)"
   },
   "client": {
     "apiKey": "$sandboxKey",

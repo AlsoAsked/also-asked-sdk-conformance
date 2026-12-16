@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "idempotency/outcome-rule-no-ambiguous-attempt",
   "title": "Outcome rule: when no POST attempt was ambiguous, the error matches the last response",
-  "description": "Without an ambiguous attempt the server's answer is known to be final for this request, so the error is the last response's own class, never SearchOutcomeUnknownError (contract, review). A 429 isn't ambiguous: beyond maxRetryWait (Retry-After 120 s against Date) it raises RateLimitError at once. A 525 isn't ambiguous and isn't retried: ApiError, retryable false. A typed 500 isn't ambiguous, so its retry stays synchronous, and a 401 after it is an AuthenticationError.",
+  "description": "Without an ambiguous attempt the server's answer is known to be final for this request, so the error is the last response's own class, never SearchOutcomeUnknownError. A 429 isn't ambiguous: beyond maxRetryWait (Retry-After 120 s against Date) it raises RateLimitError at once. A 525 isn't ambiguous and isn't retried: ApiError, retryable false. A typed 500 isn't ambiguous, so its retry stays synchronous, and a 401 after it is an AuthenticationError.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (review)"
+    "source": "the contract"
   },
   "random": [0],
   "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],

@@ -7,7 +7,7 @@
   "tags": ["synthetic", "wire-only"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "steps": [
     {

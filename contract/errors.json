@@ -1,5 +1,5 @@
 {
-  "$comment": "The error table (contract). Source of truth: CONTRACT.md's error tables are generated from this file. Message templates marked proposed are wording for the owner to approve.",
+  "$comment": "The error table. Source of truth: CONTRACT.md's error tables are generated from this file. Message templates marked proposed are wording for the owner to approve.",
   "classification": {
     "typeFrom": "the body's `status` field, only when the body is a JSON object and `status` is a string",
     "untypedFallback": "ApiError with the HTTP status",
@@ -267,13 +267,13 @@
     {
       "name": "requestId",
       "type": "string, optional",
-      "on": "every error (contract); absent when no response had one",
+      "on": "every error; absent when no response had one",
       "meaning": "The last value in `requestIds`"
     },
     {
       "name": "rayId",
       "type": "string, optional",
-      "on": "every error (contract); absent when no response had one",
+      "on": "every error; absent when no response had one",
       "meaning": "The last response's `CF-Ray` header, or its Cloudflare JSON `ray_id`"
     },
     {
@@ -297,19 +297,19 @@
     {
       "name": "retryAfter",
       "type": "duration, optional",
-      "on": "every error (contract), from the last response; absent when it lacks the header",
+      "on": "every error, from the last response; absent when it lacks the header",
       "meaning": "The parsed `Retry-After`, skew-free, of any status (a 5xx's too, though only a 429's and a 409's set a wait)"
     },
     {
       "name": "rateLimit",
       "type": "RateLimit, optional",
-      "on": "every error (contract), from the last response; absent when it lacks the header",
+      "on": "every error, from the last response; absent when it lacks the header",
       "meaning": "From the `X-RateLimit-*` headers; absent when any is missing or unusable (\"Rate limits\")"
     },
     {
       "name": "credits",
       "type": "integer, optional",
-      "on": "every error (contract), from the last response; absent when it lacks the header",
+      "on": "every error, from the last response; absent when it lacks the header",
       "meaning": "From `X-AlsoAsked-Credits`; absent when the header is unusable (\"Rate limits\")"
     },
     {
@@ -345,7 +345,7 @@
     {
       "name": "searchId",
       "type": "string, optional",
-      "on": "every error; set by performSearch and waitForSearch when the search ID is known (contract)",
+      "on": "every error; set by performSearch and waitForSearch when the search ID is known ",
       "meaning": "The search ID"
     },
     {
@@ -406,7 +406,7 @@
       "name": "cause",
       "type": "the stack's error",
       "on": "connection and outcome-unknown errors",
-      "meaning": "Dropped when the error is serialised (contract)"
+      "meaning": "Dropped when the error is serialised "
     }
   ],
   "webhookReasons": [
@@ -493,17 +493,17 @@
   "templates": {
     "SearchOutcomeUnknownError": {
       "text": "No usable response from POST /search after {attempts} attempts. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.",
-      "source": "contract",
-      "note": "startSearch's error says the same: the resend through performSearch replays the search and waits for it (review)."
+      "source": "the contract",
+      "note": "startSearch's error says the same: the resend through performSearch replays the search and waits for it."
     },
     "SearchOutcomeUnknownError.409": {
       "text": "No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.",
-      "source": "contract",
+      "source": "the contract",
       "note": "Used whenever the last response was a typed idempotency_key_in_progress 409, including when its conflict sleep or another bound ends the call or a later attempt got no response; any other 409 follows the outcome rule with the generic template."
     },
     "SearchWaitTimeoutError": {
       "text": "Search {searchId} is still running. Call {call.waitForSearch} to keep waiting; don't perform it again.",
-      "source": "contract",
+      "source": "the contract",
       "note": "When no request was sent (a deadline or context that had already passed before the first attempt), the message also ends with suffix.notSent."
     },
     "SearchDeletedError": {
@@ -511,11 +511,11 @@
     },
     "SearchDeletedError.replayed": {
       "text": "Search {searchId} was deleted. Perform a new search with a new {input.idempotencyKey}.",
-      "source": "review: performSearch got the deleted search replayed under its key"
+      "source": "performSearch got the deleted search replayed under its key"
     },
     "UnexpectedResponseError.afterAmbiguous": {
       "text": "POST /search returned {statusCode} with a body that doesn't decode, after an attempt whose outcome was unknown. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again within 24 hours of the first attempt, with the same terms in the same order and the same options.",
-      "source": "review"
+      "source": "the contract"
     },
     "UnexpectedResponseError.injectedRedirect": {
       "text": "An injected HttpClient followed a redirect from {sentHost} to {finalHost}; its API key was sent to the other host. Set AllowAutoRedirect = false on its handler.",
@@ -527,14 +527,14 @@
     },
     "RateLimitError.noRetryAfter": {
       "text": "{body.message} The response had no Retry-After; wait before retrying.",
-      "source": "review: a typed 429 without a usable Retry-After, raised once maxRetries ran out"
+      "source": "a typed 429 without a usable Retry-After, raised once maxRetries ran out"
     },
     "ConfigurationError.emptyBasePath": {
       "text": "The base URL {baseUrl} has no path. Include the API version, for example https://alsoaskedapi.com/v1.1."
     },
     "ConfigurationError.v1BasePath": {
       "text": "The base URL {baseUrl} points at API v1, which this SDK doesn't support. Use /v1.1 instead, for example https://alsoaskedapi.com/v1.1.",
-      "source": "review: the API serves v1 behaviour under /v1",
+      "source": "the API serves v1 behaviour under /v1",
       "note": "Used when the path's last segment, after the one trailing slash is removed, is exactly v1."
     },
     "WebhookVerificationError.signature_mismatch": {
@@ -549,19 +549,19 @@
     },
     "suffix.requestIds": {
       "text": "Request IDs: {requestIds}.",
-      "source": "review"
+      "source": "the contract"
     },
     "suffix.noRequestId": {
       "text": "No request ID; Ray ID {rayId}, last response at {lastResponseAt}, {method} {path}.",
-      "source": "review"
+      "source": "the contract"
     },
     "suffix.noRequestOrRayId": {
       "text": "No request ID; last response at {lastResponseAt}, {method} {path}.",
-      "source": "review"
+      "source": "the contract"
     },
     "suffix.noResponse": {
       "text": "No response; last attempt sent at {lastAttemptAt}, {method} {path}.",
-      "source": "review"
+      "source": "the contract"
     },
     "suffix.notSent": {
       "text": "No request was sent, {method} {path}.",
@@ -569,7 +569,7 @@
     }
   },
   "callForms": {
-    "$comment": "How each SDK writes the calls its messages tell callers to make (review), so a filled template reads as a valid call in that language. {idempotencyKey} and {searchId} are the error's values; `terms` stands for the caller's terms.",
+    "$comment": "How each SDK writes the calls its messages tell callers to make, so a filled template reads as a valid call in that language. {idempotencyKey} and {searchId} are the error's values; `terms` stands for the caller's terms.",
     "performSearchWithKey": {
       "php": "performSearch($terms, new SearchOptions(idempotencyKey: \"{idempotencyKey}\"))",
       "typescript": "performSearch(terms, { idempotencyKey: \"{idempotencyKey}\" })",

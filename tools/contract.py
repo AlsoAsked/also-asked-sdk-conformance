@@ -92,7 +92,7 @@ NAME_GROUPS = (
     ("Error fields", ("errorField.",)),
     ("Other members", ("member.",)),
     (
-        "Per-language allow-list (contract)",
+        "Per-language allow-list",
         ("type.", "helper.isAlsoAskedError", "feature."),
     ),
 )
@@ -395,7 +395,7 @@ def blocking_times(defaults: dict[str, Any]) -> list[tuple[str, float]]:
 
 
 def render_blocking(defaults: dict[str, Any]) -> str:
-    """Render the blocking-times table the READMEs copy (contract)."""
+    """Render the blocking-times table the READMEs copy."""
     rows = [
         [cell(name), f"{seconds:g} s (about {seconds / 60:.1f} minutes)"]
         for name, seconds in blocking_times(defaults)
@@ -408,7 +408,7 @@ def render_blocking(defaults: dict[str, Any]) -> str:
 
 
 def render_decoding(models: dict[str, Any]) -> str:
-    """Render what each wire field decodes to, including a missing field (contract)."""
+    """Render what each wire field decodes to, including a missing field."""
     rows = []
     for model, entry in models["models"].items():
         if entry.get("wireSchema") is None:

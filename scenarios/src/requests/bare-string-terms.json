@@ -8,7 +8,7 @@
   "onlyFor": ["php", "python", "typescript"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (interface-footguns#10)"
+    "source": "the contract"
   },
   "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
   "steps": [

@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "errors/validation-on-query-field",
   "title": "A 422 on the query parameter count is a ValidationError naming count",
-  "description": "count is left to the server (contract), so count 101 is sent and the server's validator answers the spec's example: field `count`, the query parameter's name. Runs in process and on the socket; wire/identity-on-error has the same reply as a wire case about compression. Not retried.",
+  "description": "count is left to the server, so count 101 is sent and the server's validator answers the spec's example: field `count`, the query parameter's name. Runs in process and on the socket; wire/identity-on-error has the same reply as a wire case about compression. Not retried.",
   "contract": ["2.3", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "spec example ValidationError (GET /search with count 101); contract"
+    "source": "spec example ValidationError (GET /search with count 101)"
   },
   "steps": [
     {

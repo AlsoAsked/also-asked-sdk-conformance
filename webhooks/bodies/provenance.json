@@ -1,5 +1,5 @@
 {
-  "$comment": "Webhook bodies recorded byte for byte by the web repo's server test (contract, webhook vectors). Each search's v1 and v1.1 bodies come from the same fixed search through the webhook payload service, so they are the bytes production sends. The vectors that use them are written by the freeze (scenarios/backlog.json). Never reformat these files.",
+  "$comment": "Webhook bodies recorded byte for byte by the web repo's server test (webhook vectors). Each search's v1 and v1.1 bodies come from the same fixed search through the webhook payload service, so they are the bytes production sends. The vectors that use them are written by the freeze (scenarios/backlog.json). Never reformat these files.",
   "provenance": {
     "kind": "server-test",
     "commit": "d9895c96d671b7c39194d3e1d8c7841c1132493e",

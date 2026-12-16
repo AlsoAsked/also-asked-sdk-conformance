@@ -10,7 +10,7 @@
   "onlyFor": ["php", "typescript", "dotnet", "python", "go"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

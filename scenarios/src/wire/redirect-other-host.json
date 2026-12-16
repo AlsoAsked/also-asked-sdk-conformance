@@ -7,7 +7,7 @@
   "tags": ["synthetic", "wire-only"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",
@@ -35,7 +35,7 @@
       "reply": {
         "status": 302,
         "body": null,
-        "outsideSpec": "A 3xx from an intermediary: the API itself never redirects (contract).",
+        "outsideSpec": "A 3xx from an intermediary: the API itself never redirects.",
         "headers": [["Location", "$redirectTargetUrl"]],
         "omitHeaders": ["CF-Ray"]
       }

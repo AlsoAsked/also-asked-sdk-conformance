@@ -8,7 +8,7 @@
   "onlyFor": ["php", "python", "go"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review"
+    "source": "the contract"
   },
   "random": [0],
   "steps": [

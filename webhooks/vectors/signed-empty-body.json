@@ -5,7 +5,7 @@
   "contract": ["2.11"],
   "provenance": {
     "kind": "synthetic",
-    "source": "tools/vectors.py body empty; contract"
+    "source": "tools/vectors.py body empty"
   },
   "body": {
     "base64": "",

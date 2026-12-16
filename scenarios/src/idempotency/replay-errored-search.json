@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "idempotency/replay-errored-search",
   "title": "A replayed search with status error is returned, not raised",
-  "description": "Once a search exists under a key, every repeat within 24 h returns it whatever its status, including error (contract). An errored search is complete (isComplete true), so performSearch returns it as its result rather than raising or polling (contract: it returns a complete search, including one with errored terms).",
+  "description": "Once a search exists under a key, every repeat within 24 h returns it whatever its status, including error. An errored search is complete (isComplete true), so performSearch returns it as its result rather than raising or polling (it returns a complete search, including one with errored terms).",
   "contract": ["2.7", "2.8"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "random": [0],
   "steps": [

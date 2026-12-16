@@ -5,7 +5,7 @@
   "description": "waitTimeout of 3 s (production: the default 20 minutes) makes performSearch raise SearchWaitTimeoutError before the first poll, which is due at 5 s; waitForSearch(id) then reads the complete search, even with a waitTimeout of 0, because its first GET's first attempt isn't capped by waitTimeout.",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the SDK example set"
   },
   "routes": [
     {

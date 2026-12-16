@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "decoding/extra-field-every-level",
   "title": "Unknown fields are ignored at every level of every response",
-  "description": "Unknown fields are ignored at every level (contract): a new server field never breaks decoding. Each unknown field has a different JSON type (object, array, string, number, boolean, null), so a decoder that skips only scalars fails. s1: Search, two Query objects and Result objects at depths 1 and 3. s2: Account. s3: SearchPage and one SearchSummary. s4: an error body and one entry of its errors list (FieldError), still a ValidationError with its fieldErrors. The webhook event level isn't covered here: it needs a webhook vector with unknown fields, which webhooks/vectors doesn't have yet. s1 also asserts resultsDepthFirst on Result: the result's descendants in pre-order, without the result itself (review).",
+  "description": "Unknown fields are ignored at every level: a new server field never breaks decoding. Each unknown field has a different JSON type (object, array, string, number, boolean, null), so a decoder that skips only scalars fails. s1: Search, two Query objects and Result objects at depths 1 and 3. s2: Account. s3: SearchPage and one SearchSummary. s4: an error body and one entry of its errors list (FieldError), still a ValidationError with its fieldErrors. The webhook event level isn't covered here: it needs a webhook vector with unknown fields, which webhooks/vectors doesn't have yet. s1 also asserts resultsDepthFirst on Result: the result's descendants in pre-order, without the result itself.",
   "contract": ["2.4", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

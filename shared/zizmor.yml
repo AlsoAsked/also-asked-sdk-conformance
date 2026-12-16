@@ -1,4 +1,4 @@
-# Shared zizmor config (contract). Pass it with --config. Narrower than the org allow-list on purpose: no SDK
+# Shared zizmor config. Pass it with --config. Narrower than the org allow-list on purpose: no SDK
 # workflow uses a docker, AWS or RunsOn action, so a disallowed action fails in lint, not as a startup failure.
 rules:
   forbidden-uses:

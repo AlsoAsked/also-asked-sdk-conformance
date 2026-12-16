@@ -32,10 +32,10 @@ BUNDLE_PATH = "openapi/openapi.yaml"
 COPIED_TREES = ("style/termbase.yaml", "vale/")
 SDK_STYLE_DIR = ROOT / "shared" / "vale" / "AlsoAskedSDK"
 
-# Swaps in the spec's term rule that are correct language words in SDK docs (contract).
+# Swaps in the spec's term rule that are correct language words in SDK docs.
 SDK_DROPPED_SWAPS = ("'propert(?:y|ies)'", "'attributes?'", "'keywords?'", "'flags?'")
 
-# Regions that must leave the spec before locales.json is first generated (contract (i)).
+# Regions that must leave the spec before locales.json is first generated.
 REGIONS_TO_DROP = ("cu", "kp")
 
 # Wire schema of each model. `None` marks models that are built from headers or other models.
@@ -68,7 +68,7 @@ REF_MODELS = {
     "SearchResult": "Result",
 }
 
-# Recorded exceptions to the field-name rule (contract). Everything else is camelCase of the
+# Recorded exceptions to the field-name rule. Everything else is camelCase of the
 # wire name.
 RENAMES = {
     ("Account", "web_credits"): "planCredits",
@@ -173,7 +173,7 @@ def _field(model: str, wire: str, schema: dict[str, Any], *, required: bool) -> 
         "alwaysPresent": required,
         "missing": missing,
         "modelNullable": missing is None,
-        **({"rename": "recorded exception, contract"} if (model, wire) in RENAMES else {}),
+        **({"rename": "recorded exception"} if (model, wire) in RENAMES else {}),
     }
 
 
@@ -200,7 +200,7 @@ def _json_types(
 
 
 def build_requests(spec: dict[str, Any]) -> dict[str, Any]:
-    """Build the request manifest: each request field's JSON type (review, spike F-09).
+    """Build the request manifest: each request field's JSON type (spike F-09).
 
     Runners compare a JSON request body field by field, `number` fields by value (0 equals 0.0)
     and `integer` fields only as integers, so they need each field's type; this file gives it
@@ -241,7 +241,7 @@ def build_requests(spec: dict[str, Any]) -> dict[str, Any]:
 
 
 def build_models(spec: dict[str, Any]) -> dict[str, Any]:
-    """Build the model manifest (contract) from the bundled spec."""
+    """Build the model manifest from the bundled spec."""
     schemas = spec["components"]["schemas"]
     models: dict[str, Any] = {}
     for model, schema_name in MODEL_SCHEMAS.items():
@@ -264,9 +264,7 @@ def build_models(spec: dict[str, Any]) -> dict[str, Any]:
                     "alwaysPresent": True,
                     "missing": None,
                     "modelNullable": True,
-                    "rename": (
-                        "recorded exception, contract: set only when both are non-null"
-                    ),
+                    "rename": "recorded exception: set only when both are non-null",
                 },
             )
         models[model] = entry
@@ -283,7 +281,7 @@ def build_models(spec: dict[str, Any]) -> dict[str, Any]:
     event = schemas["SearchStatusChangedEvent"]["allOf"][0]
     models["WebhookEvent"] = {
         "wireSchema": "SearchStatusChangedEvent",
-        "envelope": "recorded exception, contract",
+        "envelope": "recorded exception",
         "fields": [
             {
                 "wire": "event_id",
@@ -451,7 +449,7 @@ def regions_waiting(spec: dict[str, Any]) -> list[str]:
 
 
 def build_sdk_terms(terms_yml: str) -> str:
-    """Return the SDK variant of the spec's AlsoAsked/Terms.yml (contract)."""
+    """Return the SDK variant of the spec's AlsoAsked/Terms.yml."""
     lines = terms_yml.splitlines()
     kept = [
         line
@@ -555,8 +553,7 @@ def pin(repo: Path, commit: str) -> None:
     waiting = regions_waiting(load_json(SPEC_DIR / "openapi.json"))
     if waiting:
         print(  # noqa: T201
-            f"locales.json not generated: the spec still lists {', '.join(waiting)} "
-            "(contract (i))."
+            f"locales.json not generated: the spec still lists {', '.join(waiting)}."
         )
 
 
@@ -678,9 +675,7 @@ def check() -> list[str]:  # noqa: C901 - one branch per contract rule
             problems.append(f"{rel} is out of date; run `python tools/spec.py derive`")
     locales = SPEC_DIR / "locales.json"
     if locales not in derived_files() and locales.exists():
-        problems.append(
-            "spec/locales.json exists, but the spec still lists cu or kp (contract (i))"
-        )
+        problems.append("spec/locales.json exists, but the spec still lists cu or kp")
     return problems
 
 

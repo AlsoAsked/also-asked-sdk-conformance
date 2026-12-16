@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "errors/200-not-json",
   "title": "A complete 200 whose body isn't JSON is an UnexpectedResponseError with the content type and an excerpt",
-  "description": "A captive portal or a proxy's sign-in page answers 200 with HTML. A complete 2xx body that isn't JSON is an UnexpectedResponseError, not retried (contract), carrying contentType and bodyExcerpt. Nothing came from Cloudflare or the API, so the reply has none of the API's headers and no CF-Ray: all five metadata fields are absent, and the message gives the time and the endpoint.",
+  "description": "A captive portal or a proxy's sign-in page answers 200 with HTML. A complete 2xx body that isn't JSON is an UnexpectedResponseError, not retried, carrying contentType and bodyExcerpt. Nothing came from Cloudflare or the API, so the reply has none of the API's headers and no CF-Ray: all five metadata fields are absent, and the message gives the time and the endpoint.",
   "contract": ["2.5"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (request-ids-errors#6)"
+    "source": "the contract"
   },
   "steps": [
     {

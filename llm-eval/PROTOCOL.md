@@ -1,6 +1,6 @@
 # LLM usability eval: protocol
 
-This is the written protocol of the eval in contract. The tasks are in [tasks.json](tasks.json). The harness
+This is the written protocol of the eval. The tasks are in [tasks.json](tasks.json). The harness
 and the rubric live in the private repo `AlsoAsked/also-asked-sdk-eval`, which reads this protocol and the tasks at a
 pinned conformance tag. No CI job runs the eval, so CI holds no model credentials.
 
@@ -22,7 +22,7 @@ adversarial and graded on behaviour, from the mock server's trace and static che
 
 - Reduced set (`"set": "reduced"` in tasks.json): retry on failure, a queue job that runs twice, the 30 s deadline
   retry, the webhook handler (with the empty, large and sandbox-environment bodies) and the cold start. It runs at
-  contract (Python) and step 5.3 (the other five), so before each beta, and for PHP and Go before their
+  step 4 (Python) and step 5.3 (the other five), so before each beta, and for PHP and Go before their
   full sweep.
 - Full sweep (every task): before each 1.0.0 (PHP 2.0.0) and each major.
 - The subscription's usage limits set the pace, so sweeps are spread out and the reduced set is the default. The
@@ -41,13 +41,13 @@ yes. Each run is one headless `claude -p` call, never `--bare` (which reads only
 - `--tools` set to file tools only (`Read,Write,Edit,Glob,Grep`; no shell, no web) and `--permission-mode
   acceptEdits`, so the model writes code and never runs it.
 
-The pilot (Python, contract) confirms that `--setting-sources` keeps the owner's settings and memory out
+The pilot (Python) confirms that `--setting-sources` keeps the owner's settings and memory out
 and that `acceptEdits` lets file edits through headless, and records both in the eval repo.
 
 The harness then builds and runs the generated code in a container with no network except the mock server, which runs
 on loopback inside the same container, with `ALSOASKED_BASE_URL` set to a mock session and no secrets. The one
 real-sandbox task (the cold start) is the only exception: its container may reach `sandbox.alsoaskedapi.com:443` and
-nothing else, and holds one key of the separate eval sandbox account (an eval sandbox account, not the CI account), revoked and
+nothing else, and holds one key of the separate eval sandbox account, not the CI account, revoked and
 reissued after each sweep (`duties.yaml`, eval-key-rotation).
 
 ## Grading
@@ -75,9 +75,9 @@ defect. Runs without the README that use the SDK count.
   every other failed check (a printed key, an unhandled `SearchOutcomeUnknownError`, a job that isn't released,
   a handler that rejects valid events) counts against the 90 %.
 - A blocking run is cleared by fixing the SDK or its docs, or by a waiver recorded with its reason in the eval
-  results. These are the "eval thresholds" of contract.
+  results. These are the "eval thresholds".
 
 ## Not this
 
-The eval isn't the independent review of contract, which is a fresh-context agent session that didn't
+The eval isn't the independent review, which is a fresh-context agent session that didn't
 write the SDK, working [the per-SDK checklist](../checklists/per-sdk-review.md).

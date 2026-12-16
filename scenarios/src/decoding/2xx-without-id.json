@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "decoding/2xx-without-id",
   "title": "A 2xx whose search, account or history item has no string id is an UnexpectedResponseError",
-  "description": "id is the one field a 2xx can't do without (contract, review; CONTRACT.md \"Decoding\"): a complete 2xx body that doesn't decode is an UnexpectedResponseError (contract), not retryable and never retried, so each call sends one request. A SearchPage holding one SearchSummary without an id fails as a whole, in listSearches and in iterateSearches (s4, review); the SDK doesn't drop the item. The cases remove id (missing), set it to null (null) and to a number (number): an id that isn't a JSON string fails like a missing one (CONTRACT.md, \"Responses\").",
+  "description": "id is the one field a 2xx can't do without (CONTRACT.md \"Decoding\"): a complete 2xx body that doesn't decode is an UnexpectedResponseError, not retryable and never retried, so each call sends one request. A SearchPage holding one SearchSummary without an id fails as a whole, in listSearches and in iterateSearches (s4); the SDK doesn't drop the item. The cases remove id (missing), set it to null (null) and to a number (number): an id that isn't a JSON string fails like a missing one (CONTRACT.md, \"Responses\").",
   "contract": ["2.4", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; CONTRACT.md \"Decoding\""
+    "source": "CONTRACT.md \"Decoding\""
   },
   "steps": [
     {

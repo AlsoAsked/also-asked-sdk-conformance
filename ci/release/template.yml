@@ -1,4 +1,4 @@
-# Shared blocks of every SDK's .github/workflows/release.yml (contract).
+# Shared blocks of every SDK's .github/workflows/release.yml.
 #
 # Each block sits in the SDK file between `# BEGIN template: <name>` and `# END template: <name>`, indented to fit;
 # ci/release/check_template.py compares each one with this file after removing the common indentation, and checks that

@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "edge/laravel-500-message-on-get",
   "title": "An untyped Laravel 500 {message} on GET is an ApiError with the body's message, after three attempts",
-  "description": "An unexpected exception in the app renders Laravel's production body {\"message\": \"Server Error\"}, untyped on purpose (a typed internal_server would claim a refund). No string status, so the class is ApiError, not ServerError, and the laravel-json message is the body's message (contract). It's a 5xx, so GET retries it: three attempts with 0.5 s and 1 s backoff. The app answered, so every response has the request ID, the credits and the rate limit.",
+  "description": "An unexpected exception in the app renders Laravel's production body {\"message\": \"Server Error\"}, untyped on purpose (a typed internal_server would claim a refund). No string status, so the class is ApiError, not ServerError, and the laravel-json message is the body's message. It's a 5xx, so GET retries it: three attempts with 0.5 s and 1 s backoff. The app answered, so every response has the request ID, the credits and the rate limit.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; body: Laravel's default production rendering of an unexpected exception, the body the sandbox [unexpected_error] term reproduces (web PublicApiSimulatedUnexpectedErrorException)"
+    "source": "body: Laravel's default production rendering of an unexpected exception, the body the sandbox [unexpected_error] term reproduces"
   },
   "random": [0],
   "steps": [

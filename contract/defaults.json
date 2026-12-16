@@ -1,5 +1,5 @@
 {
-  "$comment": "Defaults and limits (contract). Source of truth: CONTRACT.md's options and defaults tables are generated from this file. Values marked proposed are recommendations awaiting the owner's review; the others are stated in the plan.",
+  "$comment": "Defaults and limits. Source of truth: CONTRACT.md's options and defaults tables are generated from this file. Values marked proposed are recommendations awaiting the owner's review; the others are stated in the plan.",
   "durationUnits": {
     "php": "seconds (int|float)",
     "typescript": "milliseconds (number)",
@@ -87,7 +87,7 @@
       "name": "backoffCap",
       "value": 8,
       "unit": "s",
-      "meaning": "Largest backoff; must stay at or below 31 s for the blocking-time figures (contract)."
+      "meaning": "Largest backoff; must stay at or below 31 s for the blocking-time figures."
     },
     {
       "name": "retryAfterJitter",

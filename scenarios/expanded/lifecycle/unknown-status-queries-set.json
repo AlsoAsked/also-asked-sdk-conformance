@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/unknown-status-queries-set",
   "title": "An unknown search status with queries set is complete: waitForSearch returns it",
-  "description": "Stop rule of contract and isComplete of contract: an unknown status with non-null queries is complete, so the first GET ends the wait and the raw status is kept.",
+  "description": "Stop rule of and isComplete of: an unknown status with non-null queries is complete, so the first GET ends the wait and the raw status is kept.",
   "contract": ["2.8", "2.4"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

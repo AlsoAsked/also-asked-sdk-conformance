@@ -1,4 +1,4 @@
-"""Fail on real-looking secrets and personal data in fixtures (contract).
+"""Fail on real-looking secrets and personal data in fixtures.
 
 Usage:
     python tools/fixtures.py [PATH ...]

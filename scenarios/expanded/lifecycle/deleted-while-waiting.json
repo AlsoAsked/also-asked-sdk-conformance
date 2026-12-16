@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/deleted-while-waiting",
   "title": "A poll that sees deleted: true raises SearchDeletedError at once",
-  "description": "Stop rule of contract: deleted: true raises SearchDeletedError without another poll. The error carries the search ID and the call's key.",
+  "description": "Stop rule of: deleted: true raises SearchDeletedError without another poll. The error carries the search ID and the call's key.",
   "contract": ["2.8", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

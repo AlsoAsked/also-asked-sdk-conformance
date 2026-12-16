@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "idempotency/outcome-rule-last-typed-500",
   "title": "Outcome rule: after an ambiguous 502, a typed 500 still leaves the outcome unknown",
-  "description": "maxRetries 1: two attempts. Cloudflare's 502 is an ambiguous 5xx, so the retry sends async: true. A typed internal_server 500 proves nothing after it: the SDK can't tell the app's from the nginx limiter's (contract, review), even with every app header present. So the error is SearchOutcomeUnknownError, not ServerError. Backoff with random 0: 0.5 s.",
+  "description": "maxRetries 1: two attempts. Cloudflare's 502 is an ambiguous 5xx, so the retry sends async: true. A typed internal_server 500 proves nothing after it: the SDK can't tell the app's from the nginx limiter's, even with every app header present. So the error is SearchOutcomeUnknownError, not ServerError. Backoff with random 0: 0.5 s.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (review)"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

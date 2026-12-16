@@ -5,7 +5,7 @@
   "description": "One page of the search history, paced by meta.rateLimit.",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the SDK example set"
   },
   "routes": [
     {

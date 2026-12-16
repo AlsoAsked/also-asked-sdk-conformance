@@ -29,7 +29,7 @@ category of the kind (type, callable, value or argument), so property against me
 
 The check (CONTRACT.md, "Names"):
 - every expected type, callable and value is present, under the same owner and of the same
-  category, and nothing else is: an unlisted public member fails (contract);
+  category, and nothing else is: an unlisted public member fails;
 - arguments are checked for presence, and so is every argument that isn't a positional
   `parameter`: an unlisted keyword argument, option property or call option fails like an
   unlisted member, while positional parameters such as a search ID aren't rows of the names table;

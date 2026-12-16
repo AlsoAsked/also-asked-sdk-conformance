@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "faults/timeout-after-answered-attempt",
   "title": "A timeout after an answered attempt carries that attempt's request ID and metadata",
-  "description": "An ApiTimeoutError has no response of its own, so its requestId is the last value in requestIds, and its rayId, credits, rateLimit and retryAfter come from the last response among the request's attempts (CONTRACT.md, error fields; review). s1: a 429 with Retry-After 2 and no credits header, then two timeouts: the error carries the 429's request ID, Ray ID, rate limit and Retry-After. s2: a typed 500 with every header, a second with only X-Request-Id, then a timeout: the error carries the second's request ID and nothing else, never a field of the first. The PHP SDK 2.0.1, the TypeScript SDK 1.0.1 and the Python SDK 1.0.1 left out rayId, rateLimit and retryAfter in s1. maxRetries 2, random 0: s1 waits the 429's 2 s, then backs off 1 s; s2 backs off 0.5 s, then 1 s; in process, the runner's transport seam advances the virtual clock by the attempt's limit (1 s), as in faults/timeout.",
+  "description": "An ApiTimeoutError has no response of its own, so its requestId is the last value in requestIds, and its rayId, credits, rateLimit and retryAfter come from the last response among the request's attempts (CONTRACT.md, error fields). s1: a 429 with Retry-After 2 and no credits header, then two timeouts: the error carries the 429's request ID, Ray ID, rate limit and Retry-After. s2: a typed 500 with every header, a second with only X-Request-Id, then a timeout: the error carries the second's request ID and nothing else, never a field of the first. The PHP SDK 2.0.1, the TypeScript SDK 1.0.1 and the Python SDK 1.0.1 left out rayId, rateLimit and retryAfter in s1. maxRetries 2, random 0: s1 waits the 429's 2 s, then backs off 1 s; s2 backs off 0.5 s, then 1 s; in process, the runner's transport seam advances the virtual clock by the attempt's limit (1 s), as in faults/timeout.",
   "contract": ["2.4", "2.6"],
   "tags": ["synthetic", "in-process"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

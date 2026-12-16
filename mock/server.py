@@ -1,4 +1,4 @@
-"""The AlsoAsked SDK conformance mock server: one standard-library Python file (contract).
+"""The AlsoAsked SDK conformance mock server: one standard-library Python file.
 
 Run it on loopback beside the tests:
 
@@ -460,7 +460,7 @@ class SessionBase:
 
 
 class EvalSession(SessionBase):
-    """An eval session: the small API the LLM eval runs against (contract)."""
+    """An eval session: the small API the LLM eval runs against."""
 
     mode = "eval"
 
@@ -833,12 +833,12 @@ def _redact(text: str, client: dict[str, Any]) -> str:
 
 
 def generated_search(terms: int, depth: int) -> list[bytes]:
-    """Return a large search body as chunks: about 67 KB per term at depth 2 (contract)."""
+    """Return a large search body as chunks: about 67 KB per term at depth 2."""
     filler = "Synthetic answer excerpt text that pads each result to a realistic size. " * 22
 
     def result(position: list[int], level: int) -> dict[str, Any]:
         # Depth 2 keeps eight children under each root result; depth 3 adds only three under each
-        # of those, so a 1,000-term depth-3 body is about 250 MB (contract).
+        # of those, so a 1,000-term depth-3 body is about 250 MB.
         children = (
             [result([*position, i], level + 1) for i in range(1, 9 if level == 1 else 4)]
             if level < depth
@@ -952,7 +952,7 @@ class EvalSearch:
 
 
 class EvalState:
-    """The LLM eval's session kind (contract): a small API with behaviours and counts.
+    """The LLM eval's session kind: a small API with behaviours and counts.
 
     It answers the operations the eval tasks use by behaviour rather than by script: a lost
     response, a search that stays running, history pages, injected errors. It honours `async`
@@ -1912,7 +1912,7 @@ class MockServer(socketserver.ThreadingTCPServer):
         return 404, {"error": f"no control route {method} {path}"}
 
     def deliver(self, spec: object) -> dict[str, Any]:
-        """Sign and deliver a webhook the way production does (contract)."""
+        """Sign and deliver a webhook the way production does."""
         if not isinstance(spec, dict):
             msg = "a delivery is a JSON object"
             raise TypeError(msg)

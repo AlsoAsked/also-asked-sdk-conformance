@@ -1,4 +1,4 @@
-"""Build and check the webhook vectors (contract).
+"""Build and check the webhook vectors.
 
 Usage:
     python tools/vectors.py build   # needs php and openssl: rewrites webhooks/vectors/*.json
@@ -79,7 +79,7 @@ def _v1_result(question: str, slug: str, *children: dict[str, Any]) -> dict[str,
 
 
 # A live v1 body whose first root has the same content as the child of the second root, then the
-# child's top-level copy: multiset removal keeps both roots (CONTRACT.md, "Webhooks"; review).
+# child's top-level copy: multiset removal keeps both roots (CONTRACT.md, "Webhooks").
 SHARED_QUESTION = "Do broad beans need full sun?"
 SECOND_ROOT = "How long do broad beans take to grow?"
 V1_ROOT_EQUALS_NESTED_RESULT = {
@@ -943,7 +943,7 @@ RECIPES = [
         {"event": EVENT},
         overlay_exempt=(
             "Forward compatibility: fields the spec doesn't define yet, at every level, which "
-            "decoding ignores (contract)"
+            "decoding ignores "
         ),
     ),
     Recipe(
@@ -1070,7 +1070,7 @@ def check_event_header(name: str, vector: dict[str, Any]) -> list[str]:
     """Require the X-AlsoAsked-Webhook-Event header to name the body's event_type.
 
     The server sets both from the same event (the web repo's PublicApiWebhookClient), so a vector
-    whose header contradicts its body shows a delivery the API can't send (review).
+    whose header contradicts its body shows a delivery the API can't send.
     """
     signed = vector["signedWith"].get("signedBodyBase64", vector["body"]["base64"])
     wanted = _body_event_type(base64.b64decode(signed))
@@ -1146,13 +1146,13 @@ def _provenance(recipe: Recipe) -> dict[str, Any]:
         recorded = load_json(RECORDED_PROVENANCE)["provenance"]
         return {
             **recorded,
-            "source": f"webhooks/bodies/server-test/{source['recorded']}; contract",
+            "source": f"webhooks/bodies/server-test/{source['recorded']}",
         }
     fixture = source.get("fixture")
     origin = (
         f"scenarios/fixtures.json {fixture}" if fixture else f"tools/vectors.py body {recipe.body}"
     )
-    return {"kind": "synthetic", "source": origin + "; contract"}
+    return {"kind": "synthetic", "source": origin}
 
 
 def build_all() -> dict[str, dict[str, Any]]:
@@ -1221,7 +1221,7 @@ def _decoded_event(vector: dict[str, Any]) -> dict[str, Any]:
 
 
 def check_v1_pairs(vectors: dict[str, dict[str, Any]]) -> list[str]:
-    """Compare each v1 vector's event with the v1.1 vector's of the same search (contract).
+    """Compare each v1 vector's event with the v1.1 vector's of the same search.
 
     The event the v1.1 body decodes to, with the documented v1 differences applied
     (normalise.v1_view_of), must equal the event the v1 body normalises to, and the v1 vector's
@@ -1245,7 +1245,7 @@ def check_reads(name: str, vector: dict[str, Any]) -> list[str]:
 
     The TypeScript request overload refuses a Content-Length over the cap before reading, so no
     chunk is read; without one it counts while reading and stops at the first chunk that takes
-    the total past the cap, which is chunk floor(cap / chunkBytes) + 1 (contract). Either
+    the total past the cap, which is chunk floor(cap / chunkBytes) + 1. Either
     way it cancels the body's reader.
     """
     reads = vector.get("reads")
@@ -1267,7 +1267,7 @@ def check_reads(name: str, vector: dict[str, Any]) -> list[str]:
         )
     if reads.get("cancelled") is not True:
         # The overload cancels the body's reader whenever it refuses, a Content-Length over the
-        # cap included (review).
+        # cap included.
         problems.append(f"{where}: reads.cancelled must be true: the overload cancels the reader")
     return problems
 

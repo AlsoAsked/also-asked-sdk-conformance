@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "requests/headers-on-every-request",
   "title": "Every request of every operation sends Accept and no Content-Encoding or X-Request-Id; every POST sends a JSON Content-Type",
-  "description": "CONTRACT.md, \"Requests\" (review): every request sends Accept: application/json and the User-Agent and never Content-Encoding or X-Request-Id; POST /search also sends Content-Type with media type application/json, set by the SDK (a charset parameter is fine); GET and DELETE send no Content-Type and no Idempotency-Key. tools/expand.py already merges these expectations into every request of every scenario, so each scenario checks them on the requests it makes; this one makes every kind of request in one run, in process and through the mock server: each operation and helper, a GET with a query string, a DELETE, startSearch's POST, and performSearch's POST together with its retry after a reset (the retry rebuilds the request, which is where a header set only on the first attempt goes missing), then the GETs of waitForSearch and iterateSearches. The headers are listed in the source too, so the scenario keeps its meaning if the defaults change. wire/request-headers covers the same headers on the socket with an injected client and a userAgentSuffix.",
+  "description": "CONTRACT.md, \"Requests\": every request sends Accept: application/json and the User-Agent and never Content-Encoding or X-Request-Id; POST /search also sends Content-Type with media type application/json, set by the SDK (a charset parameter is fine); GET and DELETE send no Content-Type and no Idempotency-Key. tools/expand.py already merges these expectations into every request of every scenario, so each scenario checks them on the requests it makes; this one makes every kind of request in one run, in process and through the mock server: each operation and helper, a GET with a query string, a DELETE, startSearch's POST, and performSearch's POST together with its retry after a reset (the retry rebuilds the request, which is where a header set only on the first attempt goes missing), then the GETs of waitForSearch and iterateSearches. The headers are listed in the source too, so the scenario keeps its meaning if the defaults change. wire/request-headers covers the same headers on the socket with an injected client and a userAgentSuffix.",
   "contract": ["2.3", "2.2"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (review)"
+    "source": "the contract"
   },
   "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e", "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e"],
   "random": [0],

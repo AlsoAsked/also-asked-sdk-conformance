@@ -8,7 +8,7 @@ contract defines is produced: concept field names, RFC 3339 UTC times with `Z`, 
 order), Query (its results and their descendants) and Result (its descendants, without itself),
 each in pre-order. Standard library only.
 
-A webhook body without `event_id` is an API v1 body, normalised first (contract): the
+A webhook body without `event_id` is an API v1 body, normalised first: the
 top-level copies of child results are removed by multiset subtraction of subtrees, positions are
 rebuilt from the tree, and each query's status is derived from its results (`success` when it
 has any, else null: v1 can't tell `error` from `no_results`). `queries` keeps every query whenever
@@ -322,7 +322,7 @@ def v1_roots(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def normalise_v1(body: dict[str, Any]) -> dict[str, Any]:
-    """Return a v1 body as the v1.1-shaped wire object it normalises to (contract).
+    """Return a v1 body as the v1.1-shaped wire object it normalises to.
 
     Raises MalformedWebhookBodyError when `queries` or a results list isn't a list of objects.
     """
@@ -386,7 +386,7 @@ def webhook_event(raw: bytes, normaliser: Normaliser | None = None) -> dict[str,
 def v1_view_of(event: dict[str, Any]) -> dict[str, Any]:
     """Return the event a v1 body should normalise to, from the v1.1 event of the same search.
 
-    The documented v1 differences (contract): format v1; eventId, type and environment
+    The documented v1 differences: format v1; eventId, type and environment
     null; queries only when the search's status is success, and then every query, but only a
     query whose status is success and that has results keeps them and its status (v1 can't tell
     error from no_results, so any other query has a null status, which decodes to "", and no

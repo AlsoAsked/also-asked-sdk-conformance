@@ -10,7 +10,7 @@
   "onlyFor": ["php", "python", "typescript"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (interface-footguns#10)"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

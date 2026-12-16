@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "decoding/coordinates-integer-and-zero",
   "title": "Integer and zero coordinates decode, and coordinates are set only when both are non-null",
-  "description": "Any JSON number is accepted, so latitude 52 (an integer token, not 52.0) decodes (contract), and 0 is a coordinate, never read as missing. coordinates is set only when the wire latitude and longitude are both non-null, on Search and on SearchSummary. s1: 52 and 0. s2: 0 and 0. s3: 52 and null gives null. s4: a history page whose second item has 0 and 52 and whose third has latitude null and longitude 13.405 (null). Values compare as numbers: 52 equals 52.0.",
+  "description": "Any JSON number is accepted, so latitude 52 (an integer token, not 52.0) decodes, and 0 is a coordinate, never read as missing. coordinates is set only when the wire latitude and longitude are both non-null, on Search and on SearchSummary. s1: 52 and 0. s2: 0 and 0. s3: 52 and null gives null. s4: a history page whose second item has 0 and 52 and whose third has latitude null and longitude 13.405 (null). Values compare as numbers: 52 equals 52.0.",
   "contract": ["2.4"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (review)"
+    "source": "the contract"
   },
   "steps": [
     {

@@ -1,4 +1,4 @@
-"""Retire an SDK's betas on the day it ships 1.0.0 (contract), run by the owner.
+"""Retire an SDK's betas on the day it ships 1.0.0, run by the owner.
 
 Usage:
     python3 conformance/ci/release/retire_betas.py <language> [--execute] [--otp <code>]

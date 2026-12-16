@@ -10,7 +10,7 @@
   "requires": "the HTTP stack doesn't resend a request after a connection reset",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review (2026-12-07)"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

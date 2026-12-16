@@ -12,7 +12,7 @@
   "negativeControlProblem": "messageNotContains",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

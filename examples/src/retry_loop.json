@@ -3,7 +3,7 @@
   "description": "The caller's own retry loop with the key created outside the loop: a 503, then the replay.",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the SDK example set"
   },
   "routes": [
     {

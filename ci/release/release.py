@@ -1,4 +1,4 @@
-"""The release task: check everything contract requires, then push an annotated tag.
+"""The release task: check everything requires, then push an annotated tag.
 
 Usage, from an SDK repo (what `mise run release vX.Y.Z` runs):
     python3 conformance/ci/release/release.py vX.Y.Z [--urgent-patch] [--yes]
@@ -16,7 +16,7 @@ It refuses to tag unless:
   two releases' pins: a contract minor needs at least an SDK minor, a contract major an SDK major
   (a minor before 1.0.0, where a minor is the breaking bump), CONTRACT.md "Versions".
 
-Then it asks before pushing the tag (unsigned for now, contract); --yes skips the question
+Then it asks before pushing the tag (unsigned for now); --yes skips the question
 once the owner has said yes. CI never pushes tags.
 """
 

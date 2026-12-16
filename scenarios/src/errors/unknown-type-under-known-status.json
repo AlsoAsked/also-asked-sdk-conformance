@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "errors/unknown-type-under-known-status",
   "title": "An unknown type under a known status is an ApiError keeping the raw type, not the status's class",
-  "description": "Classes are chosen only by the error type; an unknown type is a generic ApiError with the HTTP status (contract), so a 403 with a type the SDK doesn't know is not AuthenticationError. type keeps the body's status string (errors.json: the body's status when it is a string), so callers can match a new type before the SDK knows it. A 4xx isn't retried. A body with an unknown type and a string message gives that message (the unknown-type shape, review), then the request-ID sentence.",
+  "description": "Classes are chosen only by the error type; an unknown type is a generic ApiError with the HTTP status, so a 403 with a type the SDK doesn't know is not AuthenticationError. type keeps the body's status string (errors.json: the body's status when it is a string), so callers can match a new type before the SDK knows it. A 4xx isn't retried. A body with an unknown type and a string message gives that message (the unknown-type shape), then the request-ID sentence.",
   "contract": ["2.5"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; the type api_key_expired is invented"
+    "source": "the type api_key_expired is invented"
   },
   "steps": [
     {

@@ -1,4 +1,4 @@
-"""Check duties.yaml and report the duties that are due (contract).
+"""Check duties.yaml and report the duties that are due.
 
 Usage:
     uv run --locked python tools/duties.py check                 # structure only

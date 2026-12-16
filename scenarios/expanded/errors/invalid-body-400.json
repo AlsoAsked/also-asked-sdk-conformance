@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "errors/invalid-body-400",
   "title": "A 400 invalid_body on POST /search is a BadRequestError, never retried",
-  "description": "The app answers a request body that isn't valid JSON with a typed 400 invalid_body (since web a8b5034ae; before it, an untyped 400). The SDK always sends valid JSON, so this pins decoding: BadRequestError from the type (contract). A typed invalid_body proves no search exists under the key (contract), and the first attempt wasn't ambiguous, so it's the error itself, with the key, not retried.",
+  "description": "The app answers a request body that isn't valid JSON with a typed 400 invalid_body (since web a8b5034ae; before it, an untyped 400). The SDK always sends valid JSON, so this pins decoding: BadRequestError from the type. A typed invalid_body proves no search exists under the key, and the first attempt wasn't ambiguous, so it's the error itself, with the key, not retried.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "spec example InvalidBodyError; contract"
+    "source": "spec example InvalidBodyError"
   },
   "client": {
     "apiKey": "$sandboxKey",

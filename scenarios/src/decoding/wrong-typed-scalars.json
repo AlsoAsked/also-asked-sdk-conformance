@@ -7,7 +7,7 @@
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; CONTRACT.md \"Responses\" and \"Decoding\"; review"
+    "source": "CONTRACT.md \"Responses\" and \"Decoding\""
   },
   "steps": [
     {

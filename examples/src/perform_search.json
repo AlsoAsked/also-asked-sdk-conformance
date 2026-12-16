@@ -3,7 +3,7 @@
   "description": "performSearch with one term and every search input set.",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the SDK example set"
   },
   "routes": [
     {

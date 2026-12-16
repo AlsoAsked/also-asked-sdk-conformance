@@ -1,5 +1,5 @@
 {
-  "$comment": "Names the weekly lookalike watch looks up (contract). `owners` lists our account names on each registry; a name that exists under anyone else fails the run. Fill an empty owners list once the account's user name is known (the owner's step), or the run fails as soon as our first upload exists.",
+  "$comment": "Names the weekly lookalike watch looks up. `owners` lists our account names on each registry; a name that exists under anyone else fails the run. Fill an empty owners list once the account's user name is known (the owner's step), or the run fails as soon as our first upload exists.",
   "registries": {
     "pypi": {
       "owners": ["AlsoAsked"],

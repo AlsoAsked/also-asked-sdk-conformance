@@ -1,4 +1,4 @@
-"""Validate the expanded example scenarios in examples/expanded/ (contract).
+"""Validate the expanded example scenarios in examples/expanded/.
 
 The sources are examples/src/<name>.json; `python tools/scenarios.py expand` writes the expanded
 files, and the scenarios check fails when they drift.
@@ -17,7 +17,7 @@ from tools.common import ROOT, load_json
 
 EXAMPLES = ROOT / "examples"
 EXPANDED = EXAMPLES / "expanded"
-# Every example of contract that calls the API, then the README's own (CONTRACT.md,
+# Every example of that calls the API, then the README's own (CONTRACT.md,
 # "Examples"). verify_webhook, testing and sign_webhook don't call it: they run without a server.
 RUNNABLE = (
     "quickstart",

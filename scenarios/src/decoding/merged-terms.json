@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "decoding/merged-terms",
   "title": "Terms the server merges after trimming come back as one query, and the SDK sent them untrimmed",
-  "description": "The SDK never trims, de-duplicates or rewrites terms (contract, review): the POST carries \" a\" and \"a \" exactly as given. They are two terms, so performSearch starts async and polls at 5 s (contract). The server trims each term and merges the two, so the complete search has one query whose term is \"a\"; the SDK returns it as sent, with fewer queries than terms and no error.",
+  "description": "The SDK never trims, de-duplicates or rewrites terms: the POST carries \" a\" and \"a \" exactly as given. They are two terms, so performSearch starts async and polls at 5 s. The server trims each term and merges the two, so the complete search has one query whose term is \"a\"; the SDK returns it as sent, with fewer queries than terms and no error.",
   "contract": ["2.3", "2.4", "2.8"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (review)"
+    "source": "the contract"
   },
   "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
   "steps": [

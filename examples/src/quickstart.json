@@ -3,7 +3,7 @@
   "description": "The README quick start: one search, then each query's term and questions or status, and the credits left.",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the SDK example set"
   },
   "routes": [
     {

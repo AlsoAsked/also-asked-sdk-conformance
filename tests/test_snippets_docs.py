@@ -325,7 +325,7 @@ class DocsTablesTest(unittest.TestCase):
         from tools import docs_tables  # noqa: PLC0415
 
         data = docs_tables.load()
-        data["packages"]["packages"]["python"]["runtimes"] = "Python 3.11 (contract)"
+        data["packages"]["packages"]["python"]["runtimes"] = "Python 3.11 (p)"
         with self.assertRaisesRegex(ValueError, "contract wording"):
             docs_tables.render_shared(data)
 

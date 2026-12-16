@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "requests/plain-http-non-loopback",
   "title": "Plain http is accepted only to a loopback host, with no opt-out",
-  "description": "CONTRACT.md, \"Requests\": https is required; plain http only to a loopback host as written: localhost, a four-part dotted-decimal 127.x.y.z or [::1]. Any other http base URL is a ConfigurationError at construction and nothing is sent [review]. The look-alike hosts catch a prefix or substring test on the host name (localhost.example.test, 127.0.0.1.example.test); 10.0.0.1 and 0.0.0.0 aren't loopback, and neither are the shorthand 127.1 or the IPv4-mapped [::ffff:127.0.0.1], which some parsers turn into 127.0.0.1. The accepted cases build the client and run one local step, so a loopback URL that isn't listening is never contacted.",
+  "description": "CONTRACT.md, \"Requests\": https is required; plain http only to a loopback host as written: localhost, a four-part dotted-decimal 127.x.y.z or [:1]. Any other http base URL is a ConfigurationError at construction and nothing is sent. The look-alike hosts catch a prefix or substring test on the host name (localhost.example.test, 127.0.0.1.example.test); 10.0.0.1 and 0.0.0.0 aren't loopback, and neither are the shorthand 127.1 or the IPv4-mapped [:ffff:127.0.0.1], which some parsers turn into 127.0.0.1. The accepted cases build the client and run one local step, so a loopback URL that isn't listening is never contacted.",
   "contract": ["2.3", "2.2"],
   "tags": ["local", "synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract [review]"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

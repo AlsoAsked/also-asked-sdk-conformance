@@ -3,7 +3,7 @@
   "description": "One catch per error class; the mock answers a 422 validation error.",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the SDK example set"
   },
   "routes": [
     {

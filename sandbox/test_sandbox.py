@@ -1,4 +1,4 @@
-"""The sandbox tests that run only in the conformance repo (contract).
+"""The sandbox tests that run only in the conformance repo.
 
 The real replay and the mismatch.
 

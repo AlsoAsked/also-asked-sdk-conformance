@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "rate-limits/429-during-wait",
   "title": "A poll's 429 is waited out up to waitTimeout, past maxRetryWait",
-  "description": "Polls wait out Retry-After up to waitTimeout, not bounded by maxRetryWait, and a poll's 429 isn't a failure (contract, review). The 429 at 5 s asks for 90 s, beyond the default maxRetryWait of 60 s, so the next poll is at 95 s (random 0: no jitter); 90 s is also longer than the next poll gap, so the poll schedule can't explain the wait. In the max-retries-zero case the poll's 429 is still waited out, and in the three-429s-on-one-poll case three 429s on one poll pass the default maxRetries of 2: a poll's 429 doesn't count against maxRetries (CONTRACT.md, \"Searching and waiting\").",
+  "description": "Polls wait out Retry-After up to waitTimeout, not bounded by maxRetryWait, and a poll's 429 isn't a failure. The 429 at 5 s asks for 90 s, beyond the default maxRetryWait of 60 s, so the next poll is at 95 s (random 0: no jitter); 90 s is also longer than the next poll gap, so the poll schedule can't explain the wait. In the max-retries-zero case the poll's 429 is still waited out, and in the three-429s-on-one-poll case three 429s on one poll pass the default maxRetries of 2: a poll's 429 doesn't count against maxRetries (CONTRACT.md, \"Searching and waiting\").",
   "contract": ["2.8", "2.10"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "random": [0],
   "steps": [
@@ -133,7 +133,7 @@
       }
     },
     "three-429s-on-one-poll": {
-      "description": "The poll at 5 s gets three 429s in a row, each asking for 1 s, under the default maxRetries 2: a poll's 429 doesn't count against maxRetries (review), so the third retry is still sent and the wait ends with the search at 8 s.",
+      "description": "The poll at 5 s gets three 429s in a row, each asking for 1 s, under the default maxRetries 2: a poll's 429 doesn't count against maxRetries, so the third retry is still sent and the wait ends with the search at 8 s.",
       "exchanges": [
         {
           "id": "x1",

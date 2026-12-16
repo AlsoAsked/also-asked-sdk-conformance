@@ -9,7 +9,7 @@
   "tags": ["synthetic", "in-process"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; the outcome-rule scenarios"
+    "source": "the outcome-rule scenarios"
   },
   "client": {
     "apiKey": "$sandboxKey",

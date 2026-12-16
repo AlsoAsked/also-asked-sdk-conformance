@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "idempotency/outcome-rule-last-insufficient-credits",
   "title": "Outcome rule: after a lost response, a 402 insufficient_credits proves no search exists and raises InsufficientCreditsError",
-  "description": "The app checks the key before it charges, so insufficient_credits means no search exists under the key: the error matches the last response (contract, review). The 402 carries the balance, 0 here. Backoff with random 0: 0.5 s.",
+  "description": "The app checks the key before it charges, so insufficient_credits means no search exists under the key: the error matches the last response. The 402 carries the balance, 0 here. Backoff with random 0: 0.5 s.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (review)"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

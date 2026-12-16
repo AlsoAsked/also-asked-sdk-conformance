@@ -1,5 +1,5 @@
 {
-  "$comment": "Provenance of the byte-exact reply bodies (contract). Each file is sent unchanged by the mock server. A body with `fixture` parses to that fixture of scenarios/fixtures.json; an encoded body with `of` decodes to that file.",
+  "$comment": "Provenance of the byte-exact reply bodies. Each file is sent unchanged by the mock server. A body with `fixture` parses to that fixture of scenarios/fixtures.json; an encoded body with `of` decodes to that file.",
   "files": {
     "search.json": {
       "fixture": "search",

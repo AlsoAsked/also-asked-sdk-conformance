@@ -43,7 +43,7 @@
       "reply": {
         "status": 302,
         "body": null,
-        "outsideSpec": "A 3xx from an intermediary: the API itself never redirects (contract).",
+        "outsideSpec": "A 3xx from an intermediary: the API itself never redirects.",
         "headers": [["Location", "https://elsewhere.example/v1.1/search"]]
       }
     }

@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "edge/nginx-html-403",
   "title": "An nginx HTML 403 is an ApiError whose message says the request was blocked",
-  "description": "No string status, so the class is ApiError and the untyped-403 message says the request was blocked before it reached the API (an untyped 403 is never AuthenticationError) (contract). A 4xx is never retried. nginx's own pages carry its server-level X-Request-Id and none of the limiter's X-RateLimit headers, because the limiter runs only in `location = /index.php` (contract); there is no credits header either. The page comes from nginx's `location ~ /\\.(?!well-known) { deny all; }`; since web 974728eef the API hosts send those paths to the app instead, so on the API hosts this page now means something other than the API's nginx answered.",
+  "description": "No string status, so the class is ApiError and the untyped-403 message says the request was blocked before it reached the API (an untyped 403 is never AuthenticationError). A 4xx is never retried. nginx's own pages carry its server-level X-Request-Id and none of the limiter's X-RateLimit headers, because the limiter runs only in `location = /index.php`; there is no credits header either. The page comes from nginx's `location ~ /\\.(?!well-known) { deny all; }`; since web 974728eef the API hosts send those paths to the app instead, so on the API hosts this page now means something other than the API's nginx answered.",
   "contract": ["2.5", "2.10"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; body: nginx's default 403 page, as observed for the 403 on the sandbox 2026-12-04 (review: text/html; charset=utf-8, X-Request-Id, no X-RateLimit headers)"
+    "source": "body: nginx's default 403 page, as observed for the 403 on the sandbox 2026-12-04"
   },
   "client": {
     "apiKey": "$sandboxKey",

@@ -3,7 +3,7 @@
   "description": "About 1,000 terms in batches, paced by meta.rateLimit, results by waitForSearch.",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the SDK example set"
   },
   "routes": [
     {

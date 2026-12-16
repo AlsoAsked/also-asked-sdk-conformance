@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "rate-limits/retry-after-one-second-over",
   "title": "A Retry-After one second over maxRetryWait raises RateLimitError at once",
-  "description": "maxRetryWait 10 s and a Retry-After 11 s after Date: beyond it, so the SDK raises the 429's RateLimitError without sleeping. The scripted Date makes the delay exactly 11 s (review is about live clocks, where it could come out as 10 s).",
+  "description": "maxRetryWait 10 s and a Retry-After 11 s after Date: beyond it, so the SDK raises the 429's RateLimitError without sleeping. The scripted Date makes the delay exactly 11 s (is about live clocks, where it could come out as 10 s).",
   "contract": ["2.10", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

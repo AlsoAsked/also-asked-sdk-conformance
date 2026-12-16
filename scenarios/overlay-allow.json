@@ -4,22 +4,22 @@
     {
       "scenario": "idempotency/undecodable-2xx-after-ambiguous",
       "exchange": "x2",
-      "reason": "A replayed Search without id after a lost response: UnexpectedResponseError carrying the key (review)."
+      "reason": "A replayed Search without id after a lost response: UnexpectedResponseError carrying the key."
     },
     {
       "scenario": "decoding/2xx-json-array",
       "exchange": "x1",
-      "reason": "A JSON array where the spec has a Search object: UnexpectedResponseError (contract)."
+      "reason": "A JSON array where the spec has a Search object: UnexpectedResponseError."
     },
     {
       "scenario": "decoding/2xx-json-array",
       "exchange": "x2",
-      "reason": "A JSON array where the spec has an Account object: UnexpectedResponseError (contract)."
+      "reason": "A JSON array where the spec has an Account object: UnexpectedResponseError."
     },
     {
       "scenario": "decoding/2xx-json-array",
       "exchange": "x3",
-      "reason": "A JSON array where the spec has a SearchPage object: UnexpectedResponseError (contract)."
+      "reason": "A JSON array where the spec has a SearchPage object: UnexpectedResponseError."
     },
     {
       "scenario": "edge/cloudflare-body-ray-id-rules",
@@ -29,82 +29,82 @@
     {
       "scenario": "decoding/2xx-without-id",
       "exchange": "x1",
-      "reason": "A Search without id, or with id null or a number in the null and number cases: UnexpectedResponseError (contract)."
+      "reason": "A Search without id, or with id null or a number in the null and number cases: UnexpectedResponseError."
     },
     {
       "scenario": "decoding/2xx-without-id",
       "exchange": "x2",
-      "reason": "An Account without id, or with id null or a number in the null and number cases: UnexpectedResponseError (contract)."
+      "reason": "An Account without id, or with id null or a number in the null and number cases: UnexpectedResponseError."
     },
     {
       "scenario": "decoding/2xx-without-id",
       "exchange": "x3",
-      "reason": "A history item without id, or with id null or a number in the null and number cases: UnexpectedResponseError (contract)."
+      "reason": "A history item without id, or with id null or a number in the null and number cases: UnexpectedResponseError."
     },
     {
       "scenario": "decoding/2xx-without-id",
       "exchange": "x4",
-      "reason": "A history item without id on an iterateSearches page, or with id null or a number in the null and number cases: UnexpectedResponseError for the whole call (review)."
+      "reason": "A history item without id on an iterateSearches page, or with id null or a number in the null and number cases: UnexpectedResponseError for the whole call."
     },
     {
       "scenario": "decoding/extra-field-every-level",
       "exchange": "x1",
-      "reason": "Unknown fields on Search, Query and Result are ignored (contract)."
+      "reason": "Unknown fields on Search, Query and Result are ignored."
     },
     {
       "scenario": "decoding/extra-field-every-level",
       "exchange": "x2",
-      "reason": "An unknown field on Account is ignored (contract)."
+      "reason": "An unknown field on Account is ignored."
     },
     {
       "scenario": "decoding/extra-field-every-level",
       "exchange": "x3",
-      "reason": "Unknown fields on SearchPage and SearchSummary are ignored (contract)."
+      "reason": "Unknown fields on SearchPage and SearchSummary are ignored."
     },
     {
       "scenario": "decoding/extra-field-every-level",
       "exchange": "x4",
-      "reason": "Unknown fields on the error body and a FieldError are ignored (contract)."
+      "reason": "Unknown fields on the error body and a FieldError are ignored."
     },
     {
       "scenario": "decoding/missing-fields-account",
       "exchange": "x1",
-      "reason": "Every Account field but id is missing (contract)."
+      "reason": "Every Account field but id is missing."
     },
     {
       "scenario": "decoding/missing-fields-page",
       "exchange": "x1",
-      "reason": "Every SearchPage field is missing (contract)."
+      "reason": "Every SearchPage field is missing."
     },
     {
       "scenario": "decoding/missing-fields-query",
       "exchange": "x1",
-      "reason": "Every field of one Query is missing (contract)."
+      "reason": "Every field of one Query is missing."
     },
     {
       "scenario": "decoding/missing-fields-result",
       "exchange": "x1",
-      "reason": "Every field of one Result is missing (contract)."
+      "reason": "Every field of one Result is missing."
     },
     {
       "scenario": "decoding/missing-fields-search",
       "exchange": "x1",
-      "reason": "Every Search field but id is missing (contract)."
+      "reason": "Every Search field but id is missing."
     },
     {
       "scenario": "decoding/missing-fields-summary",
       "exchange": "x1",
-      "reason": "Every field but id of one SearchSummary is missing (contract)."
+      "reason": "Every field but id of one SearchSummary is missing."
     },
     {
       "scenario": "decoding/null-lists",
       "exchange": "x1",
-      "reason": "A Result's results is null, which the spec doesn't allow; it decodes to an empty list (contract)."
+      "reason": "A Result's results is null, which the spec doesn't allow; it decodes to an empty list."
     },
     {
       "scenario": "decoding/null-lists",
       "exchange": "x4",
-      "reason": "A SearchPage's results is null, which the spec doesn't allow; it decodes to an empty list (contract)."
+      "reason": "A SearchPage's results is null, which the spec doesn't allow; it decodes to an empty list."
     },
     {
       "scenario": "edge/cloudflare-json-500",
@@ -159,22 +159,22 @@
     {
       "scenario": "lifecycle/unknown-status-queries-null",
       "exchange": "x1",
-      "reason": "Search status paused, outside the spec's enum: the forward-compatibility case of an unknown status (contract)."
+      "reason": "Search status paused, outside the spec's enum: the forward-compatibility case of an unknown status."
     },
     {
       "scenario": "lifecycle/unknown-status-queries-set",
       "exchange": "x1",
-      "reason": "Search status paused, outside the spec's enum: the forward-compatibility case of an unknown status (contract)."
+      "reason": "Search status paused, outside the spec's enum: the forward-compatibility case of an unknown status."
     },
     {
       "scenario": "idempotency/keyed-sync-repeat-wait-fails-untyped-500",
       "exchange": "x1",
-      "reason": "The app's untyped 500, {\"message\": \"Server Error\"}, with no status: the spec's Error schema requires one, and the SDK treats the reply as ambiguous (contract, review)."
+      "reason": "The app's untyped 500, {\"message\": \"Server Error\"}, with no status: the spec's Error schema requires one, and the SDK treats the reply as ambiguous."
     },
     {
       "scenario": "idempotency/untyped-409-is-not-a-conflict",
       "exchange": "x1",
-      "reason": "A 409 whose JSON body has no status: the spec's Error schema requires one, and the SDK doesn't treat it as the idempotency conflict (contract)."
+      "reason": "A 409 whose JSON body has no status: the spec's Error schema requires one, and the SDK doesn't treat it as the idempotency conflict."
     },
     {
       "scenario": "errors/any-429-is-rate-limit",

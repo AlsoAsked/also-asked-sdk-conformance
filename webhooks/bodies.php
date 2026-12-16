@@ -1,7 +1,7 @@
 <?php
 
 // Encodes the webhook vector bodies the way the server encodes them: json_encode() with its default flags, so
-// slashes are escaped as \/ and non-ASCII characters as \uXXXX (contract). tools/vectors.py resolves each
+// slashes are escaped as \/ and non-ASCII characters as \uXXXX. tools/vectors.py resolves each
 // body from scenarios/fixtures.json and passes them on stdin as a JSON object of body name to
 // {"json": value, "flags": "default" | "unescaped", "prefix": string, "suffix": string} or {"raw": string}; this
 // prints a JSON object of body name to the base64 of the bytes. Objects are decoded as objects, so {} stays {}.

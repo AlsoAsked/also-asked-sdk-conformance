@@ -9,7 +9,7 @@
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (base URL without the version path)"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",
@@ -65,7 +65,7 @@
             "message": "The AlsoAsked API has no endpoint at this path. Check that the URL includes the API version, for example https://alsoaskedapi.com/v1.1/search."
           }
         },
-        "outsideSpec": "The path /account without /v1.1 is outside every operation; the API hosts answer it with unknown_endpoint (contract).",
+        "outsideSpec": "The path /account without /v1.1 is outside every operation; the API hosts answer it with unknown_endpoint.",
         "headers": [
           ["Content-Type", "application/json"],
           ["CF-Ray", "8f00000000000001-LHR"],
@@ -114,7 +114,7 @@
             "message": "The AlsoAsked API has no endpoint at this path. Check that the URL includes the API version, for example https://alsoaskedapi.com/v1.1/search."
           }
         },
-        "outsideSpec": "The path /search without /v1.1 is outside every operation; the API hosts answer it with unknown_endpoint (contract).",
+        "outsideSpec": "The path /search without /v1.1 is outside every operation; the API hosts answer it with unknown_endpoint.",
         "headers": [
           ["Content-Type", "application/json"],
           ["CF-Ray", "8f00000000000002-LHR"],

@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "errors/validation-path-field",
   "title": "A search ID that passes the local check but not the server's gets a 422 on the path field searchId",
-  "description": "The SDK checks only that a search ID is a non-empty run of ASCII letters and digits, with no length check (contract), so `abc123` is sent and the server's validator answers 422 with field `searchId`, the path parameter's name. ValidationError, fieldErrors unchanged, not retried.",
+  "description": "The SDK checks only that a search ID is a non-empty run of ASCII letters and digits, with no length check, so `abc123` is sent and the server's validator answers 422 with field `searchId`, the path parameter's name. ValidationError, fieldErrors unchanged, not retried.",
   "contract": ["2.3", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; the server's 422 on searchId is described in the web docs (docs/errors.md, review); the messages are synthetic"
+    "source": "the server's 422 on searchId is described in the web docs (docs/errors.md,); the messages are synthetic"
   },
   "client": {
     "apiKey": "$sandboxKey",

@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/delete-not-found-after-lost-response-unconfirmed",
   "title": "A DELETE whose retry gets not_found raises NotFoundError when the GET doesn't show deleted: true",
-  "description": "Plan section 2.6: the not_found on the retry counts as success only after one GET confirms deleted: true. Here the GET shows the search not deleted (or, in the get-not-found case, gets a 404 itself; in the get-fails case, Cloudflare's 526, review), so deleteSearch raises the DELETE's NotFoundError: attempts and IDs are the DELETE's two attempts (the reset one had no response), and the GET isn't counted.",
+  "description": "Plan section 2.6: the not_found on the retry counts as success only after one GET confirms deleted: true. Here the GET shows the search not deleted (or, in the get-not-found case, gets a 404 itself; in the get-fails case, Cloudflare's 526), so deleteSearch raises the DELETE's NotFoundError: attempts and IDs are the DELETE's two attempts (the reset one had no response), and the GET isn't counted.",
   "contract": ["2.6", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

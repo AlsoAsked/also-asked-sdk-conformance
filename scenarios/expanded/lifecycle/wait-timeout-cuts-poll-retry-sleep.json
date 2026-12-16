@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/wait-timeout-cuts-poll-retry-sleep",
   "title": "A waitTimeout that cuts a poll's retry sleep raises SearchWaitTimeoutError with the failed poll's metadata",
-  "description": "performSearch with waitTimeout 5.2 s: the POST returns a pending search, the first poll at 5 s fails, and the sleep before its retry would pass the bound. The error is SearchWaitTimeoutError with the ID and key, and takes requestId, rayId, credits, rateLimit and retryAfter from the failed poll (the last response among that request's attempts, review), not from the POST: an SDK whose bound-cut path drops them (.NET's Deadline()) fails.",
+  "description": "performSearch with waitTimeout 5.2 s: the POST returns a pending search, the first poll at 5 s fails, and the sleep before its retry would pass the bound. The error is SearchWaitTimeoutError with the ID and key, and takes requestId, rayId, credits, rateLimit and retryAfter from the failed poll (the last response among that request's attempts), not from the POST: an SDK whose bound-cut path drops them (.NET's Deadline()) fails.",
   "contract": ["2.4", "2.8"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

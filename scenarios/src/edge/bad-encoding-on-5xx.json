@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "edge/bad-encoding-on-5xx",
   "title": "A 5xx gzip body that fails to decompress is an ApiError with its status, retried on GET",
-  "description": "The 2xx case is faults/bad-encoding (ApiConnectionError). A non-2xx body that fails to decompress keeps its status and has no type: ApiError (contract, review), retried like any 5xx on GET, so three attempts. Decompression happens below the transport seam, so the scenario is wire-only; the server sends the corrupt bytes with Content-Encoding: gzip whether or not the client advertised gzip, and Content-Type: application/json. Neither nginx nor Cloudflare compresses a 5xx (contract), so this is a robustness case, not a recorded shape.",
+  "description": "The 2xx case is faults/bad-encoding (ApiConnectionError). A non-2xx body that fails to decompress keeps its status and has no type: ApiError, retried like any 5xx on GET, so three attempts. Decompression happens below the transport seam, so the scenario is wire-only; the server sends the corrupt bytes with Content-Encoding: gzip whether or not the client advertised gzip, and Content-Type: application/json. Neither nginx nor Cloudflare compresses a 5xx, so this is a robustness case, not a recorded shape.",
   "contract": ["2.4", "2.5", "2.6"],
   "tags": ["synthetic", "wire-only"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract [review]"
+    "source": "the contract"
   },
   "random": [0],
   "steps": [

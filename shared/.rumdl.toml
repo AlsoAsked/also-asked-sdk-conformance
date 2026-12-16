@@ -1,4 +1,4 @@
-# Shared rumdl config (contract): MD040 (fenced code languages) on, MD013 (line length) off.
+# Shared rumdl config: MD040 (fenced code languages) on, MD013 (line length) off.
 [global]
 disable = ["MD013"]
 

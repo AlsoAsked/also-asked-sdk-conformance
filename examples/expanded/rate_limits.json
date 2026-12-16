@@ -5,7 +5,7 @@
   "description": "A 429 within maxRetryWait is waited out; then RateLimitError.retryAfter and meta.rateLimit.",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the SDK example set"
   },
   "routes": [
     {

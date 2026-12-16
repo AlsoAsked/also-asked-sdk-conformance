@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "edge/empty-error-body",
   "title": "A 502 with an empty body and no Content-Type is an ApiError, after three attempts",
-  "description": "An empty body has no type, so the class is ApiError with the status, retried on GET like any 5xx (three attempts). There is no Content-Type, so contentType is absent and the message says the response had an empty body (the no-content-type shape, review). No X-Request-Id: only Cloudflare's CF-Ray. Content-Length: 0 is sent.",
+  "description": "An empty body has no type, so the class is ApiError with the status, retried on GET like any 5xx (three attempts). There is no Content-Type, so contentType is absent and the message says the response had an empty body (the no-content-type shape). No X-Request-Id: only Cloudflare's CF-Ray. Content-Length: 0 is sent.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; the bodies of 502s from the ALB and the tunnel weren't recorded (contract)"
+    "source": "the bodies of 502s from the ALB and the tunnel weren't recorded"
   },
   "random": [0],
   "steps": [

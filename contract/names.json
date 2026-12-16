@@ -1,5 +1,5 @@
 {
-  "$comment": "The names table (contract). CONTRACT.md's names tables are generated from this file; `python tools/names.py write` regenerates the generated rows (fields, enum constants, PHP value objects) from spec/models.json and the rules below, and `check` fails on drift. Each cell is {symbol, kind?, owner?, signature?, note?}. `symbol` is the exact exported identifier: a member name when the cell's owner (its own `owner`, else the row's) is set, otherwise the fully qualified name (PHP and .NET namespace, Python module, Rust path, Go package; TypeScript export name from the package root or the owning subpath module). `owner` is a row ID, or `<prefix>.*` for every row with that prefix (`error.*`: the classes errors.json lists for the field), or null for a top-level symbol. `kind` overrides the row's kind for that language. A cell without `symbol` exists only to say, in `note`, what stands in for the concept. `signature` is informative and not machine-checked. Cells listed in a row's `proposed` are recommendations awaiting the owner's review; the rest follow a rule the plan states. Input rows name performSearch's carrier; startSearch takes the same inputs through its own (StartSearchRequest in Rust).",
+  "$comment": "The names table. CONTRACT.md's names tables are generated from this file; `python tools/names.py write` regenerates the generated rows (fields, enum constants, PHP value objects) from spec/models.json and the rules below, and `check` fails on drift. Each cell is {symbol, kind?, owner?, signature?, note?}. `symbol` is the exact exported identifier: a member name when the cell's owner (its own `owner`, else the row's) is set, otherwise the fully qualified name (PHP and .NET namespace, Python module, Rust path, Go package; TypeScript export name from the package root or the owning subpath module). `owner` is a row ID, or `<prefix>.*` for every row with that prefix (`error.*`: the classes errors.json lists for the field), or null for a top-level symbol. `kind` overrides the row's kind for that language. A cell without `symbol` exists only to say, in `note`, what stands in for the concept. `signature` is informative and not machine-checked. Cells listed in a row's `proposed` are recommendations awaiting the owner's review; the rest follow a stated rule. Input rows name performSearch's carrier; startSearch takes the same inputs through its own (StartSearchRequest in Rust).",
   "languages": ["php", "typescript", "dotnet", "python", "rust", "go"],
   "fieldRules": {
     "$comment": "Generated field rows: one per model field in spec/models.json plus `extra`, named from the field's concept (camelCase) with the language's casing. Go upper-cases the initialisms listed.",
@@ -21,7 +21,7 @@
     },
     "goInitialisms": ["API", "HTTP", "ID", "IDs", "JSON", "URL"],
     "extra": {
-      "$comment": "SDK-only fields: the response metadata every operation result carries (contract).",
+      "$comment": "SDK-only fields: the response metadata every operation result carries.",
       "Search": ["meta"],
       "SearchPage": ["meta"],
       "Account": ["meta"]
@@ -36,7 +36,7 @@
     ]
   },
   "caseRules": {
-    "$comment": "Generated enum-constant rows: one example per enum (the `examples` value, else the first value with a separator, else the first value). Case styles split the wire value on `-`, `_` and `.`: `pascal` capitalises the first letter of each part and keeps the rest; `rustCamel` also lower-cases the rest; `upperSnake` upper-cases each part and joins with `_`; `upper` upper-cases the whole value. Pascal styles join a part that starts with a digit with `digitJoin` (default `_`; none where the language forbids underscores: .NET CA1707, PER-CS PascalCase cases, Go names). The check fails when two values of one enum get the same name. A rule with `prefixEnum` is a top-level symbol named enum + case; otherwise the enum row owns the case. `stated` lists the enums whose form is settled for that language (contract, or the owner's review of 2026-12-06; `*` is every enum); other enums' rows are proposed. Rust's form was settled at the stub step: upperSnake associated constants, with rustCamel enum variants for the enums the SDK produces.",
+    "$comment": "Generated enum-constant rows: one example per enum (the `examples` value, else the first value with a separator, else the first value). Case styles split the wire value on `-`, `_` and `.`: `pascal` capitalises the first letter of each part and keeps the rest; `rustCamel` also lower-cases the rest; `upperSnake` upper-cases each part and joins with `_`; `upper` upper-cases the whole value. Pascal styles join a part that starts with a digit with `digitJoin` (default `_`; none where the language forbids underscores: .NET CA1707, PER-CS PascalCase cases, Go names). The check fails when two values of one enum get the same name. A rule with `prefixEnum` is a top-level symbol named enum + case; otherwise the enum row owns the case. `stated` lists the enums whose form is settled for that language (or the owner's review of 2026-12-06; `*` is every enum); other enums' rows are proposed. Rust's form was settled at the stub step: upperSnake associated constants, with rustCamel enum variants for the enums the SDK produces.",
     "examples": {
       "Language": "zh-CN",
       "Region": "gb"
@@ -79,7 +79,7 @@
       }
     },
     "valueObjects": {
-      "$comment": "PHP's response enums are value objects (contract): one per open enum a model field uses. `stated` is true once the owner accepted the form (2026-12-07).",
+      "$comment": "PHP's response enums are value objects: one per open enum a model field uses. `stated` is true once the owner accepted the form (2026-12-07).",
       "language": "php",
       "suffix": "Value",
       "stated": true
@@ -178,7 +178,7 @@
           "symbol": "alsoasked.Client"
         }
       },
-      "note": "Go and Rust drop the package-name stutter (contract).",
+      "note": "Go and Rust drop the package-name stutter.",
       "alsoDefinedBy": {
         "go": ["net/http.Client (qualified, no clash)"]
       }
@@ -262,7 +262,7 @@
           "signature": "NewClientFromEnv(opts ...ClientOption) (*Client, error)"
         }
       },
-      "note": "Reads ALSOASKED_API_KEY and, if set, ALSOASKED_BASE_URL. .NET's name is settled (review)."
+      "note": "Reads ALSOASKED_API_KEY and, if set, ALSOASKED_BASE_URL. .NET's name is settled."
     },
     {
       "id": "ctor.builder",
@@ -413,7 +413,7 @@
           "note": "returns a ClientOption"
         }
       },
-      "note": ".NET BaseUrl is a System.Uri (review); Go WithBaseURL (contract)."
+      "note": ".NET BaseUrl is a System.Uri; Go WithBaseURL."
     },
     {
       "id": "option.requestTimeout",
@@ -1168,7 +1168,7 @@
           "symbol": "alsoasked.SearchOptions"
         }
       },
-      "note": "Named type where the language needs one (Go, .NET, PHP) [review]; TypeScript exports the options type."
+      "note": "Named type where the language needs one (Go, .NET, PHP); TypeScript exports the options type."
     },
     {
       "id": "type.PerformSearchRequest",
@@ -1505,7 +1505,7 @@
           "signature": "VerifyWebhook(rawBody []byte, headers http.Header, signingKey string, opts ...WebhookOption) (*WebhookEvent, error)"
         }
       },
-      "note": "Static method on Webhooks in PHP and .NET (review)."
+      "note": "Static method on Webhooks in PHP and .NET."
     },
     {
       "id": "helper.verifyWebhook.request",
@@ -1574,7 +1574,7 @@
           "symbol": "WebhookRequest"
         }
       },
-      "note": "The minimal structural type for a web request that verifyWebhook's request overload takes (contract)."
+      "note": "The minimal structural type for a web request that verifyWebhook's request overload takes."
     },
     {
       "id": "helper.signWebhookForTesting",
@@ -1609,7 +1609,7 @@
           "signature": "func SignWebhookForTesting(rawBody []byte, signingKey string, timestamp time.Time) http.Header"
         }
       },
-      "note": "Test-only home per language (review). Ships with one sample v1.1 body."
+      "note": "Test-only home per language. Ships with one sample v1.1 body."
     },
     {
       "id": "module.testing",
@@ -1659,7 +1659,7 @@
           "symbol": "AlsoAsked\\Api\\Client"
         }
       },
-      "note": "create() throws with a pointer to UPGRADE.md [review]."
+      "note": "create() throws with a pointer to UPGRADE.md."
     },
     {
       "id": "feature.futures-03",
@@ -3977,7 +3977,7 @@
           "kind": "method"
         }
       },
-      "note": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust (review)."
+      "note": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust."
     },
     {
       "id": "helper.Search.isDeleted",
@@ -4007,7 +4007,7 @@
           "kind": "method"
         }
       },
-      "note": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust (review)."
+      "note": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust."
     },
     {
       "id": "helper.SearchSummary.isDeleted",
@@ -4037,7 +4037,7 @@
           "kind": "method"
         }
       },
-      "note": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust (review)."
+      "note": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust."
     },
     {
       "id": "helper.Query.isSuccess",
@@ -4067,7 +4067,7 @@
           "kind": "method"
         }
       },
-      "note": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust (review)."
+      "note": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust."
     },
     {
       "id": "helper.Search.resultsDepthFirst",
@@ -6032,7 +6032,7 @@
           "symbol": "SearchInputs"
         }
       },
-      "note": "SearchOutcomeUnknownError: the terms and options as sent, never headers (review)."
+      "note": "SearchOutcomeUnknownError: the terms and options as sent, never headers."
     },
     {
       "id": "errorField.firstSentAt",
@@ -6310,7 +6310,7 @@
           "symbol": "searchID"
         }
       },
-      "note": "The search ID argument; a non-empty run of ASCII letters and digits (contract)."
+      "note": "The search ID argument; a non-empty run of ASCII letters and digits."
     },
     {
       "id": "arg.page",
@@ -6342,7 +6342,7 @@
           "note": "a plain int: 0 leaves the input out, since the server rejects 0"
         }
       },
-      "note": "The page to read (listSearches) or start from (iterateSearches); server default 1 (contract)."
+      "note": "The page to read (listSearches) or start from (iterateSearches); server default 1."
     },
     {
       "id": "arg.count",
@@ -6374,7 +6374,7 @@
           "note": "a plain int: 0 leaves the input out, since the server rejects 0"
         }
       },
-      "note": "Items per page; server default 10 for listSearches, 100 for iterateSearches unless set (contract)."
+      "note": "Items per page; server default 10 for listSearches, 100 for iterateSearches unless set."
     },
     {
       "id": "arg.rawBody",
@@ -6403,7 +6403,7 @@
           "symbol": "rawBody"
         }
       },
-      "note": "The raw request body bytes, exactly as received (contract)."
+      "note": "The raw request body bytes, exactly as received."
     },
     {
       "id": "arg.headers",
@@ -6432,7 +6432,7 @@
           "symbol": "headers"
         }
       },
-      "note": "The request headers; lookup is case-insensitive and a list-valued header uses its first value (contract)."
+      "note": "The request headers; lookup is case-insensitive and a list-valued header uses its first value."
     },
     {
       "id": "arg.signingKey",
@@ -6464,7 +6464,7 @@
           "alsoOwners": ["helper.signWebhookForTesting", "helper.verifyWebhook.request"]
         }
       },
-      "note": "The webhook signing key (contract)."
+      "note": "The webhook signing key."
     },
     {
       "id": "arg.timestamp",
@@ -6492,7 +6492,7 @@
           "symbol": "timestamp"
         }
       },
-      "note": "The signing time of signWebhookForTesting (contract)."
+      "note": "The signing time of signWebhookForTesting."
     },
     {
       "id": "ctor.SearchOptions",
@@ -6596,7 +6596,7 @@
           "signature": "func SampleWebhookBody() []byte"
         }
       },
-      "note": "The one sample v1.1 body the test helper ships with (contract), in the test-only home: exactly the bytes of webhooks/bodies/server-test/full-success-depth-3-v1.1.json (helpers/sample-webhook-body)."
+      "note": "The one sample v1.1 body the test helper ships with, in the test-only home: exactly the bytes of webhooks/bodies/server-test/full-success-depth-3-v1.1.json (helpers/sample-webhook-body)."
     },
     {
       "id": "type.WebhookSigner",
@@ -6640,7 +6640,7 @@
           "kind": "class"
         }
       },
-      "note": "The type of SearchOutcomeUnknownError's searchInputs in every SDK: the terms and options as sent, for the safe resend (contract). PHP, TypeScript, .NET and Go hold terms and a SearchOptions; Python and Rust hold terms and each input."
+      "note": "The type of SearchOutcomeUnknownError's searchInputs in every SDK: the terms and options as sent, for the safe resend. PHP, TypeScript, .NET and Go hold terms and a SearchOptions; Python and Rust hold terms and each input."
     },
     {
       "id": "searchInputs.terms",
@@ -6800,7 +6800,7 @@
           "signature": "Client::create(mixed ...$arguments): never"
         }
       },
-      "note": "Throws with a pointer to UPGRADE.md [review]."
+      "note": "Throws with a pointer to UPGRADE.md."
     },
     {
       "id": "member.APIError.is",
@@ -6865,7 +6865,7 @@
           "signature": "func (a Account) Format(f fmt.State, verb rune)"
         }
       },
-      "note": "Keeps email and name out of %v, %+v and %#v (contract)."
+      "note": "Keeps email and name out of %v, %+v and %#v."
     },
     {
       "id": "member.ClientBuilder.build",
@@ -6904,7 +6904,7 @@
           "signature": "async fn try_next(&mut self) -> Result<Option<SearchSummary>, Error>"
         }
       },
-      "note": "The documented way to advance the pager (contract)."
+      "note": "The documented way to advance the pager."
     },
     {
       "id": "member.searchRequest.key",
@@ -6918,7 +6918,7 @@
           "signature": "fn key(&self) -> &IdempotencyKey"
         }
       },
-      "note": "Reads the key the builder generated, before the call is awaited (contract)."
+      "note": "Reads the key the builder generated, before the call is awaited."
     },
     {
       "id": "member.asStr",

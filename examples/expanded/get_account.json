@@ -5,7 +5,7 @@
   "description": "getAccount: credits, planCredits, payAsYouGoCredits and meta.rateLimit.",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the SDK example set"
   },
   "routes": [
     {

@@ -7,7 +7,7 @@
   "tags": ["local", "synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "aa-sandbox-conformanc\u00e90000000000000000000000000000",

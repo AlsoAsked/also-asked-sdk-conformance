@@ -1,4 +1,4 @@
-"""Render the side-by-side artefacts of the cross-SDK review (contract) as Markdown.
+"""Render the side-by-side artefacts of the cross-SDK review as Markdown.
 
 Usage:
     python3 tools/review_artefacts.py defaults --dump <lang>=<dump.json> [--results <lang>=<f>]
@@ -54,7 +54,7 @@ Report = tuple[str, list[str]]
 Asserted = dict[str, dict[tuple[str, int | None], set[bool]]]
 PerSdk = dict[tuple[str, int | None], set[bool]]
 
-# Paths no package may ship (contract): the conformance corpus and fixtures, the examples,
+# Paths no package may ship: the conformance corpus and fixtures, the examples,
 # the repo's llms.txt, a skips file, the mock server and the leftovers of a build.
 PACKAGE_DENY = (
     re.compile(r"(^|/)llms\.txt$"),
@@ -642,7 +642,7 @@ def render_package_contents(listings: dict[str, Path]) -> Report:
         (
             "The first directory of each built package's files; the deny-list is the conformance "
             "corpus and fixtures, the examples, the mock server, `llms.txt` and a skips file "
-            "(contract)."
+            "."
         ),
         "",
         *markdown_table(["SDK", "Files", "Top level"], rows),

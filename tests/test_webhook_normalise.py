@@ -1,4 +1,4 @@
-"""v1 webhook bodies normalise into the v1.1 model (contract), and the checks catch drift."""
+"""v1 webhook bodies normalise into the v1.1 model, and the checks catch drift."""
 
 from __future__ import annotations
 

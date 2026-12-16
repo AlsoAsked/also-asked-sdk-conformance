@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "edge/cloudflare-526-one-request",
   "title": "A Cloudflare 526 is never retried: one request on GET and one on POST /search",
-  "description": "525 and 526 mean TLS to the origin failed, so the request never reached it and a retry can't help (contract, review): exactly one request each, retryable false. On POST /search a 526 isn't ambiguous, so with no earlier attempt the error matches the response (ApiError with the key), not SearchOutcomeUnknownError. Cloudflare's JSON body has an integer status, so no type; error_category ssl and no Retry-After, as Cloudflare documents for 525 and 526.",
+  "description": "525 and 526 mean TLS to the origin failed, so the request never reached it and a retry can't help: exactly one request each, retryable false. On POST /search a 526 isn't ambiguous, so with no earlier attempt the error matches the response (ApiError with the key), not SearchOutcomeUnknownError. Cloudflare's JSON body has an integer status, so no type; error_category ssl and no Retry-After, as Cloudflare documents for 525 and 526.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; body: synthetic, modelled on Cloudflare's documented JSON error response (https://developers.cloudflare.com/fundamentals/reference/error-responses/); not recorded"
+    "source": "body: synthetic, modelled on Cloudflare's documented JSON error response (https://developers.cloudflare.com/fundamentals/reference/error-responses/); not recorded"
   },
   "client": {
     "apiKey": "$sandboxKey",

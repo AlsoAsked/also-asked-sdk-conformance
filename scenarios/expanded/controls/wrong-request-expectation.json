@@ -11,7 +11,7 @@
   "negativeControlKey": "method",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

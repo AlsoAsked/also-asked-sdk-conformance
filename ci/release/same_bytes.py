@@ -1,4 +1,4 @@
-"""Check that what a registry serves is what was built and attested (contract).
+"""Check that what a registry serves is what was built and attested.
 
 One mode per registry.
 

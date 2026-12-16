@@ -1,4 +1,4 @@
-# Shared typos word list (contract and review). Run `typos --config <submodule>/shared/_typos.toml`; typos
+# Shared typos word list. Run `typos --config <submodule>/shared/_typos.toml`; typos
 # layers the repo's own _typos.toml on top, which adds only that repo's extend-words.
 [files]
 extend-exclude = [

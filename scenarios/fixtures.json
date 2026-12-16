@@ -433,7 +433,7 @@
           "value": true
         }
       ],
-      "note": "Unknown fields of every JSON type at every level of a v1.1 webhook body (the envelope and search, a query, and results at depths 1, 2 and 3), which decoding ignores (contract; review)."
+      "note": "Unknown fields of every JSON type at every level of a v1.1 webhook body (the envelope and search, a query, and results at depths 1, 2 and 3), which decoding ignores."
     }
   }
 }

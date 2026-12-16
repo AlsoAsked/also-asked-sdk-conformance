@@ -1,6 +1,6 @@
 name: SDK health
 
-# The one central weekly schedule (contract). It fails only for: a known vulnerability in a runtime dependency,
+# The one central weekly schedule. It fails only for: a known vulnerability in a runtime dependency,
 # a sandbox smoke failure, spec or contract drift, a lookalike name under another owner, a duty past its date, and the
 # 50-day reminder (and, after each SDK's 1.0, a new mutation survivor in a gated file). Everything else, zizmor's
 # online audits included, goes to the job
@@ -125,7 +125,7 @@ jobs:
     environment: sandbox
     strategy:
       fail-fast: false
-      # The six smoke suites share this repo's sandbox key, so they run one after another (contract).
+      # The six smoke suites share this repo's sandbox key, so they run one after another.
       max-parallel: 1
       matrix:
         sdk: ${{ fromJSON(needs.visibility.outputs.public) }}

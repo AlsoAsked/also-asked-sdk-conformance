@@ -9,7 +9,7 @@
   "tags": ["synthetic", "in-process"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

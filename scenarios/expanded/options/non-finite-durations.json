@@ -10,7 +10,7 @@
   "onlyFor": ["php", "typescript", "python"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "aa-sandbox-conformance0000000000000000000000000000",

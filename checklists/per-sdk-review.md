@@ -1,6 +1,6 @@
 # Per-SDK review checklist
 
-Worked by the independent review of contract: a fresh-context agent session that didn't write the SDK
+Worked by the independent review: a fresh-context agent session that didn't write the SDK
 and hasn't read the other SDKs' source, started by the build agent as headless `claude -p` in a scratch clone with no
 `origin` remote. Each item gets a finding or "checked, nothing found", with the files and lines looked at. The owner
 triages the findings from the build agent's recommendations. An item marked with a contract version is a rule that
@@ -97,9 +97,9 @@ SDK: ______ Commit: ______ Contract tag: ______ Reviewer session: ______
 ## Surface and docs
 
 - [ ] Every public symbol needed is exported and documented; nothing outside the names table is public.
-- [ ] Every operation and helper in the names table has an example in its doc comment (contract).
+- [ ] Every operation and helper in the names table has an example in its doc comment.
 - [ ] The skip list is empty (forbidden at 1.0).
-- [ ] The dependency list and licences: only what contract allows, with compatible licences.
+- [ ] The dependency list and licences: only what the contract allows, with compatible licences.
 
 ## Review hygiene
 

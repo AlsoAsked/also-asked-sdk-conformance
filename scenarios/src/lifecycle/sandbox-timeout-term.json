@@ -7,7 +7,7 @@
   "tags": ["sandbox-verifiable"],
   "provenance": {
     "kind": "synthetic",
-    "source": "public-api-specification docs/sandbox.md, \"Test a search that runs past the timeout\" (spec commit 98143d0a2cdb7baddafeeb4a5c44d94f5c8a8cc5); contract"
+    "source": "public-api-specification docs/sandbox.md, \"Test a search that runs past the timeout\" (spec commit 98143d0a2cdb7baddafeeb4a5c44d94f5c8a8cc5)"
   },
   "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
   "steps": [

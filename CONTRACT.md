@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v1.12.2`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v1.12.3`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -438,7 +438,7 @@ unlisted public member.
 | `member.WebhookRequest.headers` | property | `type.WebhookRequest` |  | `headers` |  |  |  |  |
 | `member.WebhookRequest.body` | property | `type.WebhookRequest` |  | `body` |  |  |  |  |
 
-#### Per-language allow-list (contract)
+#### Per-language allow-list
 
 | ID | Kind | Owner | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|---|---|
@@ -570,14 +570,14 @@ unlisted public member.
 
 | ID | Note |
 |---|---|
-| `type.AlsoAskedClient` | Go and Rust drop the package-name stutter (contract). |
+| `type.AlsoAskedClient` | Go and Rust drop the package-name stutter. |
 | `type.AsyncAlsoAskedClient` | Python only: asyncio client with the same members as AlsoAskedClient. |
-| `ctor.fromEnv` | Reads ALSOASKED_API_KEY and, if set, ALSOASKED_BASE_URL. .NET's name is settled (review). |
+| `ctor.fromEnv` | Reads ALSOASKED_API_KEY and, if set, ALSOASKED_BASE_URL. .NET's name is settled. |
 | `prop.environment` | Read-only. PHP, Rust and Go expose it as a method. Inferred from a known key prefix even with a custom base URL; null (Python None, Go "") when no environment option was given and the key has no known prefix. |
 | `method.close` | Optional; closes only what the SDK created. |
-| `option.baseUrl` | .NET BaseUrl is a System.Uri (review); Go WithBaseURL (contract). |
+| `option.baseUrl` | .NET BaseUrl is a System.Uri; Go WithBaseURL. |
 | `option.httpClient` | The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust Transport, Go *http.Client. |
-| `type.SearchOptions` | Named type where the language needs one (Go, .NET, PHP) [review]; TypeScript exports the options type. |
+| `type.SearchOptions` | Named type where the language needs one (Go, .NET, PHP); TypeScript exports the options type. |
 | `type.PerformSearchRequest` | Rust's request builder for performSearch, awaited through IntoFuture (no .send(), Appendix A). |
 | `type.StartSearchRequest` | Rust's request builder for startSearch; it takes the same inputs. |
 | `type.WaitForSearchRequest` | Rust's request builder for waitForSearch and performSearch's wait. |
@@ -586,17 +586,17 @@ unlisted public member.
 | `type.SearchPager` | Stream impl behind the futures-03 feature. |
 | `member.PartialFailure.new` | Rust only: builds a PartialFailure transport error from a response's status, headers, whether the body read timed out, and its cause. |
 | `type.PartialFailure` | Rust only: a Transport's error for a response whose headers arrived but whose body couldn't be read whole; construct it with new. |
-| `helper.verifyWebhook` | Static method on Webhooks in PHP and .NET (review). |
+| `helper.verifyWebhook` | Static method on Webhooks in PHP and .NET. |
 | `helper.verifyWebhook.request` | The stream and request forms; PHP, Python and Rust have none. |
-| `type.WebhookRequest` | The minimal structural type for a web request that verifyWebhook's request overload takes (contract). |
-| `helper.signWebhookForTesting` | Test-only home per language (review). Ships with one sample v1.1 body. |
-| `type.v1Client` | create() throws with a pointer to UPGRADE.md [review]. |
+| `type.WebhookRequest` | The minimal structural type for a web request that verifyWebhook's request overload takes. |
+| `helper.signWebhookForTesting` | Test-only home per language. Ships with one sample v1.1 body. |
+| `type.v1Client` | create() throws with a pointer to UPGRADE.md. |
 | `model.SearchSummary` | The history item; its doc comment says the API reference calls this schema Search. |
 | `model.Result` | Rust names it SearchResult, the only exception (std::result::Result). |
-| `helper.Search.isComplete` | Property in TypeScript, .NET and Python; method in PHP, Go and Rust (review). |
-| `helper.Search.isDeleted` | Property in TypeScript, .NET and Python; method in PHP, Go and Rust (review). |
-| `helper.SearchSummary.isDeleted` | Property in TypeScript, .NET and Python; method in PHP, Go and Rust (review). |
-| `helper.Query.isSuccess` | Property in TypeScript, .NET and Python; method in PHP, Go and Rust (review). |
+| `helper.Search.isComplete` | Property in TypeScript, .NET and Python; method in PHP, Go and Rust. |
+| `helper.Search.isDeleted` | Property in TypeScript, .NET and Python; method in PHP, Go and Rust. |
+| `helper.SearchSummary.isDeleted` | Property in TypeScript, .NET and Python; method in PHP, Go and Rust. |
+| `helper.Query.isSuccess` | Property in TypeScript, .NET and Python; method in PHP, Go and Rust. |
 | `helper.Search.resultsDepthFirst` | Pre-order. |
 | `helper.Query.resultsDepthFirst` | Pre-order. |
 | `helper.Result.resultsDepthFirst` | Pre-order. |
@@ -623,22 +623,22 @@ unlisted public member.
 | `type.ErrorKind` | Rust has one error struct; kind() returns this enum, one variant per error class. |
 | `errorField.searchId` | Errors raised while waiting on a known search. |
 | `errorField.page` | RateLimitError from iterateSearches: the page to resume from (section 2.9). |
-| `errorField.searchInputs` | SearchOutcomeUnknownError: the terms and options as sent, never headers (review). |
+| `errorField.searchInputs` | SearchOutcomeUnknownError: the terms and options as sent, never headers. |
 | `errorField.lastSearch` | SearchWaitTimeoutError: the last search seen. |
 | `errorField.allow` | MethodNotAllowedError: the Allow header. |
-| `arg.searchId` | The search ID argument; a non-empty run of ASCII letters and digits (contract). |
-| `arg.page` | The page to read (listSearches) or start from (iterateSearches); server default 1 (contract). |
-| `arg.count` | Items per page; server default 10 for listSearches, 100 for iterateSearches unless set (contract). |
-| `arg.rawBody` | The raw request body bytes, exactly as received (contract). |
-| `arg.headers` | The request headers; lookup is case-insensitive and a list-valued header uses its first value (contract). |
-| `arg.signingKey` | The webhook signing key (contract). |
-| `arg.timestamp` | The signing time of signWebhookForTesting (contract). |
+| `arg.searchId` | The search ID argument; a non-empty run of ASCII letters and digits. |
+| `arg.page` | The page to read (listSearches) or start from (iterateSearches); server default 1. |
+| `arg.count` | Items per page; server default 10 for listSearches, 100 for iterateSearches unless set. |
+| `arg.rawBody` | The raw request body bytes, exactly as received. |
+| `arg.headers` | The request headers; lookup is case-insensitive and a list-valued header uses its first value. |
+| `arg.signingKey` | The webhook signing key. |
+| `arg.timestamp` | The signing time of signWebhookForTesting. |
 | `ctor.SearchOptions` | How callers build the search options where the language has a named type. |
 | `ctor.ClientOptions` | Object initialisers need a public parameterless constructor. |
 | `ctor.Coordinates` | Callers build Coordinates for the coordinates input, so its constructor is public where the language has one. |
-| `helper.sampleWebhookBody` | The one sample v1.1 body the test helper ships with (contract), in the test-only home: exactly the bytes of webhooks/bodies/server-test/full-success-depth-3-v1.1.json (helpers/sample-webhook-body). |
+| `helper.sampleWebhookBody` | The one sample v1.1 body the test helper ships with, in the test-only home: exactly the bytes of webhooks/bodies/server-test/full-success-depth-3-v1.1.json (helpers/sample-webhook-body). |
 | `type.WebhookSigner` | C# has no free functions, so the test signer is a static class in AlsoAsked.Testing. |
-| `type.SearchInputs` | The type of SearchOutcomeUnknownError's searchInputs in every SDK: the terms and options as sent, for the safe resend (contract). PHP, TypeScript, .NET and Go hold terms and a SearchOptions; Python and Rust hold terms and each input. |
+| `type.SearchInputs` | The type of SearchOutcomeUnknownError's searchInputs in every SDK: the terms and options as sent, for the safe resend. PHP, TypeScript, .NET and Go hold terms and a SearchOptions; Python and Rust hold terms and each input. |
 | `searchInputs.terms` | The terms as sent, in order. |
 | `searchInputs.options` | The search options the call passed; the idempotency key is never in it (it is the error's idempotencyKey). |
 | `searchInputs.language` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
@@ -647,16 +647,16 @@ unlisted public member.
 | `searchInputs.fresh` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
 | `searchInputs.notifyWebhooks` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
 | `searchInputs.coordinates` | Rust and Python have no SearchOptions type, so SearchInputs holds each input as sent. |
-| `member.v1Client.create` | Throws with a pointer to UPGRADE.md [review]. |
+| `member.v1Client.create` | Throws with a pointer to UPGRADE.md. |
 | `member.APIError.is` | Lets errors.Is(err, alsoasked.ErrRateLimit) match an *APIError by its class. |
 | `member.APIError.unwrap` | Go only: returns context.DeadlineExceeded when the caller's context deadline ended a 429 sleep, and nil otherwise. |
 | `member.SearchOutcomeUnknownError.cause` | Go only: the last attempt's error, the cause the other SDKs chain. Unwrap doesn't return it, so errors.Is(err, alsoasked.ErrServer) and errors.As to *APIError never match an outcome-unknown error, and an idiomatic retry loop doesn't resend without the key. |
 | `member.SearchWaitTimeoutError.unwrap` | Go only: returns context.DeadlineExceeded when the caller's context deadline ended the wait, and nil when WithWaitTimeout did, so errors.Is(err, context.DeadlineExceeded) holds for a context deadline, as call.deadline says. A cancel never makes a SearchWaitTimeoutError: the call ends with the context's own error (context.Canceled), or with *SearchOutcomeUnknownError after an ambiguous POST. |
-| `member.Account.format` | Keeps email and name out of %v, %+v and %#v (contract). |
+| `member.Account.format` | Keeps email and name out of %v, %+v and %#v. |
 | `member.ClientBuilder.build` | The builder's fallible finish. |
 | `member.Transport.send` | The Transport trait's one method; it must not follow redirects. |
-| `member.SearchPager.tryNext` | The documented way to advance the pager (contract). |
-| `member.searchRequest.key` | Reads the key the builder generated, before the call is awaited (contract). |
+| `member.SearchPager.tryNext` | The documented way to advance the pager. |
+| `member.searchRequest.key` | Reads the key the builder generated, before the call is awaited. |
 | `member.asStr` | The raw wire value of an open-enum newtype or key. |
 | `member.Error.kind` | Returns the ErrorKind, one variant per error class. |
 | `member.WebhookRequest.headers` | The headers of the minimal structural web request: get(name) returning string \| null. |
@@ -814,7 +814,7 @@ stream handlers, `allow_url_fopen` on and off; Symfony HttpClient 8.2.0 curl and
 | Symfony curl and native | `timeout` | `timeout` (inactivity) | `timeout` | `max_duration` |
 
 - No PHP client bounds the time to response headers on its own, so PHP documents `requestTimeout` as an inactivity
-  limit until the headers arrive (contract). Where one option covers both phases (Guzzle curl low-speed,
+  limit until the headers arrive. Where one option covers both phases (Guzzle curl low-speed,
   Guzzle 8 stream `read_timeout`, Symfony `timeout`), the SDK sets it to the larger of `requestTimeout` and the body
   inactivity limit. Guzzle's `timeout` and Symfony's `max_duration` are totals and carry only the remaining
   `deadline` or `waitTimeout`, never `requestTimeout` (Guzzle 7's stream `timeout` is the exception: it is idle).
@@ -907,7 +907,7 @@ callers to set `AllowAutoRedirect = false`.
   `names.json`, with the `const.Language.*` and `const.Region.*` rows as examples), each with the English name in its
   doc comment. `cu` and `kp` have no constants. Each SDK commits its generated constants with the ecosystem's
   generated-file marker, and CI fails on drift. `tools/spec.py` writes `spec/locales.json` from the pinned spec's
-  codes and the reviewed names in `spec/locale-names.json`; the pinned spec dropped `cu` and `kp` (contract (i)),
+  codes and the reviewed names in `spec/locale-names.json`; the pinned spec dropped `cu` and `kp`,
   and the check fails if a pinned spec lists them again.
 - `meta: ResponseMeta` sits on every top-level object a call returns (Account, SearchPage, Search) and is excluded
   from equality and serialisation, and absent on objects parsed from webhooks. For `performSearch` and
@@ -952,7 +952,7 @@ body. Lists decode null and absent to an empty list.
 | `Search` | `id` | `id` | string | no | yes | `UnexpectedResponseError` |  |
 | `Search` | `language` | `language` | Language (open enum) | yes | yes | `null` |  |
 | `Search` | `region` | `region` | Region (open enum) | yes | yes | `null` |  |
-| `Search` | `coordinates` | `latitude` + `longitude` | Coordinates | yes | yes | `null` | recorded exception, contract: set only when both are non-null |
+| `Search` | `coordinates` | `latitude` + `longitude` | Coordinates | yes | yes | `null` | recorded exception: set only when both are non-null |
 | `Search` | `status` | `status` | SearchStatus (open enum) | yes | yes | `null` |  |
 | `Search` | `deleted` | `deleted` | boolean | no | yes | `false` |  |
 | `Search` | `depth` | `depth` | integer (int32) | yes | yes | `null` |  |
@@ -964,7 +964,7 @@ body. Lists decode null and absent to an empty list.
 | `SearchSummary` | `id` | `id` | string | no | yes | `UnexpectedResponseError` |  |
 | `SearchSummary` | `language` | `language` | Language (open enum) | yes | yes | `null` |  |
 | `SearchSummary` | `region` | `region` | Region (open enum) | yes | yes | `null` |  |
-| `SearchSummary` | `coordinates` | `latitude` + `longitude` | Coordinates | yes | yes | `null` | recorded exception, contract: set only when both are non-null |
+| `SearchSummary` | `coordinates` | `latitude` + `longitude` | Coordinates | yes | yes | `null` | recorded exception: set only when both are non-null |
 | `SearchSummary` | `status` | `status` | SearchStatus (open enum) | yes | yes | `null` |  |
 | `SearchSummary` | `deleted` | `deleted` | boolean | no | yes | `false` |  |
 | `SearchSummary` | `depth` | `depth` | integer (int32) | yes | yes | `null` |  |
@@ -995,8 +995,8 @@ body. Lists decode null and absent to an empty list.
 | `Account` | `email` | `email` | string | no | yes | `""` |  |
 | `Account` | `planType` | `plan_type` | PlanType (open enum) | no | yes | `""` |  |
 | `Account` | `credits` | `credits` | integer (int64) | no | yes | `0` |  |
-| `Account` | `planCredits` | `web_credits` | integer (int64) | no | yes | `0` | recorded exception, contract |
-| `Account` | `payAsYouGoCredits` | `api_credits` | integer (int64) | no | yes | `0` | recorded exception, contract |
+| `Account` | `planCredits` | `web_credits` | integer (int64) | no | yes | `0` | recorded exception |
+| `Account` | `payAsYouGoCredits` | `api_credits` | integer (int64) | no | yes | `0` | recorded exception |
 | `Account` | `creditsResetAt` | `credits_reset_at` | datetime | no | yes | 1970-01-01T00:00:00Z |  |
 | `Account` | `registeredAt` | `registered_at` | datetime | no | yes | 1970-01-01T00:00:00Z |  |
 | `FieldError` | `field` | `field` | string | yes | yes | `null` |  |
@@ -1150,20 +1150,20 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 | `statusCode` | integer | ApiError, UnexpectedResponseError | HTTP status of the last response |
 | `message` | string | every error | Message per the templates and untyped shapes below; never contains the API key or the signing key |
 | `fieldErrors` | list of FieldError | ValidationError | The body's `errors`, wire field names unchanged; empty when absent |
-| `requestId` | string, optional | every error (contract); absent when no response had one | The last value in `requestIds` |
-| `rayId` | string, optional | every error (contract); absent when no response had one | The last response's `CF-Ray` header, or its Cloudflare JSON `ray_id` |
+| `requestId` | string, optional | every error; absent when no response had one | The last value in `requestIds` |
+| `rayId` | string, optional | every error; absent when no response had one | The last response's `CF-Ray` header, or its Cloudflare JSON `ray_id` |
 | `requestIds` | list of string | response, connection and search errors | Every request ID of the failing request's attempts, in order |
 | `rayIds` | list of string | response, connection and search errors | Every Ray ID of the failing request's attempts, in order |
 | `attempts` | integer | response, connection and search errors | Number of attempts of the failing request sent |
-| `retryAfter` | duration, optional | every error (contract), from the last response; absent when it lacks the header | The parsed `Retry-After`, skew-free, of any status (a 5xx's too, though only a 429's and a 409's set a wait) |
-| `rateLimit` | RateLimit, optional | every error (contract), from the last response; absent when it lacks the header | From the `X-RateLimit-*` headers; absent when any is missing or unusable ("Rate limits") |
-| `credits` | integer, optional | every error (contract), from the last response; absent when it lacks the header | From `X-AlsoAsked-Credits`; absent when the header is unusable ("Rate limits") |
+| `retryAfter` | duration, optional | every error, from the last response; absent when it lacks the header | The parsed `Retry-After`, skew-free, of any status (a 5xx's too, though only a 429's and a 409's set a wait) |
+| `rateLimit` | RateLimit, optional | every error, from the last response; absent when it lacks the header | From the `X-RateLimit-*` headers; absent when any is missing or unusable ("Rate limits") |
+| `credits` | integer, optional | every error, from the last response; absent when it lacks the header | From `X-AlsoAsked-Credits`; absent when the header is unusable ("Rate limits") |
 | `idempotencyKey` | string, optional | every error from POST /search and the wait calls | The key the call sent |
 | `retryable` | boolean | every error | Sending this exact call again is safe |
 | `contentType` | string, optional | ApiError for untyped responses, UnexpectedResponseError | The response's `Content-Type` |
 | `bodyExcerpt` | string, optional | ApiError for untyped responses, UnexpectedResponseError | The first `bodyExcerptLength` code points of the body (defaults.json), decoded as UTF-8 with replacement; a leading UTF-8 byte order mark is a code point like any other and stays in the excerpt |
 | `page` | integer, optional | RateLimitError from iterateSearches | The page to resume from |
-| `searchId` | string, optional | every error; set by performSearch and waitForSearch when the search ID is known (contract) | The search ID |
+| `searchId` | string, optional | every error; set by performSearch and waitForSearch when the search ID is known  | The search ID |
 | `searchInputs` | terms and options as sent | SearchOutcomeUnknownError | Never headers |
 | `firstSentAt` | timestamp | SearchOutcomeUnknownError | When the first attempt was sent |
 | `retryBefore` | timestamp | SearchOutcomeUnknownError | `firstSentAt` plus 24 hours |
@@ -1173,7 +1173,7 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 | `location` | string, optional | UnexpectedResponseError for a 3xx | The `Location` header |
 | `maxBodyBytes` | integer | WebhookBodyTooLargeError | The cap that was exceeded |
 | `argument` | string | InvalidArgumentError | The parameter that failed, in the SDK's own spelling |
-| `cause` | the stack's error | connection and outcome-unknown errors | Dropped when the error is serialised (contract) |
+| `cause` | the stack's error | connection and outcome-unknown errors | Dropped when the error is serialised  |
 
 #### Webhook verification reasons
 
@@ -1208,7 +1208,7 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 
 | Template | Text |
 |---|---|
-| `SearchOutcomeUnknownError` | `No usable response from POST /search after {attempts} attempts. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` startSearch's error says the same: the resend through performSearch replays the search and waits for it (review). |
+| `SearchOutcomeUnknownError` | `No usable response from POST /search after {attempts} attempts. The search may have been created and charged. To get it without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` startSearch's error says the same: the resend through performSearch replays the search and waits for it. |
 | `SearchOutcomeUnknownError.409` | `No usable response from POST /search after {attempts} attempts: another request is still using the idempotency key. The search may have been created and charged. The key becomes usable again within 6 minutes. To get the search without paying twice, call {call.performSearchWithKey} again before {retryBefore}, with the same terms in the same order and the same options.` Used whenever the last response was a typed idempotency_key_in_progress 409, including when its conflict sleep or another bound ends the call or a later attempt got no response; any other 409 follows the outcome rule with the generic template. |
 | `SearchWaitTimeoutError` | `Search {searchId} is still running. Call {call.waitForSearch} to keep waiting; don't perform it again.` When no request was sent (a deadline or context that had already passed before the first attempt), the message also ends with suffix.notSent. |
 | `SearchDeletedError` | `Search {searchId} was deleted while waiting for it. Perform a new search to get results.` |
@@ -1250,7 +1250,7 @@ The `retryable` column is the class's own. An error `performSearch` raises once 
 
 #### Call forms
 
-How each SDK writes the calls its messages tell callers to make (review), so a filled template reads as a valid call in that language. {idempotencyKey} and {searchId} are the error's values; `terms` stands for the caller's terms.
+How each SDK writes the calls its messages tell callers to make, so a filled template reads as a valid call in that language. {idempotencyKey} and {searchId} are the error's values; `terms` stands for the caller's terms.
 
 | Placeholder | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|
@@ -1432,7 +1432,7 @@ The retry rule is by response class, not a closed status list.
 | Name | Value | Unit | Meaning |
 |---|---|---|---|
 | `backoffBase` | 1 | s | Retry n waits min(backoffCap, backoffBase × 2^(n−1)) × a uniform factor in [0.5, 1.0] when there is no Retry-After. |
-| `backoffCap` | 8 | s | Largest backoff; must stay at or below 31 s for the blocking-time figures (contract). |
+| `backoffCap` | 8 | s | Largest backoff; must stay at or below 31 s for the blocking-time figures. |
 | `retryAfterJitter` | 0, 1 | s | Uniform positive jitter added to every Retry-After sleep; maxRetryWait is checked against the un-jittered delay. |
 | `conflictMinimumWait` | 1 | s | A 409 waits max(Retry-After, this) with backoff. |
 | `conflictIntervalCap` | 30 | s | Largest wait between 409 retries, so each 409 costs few rate-limit requests. |
@@ -1525,7 +1525,7 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
 - `startSearch` sends one POST with `async: true` and returns at once; its doc comment says the search isn't complete
   and points to webhooks and `waitForSearch`.
 - `waitForSearch(id)` sends its first GET at once, then polls on the same schedule. This is a decision of this
-  contract, not of the plan: the schedule counts from the POST, and `waitForSearch` has none, so its clock starts with
+  contract: the schedule counts from the POST, and `waitForSearch` has none, so its clock starts with
   its first GET (`helpers/wait-for-search`). That GET's first attempt isn't capped by `waitTimeout`: its
   time-to-headers limit is the smaller of `requestTimeout` (or its default) and the remaining deadline, while a retry of
   it is capped like any later attempt ("Retries, timeouts and deadlines"). A `waitTimeout` of 0 sends that one GET and no more: a complete search is returned, and otherwise the
@@ -1683,7 +1683,7 @@ from v1.
 ## README
 
 A README is short and led by tasks: what a developer, or a coding assistant, needs to install the package, perform a
-search, receive a webhook event and handle an error. This section replaces the README template of contract.
+search, receive a webhook event and handle an error. This section replaces the README template of.
 Every README has the sections of `readmeSections` in `contract/packages.json`, in this order:
 
 | Section | What it holds |
@@ -1729,7 +1729,7 @@ next sync couldn't fill it. After each release, `release.py` prints the docs syn
 The docs tables come from the contract data. A table sits between `<!-- contract: <scope>/<name> -->` and
 `<!-- contract:end -->`, and `tools/docs_tables.py` renders it. A table holds facts only (names, packages, endpoints,
 values); the contract's own wording is for SDK authors, so a docs page says in its own words what they mean, and a
-rendered table with plan references, "(p)" or check dates fails. `snippets.py docs-shared` fills the `all/` tables,
+rendered table with private-document wording, "(p)" or check dates fails. `snippets.py docs-shared` fills the `all/` tables,
 which cover every released SDK, from a clean checkout of this repo at a `contract-v*` tag, records them with the tag
 in `tools/sdk-snippets.json`, and writes the released SDKs to the spec repo's `tools/sdks.json` for its `llms.txt`.
 Each SDK's page has `<language>/` tables too (install, methods, options, errors and blocking times). `snippets.py
@@ -2195,7 +2195,7 @@ code and expected stdout don't depend on the day the example runs.
 Every request in a verdict carries `t` (seconds since the session opened, at arrival) and `duration` (seconds until the first byte of the reply was sent, or until the connection ended when none was), so a runner can check pacing, such as no poll less than 5 s after the
 previous one.
 
-Eval sessions (`{"eval": behaviour}`, for the LLM eval of contract, `llm-eval/PROTOCOL.md`) are not
+Eval sessions (`{"eval": behaviour}`, for the LLM eval of, `llm-eval/PROTOCOL.md`) are not
 scripted. They answer `getAccount`, `performSearch`, `getSearch`, `listSearches` and `deleteSearch` by behaviour, with
 real clocks (`timeScale` scales their waits) and the headers a reply carries. A POST creates a search once per
 `Idempotency-Key` and replays it after (`Idempotent-Replayed: true`). The repeat's inputs are compared as the
@@ -2225,7 +2225,7 @@ carries `eval` (`created` or `replayed`, and the `searchId`) and `reply` (the st
 
 ## Examples
 
-Every SDK ships the example set of contract with the same names in the language's casing, plus four short
+Every SDK ships the example set of with the same names in the language's casing, plus four short
 examples the README copies: `search_options` (Search options), `catch_errors` (Errors), `configuration`
 (Configuration) and `sign_webhook` (Testing, without a server). The README's other regions are `quickstart`,
 `start_and_wait`, `idempotency_key` and the README handler. Each runnable one
@@ -2242,7 +2242,7 @@ on a region that turns retries off without one.
 
 Each SDK ships a handler for each of its frameworks in the table below (16 across the six SDKs) in
 `examples/webhooks/<framework>/`. "README" marks the README handler, which gates a release; the others are advisory.
-Limits were checked on 2026-12-05, and the cells the plan left to confirm on 2026-12-06 at the stub step (evidence in
+Limits were checked on 2026-12-05, and the cells left to confirm on 2026-12-06 at the stub step (evidence in
 each stub's findings).
 
 | SDK | Framework | Raw body or form | Default body limit and how to raise it | Other setting | Checked |
@@ -2298,7 +2298,7 @@ freeze) carries the evidence in its tests or CI.
   `WebhookVerificationReason`, which the SDK produces, and `ErrorKind` are `#[non_exhaustive]` enums.
 - Rust packaging: `cargo package --no-verify --locked` of one commit on the pinned toolchain gave the same `.crate`
   SHA-256 on two RunsOn runners (m7a and m7i) and on the owner's machine, so the crates.io first publish can compare
-  the local package with the CI-attested one (contract).
+  the local package with the CI-attested one.
 - TypeScript build: tsdown's dual build gives `dist/index.js` with `index.d.ts` and `dist/index.cjs` with a
   self-contained `index.d.cts`, and the same for `alsoasked/testing`. Each exported error class's
   `Symbol.for("alsoasked.<ClassName>")` brand and `Symbol.hasInstance` make `instanceof` hold across the ESM and CJS

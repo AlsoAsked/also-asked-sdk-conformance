@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "decoding/deleted-history-rows",
   "title": "Deleted history items and a deleted search decode with isDeleted true and their options null",
-  "description": "A deleted search has deleted true, id, createdAt and updatedAt (the deletion time) set, and the other fields null (contract, review). s1: a history page with two deleted items, the spec example's first and the third patched to the deleted form; each decodes with isDeleted true, its options, status and coordinates null, and terms an empty list, between live items that are unchanged. s2: getSearch on a deleted search gives a Search with isDeleted true, empty queries and isComplete false (status null isn't a known status, and queries was null).",
+  "description": "A deleted search has deleted true, id, createdAt and updatedAt (the deletion time) set, and the other fields null. s1: a history page with two deleted items, the spec example's first and the third patched to the deleted form; each decodes with isDeleted true, its options, status and coordinates null, and terms an empty list, between live items that are unchanged. s2: getSearch on a deleted search gives a Search with isDeleted true, empty queries and isComplete false (status null isn't a known status, and queries was null).",
   "contract": ["2.4", "2.9"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (review, review)"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

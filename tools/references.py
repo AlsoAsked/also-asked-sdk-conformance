@@ -769,7 +769,7 @@ class ScenarioReferences:
 
         `requestIds`, `rayIds` and `attempts` come from those attempts; `requestId` is the last
         value of `requestIds`, and `rayId`, `credits`, `rateLimit` and `retryAfter` come from the
-        last response among them (review), never from an earlier successful response.
+        last response among them, never from an earlier successful response.
         """
         label = f"expect.steps.{step}.error"
         fields = self.contract.fields.get(error["class"], set())

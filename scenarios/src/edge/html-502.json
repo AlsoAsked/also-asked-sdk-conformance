@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "edge/html-502",
   "title": "A persistent HTML 502 on GET is an ApiError after three attempts",
-  "description": "Any 5xx except 525 and 526 is retried on GET (contract), so maxRetries 2 gives three attempts, backing off 0.5 s and 1 s (backoffBase 1, random 0 takes the factor 0.5). The page is nginx's own 502, which nginx sends with its server-level X-Request-Id (add_header ... always) but without the limiter's X-RateLimit headers and without X-AlsoAsked-Credits, because PHP never answered; whether the limiter's headers survive on nginx's error page is unverified (contract), so they are left out. The html-or-empty message names the status and content type and, by the message rules, the request IDs.",
+  "description": "Any 5xx except 525 and 526 is retried on GET, so maxRetries 2 gives three attempts, backing off 0.5 s and 1 s (backoffBase 1, random 0 takes the factor 0.5). The page is nginx's own 502, which nginx sends with its server-level X-Request-Id (add_header... always) but without the limiter's X-RateLimit headers and without X-AlsoAsked-Credits, because PHP never answered; whether the limiter's headers survive on nginx's error page is unverified, so they are left out. The html-or-empty message names the status and content type and, by the message rules, the request IDs.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; body: nginx's default 502 page, as the 403 page observed on the sandbox 2026-12-04 (review); headers: web 7c7f73f20 docker-images/also-asked-web-server-template/nginx/default.conf"
+    "source": "body: nginx's default 502 page, as the 403 page observed on the sandbox 2026-12-04 (); headers: web 7c7f73f20 docker-images/also-asked-web-server-template/nginx/default.conf"
   },
   "random": [0],
   "steps": [

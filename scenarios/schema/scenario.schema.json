@@ -275,7 +275,7 @@
             "source": {
               "type": "string",
               "minLength": 1,
-              "description": "The docs page, spec pointer or plan section."
+              "description": "The docs page, spec pointer or contract section."
             }
           }
         },

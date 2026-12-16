@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "errors/insufficient-plan-on-get",
   "title": "A 402 insufficient_plan on GET is an InsufficientPlanError without a credits header",
-  "description": "The live API needs a Pro plan; the plan check runs before the credits middleware, so a GET's 402 has no X-AlsoAsked-Credits (the spec declares none for it): credits absent, request ID and rate limit present. insufficient_plan is an InsufficientPlanError, never retried (contract). A live key on a custom base URL: a custom baseUrl accepts any key (contract).",
+  "description": "The live API needs a Pro plan; the plan check runs before the credits middleware, so a GET's 402 has no X-AlsoAsked-Credits (the spec declares none for it): credits absent, request ID and rate limit present. insufficient_plan is an InsufficientPlanError, never retried. A live key on a custom base URL: a custom baseUrl accepts any key.",
   "contract": ["2.4", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "spec example InsufficientPlanError; contract"
+    "source": "spec example InsufficientPlanError"
   },
   "client": {
     "apiKey": "$liveKey",

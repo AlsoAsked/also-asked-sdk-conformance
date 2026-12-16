@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "idempotency/conflict-retry-after-at-or-before-date",
   "title": "A 409 whose Retry-After is at or before Date waits conflictMinimumWait, measured against Date",
-  "description": "Retry-After as an HTTP date is measured against the response's Date and clamped at zero (contract), and a 409 waits max(Retry-After, conflictMinimumWait) = 1 s (contract), plus jitter 0 with random 0. The server clock is 120 s ahead, so Date is 12:02:00: measured against the local clock, Retry-After 12:02:00 would read 120 s and 12:01:00 would read 60 s.",
+  "description": "Retry-After as an HTTP date is measured against the response's Date and clamped at zero, and a 409 waits max(Retry-After, conflictMinimumWait) = 1 s, plus jitter 0 with random 0. The server clock is 120 s ahead, so Date is 12:02:00: measured against the local clock, Retry-After 12:02:00 would read 120 s and 12:01:00 would read 60 s.",
   "contract": ["2.6", "2.10"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "clock": {
     "start": "2026-12-01T12:00:00Z",

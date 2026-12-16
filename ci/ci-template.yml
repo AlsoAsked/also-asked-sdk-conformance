@@ -1,9 +1,9 @@
-# Shared blocks of every repo's .github/workflows/ci.yml (contract).
+# Shared blocks of every repo's .github/workflows/ci.yml.
 #
 # Same mechanism as ci/release/template.yml: each block sits between `# BEGIN template: <name>` and
 # `# END template: <name>` and ci/release/check_template.py compares it with this file.
 #
-# Coverage floor, the same in all six SDKs (contract): 90 % line coverage (statement coverage in Go) over
+# Coverage floor, the same in all six SDKs: 90 % line coverage (statement coverage in Go) over
 # shipped library code, measured with the conformance scenarios included. The only exclusions are the generated
 # locale constants and Go's internal/ packages. The webhook, retry and error files need 100 %, and any exclusion
 # there carries its reason in a comment beside it. The `coverage-floor` block below carries these numbers into the job.
@@ -13,7 +13,7 @@
 # when the conformance directory is empty.
 
 # Action pins: the one commit SHA per action that every SDK and conformance workflow uses. ci/release/check_template.py
-# fails on a `uses:` line in a repo's workflows that isn't one of these lines exactly (contract: GitHub-
+# fails on a `uses:` line in a repo's workflows that isn't one of these lines exactly (: GitHub-
 # owned actions only, pinned to a full SHA, each release older than the 7-day cooldown). Bump a pin here first, in a
 # conformance patch release, then in each repo.
 # PIN actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,7 +40,7 @@ runs-on: runs-on=${{ github.run_id }}/cpu=2/ram=8/family=m7a+m7i+c7a+c7i
 timeout-minutes: 15
 # END template: runner
 
-# The Rust and .NET jobs that build use the larger label (contract).
+# The Rust and .NET jobs that build use the larger label.
 # BEGIN template: runner-large
 runs-on: runs-on=${{ github.run_id }}/cpu=4/ram=16/family=m7a+m7i+c7a+c7i
 timeout-minutes: 15

@@ -5,7 +5,7 @@
   "contract": ["2.11"],
   "provenance": {
     "kind": "synthetic",
-    "source": "scenarios/fixtures.json webhook-v1-unnormalisable; contract"
+    "source": "scenarios/fixtures.json webhook-v1-unnormalisable"
   },
   "body": {
     "base64": "eyJpZCI6IjlKMVZyc04wa3UyRTZ4VzhNNVhoM3p5bHBmWmdJY2JhIiwibGFuZ3VhZ2UiOiJlbiIsInJlZ2lvbiI6ImdiIiwibGF0aXR1ZGUiOjUxLjUwNzIsImxvbmdpdHVkZSI6LTAuMTI3Niwic3RhdHVzIjoic3VjY2VzcyIsImRlbGV0ZWQiOmZhbHNlLCJkZXB0aCI6MywiY2FjaGVkIjp0cnVlLCJjcmVhdGVkX2F0IjoiMjAyMy0wMS0wMVQwMDowMDowMCswMDowMCIsInVwZGF0ZWRfYXQiOiIyMDIzLTAxLTAxVDAwOjAwOjEwKzAwOjAwIiwiY2FjaGVkX2F0IjoiMjAyMi0xMi0zMVQwMDowMDowMCswMDowMCIsInF1ZXJpZXMiOiJub3QgYSBsaXN0IG9mIHF1ZXJpZXMifQ==",

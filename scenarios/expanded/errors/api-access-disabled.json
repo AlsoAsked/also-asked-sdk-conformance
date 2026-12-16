@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "errors/api-access-disabled",
   "title": "A 401 api_access_disabled is an AuthenticationError without a credits header",
-  "description": "api_access_disabled is an AuthenticationError like missing_api_key (contract), not retried. The auth middleware answers before the credits middleware, so the 401 has no X-AlsoAsked-Credits (the spec declares none): credits is absent, never 0, while the request ID and the rate limit (from nginx's limiter) are present.",
+  "description": "api_access_disabled is an AuthenticationError like missing_api_key, not retried. The auth middleware answers before the credits middleware, so the 401 has no X-AlsoAsked-Credits (the spec declares none): credits is absent, never 0, while the request ID and the rate limit (from nginx's limiter) are present.",
   "contract": ["2.4", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "spec example UnauthorizedError ApiAccessDisabledError (support address replaced); contract"
+    "source": "spec example UnauthorizedError ApiAccessDisabledError (support address replaced)"
   },
   "client": {
     "apiKey": "$sandboxKey",

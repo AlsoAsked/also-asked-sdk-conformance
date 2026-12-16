@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "decoding/missing-fields-result",
   "title": "A Result with every field missing decodes without error",
-  "description": "Result has no id, so every field is removed from the nested result at position [1, 2] (contract). question decodes to \"\", position to an empty list, the nullable answerExcerpt, answerHref and answerPageTitle to null, aiOverview to false, and aiOverviewHrefs, aiOverviewPageTitles and results to empty lists. The result stays in the tree: resultsDepthFirst lists it in its place with its decoded position, [].",
+  "description": "Result has no id, so every field is removed from the nested result at position [1, 2]. question decodes to \"\", position to an empty list, the nullable answerExcerpt, answerHref and answerPageTitle to null, aiOverview to false, and aiOverviewHrefs, aiOverviewPageTitles and results to empty lists. The result stays in the tree: resultsDepthFirst lists it in its place with its decoded position, [].",
   "contract": ["2.4"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; CONTRACT.md \"Decoding\" and \"Normalised values\""
+    "source": "CONTRACT.md \"Decoding\" and \"Normalised values\""
   },
   "client": {
     "apiKey": "$sandboxKey",

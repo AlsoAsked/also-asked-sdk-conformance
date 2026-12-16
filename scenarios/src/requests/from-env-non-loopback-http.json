@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "requests/from-env-non-loopback-http",
   "title": "fromEnv applies the base URL rules to ALSOASKED_BASE_URL",
-  "description": "CONTRACT.md, \"Configuration and secrets\": fromEnv() treats a non-empty ALSOASKED_BASE_URL exactly as a baseUrl option, so a plain http URL to a host that isn't loopback, or a value with a trailing newline (never trimmed), is a ConfigurationError at construction and nothing is sent (review). An empty ALSOASKED_BASE_URL counts as unset: the base URL is inferred from the key prefix. helpers/from-env covers the loopback http URL that is used.",
+  "description": "CONTRACT.md, \"Configuration and secrets\": fromEnv() treats a non-empty ALSOASKED_BASE_URL exactly as a baseUrl option, so a plain http URL to a host that isn't loopback, or a value with a trailing newline (never trimmed), is a ConfigurationError at construction and nothing is sent. An empty ALSOASKED_BASE_URL counts as unset: the base URL is inferred from the key prefix. helpers/from-env covers the loopback http URL that is used.",
   "contract": ["2.2", "2.3"],
   "tags": ["local", "synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (review, review)"
+    "source": "the contract"
   },
   "client": {
     "construct": "fromEnv",

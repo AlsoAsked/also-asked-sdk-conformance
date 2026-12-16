@@ -10,7 +10,7 @@
   "onlyFor": ["php", "python", "rust", "go"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review; review"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

@@ -2,13 +2,13 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/deadline-option-error-carries-key",
   "title": "Where the SDK has its own deadline, a deadline that ends the call raises an error carrying the key",
-  "description": "review: the deadline counterpart of the three cancel scenarios. deadline 120 s, at or above 100 s, so the one-term POST is synchronous. synchronous-post: the server never answers, the attempt's limit is the remaining deadline (120 s, below the 130 s requestTimeout), and the deadline ends the call after an ambiguous attempt: SearchOutcomeUnknownError. rate-limit-sleep: maxRetryWait 300 s, so the 429's 200 s wait is slept and the deadline cuts it: RateLimitError (review). poll-sleep: the POST returns a running search, the polls at 5, 15, 35 and 75 s see it running, and the deadline cuts the sleep before the poll at 135 s: SearchWaitTimeoutError with the ID. Each error carries the generated key, which a dropped future or a native cancellation loses. The timeout fault keeps this out of the socket pass. PHP, Python's sync client and Rust's request builders take a deadline option (contract), and Go's context deadline gives the same error classes (review), so all four run it; .NET, TypeScript and async Python end a call on their native deadline like a cancellation, which the cancel scenarios cover. The deadline counts from the step's start (CONTRACT.md, \"Scenario sources\").",
+  "description": ": the deadline counterpart of the three cancel scenarios. deadline 120 s, at or above 100 s, so the one-term POST is synchronous. synchronous-post: the server never answers, the attempt's limit is the remaining deadline (120 s, below the 130 s requestTimeout), and the deadline ends the call after an ambiguous attempt: SearchOutcomeUnknownError. rate-limit-sleep: maxRetryWait 300 s, so the 429's 200 s wait is slept and the deadline cuts it: RateLimitError. poll-sleep: the POST returns a running search, the polls at 5, 15, 35 and 75 s see it running, and the deadline cuts the sleep before the poll at 135 s: SearchWaitTimeoutError with the ID. Each error carries the generated key, which a dropped future or a native cancellation loses. The timeout fault keeps this out of the socket pass. PHP, Python's sync client and Rust's request builders take a deadline option, and Go's context deadline gives the same error classes, so all four run it; .NET, TypeScript and async Python end a call on their native deadline like a cancellation, which the cancel scenarios cover. The deadline counts from the step's start (CONTRACT.md, \"Scenario sources\").",
   "contract": ["2.6", "2.8"],
   "tags": ["synthetic", "in-process"],
   "onlyFor": ["php", "python", "rust", "go"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (review, review, review)"
+    "source": "the contract"
   },
   "random": [0],
   "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],

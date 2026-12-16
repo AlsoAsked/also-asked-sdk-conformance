@@ -62,7 +62,7 @@ ignore = [
   "Q004",
   "COM812",
   "COM819",
-  # No per-file licence headers (contract).
+  # No per-file licence headers.
   "CPY001",
   # Google docstring convention.
   "D203",

@@ -9,7 +9,7 @@
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review and B2 (2026-12-07)"
+    "source": "and B2"
   },
   "client": {
     "apiKey": "$sandboxKey",

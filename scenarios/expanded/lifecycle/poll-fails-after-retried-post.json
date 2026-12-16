@@ -9,7 +9,7 @@
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; Python c6239ed, TypeScript a8b91fc"
+    "source": "Python c6239ed, TypeScript a8b91fc"
   },
   "client": {
     "apiKey": "$sandboxKey",

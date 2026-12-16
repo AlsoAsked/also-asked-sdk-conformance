@@ -7,7 +7,7 @@
   "tags": ["local", "synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; webhooks/bodies/provenance.json"
+    "source": "webhooks/bodies/provenance.json"
   },
   "steps": [
     {

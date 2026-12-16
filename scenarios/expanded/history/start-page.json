@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "history/start-page",
   "title": "iterateSearches from a start page begins there and never fetches the earlier pages",
-  "description": "iterateSearches accepts a start page (contract): with page 3 its first request is count=100 and page=3, never page 1. Page 3 of a 204-search history holds the last four, which is shorter than count, so the walk ends after one request.",
+  "description": "iterateSearches accepts a start page: with page 3 its first request is count=100 and page=3, never page 1. Page 3 of a 204-search history holds the last four, which is shorter than count, so the walk ends after one request.",
   "contract": ["2.9"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

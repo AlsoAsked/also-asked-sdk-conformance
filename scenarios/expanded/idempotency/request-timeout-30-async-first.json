@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "idempotency/request-timeout-30-async-first",
   "title": "requestTimeout 30 s makes a one-term performSearch start with async: true, then poll",
-  "description": "30 s is below serverSynchronousWait + asyncFirstMargin (100 s), so a synchronous POST couldn't outlast the server's 90 s wait: the one POST sends async: true (review). With maxRetries 0 there is exactly one POST. requestTimeout applies to every request, the poll included. The first poll is 5 s after the POST.",
+  "description": "30 s is below serverSynchronousWait + asyncFirstMargin (100 s), so a synchronous POST couldn't outlast the server's 90 s wait: the one POST sends async: true. With maxRetries 0 there is exactly one POST. requestTimeout applies to every request, the poll included. The first poll is 5 s after the POST.",
   "contract": ["2.6", "2.8"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

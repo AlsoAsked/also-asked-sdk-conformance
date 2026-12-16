@@ -9,7 +9,7 @@
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",
@@ -542,7 +542,7 @@
                 "message": "The rate limit has been exceeded. Wait until the time in the Retry-After header, then send the request again."
               }
             },
-            "outsideSpec": "A malformed Retry-After: The obsolete RFC 850 date form, which RFC 9110 recipients may accept and email.utils, Go's http.ParseTime and .NET read as 30 s. The contract accepts only the IMF-fixdate the server and limiter send (review), so the SDK backs off instead.",
+            "outsideSpec": "A malformed Retry-After: The obsolete RFC 850 date form, which RFC 9110 recipients may accept and email.utils, Go's http.ParseTime and .NET read as 30 s. The contract accepts only the IMF-fixdate the server and limiter send, so the SDK backs off instead.",
             "headers": [
               ["Content-Type", "application/json"],
               ["X-Request-Id", "req_00000000000000000000000000000001"],
@@ -634,7 +634,7 @@
                 "message": "The rate limit has been exceeded. Wait until the time in the Retry-After header, then send the request again."
               }
             },
-            "outsideSpec": "A malformed Retry-After: The obsolete asctime date form, which RFC 9110 recipients may accept and Go's http.ParseTime reads as 30 s. The contract accepts only the IMF-fixdate the server and limiter send (review), so the SDK backs off instead.",
+            "outsideSpec": "A malformed Retry-After: The obsolete asctime date form, which RFC 9110 recipients may accept and Go's http.ParseTime reads as 30 s. The contract accepts only the IMF-fixdate the server and limiter send, so the SDK backs off instead.",
             "headers": [
               ["Content-Type", "application/json"],
               ["X-Request-Id", "req_00000000000000000000000000000001"],

@@ -1,10 +1,10 @@
-# Every dated or event-triggered duty of the SDK programme (contract).
+# Every dated or event-triggered duty of the SDK programme.
 #
 # The weekly "SDK health" workflow runs `tools/duties.py report`: its summary lists duties due within 30 days and
 # trigger duties past their remind-from date, and the run fails when a duty is past its `due` date and not done.
 # The owner closes a duty by setting `done:` to the date it was done.
 #
-# Fields: id; repo; action; section (plan section); one of `due` (a date; fails the weekly run once past) or
+# Fields: id; repo; action; section (reference); one of `due` (a date; fails the weekly run once past) or
 # `trigger` (an event, with an optional `remind_from` date); done (null or a date).
 
 duties:
@@ -100,7 +100,7 @@ duties:
   - id: second-owner-pypi
     repo: also-asked-python
     trigger: the first PyPI upload (1.0.0b1)
-    action: Add second owner as an Owner of the alsoasked project on PyPI.
+    action: Add the second owner's account as an Owner of the alsoasked project on PyPI.
     section: "6 step 1"
     done: null
   - id: second-owner-npm
@@ -179,19 +179,19 @@ duties:
     repo: also-asked-tag-ruleset-probe
     due: 2026-12-31
     action: >-
-      Delete the archived throwaway repo from review (the gh token has no delete_repo scope), and remove it from
+      Delete the archived throwaway repo from (the gh token has no delete_repo scope), and remove it from
       RunsOn.
     section: "4.3"
     done: 2026-12-06
   - id: locales-after-region-change
     repo: also-asked-sdk-conformance
-    trigger: the spec drops cu and kp (contract (i), review)
+    trigger: the spec drops cu and kp
     action: Pin the spec commit with the region change, generate spec/locales.json and tag a conformance version.
     section: "2.4, 7 (i)"
     done: null
   - id: server-test-fixtures
     repo: also-asked-sdk-conformance
-    trigger: the web repo's server-test recordings (review)
+    trigger: the web repo's server-test recordings
     action: Add the v1 and v1.1 webhook bodies recorded from the web server test, and the website-search v1.1 body.
     section: "2.15"
     done: null
@@ -230,12 +230,12 @@ duties:
   - id: eval-key-rotation
     repo: also-asked-sdk-eval
     trigger: after each LLM eval sweep
-    action: Revoke the eval sandbox key and issue a new one, as review's sandbox-key procedure describes.
+    action: Revoke the eval sandbox key and issue a new one, as 's sandbox-key procedure describes.
     section: "2.16"
     done: null
   - id: windows-jobs
     repo: also-asked-sdk-conformance
-    trigger: the .NET and Rust repos are public with code (contract)
+    trigger: the .NET and Rust repos are public with code
     action: >-
       Confirm the RunsOn Windows label on the first net481 run in also-asked-dotnet, and add the Rust Windows job
       (path-filtered push, Python from actions/setup-python for the wire cases) to also-asked-rust's ci.yml.

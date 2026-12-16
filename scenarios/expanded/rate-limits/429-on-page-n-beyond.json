@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "rate-limits/429-on-page-n-beyond",
   "title": "A 429 on page 2 beyond maxRetryWait raises RateLimitError carrying the page, and iteration resumes there",
-  "description": "review: the 429 on page 2 asks for 30 s, beyond maxRetryWait 10 s, so the iterator raises at once with page 2 (attempts 1: page 1's request succeeded and isn't counted). Step s2 resumes from the error's page and gets page 2 only. In the max-retry-wait-zero case any wait is beyond maxRetryWait (contract: \"at once with maxRetryWait: 0\").",
+  "description": ": the 429 on page 2 asks for 30 s, beyond maxRetryWait 10 s, so the iterator raises at once with page 2 (attempts 1: page 1's request succeeded and isn't counted). Step s2 resumes from the error's page and gets page 2 only. In the max-retry-wait-zero case any wait is beyond maxRetryWait (\"at once with maxRetryWait: 0\").",
   "contract": ["2.9", "2.10"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

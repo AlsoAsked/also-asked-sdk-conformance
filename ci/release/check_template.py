@@ -1,4 +1,4 @@
-"""Diff the shared blocks of a repo's ci.yml and release.yml against the templates (contract).
+"""Diff the shared blocks of a repo's ci.yml and release.yml against the templates.
 
 Usage, from an SDK repo with this repo at `conformance/`:
     python3 conformance/ci/release/check_template.py .

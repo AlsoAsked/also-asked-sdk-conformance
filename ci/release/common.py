@@ -1,7 +1,7 @@
 """Helpers shared by the release scripts: GitHub API calls, versions, the changelog and SHA256SUMS.
 
 Standard library only: the scripts run on the owner's machine and in unprivileged release jobs from
-each SDK's conformance submodule (contract).
+each SDK's conformance submodule.
 """
 
 from __future__ import annotations

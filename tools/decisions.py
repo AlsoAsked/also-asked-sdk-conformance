@@ -329,7 +329,7 @@ class Decisions:
             expected = "UnexpectedResponseError"
         posts = [e for e in exchanges if e["request"]["method"] == "POST"]
         # The outcome rule covers a POST /search that ended without a 2xx; a complete 2xx that
-        # doesn't decode stays an UnexpectedResponseError carrying the key (review).
+        # doesn't decode stays an UnexpectedResponseError carrying the key.
         complete_2xx = (
             HTTP_OK <= (last.get("status") or 0) < HTTP_REDIRECT
             and "fault" not in last

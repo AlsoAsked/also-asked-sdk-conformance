@@ -1,4 +1,4 @@
-"""Confirm through the API that the CI push run on a commit concluded success (contract).
+"""Confirm through the API that the CI push run on a commit concluded success.
 
 Usage:
     python3 conformance/ci/release/ci_green.py --repo AlsoAsked/also-asked-python --sha <commit>
@@ -95,7 +95,7 @@ def require_smoke_ran(repo: str, sha: str, job_name: str, workflow: str = "ci.ym
 
     A smoke test that finds too few credits or too little rate limit exits 0, so the job reads
     success; it says so in a check-run annotation titled `sandbox-smoke-skipped`, and a skipped
-    smoke test doesn't count (contract).
+    smoke test doesn't count.
     """
     query = urllib.parse.urlencode({"head_sha": sha, "event": "push", "per_page": 20})
     runs = request(f"{API}/repos/{repo}/actions/workflows/{workflow}/runs?{query}")["workflow_runs"]

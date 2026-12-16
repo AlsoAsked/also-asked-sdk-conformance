@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "errors/undocumented-type-503",
   "title": "A 503 with an undocumented type is a retryable ApiError keeping the raw type",
-  "description": "under_maintenance was a server error type that nothing raised and web a8b5034ae removed; it stands for any type the spec doesn't document. Unknown type, so ApiError with the status and the raw type (contract). retryable follows the status: a 5xx other than 525 and 526 is retryable and retried on GET, so three attempts with 0.5 s and 1 s backoff (contract). The app answered, so the headers are the app's: request ID, credits and rate limit, written out because the spec declares no 503.",
+  "description": "under_maintenance was a server error type that nothing raised and web a8b5034ae removed; it stands for any type the spec doesn't document. Unknown type, so ApiError with the status and the raw type. retryable follows the status: a 5xx other than 525 and 526 is retryable and retried on GET, so three attempts with 0.5 s and 1 s backoff. The app answered, so the headers are the app's: request ID, credits and rate limit, written out because the spec declares no 503.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review (under_maintenance in PublicApiErrorType before web a8b5034ae); the message is synthetic"
+    "source": "(under_maintenance in PublicApiErrorType before web a8b5034ae); the message is synthetic"
   },
   "client": {
     "apiKey": "$sandboxKey",

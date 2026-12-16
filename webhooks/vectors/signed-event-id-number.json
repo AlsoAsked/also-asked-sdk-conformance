@@ -5,7 +5,7 @@
   "contract": ["2.11"],
   "provenance": {
     "kind": "synthetic",
-    "source": "tools/vectors.py body event-id-number; contract"
+    "source": "tools/vectors.py body event-id-number"
   },
   "body": {
     "base64": "eyJldmVudF9pZCI6MTIzNDUsImV2ZW50X3R5cGUiOiJzZWFyY2hfc3VjY2VlZGVkIiwiZW52aXJvbm1lbnQiOiJsaXZlIiwiaWQiOiI5SjFWcnNOMGt1MkU2eFc4TTVYaDN6eWxwZlpnSWNiYSIsInN0YXR1cyI6InN1Y2Nlc3MifQ==",

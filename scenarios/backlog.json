@@ -1,4 +1,4 @@
 {
-  "$comment": "Scenarios from contract list that v0 doesn't hold yet; review writes them before the contract freeze, which needs this list empty. tools/scenarios.py fails when a listed id is also written.",
+  "$comment": "Scenarios from list that v0 doesn't hold yet; writes them before the contract freeze, which needs this list empty. tools/scenarios.py fails when a listed id is also written.",
   "scenarios": []
 }

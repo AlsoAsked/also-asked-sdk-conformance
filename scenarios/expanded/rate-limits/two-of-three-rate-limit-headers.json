@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "rate-limits/two-of-three-rate-limit-headers",
   "title": "Two of the three X-RateLimit headers give no rateLimit",
-  "description": "RateLimit is absent when any of the three headers is missing (contract, review): never a RateLimit with a zero or default member. One case per missing header.",
+  "description": "RateLimit is absent when any of the three headers is missing: never a RateLimit with a zero or default member. One case per missing header.",
   "contract": ["2.10", "2.4"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

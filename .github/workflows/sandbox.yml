@@ -1,8 +1,8 @@
 name: Sandbox
 
-# The sandbox tests that run only in this repo (contract): the real replay and the mismatch. About 2 sandbox
+# The sandbox tests that run only in this repo: the real replay and the mismatch. About 2 sandbox
 # credits and 10 requests a run, against this repo's daily budget of 200 credits (README). They run on pushes that
-# change them, by hand, and weekly beside the SDK health workflow (contract).
+# change them, by hand, and weekly beside the SDK health workflow.
 
 on:
   push:

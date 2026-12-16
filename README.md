@@ -73,7 +73,7 @@ table in its summary, so a lagging SDK is visible. Private repos are skipped. Th
 ## Daily sandbox credit budgets
 
 The six SDK repos and this repo share the CI sandbox account (user 128703): 1,000 sandbox credits
-per 24 hours and one search history (contract).
+per 24 hours and one search history.
 
 | Repo | Daily budget (credits) | What spends it |
 |---|---|---|
@@ -115,7 +115,7 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 | `codeql.yml` | push to `main`, weekly, dispatch | CodeQL for `actions` and `python` (advisory) |
 | `contract-tag.yml` | push of a `contract-v*` tag | `check-tag`: the tagged commit's newest CHANGELOG section and `Contract version:` line name the tag |
 | `sandbox.yml` | push touching `sandbox/`, weekly (Monday 06:47 UTC), dispatch | The replay and mismatch tests in the `sandbox` environment |
-| `sdk-health.yml` | weekly (Monday 06:17 UTC), dispatch | The central weekly schedule of contract: the repo checks, each public SDK's `health:*` tasks |
+| `sdk-health.yml` | weekly (Monday 06:17 UTC), dispatch | The central weekly schedule of: the repo checks, each public SDK's `health:*` tasks |
 
 ### Environments of this repo
 

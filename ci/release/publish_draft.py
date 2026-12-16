@@ -1,4 +1,4 @@
-"""Publish a tag's draft GitHub release with its notes (contract, the finish job).
+"""Publish a tag's draft GitHub release with its notes (the finish job).
 
 Usage:
     GH_TOKEN=... python3 conformance/ci/release/publish_draft.py \

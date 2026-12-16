@@ -3,7 +3,7 @@
   "description": "getSearch, then resultsDepthFirst() to print every question.",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the SDK example set"
   },
   "routes": [
     {

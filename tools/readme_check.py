@@ -93,7 +93,7 @@ def parse(text: str) -> tuple[str | None, list[str], list[Block], list[tuple[str
 
 
 def count_statements(lines: list[str], language: str) -> int:
-    """Count the quick start's statements, leaving out what contract doesn't count."""
+    """Count the quick start's statements, leaving out what doesn't count."""
     comment = "#" if language == "python" else "//"
     kept: list[str] = []
     skip_depth = 0

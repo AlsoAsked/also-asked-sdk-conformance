@@ -3,7 +3,7 @@
   "description": "The one injection form, with redirects off.",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the SDK example set"
   },
   "routes": [
     {

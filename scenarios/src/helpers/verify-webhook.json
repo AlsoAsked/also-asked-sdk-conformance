@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "helpers/verify-webhook",
   "title": "verifyWebhook verifies a signed v1.1 body and returns the event",
-  "description": "Runs webhooks/vectors/valid-v1-1.json through the raw-bytes form, with the vector's now on the internal clock seam. s2 verifies a v1.1 body with unknown fields of every JSON type at every level, which decoding ignores (vector unknown-fields-every-level; review).",
+  "description": "Runs webhooks/vectors/valid-v1-1.json through the raw-bytes form, with the vector's now on the internal clock seam. s2 verifies a v1.1 body with unknown fields of every JSON type at every level, which decoding ignores (vector unknown-fields-every-level).",
   "contract": ["2.11"],
   "tags": ["local", "synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "steps": [
     {

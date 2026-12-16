@@ -2,13 +2,13 @@
   "schemaVersion": "0.1",
   "id": "faults/reset-after-answered-attempt",
   "title": "A connection error after an answered attempt carries that attempt's request ID and metadata",
-  "description": "A typed 500 with every header, then two resets before the request is written. The ApiConnectionError has no response of its own, so its requestId is the last value in requestIds, and its rayId, credits and rateLimit come from the 500, the last response among the attempts (CONTRACT.md, error fields; review). The PHP SDK 2.0.1, the TypeScript SDK 1.0.1 and the Python SDK 1.0.1 left out rayId, credits and rateLimit. maxRetries 2, backoff with random 0: 0.5 s, then 1 s.",
+  "description": "A typed 500 with every header, then two resets before the request is written. The ApiConnectionError has no response of its own, so its requestId is the last value in requestIds, and its rayId, credits and rateLimit come from the 500, the last response among the attempts (CONTRACT.md, error fields). The PHP SDK 2.0.1, the TypeScript SDK 1.0.1 and the Python SDK 1.0.1 left out rayId, credits and rateLimit. maxRetries 2, backoff with random 0: 0.5 s, then 1 s.",
   "contract": ["2.4", "2.6"],
   "tags": ["synthetic"],
   "requires": "the HTTP stack doesn't resend a request after a connection reset",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review"
+    "source": "the contract"
   },
   "random": [0],
   "steps": [

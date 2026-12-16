@@ -4,12 +4,12 @@
   "schemaVersion": "0.1",
   "id": "decoding/2xx-json-array",
   "title": "A 2xx whose body is a JSON array is an UnexpectedResponseError",
-  "description": "Every 2xx body the SDK decodes is a JSON object; a JSON array doesn't decode, so it is an UnexpectedResponseError (contract, review), not retryable and never retried. getSearch gets an array holding one object with the search's id, so an SDK that unwraps the first element fails; getAccount and listSearches get an empty array, so an SDK that reads a page as its list of items fails.",
+  "description": "Every 2xx body the SDK decodes is a JSON object; a JSON array doesn't decode, so it is an UnexpectedResponseError, not retryable and never retried. getSearch gets an array holding one object with the search's id, so an SDK that unwraps the first element fails; getAccount and listSearches get an empty array, so an SDK that reads a page as its list of items fails.",
   "contract": ["2.4", "2.5"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",

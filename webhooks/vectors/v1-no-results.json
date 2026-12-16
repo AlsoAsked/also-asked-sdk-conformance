@@ -7,7 +7,7 @@
     "kind": "server-test",
     "commit": "d9895c96d671b7c39194d3e1d8c7841c1132493e",
     "test": "Tests\\Feature\\PublicApi\\ConformanceWebhookBodiesTest",
-    "source": "webhooks/bodies/server-test/no-results-v1.json; contract"
+    "source": "webhooks/bodies/server-test/no-results-v1.json"
   },
   "body": {
     "base64": "eyJpZCI6IjhNdnlEVllSNzRrWjlQUWxCcVhXNW5kUUszTnJCNmVFIiwibGFuZ3VhZ2UiOiJlbiIsInJlZ2lvbiI6ImdiIiwibGF0aXR1ZGUiOjUxLjUwNzIsImxvbmdpdHVkZSI6LTAuMTI3Niwic3RhdHVzIjoibm9fcmVzdWx0cyIsImRlbGV0ZWQiOmZhbHNlLCJkZXB0aCI6MiwiY2FjaGVkIjpmYWxzZSwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMDFUMTI6MDA6MDArMDA6MDAiLCJ1cGRhdGVkX2F0IjoiMjAyNi0xMi0wMVQxMjowMDoyMSswMDowMCIsImNhY2hlZF9hdCI6bnVsbCwicXVlcmllcyI6bnVsbH0=",

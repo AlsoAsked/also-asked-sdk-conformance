@@ -7,7 +7,7 @@
   "tags": ["local", "synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract (interface-footguns#10)"
+    "source": "the contract"
   },
   "steps": [
     {

@@ -13,7 +13,7 @@
 *.jpg binary
 *.gz binary
 # END shared
-# Byte-exact reply bodies: sent unchanged by the mock server, so git never converts them (contract).
+# Byte-exact reply bodies: sent unchanged by the mock server, so git never converts them.
 scenarios/bodies/** -text
 webhooks/bodies/server-test/** -text
 spec/openapi.json linguist-generated=true

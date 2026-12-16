@@ -9,7 +9,7 @@
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review (2026-12-07)"
+    "source": "the contract"
   },
   "client": {
     "apiKey": "$sandboxKey",
@@ -232,7 +232,7 @@
             ]
           }
         },
-        "overlay": "A replayed Search without id: UnexpectedResponseError carrying the key (review).",
+        "overlay": "A replayed Search without id: UnexpectedResponseError carrying the key.",
         "headers": [
           ["Content-Type", "application/json"],
           ["X-Request-Id", "req_00000000000000000000000000000002"],

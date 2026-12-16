@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "idempotency/lost-after-typed-500",
   "title": "A typed 500, then lost responses until the retries run out, gives SearchOutcomeUnknownError with the 500's metadata",
-  "description": "maxRetries 2: three attempts. The first gets the app's typed 500 with every header, and the two retries reset after the request is written: the first retry is still synchronous, the second asynchronous after the lost response. The search may exist, so the error is SearchOutcomeUnknownError; it has no response of its own, so its requestId, rayId, credits and rateLimit come from the 500, the last response among the attempts (CONTRACT.md, error fields; review). The PHP SDK 2.0.1, the TypeScript SDK 1.0.1 and the Python SDK 1.0.1 left out rayId, credits and rateLimit. Backoff with random 0: 0.5 s, then 1 s.",
+  "description": "maxRetries 2: three attempts. The first gets the app's typed 500 with every header, and the two retries reset after the request is written: the first retry is still synchronous, the second asynchronous after the lost response. The search may exist, so the error is SearchOutcomeUnknownError; it has no response of its own, so its requestId, rayId, credits and rateLimit come from the 500, the last response among the attempts (CONTRACT.md, error fields). The PHP SDK 2.0.1, the TypeScript SDK 1.0.1 and the Python SDK 1.0.1 left out rayId, credits and rateLimit. Backoff with random 0: 0.5 s, then 1 s.",
   "contract": ["2.4", "2.6", "2.10"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract; review"
+    "source": "the contract"
   },
   "random": [0],
   "keys": ["7c1e4a2b-3d5f-4e6a-8b9c-0d1e2f3a4b5c"],

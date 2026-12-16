@@ -2,12 +2,12 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/poll-retry-after-past-wait-deadline",
   "title": "A poll's Retry-After past waitTimeout ends the wait at the bound with SearchWaitTimeoutError",
-  "description": "review: the poll at 5 s gets a 429 asking for 120 s. Polls wait out Retry-After up to waitTimeout (60 s here), not maxRetryWait, so the SDK sleeps until 60 s and raises SearchWaitTimeoutError carrying the search ID, with the 429's retryAfter and rateLimit.",
+  "description": ": the poll at 5 s gets a 429 asking for 120 s. Polls wait out Retry-After up to waitTimeout (60 s here), not maxRetryWait, so the SDK sleeps until 60 s and raises SearchWaitTimeoutError carrying the search ID, with the 429's retryAfter and rateLimit.",
   "contract": ["2.8", "2.10"],
   "tags": ["synthetic"],
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the contract"
   },
   "steps": [
     {

@@ -5,7 +5,7 @@
   "description": "A queue job that stores its key with the job and passes it on every run.",
   "provenance": {
     "kind": "synthetic",
-    "source": "contract"
+    "source": "the SDK example set"
   },
   "routes": [
     {
