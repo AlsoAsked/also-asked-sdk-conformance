@@ -15,4 +15,5 @@ Wave: ______ Contract tag: ______ SDK commits: ______
 - [ ] User-Agents: `also-asked-<lang>/<version> (<runtime>/<version>)` from each, with the suffix rule.
 - [ ] Package contents: each package's allow-list holds; no conformance data, fixtures or `llms.txt` ships.
 - [ ] Messages: the outcome-unknown and wait-timeout messages use each SDK's own names.
-- [ ] Every SDK passes the eval thresholds and the packaging and post-publish tests.
+- [ ] Every SDK's packaging and post-publish tests pass, and its latest advisory eval feedback is recorded for the
+  owner to read.

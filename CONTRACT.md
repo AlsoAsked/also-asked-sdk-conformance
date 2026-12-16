@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v2.0.0`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v2.0.1`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Every SDK
 is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come
@@ -1622,13 +1622,12 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   fix (for example `express.raw()`).
 - Headers are looked up case-insensitively by scanning keys; a list-valued header uses its first value, and so does a
   single value that joins several with a comma, as Fetch's `Headers` does for a repeated header (`sig, other` is
-  `sig`), for both headers (`signature-comma-joined`, `duplicated-signature-header`, `timestamp-comma-joined`,
-  `timestamp-duplicated`). Leading and trailing ASCII space and tab are trimmed from values, nothing else (a
-  signature with a trailing tab verifies, `signature-trailing-tab`), and the trimmed timestamp is fed to the MAC. A
-  header whose value is empty after trimming counts as missing (`timestamp-empty-value`, `signature-blank-value`).
+  `sig`), for both headers. Leading and trailing ASCII space and tab are trimmed from values, nothing else (a
+  signature with a trailing tab verifies), and the trimmed timestamp is fed to the MAC. A header whose value is
+  empty after trimming counts as missing.
 - Check order, fixed: both headers present (`missing_header`), the timestamp's format (`invalid_timestamp`), the
   signature's format (`invalid_signature_format`), signature, tolerance, JSON parse, format. So with both headers
-  malformed the reason is `invalid_timestamp` (`both-headers-malformed`). Timestamp
+  malformed the reason is `invalid_timestamp`. Timestamp
   `^[0-9]{1,12}$`, ASCII only. Signature `^[0-9a-fA-F]{96}$`, compared case-insensitively as 48 bytes in constant time
   (.NET netstandard2.0: a private loop with no early exit, `NoInlining | NoOptimization`; never `SequenceEqual`).
   Tolerance `webhookTolerance`, inclusive and symmetric, checked after the signature, through an internal clock seam.
@@ -1636,8 +1635,8 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   doesn't round the clock before comparing (`tolerance-300-4-past`, `tolerance-300-4-future`).
 - Signing key: a `ConfigurationError` at once when it is empty, or when its first or last character is a space or
   outside printable ASCII (U+0021 to U+007E). That covers a whitespace-only key and every control character (Unicode
-  Cc), tab, CR, LF and U+001C included, and a BOM (`signing-key-trailing-space`, `signing-key-leading-bom`,
-  `signing-key-trailing-control`). The key is never trimmed. A key that isn't 96 hex characters gets the API-key hint
+  Cc), tab, CR, LF and U+001C included, and a BOM (`signing-key-trailing-space`). The key is never trimmed. A key
+  that isn't 96 hex characters gets the API-key hint
   in the mismatch message. One key, not a list.
 - Result: `WebhookEvent {eventId, format, type, environment, search}`, `search` the same `Search` type `getSearch`
   returns. `type` and `environment` come only from the signed body (null for a v1 body); unsigned header values
@@ -1650,14 +1649,14 @@ Reading a large body adds time that only the body inactivity limit bounds, per g
   take the top-level results from the largest subtree down, and among equal sizes from the last listed back; one
   whose whole subtree equals a strict descendant still owed by a kept root is a copy, removed, and pays that one
   occurrence; any other is a root, kept, and owes each of its strict descendants once. The kept roots stay in v1's
-  order. So a root whose content equals a result nested under another root stays (`v1-root-equals-nested-result`),
-  and of identical top-level results the copies are the last ones listed. `queries` keeps every query whenever the
+  order. So a root whose content equals a result nested under another root stays, and of identical top-level
+  results the copies are the last ones listed. `queries` keeps every query whenever the
   search's status is `success`, the one status the server lists v1 queries for, a partial failure included
   (`webhooks/v1-partial-failure`); for any other status it is null when the wire's is null and empty otherwise, so
   `isComplete` reads the same. The four recorded v1 and v1.1 pairs and the sandbox pair follow this. A v1 body that
   can't be normalised is a `WebhookMalformedBodyError`. So is an authentic body whose `event_id` or `id` isn't a JSON
-  string, and one that starts with a UTF-8 BOM, which is never stripped (`signed-bom-body`; the server never sends
-  one). A repeated property name in one object is implementation-defined (the body is signature-checked first, and
+  string, and one that starts with a UTF-8 BOM, which is never stripped (the server never sends one). A repeated
+  property name in one object is implementation-defined (the body is signature-checked first, and
   the API's encoder never emits one): an SDK keeps its decoder's choice, and no vector covers it. Other wrong-typed
   properties follow each language's model decoding.
 - `signWebhookForTesting(rawBody, signingKey, timestamp)` returns the headers and ships one sample v1.1 body, from its

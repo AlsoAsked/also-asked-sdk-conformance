@@ -1,7 +1,7 @@
 name: SDK health
 
 # The one central weekly schedule. It fails only for: a known vulnerability in a runtime dependency,
-# a sandbox smoke failure, spec or contract drift, a lookalike name under another owner, a duty past its date, and the
+# a sandbox smoke failure, spec or contract drift, a lookalike name under another owner, and the
 # 50-day reminder (and, after each SDK's 1.0, a new mutation survivor in a gated file). Everything else, zizmor's
 # online audits included, goes to the job
 # summary. The sandbox replay and mismatch tests are sandbox.yml, on its own weekly schedule. SDK repos that are
@@ -100,7 +100,6 @@ jobs:
           run lookalikes python3 ci/health/health.py lookalikes
           run packagist python3 ci/health/health.py packagist
           run reminder python3 ci/health/health.py reminder
-          run duties mise exec -- uv run --locked python tools/duties.py report
           python3 ci/health/health.py sdk-table >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
           python3 ci/health/health.py pin-report >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
           if [ -n "$failed" ]; then

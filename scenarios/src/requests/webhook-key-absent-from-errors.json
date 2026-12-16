@@ -63,18 +63,11 @@
       "id": "s8",
       "call": "helper.verifyWebhook",
       "args": {
-        "vector": "signed-non-object-body"
+        "vector": "signed-empty-body"
       }
     },
     {
       "id": "s9",
-      "call": "helper.verifyWebhook",
-      "args": {
-        "vector": "signed-unnormalisable-v1-body"
-      }
-    },
-    {
-      "id": "s10",
       "call": "helper.verifyWebhook",
       "args": {
         "vector": "signing-key-trailing-space"
@@ -165,15 +158,6 @@
         }
       },
       "s9": {
-        "error": {
-          "class": "WebhookMalformedBodyError",
-          "retryable": false,
-          "secretsAbsent": true,
-          "present": [],
-          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
-        }
-      },
-      "s10": {
         "error": {
           "class": "ConfigurationError",
           "retryable": false,

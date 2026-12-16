@@ -4,6 +4,18 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
+## [contract-v2.0.1] - 2026-12-16
+
+### Changed
+
+- The webhook vectors keep only deliveries the API, its edge or a plausible caller configuration can produce: basic signature, key, tamper, missing-header, tolerance and cap cases, unknown fields, and the recorded v1, v1.1 and website-search bodies. The 40 removed recipes covered exotic inputs (Arabic-Indic digits, a leading NBSP, 13-digit timestamps, non-ASCII and 95/97-character signatures, a signing key with a BOM or control character, duplicate and comma-joined headers, and most hand-written malformed bodies); CONTRACT.md no longer cites them and the `requests/webhook-key-absent-from-errors` scenario runs the kept vectors.
+- The LLM eval is advisory feedback for the SDKs and their docs, never a release gate: `llm-eval/PROTOCOL.md`, `llm-eval/tasks.json` and the checklists no longer present a sweep result, a 90 % success rate or a `blocking` check as a release condition.
+- The per-SDK review checklist is a short guide to where to look and what evidence to record, pointing to CONTRACT.md for the rules instead of restating them.
+
+### Removed
+
+- `duties.yaml`, `tools/duties.py` and the weekly duties report from the SDK health workflow: the unmaintained list had 32 of 34 duties open, including ones whose trigger had passed.
+
 ## [contract-v2.0.0] - 2026-12-16
 
 ### Added

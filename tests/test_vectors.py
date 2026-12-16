@@ -26,13 +26,13 @@ class SignatureRecordTest(unittest.TestCase):
                 self.assertEqual(vectors.check_signatures(path.stem, load_json(path)), [])
 
     def test_a_wrong_join_is_caught(self) -> None:
-        vector = _vector("timestamp-first-join")
-        vector["signedWith"]["join"] = "body.timestamp"
+        vector = _vector("valid-v1-1")
+        vector["signedWith"]["join"] = "timestamp.body"
         self.assertIn("hmac disagrees", "\n".join(vectors.check_signatures("x", vector)))
 
     def test_an_edited_header_must_be_recorded(self) -> None:
-        vector = _vector("uppercase-signature")
-        vector["signedWith"]["signatureHeaderEdited"] = False
+        vector = _vector("valid-v1-1")
+        vector["signedWith"]["signatureHeaderEdited"] = True
         self.assertIn("signatureHeaderEdited", "\n".join(vectors.check_signatures("x", vector)))
 
     def test_vectors_use_the_scenario_clock(self) -> None:
@@ -104,16 +104,21 @@ class DerivedChecksTest(unittest.TestCase):
         self.assertEqual(vectors.V1_PAIRS["v1-sandbox-plain-tree"], "valid-sandbox-environment")
 
     def test_the_event_header_names_the_bodys_event_type(self) -> None:
-        for name in ("queries-null", "search-created", "valid-v1-1", "v1-1-failed"):
+        for name in (
+            "valid-v1-1",
+            "valid-sandbox-environment",
+            "tolerance-300-past",
+            "v1-1-full-success-depth-3",
+        ):
             with self.subTest(vector=name):
                 self.assertEqual(vectors.check_event_header(name, _vector(name)), [])
-        vector = _vector("queries-null")
+        vector = _vector("valid-v1-1")
         vector["headers"] = [
-            [n, "search_succeeded" if n == "X-Alsoasked-Webhook-Event" else v]
+            [n, "search_started" if n == "X-Alsoasked-Webhook-Event" else v]
             for n, v in vector["headers"]
         ]
         self.assertIn(
-            "X-AlsoAsked-Webhook-Event search_succeeded isn't search_started",
+            "X-AlsoAsked-Webhook-Event search_started isn't search_succeeded",
             "\n".join(vectors.check_event_header("x", vector)),
         )
 
@@ -153,7 +158,7 @@ class DerivedChecksTest(unittest.TestCase):
             "expects WebhookMalformedBodyError, but the body decodes", "\n".join(problems)
         )
         self.assertEqual(
-            vectors.check_bodies("y", _vector("signed-unnormalisable-v1-body"), None),
+            vectors.check_bodies("y", _vector("signed-empty-body"), None),
             [],
         )
 

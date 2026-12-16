@@ -24,8 +24,7 @@ CHANGELOG.md entry.
   `.editorconfig` and `.gitattributes`.
 - [ci/](ci/): the CI and release templates, the release scripts and the weekly health checks.
 - [tools/](tools/): the repository checks, the README check, the snippet script and the fixture check.
-- [llm-eval/](llm-eval/): the eval protocol and tasks. [checklists/](checklists/): the review checklists.
-- [duties.yaml](duties.yaml): every dated or event-triggered duty, checked weekly.
+- [llm-eval/](llm-eval/): the advisory eval protocol and tasks. [checklists/](checklists/): the review checklists.
 
 ## Using it from an SDK repo
 
@@ -152,7 +151,6 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 | `tools/sync_shared.py` | SDK repos and here | Copy and check the shared blocks |
 | `tools/readme_check.py`, `tools/snippets.py` | SDK repos, spec repo | The README template and snippet sync |
 | `tools/docs_tables.py` | spec repo, through `snippets.py` | Render the developer docs' contract tables |
-| `tools/duties.py` | here, weekly | Check and report `duties.yaml` |
 | `tools/check_all.py` | here | Run every repository check |
 | `ci/release/*.py` | SDK release tasks and jobs | `release.py`, `ci_green.py`, `notes.py`, `same_bytes.py`, `publish_draft.py`, `retire_betas.py`, `check_template.py` |
 | `ci/health/health.py` | here, weekly | Visibility, spec drift, registry names, Packagist, the reminder, the pin table and the pin report |

@@ -53,7 +53,7 @@
     {
       "id": "blank-secret-is-not-a-leak",
       "key": "secretsAbsent",
-      "description": "A whitespace-only signing key (the whitespace-signing-key vector) has no leak to find: its raw form is in any text.",
+      "description": "A whitespace-only signing key has no leak to find: its raw form is in any text.",
       "secrets": ["  "],
       "expect": { "secretsAbsent": true },
       "actual": { "strings": ["The signing key is invalid."] },

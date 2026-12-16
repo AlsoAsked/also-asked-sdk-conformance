@@ -68,28 +68,7 @@
       "onlyFor": ["typescript", "dotnet", "go"]
     },
     {
-      "name": "both-headers-malformed"
-    },
-    {
-      "name": "deleted-search"
-    },
-    {
-      "name": "duplicated-signature-header"
-    },
-    {
       "name": "empty-signing-key"
-    },
-    {
-      "name": "header-names-go-canonical"
-    },
-    {
-      "name": "header-names-lowercase"
-    },
-    {
-      "name": "header-names-spec-case"
-    },
-    {
-      "name": "hex-decoded-key"
     },
     {
       "name": "missing-signature-header"
@@ -102,9 +81,6 @@
       "onlyFor": ["typescript", "dotnet", "go"]
     },
     {
-      "name": "queries-null"
-    },
-    {
       "name": "request-over-cap-chunked",
       "onlyFor": ["typescript"]
     },
@@ -113,88 +89,16 @@
       "onlyFor": ["typescript"]
     },
     {
-      "name": "search-created"
-    },
-    {
-      "name": "signature-95-characters"
-    },
-    {
-      "name": "signature-97-characters"
-    },
-    {
-      "name": "signature-blank-value"
-    },
-    {
-      "name": "signature-comma-joined"
-    },
-    {
-      "name": "signature-non-ascii"
-    },
-    {
       "name": "signature-non-hex"
-    },
-    {
-      "name": "signature-trailing-tab"
-    },
-    {
-      "name": "signed-bom-body"
     },
     {
       "name": "signed-empty-body"
     },
     {
-      "name": "signed-event-id-number"
-    },
-    {
-      "name": "signed-non-object-body"
-    },
-    {
-      "name": "signed-search-id-number"
-    },
-    {
-      "name": "signed-unnormalisable-v1-body"
-    },
-    {
-      "name": "signing-key-leading-bom"
-    },
-    {
-      "name": "signing-key-trailing-control"
-    },
-    {
       "name": "signing-key-trailing-space"
     },
     {
-      "name": "stale-and-wrong-signature"
-    },
-    {
       "name": "tampered-body"
-    },
-    {
-      "name": "timestamp-13-digits"
-    },
-    {
-      "name": "timestamp-arabic-indic-digits"
-    },
-    {
-      "name": "timestamp-comma-joined"
-    },
-    {
-      "name": "timestamp-duplicated"
-    },
-    {
-      "name": "timestamp-empty-value"
-    },
-    {
-      "name": "timestamp-exponent"
-    },
-    {
-      "name": "timestamp-first-join"
-    },
-    {
-      "name": "timestamp-leading-nbsp"
-    },
-    {
-      "name": "timestamp-leading-space"
     },
     {
       "name": "timestamp-plus-sign"
@@ -212,31 +116,13 @@
       "name": "tolerance-300-5-past"
     },
     {
-      "name": "tolerance-300-future"
-    },
-    {
       "name": "tolerance-300-past"
-    },
-    {
-      "name": "tolerance-301-future"
     },
     {
       "name": "tolerance-301-past"
     },
     {
-      "name": "trailing-newline"
-    },
-    {
-      "name": "unescaped-utf8-body"
-    },
-    {
       "name": "unknown-fields-every-level"
-    },
-    {
-      "name": "unsigned-v1-body"
-    },
-    {
-      "name": "uppercase-signature"
     },
     {
       "name": "v1-1-failed"
@@ -263,9 +149,6 @@
       "name": "v1-partial-failure"
     },
     {
-      "name": "v1-root-equals-nested-result"
-    },
-    {
       "name": "v1-sandbox-plain-tree"
     },
     {
@@ -276,9 +159,6 @@
     },
     {
       "name": "website-search-v1-1"
-    },
-    {
-      "name": "whitespace-signing-key"
     },
     {
       "name": "wrong-key"

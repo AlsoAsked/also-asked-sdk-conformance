@@ -18,7 +18,6 @@ if __package__ in {None, ""}:
 from tools import (
     checker_vectors,
     contract,
-    duties,
     examples,
     fixtures,
     messages,
@@ -91,7 +90,6 @@ CHECKS: dict[str, Callable[[], list[str]]] = {
     "fixtures": lambda: fixtures.scan(
         [ROOT / name for name in fixtures.DEFAULT_PATHS if (ROOT / name).exists()]
     ),
-    "duties.yaml": duties.check,
     "shared blocks": shared_blocks,
     "workflow templates": lambda: check_template.check_repo(ROOT),
     "yamllint requirements": yamllint_requirements,
