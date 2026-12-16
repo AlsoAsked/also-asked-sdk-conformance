@@ -559,6 +559,19 @@
       "note": "The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust Transport, Go *http.Client."
     },
     {
+      "id": "option.fetch",
+      "kind": "client option",
+      "owner": "ctor.new",
+      "cells": {
+        "typescript": {
+          "symbol": "fetch",
+          "kind": "property",
+          "owner": "type.ClientOptions"
+        }
+      },
+      "note": "TypeScript alias of option.httpClient; both are accepted and passing both is a ConfigurationError."
+    },
+    {
       "id": "option.userAgentSuffix",
       "kind": "client option",
       "section": "2.1",

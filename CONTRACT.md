@@ -149,6 +149,7 @@ unlisted public member.
 | `option.maxRetries` | client option | `ctor.new` | `maxRetries` (named argument) also on `ctor.fromEnv` | `maxRetries` (property) on `type.ClientOptions` | `MaxRetries` (property) on `type.ClientOptions` | `max_retries` (keyword argument) also on `ctor.fromEnv` | `max_retries` (method) on `type.ClientBuilder` | `alsoasked.WithMaxRetries` (function) top level; returns a ClientOption |
 | `option.maxRetryWait` | client option | `ctor.new` | `maxRetryWait` (named argument) also on `ctor.fromEnv` | `maxRetryWait` (property) on `type.ClientOptions` | `MaxRetryWait` (property) on `type.ClientOptions` | `max_retry_wait` (keyword argument) also on `ctor.fromEnv` | `max_retry_wait` (method) on `type.ClientBuilder` | `alsoasked.WithMaxRetryWait` (function) top level; returns a ClientOption |
 | `option.httpClient` | client option | `ctor.new` | `httpClient` (named argument) also on `ctor.fromEnv` | `httpClient` (property) on `type.ClientOptions` | `HttpClient` (property) on `type.ClientOptions` | `http_client` (keyword argument) also on `ctor.fromEnv` | `http_client` (method) on `type.ClientBuilder` | `alsoasked.WithHTTPClient` (function) top level; returns a ClientOption |
+| `option.fetch` | client option | `ctor.new` |  | `fetch` (property) on `type.ClientOptions` |  |  |  |  |
 | `option.userAgentSuffix` | client option | `ctor.new` | `userAgentSuffix` (named argument) also on `ctor.fromEnv` | `userAgentSuffix` (property) on `type.ClientOptions` | `UserAgentSuffix` (property) on `type.ClientOptions` | `user_agent_suffix` (keyword argument) also on `ctor.fromEnv` | `user_agent_suffix` (method) on `type.ClientBuilder` | `alsoasked.WithUserAgentSuffix` (function) top level; returns a ClientOption |
 | `option.logger` | client option | `ctor.new` | `logger` (named argument) also on `ctor.fromEnv` | `logger` (property) on `type.ClientOptions` | `Logger` (property) on `type.ClientOptions` | `logger` (keyword argument) also on `ctor.fromEnv` | `logger` (method) on `type.ClientBuilder` | `alsoasked.WithLogger` (function) top level; returns a ClientOption |
 | `option.maxBodyBytes` | call option | `helper.verifyWebhook.request` |  | `maxBodyBytes` (option property) | `maxBodyBytes` (parameter) |  |  | `alsoasked.WithMaxBodyBytes` (function) top level; returns a WebhookOption |
@@ -578,6 +579,7 @@ unlisted public member.
 | `method.close` | Python only; closes the httpx2 client the SDK created. Other SDKs own no connection and have no close; Rust closes on drop. |
 | `option.baseUrl` | .NET BaseUrl is a System.Uri; Go WithBaseURL. |
 | `option.httpClient` | The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust Transport, Go *http.Client. |
+| `option.fetch` | TypeScript alias of option.httpClient; both are accepted and passing both is a ConfigurationError. |
 | `option.logger` | Optional logging hook for human-readable diagnostics; never includes the API key or the webhook signing key. Default: none. |
 | `type.SearchOptions` | Named type where the language needs one (Go, .NET, PHP); TypeScript exports the options type. |
 | `type.PerformSearchRequest` | Rust's request builder for performSearch, awaited through IntoFuture (no .send(), Appendix A). |
@@ -798,6 +800,7 @@ unlisted public member.
 
 ### Injected clients
 
+- TypeScript accepts `fetch` as an alias of `httpClient` for the injected fetch. Passing both is a `ConfigurationError`.
 Injected clients supply only the transport (TLS, proxy, connection pool). The SDK sets the absolute URL and headers on
 every request, and timeouts and no-redirect per request where the stack allows it.
 

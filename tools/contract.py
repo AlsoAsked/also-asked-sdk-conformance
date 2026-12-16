@@ -48,6 +48,7 @@ NAME_GROUPS = (
             "option.baseUrl",
             "option.request",
             "option.max",
+            "option.fetch",
             "option.http",
             "option.logger",
             "option.user",
