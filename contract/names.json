@@ -4244,66 +4244,6 @@
       "note": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust."
     },
     {
-      "id": "helper.Search.isDeleted",
-      "kind": "read-only property",
-      "section": "2.1",
-      "owner": "model.Search",
-      "cells": {
-        "php": {
-          "symbol": "isDeleted",
-          "kind": "method"
-        },
-        "typescript": {
-          "symbol": "isDeleted"
-        },
-        "dotnet": {
-          "symbol": "IsDeleted"
-        },
-        "python": {
-          "symbol": "is_deleted"
-        },
-        "rust": {
-          "symbol": "is_deleted",
-          "kind": "method"
-        },
-        "go": {
-          "symbol": "IsDeleted",
-          "kind": "method"
-        }
-      },
-      "note": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust."
-    },
-    {
-      "id": "helper.SearchSummary.isDeleted",
-      "kind": "read-only property",
-      "section": "2.1",
-      "owner": "model.SearchSummary",
-      "cells": {
-        "php": {
-          "symbol": "isDeleted",
-          "kind": "method"
-        },
-        "typescript": {
-          "symbol": "isDeleted"
-        },
-        "dotnet": {
-          "symbol": "IsDeleted"
-        },
-        "python": {
-          "symbol": "is_deleted"
-        },
-        "rust": {
-          "symbol": "is_deleted",
-          "kind": "method"
-        },
-        "go": {
-          "symbol": "IsDeleted",
-          "kind": "method"
-        }
-      },
-      "note": "Property in TypeScript, .NET and Python; method in PHP, Go and Rust."
-    },
-    {
       "id": "helper.Query.isSuccess",
       "kind": "read-only property",
       "section": "2.1",

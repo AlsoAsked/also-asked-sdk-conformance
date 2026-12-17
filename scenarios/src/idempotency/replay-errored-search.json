@@ -72,7 +72,6 @@
           "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "status": "error",
           "isComplete": true,
-          "isDeleted": false,
           "queries": [
             {
               "term": "When to harvest broad beans?",

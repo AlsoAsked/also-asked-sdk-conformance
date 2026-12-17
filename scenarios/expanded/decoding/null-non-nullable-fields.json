@@ -536,7 +536,6 @@
           "status": "success",
           "isComplete": true,
           "deleted": false,
-          "isDeleted": false,
           "depth": null,
           "createdAt": "1970-01-01T00:00:00Z",
           "updatedAt": "1970-01-01T00:00:00Z",
@@ -642,7 +641,6 @@
               "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
               "language": null,
               "deleted": false,
-              "isDeleted": false,
               "createdAt": "1970-01-01T00:00:00Z",
               "updatedAt": "1970-01-01T00:00:00Z",
               "terms": []

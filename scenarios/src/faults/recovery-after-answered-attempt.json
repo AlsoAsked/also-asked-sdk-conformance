@@ -195,7 +195,6 @@
           "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "status": "success",
           "isComplete": true,
-          "isDeleted": false,
           "coordinates": {
             "latitude": 51.5072,
             "longitude": -0.1276
@@ -242,18 +241,15 @@
           "results": [
             {
               "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba",
-              "isDeleted": true,
               "terms": [],
               "status": null
             },
             {
               "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
-              "isDeleted": false,
               "terms": ["What are the best pasta recipes?"]
             },
             {
               "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL",
-              "isDeleted": false,
               "terms": [
                 "Wie kann man Energie sparen?",
                 "Was sind die besten Tipps zum Energiesparen?",
@@ -262,7 +258,6 @@
             },
             {
               "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "isDeleted": false,
               "terms": [
                 "When to plant out broad beans?",
                 "How to grow broad beans?",
@@ -288,7 +283,6 @@
           "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "status": "success",
           "isComplete": true,
-          "isDeleted": false,
           "coordinates": {
             "latitude": 51.5072,
             "longitude": -0.1276

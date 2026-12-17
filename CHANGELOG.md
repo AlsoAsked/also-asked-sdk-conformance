@@ -9,10 +9,13 @@ and corrections (a minor release, "Versions") start with **Correction:**.
 ### Changed
 
 - Scenario and webhook-vector expectations are written explicitly in their sources and recipes. Scenario expansion no longer derives expectations, the scenario check validates only the schema and simple structure (step and exchange IDs, step arguments, concept names, error classes, message key phrases and the defaults dump), and the observations checker fills message key phrases from names.json concept names and shares its partial-value matcher with the checker vectors (`tools/matching.py`).
+- Server-supplied response text and headers are no longer rewritten or redacted. API and webhook keys still never appear in SDK-generated messages, logs, string, debug, JSON or serialised forms, and transport causes still don't leak request headers or keys; key-absence checks remain.
 
 ### Removed
 
 - The seventh Python reference implementation: `tools/references.py`, `tools/decisions.py`, `tools/derive.py`, `tools/messages.py`, `tools/normalise.py` and their unit tests.
+- The duplicate `helper.Search.isDeleted` and `helper.SearchSummary.isDeleted` model helpers from `contract/names.json`, CONTRACT.md, scenario expectations and webhook vectors; the wire field `deleted` stays.
+- `rate-limits/repeated-response-headers`: repeated response headers still count as missing, but no producer emits them.
 
 ## [contract-v4.0.0] - 2026-12-16
 

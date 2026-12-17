@@ -103,7 +103,6 @@
           "cachedAt": null,
           "queries": [],
           "isComplete": false,
-          "isDeleted": false,
           "resultsDepthFirst": []
         },
         "meta": {

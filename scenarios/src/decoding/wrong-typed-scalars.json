@@ -664,7 +664,6 @@
           "isComplete": true,
           "language": null,
           "deleted": false,
-          "isDeleted": false,
           "cached": null,
           "queries": [
             {

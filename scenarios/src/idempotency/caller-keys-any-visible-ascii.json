@@ -161,7 +161,6 @@
           "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "status": "success",
           "isComplete": true,
-          "isDeleted": false,
           "coordinates": {
             "latitude": 51.5072,
             "longitude": -0.1276
@@ -195,7 +194,6 @@
           "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "status": "success",
           "isComplete": true,
-          "isDeleted": false,
           "coordinates": {
             "latitude": 51.5072,
             "longitude": -0.1276
@@ -229,7 +227,6 @@
           "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "status": "success",
           "isComplete": true,
-          "isDeleted": false,
           "coordinates": {
             "latitude": 51.5072,
             "longitude": -0.1276
@@ -263,7 +260,6 @@
           "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "status": "success",
           "isComplete": true,
-          "isDeleted": false,
           "coordinates": {
             "latitude": 51.5072,
             "longitude": -0.1276

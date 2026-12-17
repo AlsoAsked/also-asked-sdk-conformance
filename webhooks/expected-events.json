@@ -126,7 +126,6 @@
             "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 2], [2], [2, 1]]
           }
         ],
-        "isDeleted": false,
         "isComplete": true,
         "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 2], [2], [2, 1]]
       }
@@ -205,7 +204,6 @@
             "resultsDepthFirst": []
           }
         ],
-        "isDeleted": false,
         "isComplete": true,
         "resultsDepthFirst": [[1], [1, 1]]
       }
@@ -243,7 +241,6 @@
             "resultsDepthFirst": []
           }
         ],
-        "isDeleted": false,
         "isComplete": true,
         "resultsDepthFirst": []
       }
@@ -281,7 +278,6 @@
             "resultsDepthFirst": []
           }
         ],
-        "isDeleted": false,
         "isComplete": true,
         "resultsDepthFirst": []
       }
@@ -413,7 +409,6 @@
             "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 2], [2], [2, 1]]
           }
         ],
-        "isDeleted": false,
         "isComplete": true,
         "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 2], [2], [2, 1]]
       }

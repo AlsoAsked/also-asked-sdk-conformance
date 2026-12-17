@@ -133,20 +133,16 @@
       "s1": {
         "value": [
           {
-            "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba",
-            "isDeleted": true
+            "id": "5S8YdxC3vq9M5zF1Vb4Xh3zylpfZgIba"
           },
           {
-            "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
-            "isDeleted": false
+            "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6"
           },
           {
-            "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL",
-            "isDeleted": false
+            "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL"
           },
           {
-            "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-            "isDeleted": false
+            "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
           }
         ]
       }

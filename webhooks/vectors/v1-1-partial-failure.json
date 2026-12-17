@@ -113,7 +113,6 @@
             "resultsDepthFirst": []
           }
         ],
-        "isDeleted": false,
         "isComplete": true,
         "resultsDepthFirst": [[1], [1, 1]]
       }

@@ -91,7 +91,6 @@
           "status": "queueing",
           "isComplete": false,
           "queries": [],
-          "isDeleted": false,
           "resultsDepthFirst": []
         },
         "meta": {
@@ -178,7 +177,6 @@
               "status": "pending",
               "isComplete": false,
               "queries": [],
-              "isDeleted": false,
               "resultsDepthFirst": []
             },
             "meta": {
@@ -262,7 +260,6 @@
               "status": "running",
               "isComplete": false,
               "queries": [],
-              "isDeleted": false,
               "resultsDepthFirst": []
             },
             "meta": {
@@ -346,7 +343,6 @@
               "status": "fetching",
               "isComplete": false,
               "queries": [],
-              "isDeleted": false,
               "resultsDepthFirst": []
             },
             "meta": {

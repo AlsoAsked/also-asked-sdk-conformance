@@ -91,7 +91,6 @@ EVENT: dict[str, Any] = {
         "id": SEARCH_ID,
         "status": "success",
         "isComplete": True,
-        "isDeleted": False,
         "queries": [
             {
                 "term": "When to plant out broad beans?",

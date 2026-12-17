@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "idempotency/replay-deleted-search",
   "title": "A replayed deleted search ends performSearch with SearchDeletedError at once; startSearch returns it",
-  "description": "The server replays a search under its key even after it was deleted: 200, Idempotent-Replayed: true, deleted: true and every option and queries null. It isn't complete (status null, queries null), so without a stop rule performSearch would poll a search that can never complete. The stop rules apply to the POST's own 200 too (CONTRACT.md, \"Searching and waiting\"), so performSearch raises SearchDeletedError at once, without a GET, with the message that sends the caller to a new key; the error carries the search ID and the key. startSearch (s2) returns the replayed search as it is: isDeleted true, not complete, no queries.",
+  "description": "The server replays a search under its key even after it was deleted: 200, Idempotent-Replayed: true, deleted: true and every option and queries null. It isn't complete (status null, queries null), so without a stop rule performSearch would poll a search that can never complete. The stop rules apply to the POST's own 200 too (CONTRACT.md, \"Searching and waiting\"), so performSearch raises SearchDeletedError at once, without a GET, with the message that sends the caller to a new key; the error carries the search ID and the key. startSearch (s2) returns the replayed search as it is: deleted true, not complete, no queries.",
   "contract": ["2.4", "2.7", "2.8"],
   "tags": ["synthetic"],
   "provenance": {
@@ -191,7 +191,6 @@
       "s2": {
         "value": {
           "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-          "isDeleted": true,
           "isComplete": false,
           "status": null,
           "queries": []

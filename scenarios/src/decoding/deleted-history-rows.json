@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "decoding/deleted-history-rows",
-  "title": "Deleted history items and a deleted search decode with isDeleted true and their options null",
-  "description": "A deleted search has deleted true, id, createdAt and updatedAt (the deletion time) set, and the other fields null. s1: a history page with two deleted items, the spec example's first and the third patched to the deleted form; each decodes with isDeleted true, its options, status and coordinates null, and terms an empty list, between live items that are unchanged. s2: getSearch on a deleted search gives a Search with isDeleted true, empty queries and isComplete false (status null isn't a known status, and queries was null).",
+  "title": "Deleted history items and a deleted search decode with deleted true and their options null",
+  "description": "A deleted search has deleted true, id, createdAt and updatedAt (the deletion time) set, and the other fields null. s1: a history page with two deleted items, the spec example's first and the third patched to the deleted form; each decodes with deleted true, its options, status and coordinates null, and terms an empty list, between live items that are unchanged. s2: getSearch on a deleted search gives a Search with deleted true, empty queries and isComplete false (status null isn't a known status, and queries was null).",
   "contract": ["2.4", "2.9"],
   "tags": ["synthetic"],
   "provenance": {
@@ -183,14 +183,12 @@
               "createdAt": "2023-01-10T15:00:00Z",
               "updatedAt": "2023-01-10T15:05:00Z",
               "cachedAt": null,
-              "terms": [],
-              "isDeleted": true
+              "terms": []
             },
             {
               "id": "7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6",
               "status": "success",
-              "deleted": false,
-              "isDeleted": false
+              "deleted": false
             },
             {
               "id": "8A6Wp1vHt3E4q0F7c9Xs5n8oZu2Bm1dL",
@@ -204,14 +202,12 @@
               "createdAt": "2023-01-03T18:45:00Z",
               "updatedAt": "2023-01-03T18:50:00Z",
               "cachedAt": null,
-              "terms": [],
-              "isDeleted": true
+              "terms": []
             },
             {
               "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "status": "success",
-              "deleted": false,
-              "isDeleted": false
+              "deleted": false
             }
           ]
         },
@@ -241,7 +237,6 @@
           "updatedAt": "2023-01-02T00:00:00Z",
           "cachedAt": null,
           "queries": [],
-          "isDeleted": true,
           "isComplete": false,
           "resultsDepthFirst": []
         },
