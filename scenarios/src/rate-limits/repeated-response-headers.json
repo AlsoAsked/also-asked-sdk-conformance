@@ -74,7 +74,9 @@
           "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
         },
         "meta": {
-          "absent": ["requestId", "rayId", "rateLimit"]
+          "absent": ["requestId", "rayId", "rateLimit"],
+          "credits": 110,
+          "replayed": false
         }
       }
     },

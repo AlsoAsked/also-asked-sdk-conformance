@@ -98,7 +98,14 @@
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
           "messageContains": ["{op.performSearch}"],
-          "secretsAbsent": true
+          "secretsAbsent": true,
+          "rayId": "8f00000000000002-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          }
         }
       }
     },

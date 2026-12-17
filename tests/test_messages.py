@@ -5,56 +5,63 @@ from __future__ import annotations
 import unittest
 from typing import Any
 
-from tools import check_observations, messages, references
-from tools.common import ROOT, load_json
-
-
-def _scenario(scenario_id: str) -> dict[str, Any]:
-    document: dict[str, Any] = load_json(ROOT / "scenarios" / "expanded" / f"{scenario_id}.json")
-    return document
-
-
-def _problems(scenario: dict[str, Any]) -> str:
-    return "\n".join(references.check(scenario, "test"))
+from tools import check_observations, scenarios
 
 
 class MessagesTest(unittest.TestCase):
     def test_every_committed_message_part_is_one_key_phrase(self) -> None:
-        self.assertEqual(messages.check(), [])
+        self.assertEqual(scenarios.check_messages(), [])
 
     def test_a_call_form_placeholder_is_refused(self) -> None:
-        problems = messages.Messages().part_problems("Call {call.waitForSearch}")
+        symbols = scenarios.message_symbols()
+        problems = scenarios.message_part_problems("Call {call.waitForSearch}", symbols)
         self.assertIn("per-language call form", "\n".join(problems))
-        problems = messages.Messages().part_problems("Call {arg.nope}")
+        problems = scenarios.message_part_problems("Call {arg.nope}", symbols)
         self.assertIn("isn't in names.json", "\n".join(problems))
 
     def test_concept_placeholders_fill_with_the_languages_name(self) -> None:
-        go = messages.Messages("go")
-        python = messages.Messages()
-        self.assertEqual(go.fill("{op.performSearch}", {}), go.symbols["op.performSearch"]["go"])
+        symbols = scenarios.message_symbols()
+        scenario = {
+            "exchanges": [
+                {
+                    "request": {
+                        "headers": {
+                            "required": {"Idempotency-Key": "00000000-0000-4000-8000-000000000001"}
+                        }
+                    }
+                }
+            ]
+        }
         self.assertEqual(
-            python.fill("{arg.searchId}", {}), python.symbols["arg.searchId"]["python"]
+            check_observations._fill_placeholder("{op.performSearch}", scenario, "go"),  # noqa: SLF001
+            symbols["op.performSearch"]["go"],
+        )
+        self.assertEqual(
+            check_observations._fill_placeholder("{arg.searchId}", scenario, "python"),  # noqa: SLF001
+            symbols["arg.searchId"]["python"],
         )
 
     def test_a_scenario_asserts_at_most_one_key_phrase(self) -> None:
-        scenario = _scenario("edge/alb-503")
-        scenario["expect"]["steps"]["s1"]["error"]["messageContains"] = ["503", "text/html"]
-        self.assertIn("a scenario asserts at most one key phrase", _problems(scenario))
-        one = _scenario("edge/alb-503")
-        one["expect"]["steps"]["s1"]["error"]["messageContains"] = ["text/html"]
-        self.assertEqual(_problems(one), "")
+        symbols = scenarios.message_symbols()
+        two = {"messageContains": ["503", "text/html"]}
+        self.assertIn(
+            "messageContains must list at most one key phrase",
+            "\n".join(scenarios.message_expectation_problems("x", two, symbols)),
+        )
+        one = {"messageContains": ["text/html"]}
+        self.assertEqual(scenarios.message_expectation_problems("x", one, symbols), [])
 
     def test_message_not_contains_is_refused(self) -> None:
-        scenario = _scenario("edge/alb-503")
-        scenario["expect"]["steps"]["s1"]["error"]["messageNotContains"] = ["Ray ID"]
-        self.assertIn("messageNotContains is no longer supported", _problems(scenario))
+        node = {"messageNotContains": ["Ray ID"]}
+        problems = scenarios.message_expectation_problems("x", node)
+        self.assertIn("messageNotContains is no longer supported", "\n".join(problems))
 
     def test_a_message_part_the_checks_reject_fails(self) -> None:
-        scenario = _scenario("edge/alb-503")
-        scenario["expect"]["steps"]["s1"]["error"]["messageContains"] = [
-            "followed a redirect from {sentHost}"
-        ]
-        self.assertIn("isn't in names.json", _problems(scenario))
+        node = {"messageContains": ["followed a redirect from {sentHost}"]}
+        self.assertIn(
+            "isn't in names.json",
+            "\n".join(scenarios.message_expectation_problems("x", node)),
+        )
 
 
 class ObservationMessageTest(unittest.TestCase):

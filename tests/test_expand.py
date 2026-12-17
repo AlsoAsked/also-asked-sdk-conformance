@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import copy
 import unittest
 from typing import Any
 
-from tools import derive, expand, references, scenarios
-from tools.common import ROOT, load_json
+from tools import expand, scenarios
 
 ACCOUNT_REPLY: dict[str, Any] = {"status": 200, "body": {"fixture": "account"}}
 
@@ -94,6 +92,18 @@ class ReplyDefaultsTest(unittest.TestCase):
         reply = _reply({"status": 302, "outsideSpec": "redirect", "body": None})
         self.assertEqual(reply["headers"], [["CF-Ray", expand.ray_id(2)]])
 
+    def test_a_header_given_twice_is_repeated(self) -> None:
+        reply = expand.expander().reply(
+            {**ACCOUNT_REPLY, "headers": [["X-Request-Id", "req_a"], ["X-Request-Id", "req_b"]]},
+            method="GET",
+            path="/account",
+            n=1,
+            server_now=0,
+            where="test",
+        )
+        ids = [value for name, value in reply["headers"] if name == "X-Request-Id"]
+        self.assertEqual(ids, ["req_a", "req_b"])
+
 
 class RequestDefaultsTest(unittest.TestCase):
     def test_a_post_key_is_required_once(self) -> None:
@@ -124,149 +134,6 @@ class RequestDefaultsTest(unittest.TestCase):
         self.assertIn("Idempotency-Key", request["headers"]["forbidden"])
 
 
-class DeriveTest(unittest.TestCase):
-    def _scenario(self) -> dict[str, Any]:
-        document: dict[str, Any] = load_json(
-            ROOT / "scenarios" / "expanded" / "errors" / "api-access-disabled.json"
-        )
-        return document
-
-    def test_an_error_gets_the_values_its_script_gives_it(self) -> None:
-        scenario = self._scenario()
-        error = scenario["expect"]["steps"]["s1"]["error"]
-        expected = {name: error[name] for name in ("rayId", "rateLimit", "requestIds", "attempts")}
-        for name in expected:
-            del error[name]
-        derive.fill(scenario)
-        self.assertEqual({name: error[name] for name in expected}, expected)
-
-    def test_a_stated_value_is_left_for_the_check_to_compare(self) -> None:
-        scenario = self._scenario()
-        error = scenario["expect"]["steps"]["s1"]["error"]
-        error["rayId"] = "8f00000000000009-LHR"
-        derive.fill(scenario)
-        self.assertEqual(error["rayId"], "8f00000000000009-LHR")
-        self.assertIn("error.rayId", "\n".join(references.check(scenario, "test")))
-
-    def test_a_succeeding_step_gets_the_meta_its_script_gives_it(self) -> None:
-        scenario: dict[str, Any] = load_json(
-            ROOT / "scenarios" / "expanded" / "operations" / "get-account.json"
-        )
-        outcome = scenario["expect"]["steps"]["s1"]
-        expected = {
-            name: value
-            for name, value in outcome["meta"].items()
-            if name not in {"present", "absent"}
-        }
-        del outcome["meta"]
-        derive.fill(scenario)
-        self.assertEqual(outcome["meta"], expected)
-        self.assertEqual(references.check(scenario, "test"), [])
-
-    def test_a_shared_expectation_is_filled_only_when_every_variant_agrees(self) -> None:
-        scenario = self._scenario()
-        error = scenario["expect"]["steps"]["s1"]["error"]
-        del error["rayId"]
-        other = copy.deepcopy(scenario["exchanges"])
-        other[0]["reply"]["headers"] = [
-            [name, "8f00000000000009-LHR" if name == "CF-Ray" else value]
-            for name, value in other[0]["reply"]["headers"]
-        ]
-        scenario["cases"] = {"other-ray": {"exchanges": other}}
-        derive.fill(scenario)
-        self.assertNotIn("rayId", error)
-
-    def test_a_parallel_call_gets_what_every_lane_it_could_take_gives(self) -> None:
-        scenario: dict[str, Any] = load_json(
-            ROOT
-            / "scenarios"
-            / "expanded"
-            / "parallel"
-            / "concurrent-perform-search-distinct-keys.json"
-        )
-        for step in ("p1", "p2", "p3"):
-            scenario["expect"]["steps"][step]["meta"] = {"idempotencyKey": "$uuid4"}
-        derive.fill(scenario)
-        meta = scenario["expect"]["steps"]["p1"]["meta"]
-        # Each lane sends its own request ID and Ray ID, so neither is derived nor absent.
-        self.assertNotIn("requestId", meta)
-        self.assertNotIn("rayId", meta)
-        self.assertNotIn("absent", meta)
-        self.assertEqual((meta["credits"], meta["replayed"]), (995, False))
-
-    def test_a_lane_its_search_id_fixes_gets_its_own_values(self) -> None:
-        scenario: dict[str, Any] = load_json(
-            ROOT / "scenarios" / "expanded" / "parallel" / "concurrent-wait-for-search.json"
-        )
-        for step in ("p1", "p2"):
-            del scenario["expect"]["steps"][step]["meta"]
-        derive.fill(scenario)
-        self.assertEqual(
-            scenario["expect"]["steps"]["p2"]["meta"]["requestId"],
-            "req_00000000000000000000000000000003",
-        )
-
-    def test_a_header_given_twice_is_repeated(self) -> None:
-        reply = expand.expander().reply(
-            {**ACCOUNT_REPLY, "headers": [["X-Request-Id", "req_a"], ["X-Request-Id", "req_b"]]},
-            method="GET",
-            path="/account",
-            n=1,
-            server_now=0,
-            where="test",
-        )
-        ids = [value for name, value in reply["headers"] if name == "X-Request-Id"]
-        self.assertEqual(ids, ["req_a", "req_b"])
-
-    def test_an_error_message_is_left_as_authored(self) -> None:
-        scenario = self._scenario()
-        error = scenario["expect"]["steps"]["s1"]["error"]
-        error["messageContains"] = ["Your API access has been disabled"]
-        derive.fill(scenario)
-        self.assertEqual(error["messageContains"], ["Your API access has been disabled"])
-        self.assertEqual(references.check(scenario, "test"), [])
-
-    def test_derive_does_not_add_a_message_part(self) -> None:
-        scenario = self._scenario()
-        error = scenario["expect"]["steps"]["s1"]["error"]
-        del error["messageContains"]
-        derive.fill(scenario)
-        self.assertNotIn("messageContains", error)
-        self.assertEqual(references.check(scenario, "test"), [])
-
-    def test_cause_and_serialisation_keys_on_outcome_unknown_and_reset_errors(self) -> None:
-        scenario: dict[str, Any] = load_json(
-            ROOT / "scenarios" / "expanded" / "safety" / "safe-resend-from-error.json"
-        )
-        error = scenario["expect"]["steps"]["s1"]["error"]
-        for key in derive.CAUSE_KEYS:
-            del error[key]
-        derive.fill(scenario)
-        self.assertIs(error["hasCause"], True)
-        self.assertEqual(error["serialisedDrops"], ["cause"])
-        self.assertIn("searchInputs", error["serialisedKeeps"])
-        self.assertEqual(error["searchInputsOmit"], [error["idempotencyKey"]])
-        reset: dict[str, Any] = load_json(
-            ROOT / "scenarios" / "expanded" / "faults" / "failures-on-get-search.json"
-        )
-        connection = reset["expect"]["steps"]["s1"]["error"]
-        self.assertEqual(connection["serialisedKeeps"], ["requestIds", "attempts"])
-        self.assertNotIn("searchInputsOmit", connection)
-
-    def test_a_cause_key_on_a_class_without_a_cause_fails_the_check(self) -> None:
-        scenario = self._scenario()
-        error = scenario["expect"]["steps"]["s1"]["error"]
-        error["hasCause"] = True
-        error["serialisedKeeps"] = ["searchInputs"]
-        problems = "\n".join(references.check(scenario, "test"))
-        self.assertIn("hasCause is stated", problems)
-        self.assertIn("serialisedKeeps names searchInputs", problems)
-
-
-if __name__ == "__main__":
-    unittest.main()
-
-
 class PatternSyntaxTest(unittest.TestCase):
     def test_only_the_shared_syntax_passes(self) -> None:
         foreign = ["(?i)wait_?timeout", "(?<name>x)", r"\Aalso", r"x\z", r"\p{L}", "[[:alpha:]]"]
@@ -277,3 +144,7 @@ class PatternSyntaxTest(unittest.TestCase):
         for pattern in shared:
             with self.subTest(pattern=pattern):
                 self.assertIsNone(scenarios.FOREIGN_PATTERN.search(pattern))
+
+
+if __name__ == "__main__":
+    unittest.main()

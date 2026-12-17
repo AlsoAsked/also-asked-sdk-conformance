@@ -66,6 +66,26 @@ def is_idempotency_conflict(reply: dict[str, Any]) -> bool:
     return isinstance(payload, dict) and payload.get("status") == "idempotency_key_in_progress"
 
 
+def server_error_retryable(status: int | None) -> bool:
+    """Whether an `ApiError` with this status is retryable: a 5xx except 525 and 526."""
+    return status is not None and 500 <= status < 600 and status not in {525, 526}  # noqa: PLR2004 - HTTP status codes
+
+
+def merge_case(scenario: dict[str, Any], case: dict[str, Any]) -> dict[str, Any]:
+    """Return a scenario with one of its cases merged in (CONTRACT.md, "Scenario sources").
+
+    The case's `client` is merged over the scenario's one level deep; `exchanges`, `expect` and
+    `onlyFor` replace the scenario's when the case gives them.
+    """
+    merged = {key: value for key, value in scenario.items() if key != "cases"}
+    if "client" in case:
+        merged["client"] = {**scenario.get("client", {}), **case["client"]}
+    for key in ("exchanges", "expect", "onlyFor"):
+        if key in case:
+            merged[key] = case[key]
+    return merged
+
+
 def reply_headers(reply: dict[str, Any]) -> dict[str, str]:
     """Return a reply's usable headers by lowercase name (CONTRACT.md, "Responses").
 

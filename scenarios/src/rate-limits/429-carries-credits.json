@@ -51,7 +51,24 @@
     "steps": {
       "s1": {
         "error": {
-          "class": "RateLimitError"
+          "class": "RateLimitError",
+          "requestId": "req_00000000000000000000000000000001",
+          "rayId": "8f00000000000001-LHR",
+          "credits": 12,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 0,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "retryAfter": 1,
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "attempts": 1,
+          "statusCode": 429,
+          "type": "rate_limit_exceeded",
+          "retryable": true,
+          "present": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+          "absent": []
         }
       }
     }

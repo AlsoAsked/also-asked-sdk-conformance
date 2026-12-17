@@ -3,8 +3,8 @@
 A runner records what it observed (step values, errors and cancellations, request trace, elapsed
 time, and the server verdict of a socket pass) in the JSON document described by
 `scenarios/schema/observations.schema.json`. This checker compares that document with the expanded
-scenario's `expect` and its exchanges, using the reference matchers and normalisers in this
-repository, and returns the results document `tools/check_results.py` validates.
+scenario's `expect` and its exchanges (hand-written expectations, plus the generic partial-value
+matcher), and returns the results document `tools/check_results.py` validates.
 
 Usage, from an SDK repo with this repo at `conformance/`:
     python3 conformance/tools/check_observations.py observations.json --language python \
@@ -31,8 +31,7 @@ if __package__ in {None, ""}:
 
 from tools import checker_vectors
 from tools.common import LANGUAGES, load_json
-from tools.messages import Messages
-from tools.normalise import mismatches
+from tools.matching import mismatches
 from tools.vectors import SYNTHETIC_KEYS
 
 if TYPE_CHECKING:
@@ -54,6 +53,7 @@ PLACEHOLDER_VALUES = {
     "$liveKey": LIVE_KEY,
 }
 ERROR_SKIP = {"class", "messageContains", "secretsAbsent"}
+PLACEHOLDER = re.compile(r"\{([A-Za-z]+(?:\.[A-Za-z0-9_]+)*)\}")
 
 
 def _schema_keys(definition: str) -> frozenset[str]:
@@ -71,9 +71,16 @@ def _error_keys() -> frozenset[str]:
     return _schema_keys("errorExpectation")
 
 
-@lru_cache(maxsize=8)
-def _messages(language: str) -> Messages:
-    return Messages(language)
+@lru_cache(maxsize=1)
+def _concept_symbols() -> dict[str, dict[str, str]]:
+    """Return each names.json concept's symbol, per language, without its package prefix."""
+    rows = load_json(HERE / "contract" / "names.json")["rows"]
+    symbols: dict[str, dict[str, str]] = {}
+    for row in rows:
+        for language, cell in row.get("cells", {}).items():
+            if isinstance(cell, dict) and "symbol" in cell:
+                symbols.setdefault(row["id"], {})[language] = str(cell["symbol"]).rsplit(".", 1)[-1]
+    return symbols
 
 
 def _camel(name: str) -> str:
@@ -164,13 +171,21 @@ def _placeholder_key(scenario: dict[str, Any]) -> str:
 
 def _fill_placeholder(text: str, scenario: dict[str, Any], language: str) -> str:
     """Fill a scenario message key phrase with the SDK's own names."""
-    messages = _messages(language)
     key = _placeholder_key(scenario)
     values = {
         "idempotencyKey": key,
         "searchId": SEARCH_ID,
     }
-    return messages.fill(text, values)
+    symbols = _concept_symbols()
+
+    def replace(match: re.Match[str]) -> str:
+        name = match.group(1)
+        if name in values:
+            return str(values[name])
+        symbol = symbols.get(name, {}).get(language)
+        return symbol if symbol is not None else match.group(0)
+
+    return PLACEHOLDER.sub(replace, text)
 
 
 def _vector_matches(

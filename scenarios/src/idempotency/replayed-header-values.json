@@ -61,7 +61,14 @@
         "meta": {
           "requestId": "req_00000000000000000000000000000001",
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-          "replayed": true
+          "replayed": true,
+          "rayId": "8f00000000000001-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          }
         }
       }
     }
@@ -111,7 +118,14 @@
             "meta": {
               "requestId": "req_00000000000000000000000000000001",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "replayed": true
+              "replayed": true,
+              "rayId": "8f00000000000001-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:00Z"
+              }
             }
           }
         }
@@ -161,7 +175,14 @@
             "meta": {
               "requestId": "req_00000000000000000000000000000001",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "replayed": true
+              "replayed": true,
+              "rayId": "8f00000000000001-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:00Z"
+              }
             }
           }
         }
@@ -211,7 +232,14 @@
             "meta": {
               "requestId": "req_00000000000000000000000000000001",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "replayed": false
+              "replayed": false,
+              "rayId": "8f00000000000001-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:00Z"
+              }
             }
           }
         }
@@ -261,7 +289,14 @@
             "meta": {
               "requestId": "req_00000000000000000000000000000001",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "replayed": false
+              "replayed": false,
+              "rayId": "8f00000000000001-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:00Z"
+              }
             }
           }
         }
@@ -311,7 +346,14 @@
             "meta": {
               "requestId": "req_00000000000000000000000000000001",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "replayed": false
+              "replayed": false,
+              "rayId": "8f00000000000001-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:00Z"
+              }
             }
           }
         }
@@ -361,7 +403,14 @@
             "meta": {
               "requestId": "req_00000000000000000000000000000001",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "replayed": false
+              "replayed": false,
+              "rayId": "8f00000000000001-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:00Z"
+              }
             }
           }
         }

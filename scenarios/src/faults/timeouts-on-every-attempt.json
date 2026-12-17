@@ -160,19 +160,34 @@
       "s1": {
         "error": {
           "class": "ApiTimeoutError",
-          "retryable": true
+          "retryable": true,
+          "requestIds": [],
+          "rayIds": [],
+          "attempts": 3,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
       },
       "s2": {
         "error": {
           "class": "ApiTimeoutError",
-          "retryable": true
+          "retryable": true,
+          "requestIds": [],
+          "rayIds": [],
+          "attempts": 3,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
       },
       "s3": {
         "error": {
           "class": "ApiTimeoutError",
-          "retryable": true
+          "retryable": true,
+          "requestIds": [],
+          "rayIds": [],
+          "attempts": 3,
+          "present": [],
+          "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
         }
       }
     },

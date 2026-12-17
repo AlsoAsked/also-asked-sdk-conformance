@@ -49,7 +49,10 @@
           "location": "https://elsewhere.example/v1.1/account",
           "messageContains": ["https://elsewhere.example/v1.1/account"],
           "present": ["rayId"],
-          "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+          "rayId": "8f00000000000001-LHR",
+          "requestIds": [],
+          "rayIds": ["8f00000000000001-LHR"]
         }
       }
     }

@@ -76,7 +76,17 @@
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
           "messageContains": ["still running"],
-          "secretsAbsent": true
+          "secretsAbsent": true,
+          "requestId": "req_00000000000000000000000000000002",
+          "rayId": "8f00000000000002-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:05Z"
+          },
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
         }
       }
     },
@@ -141,7 +151,17 @@
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "messageContains": ["still running"],
-              "secretsAbsent": true
+              "secretsAbsent": true,
+              "requestId": "req_00000000000000000000000000000002",
+              "rayId": "8f00000000000002-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:05Z"
+              },
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"]
             }
           }
         },
@@ -207,7 +227,17 @@
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "messageContains": ["still running"],
-              "secretsAbsent": true
+              "secretsAbsent": true,
+              "requestId": "req_00000000000000000000000000000002",
+              "rayId": "8f00000000000002-LHR",
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 0,
+                "resetAt": "2026-12-01T12:05:05Z"
+              },
+              "retryAfter": 10,
+              "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+              "absent": ["credits"]
             }
           }
         },

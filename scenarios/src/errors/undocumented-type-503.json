@@ -126,7 +126,8 @@
           },
           "messageContains": ["The API is under maintenance. Try again later."],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
-          "absent": ["retryAfter"]
+          "absent": ["retryAfter"],
+          "rayId": "8f00000000000003-LHR"
         }
       }
     },

@@ -68,7 +68,14 @@
           "retryAfter": 120,
           "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
           "absent": ["credits"],
-          "messageContains": ["120 seconds"]
+          "messageContains": ["120 seconds"],
+          "requestId": "req_00000000000000000000000000000001",
+          "rayId": "8f00000000000001-LHR",
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 0,
+            "resetAt": "2026-12-01T12:05:00Z"
+          }
         }
       }
     },
@@ -127,7 +134,8 @@
               "requestIds": [],
               "rayIds": ["8f00000000000001-LHR"],
               "present": ["rayId"],
-              "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
+              "absent": ["requestId", "credits", "rateLimit", "retryAfter"],
+              "rayId": "8f00000000000001-LHR"
             }
           }
         },
@@ -212,7 +220,14 @@
               ],
               "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR"],
               "present": ["requestId", "rayId", "rateLimit"],
-              "absent": ["credits", "retryAfter"]
+              "absent": ["credits", "retryAfter"],
+              "requestId": "req_00000000000000000000000000000002",
+              "rayId": "8f00000000000002-LHR",
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:00Z"
+              }
             }
           }
         },

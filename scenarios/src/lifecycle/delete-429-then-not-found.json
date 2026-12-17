@@ -74,7 +74,9 @@
           },
           "present": ["requestId", "rayId", "credits", "rateLimit"],
           "absent": ["retryAfter"],
-          "secretsAbsent": true
+          "secretsAbsent": true,
+          "rayId": "8f00000000000002-LHR",
+          "credits": 995
         }
       }
     },

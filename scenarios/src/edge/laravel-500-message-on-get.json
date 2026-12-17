@@ -103,7 +103,8 @@
           "contentType": "application/json",
           "messageContains": ["Server Error"],
           "present": ["requestId", "rayId", "credits", "rateLimit"],
-          "absent": ["retryAfter"]
+          "absent": ["retryAfter"],
+          "rayId": "8f00000000000003-LHR"
         }
       }
     },

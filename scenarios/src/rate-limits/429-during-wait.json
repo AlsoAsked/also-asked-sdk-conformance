@@ -108,7 +108,14 @@
         "meta": {
           "requestId": "req_00000000000000000000000000000003",
           "replayed": false,
-          "absent": ["idempotencyKey"]
+          "absent": ["idempotencyKey"],
+          "rayId": "8f00000000000003-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:06:35Z"
+          }
         }
       }
     },
@@ -257,7 +264,14 @@
             "meta": {
               "requestId": "req_00000000000000000000000000000005",
               "replayed": false,
-              "absent": ["idempotencyKey"]
+              "absent": ["idempotencyKey"],
+              "rayId": "8f00000000000005-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:08Z"
+              }
             }
           }
         },

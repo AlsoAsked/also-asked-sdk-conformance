@@ -148,7 +148,7 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 | `tools/check_results.py` | SDK repos | Compare a runner's results with the manifest |
 | `tools/surface.py` | SDK repos, here | Compare an SDK's exported names with `contract/names.json` |
 | `tools/names.py` | here | Write and check `contract/names.json`'s generated rows |
-| `tools/expand.py`, `tools/derive.py`, `tools/references.py`, `tools/decisions.py`, `tools/messages.py`, `tools/normalise.py` | here | Expand scenarios, write the values the reference checks derive into them, and check their references, decisions, messages and normalised values |
+| `tools/expand.py`, `tools/matching.py` | here | Expand scenarios and examples, and the partial-value matcher the observations and checker-vector checks share |
 | `tools/review_artefacts.py` | here, cross-SDK review | Render defaults, error tables, scenario verdicts, User-Agents and package contents side by side |
 | `tools/sync_shared.py` | SDK repos and here | Copy and check the shared blocks and the `install-tools` action |
 | `tools/readme_check.py`, `tools/snippets.py` | SDK repos, spec repo | The README template and snippet sync |

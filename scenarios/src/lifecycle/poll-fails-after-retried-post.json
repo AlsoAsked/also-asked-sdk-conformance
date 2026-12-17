@@ -103,7 +103,17 @@
           "attempts": 1,
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "present": ["requestId", "rayId", "credits", "rateLimit"],
-          "absent": ["retryAfter"]
+          "absent": ["retryAfter"],
+          "requestId": "req_00000000000000000000000000000003",
+          "rayId": "8f00000000000003-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:05Z"
+          },
+          "requestIds": ["req_00000000000000000000000000000003"],
+          "rayIds": ["8f00000000000003-LHR"]
         }
       }
     },
@@ -198,7 +208,17 @@
               "attempts": 1,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "present": ["requestId", "rayId", "credits", "rateLimit"],
-              "absent": ["retryAfter"]
+              "absent": ["retryAfter"],
+              "requestId": "req_00000000000000000000000000000003",
+              "rayId": "8f00000000000003-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:05Z"
+              },
+              "requestIds": ["req_00000000000000000000000000000003"],
+              "rayIds": ["8f00000000000003-LHR"]
             }
           }
         },
@@ -326,7 +346,21 @@
               "attempts": 3,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "present": ["requestId", "rayId", "credits", "rateLimit"],
-              "absent": ["retryAfter"]
+              "absent": ["retryAfter"],
+              "requestId": "req_00000000000000000000000000000005",
+              "rayId": "8f00000000000005-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:07Z"
+              },
+              "requestIds": [
+                "req_00000000000000000000000000000003",
+                "req_00000000000000000000000000000004",
+                "req_00000000000000000000000000000005"
+              ],
+              "rayIds": ["8f00000000000003-LHR", "8f00000000000004-LHR", "8f00000000000005-LHR"]
             }
           }
         },
@@ -444,7 +478,12 @@
               "attempts": 3,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "present": [],
-              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
+              "requestIds": [],
+              "rayIds": [],
+              "hasCause": true,
+              "serialisedKeeps": ["requestIds", "attempts"],
+              "serialisedDrops": ["cause"]
             }
           }
         },
@@ -538,7 +577,15 @@
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "present": ["requestId", "rayId", "credits", "rateLimit"],
               "absent": ["retryAfter"],
-              "messageContains": ["deleted"]
+              "messageContains": ["deleted"],
+              "requestId": "req_00000000000000000000000000000003",
+              "rayId": "8f00000000000003-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:05Z"
+              }
             }
           }
         },
@@ -641,7 +688,17 @@
               "attempts": 1,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
               "present": ["requestId", "rayId", "credits", "rateLimit"],
-              "absent": ["retryAfter"]
+              "absent": ["retryAfter"],
+              "requestId": "req_00000000000000000000000000000003",
+              "rayId": "8f00000000000003-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:05Z"
+              },
+              "requestIds": ["req_00000000000000000000000000000003"],
+              "rayIds": ["8f00000000000003-LHR"]
             }
           }
         },

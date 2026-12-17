@@ -99,8 +99,8 @@ python3 conformance/tools/check_observations.py observations.json \
 The checker copies `sdk`, `sdkVersion`, `contract`, `contractCommit` and `runtime` into the
 results document and writes `results` entries for every observation: `passed` with an in-process
 `trace` when it passed in process, or `failed` with the concatenated failure reasons. It uses
-`tools/normalise.py`'s `mismatches`, `tools/checker_vectors.py`'s reference matcher, and
-`tools/messages.py` for message placeholders. A request trace is checked against the scenario's
+`tools/matching.py`'s `mismatches`, `tools/checker_vectors.py`'s reference matcher, and
+`names.json` concept names for message placeholders. A request trace is checked against the scenario's
 exchanges with the same rules as the mock server. The process exits non-zero when any observation
 failed; the results document is written either way.
 

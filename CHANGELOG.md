@@ -4,6 +4,16 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
+## [Unreleased]
+
+### Changed
+
+- Scenario and webhook-vector expectations are written explicitly in their sources and recipes. Scenario expansion no longer derives expectations, the scenario check validates only the schema and simple structure (step and exchange IDs, step arguments, concept names, error classes, message key phrases and the defaults dump), and the observations checker fills message key phrases from names.json concept names and shares its partial-value matcher with the checker vectors (`tools/matching.py`).
+
+### Removed
+
+- The seventh Python reference implementation: `tools/references.py`, `tools/decisions.py`, `tools/derive.py`, `tools/messages.py`, `tools/normalise.py` and their unit tests.
+
 ## [contract-v4.0.0] - 2026-12-16
 
 ### Changed

@@ -3,7 +3,7 @@
 Usage:
     python tools/scenarios.py expand     # rewrite scenarios/expanded/, examples/expanded/, manifest
     python tools/scenarios.py manifest   # rewrite scenarios/manifest.json
-    python tools/scenarios.py check      # expansion drift, schema, references, overlay, headers,
+    python tools/scenarios.py check      # expansion drift, schema, structure, overlay, headers,
                                          # manifest, bodies, backlog
 
 Authored sources live in scenarios/src/ and examples/src/; tools/expand.py turns them into the
@@ -25,8 +25,8 @@ from typing import TYPE_CHECKING, Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools import expand, references
-from tools.common import LANGUAGES, ROOT, load_json, sha256_file, write_json
+from tools import expand
+from tools.common import LANGUAGES, ROOT, load_json, merge_case, sha256_file, write_json
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -73,6 +73,85 @@ WEBHOOK_VECTOR_CONCEPTS = {
     "helper.verifyWebhook.request",
     "helper.signWebhookForTesting",
 }
+PLACEHOLDER = re.compile(r"\{([A-Za-z]+(?:\.[A-Za-z0-9_]+)*)\}")
+
+
+def message_symbols() -> dict[str, dict[str, str]]:
+    """Return each names.json concept's symbol, per language, without its package prefix."""
+    rows = load_json(ROOT / "contract" / "names.json")["rows"]
+    symbols: dict[str, dict[str, str]] = {}
+    for row in rows:
+        for language, cell in row.get("cells", {}).items():
+            if isinstance(cell, dict) and "symbol" in cell:
+                symbols.setdefault(row["id"], {})[language] = str(cell["symbol"]).rsplit(".", 1)[-1]
+    return symbols
+
+
+def message_part_problems(part: object, symbols: dict[str, dict[str, str]]) -> list[str]:
+    """Return why one message part isn't a valid key phrase or concept placeholder."""
+    if not isinstance(part, str) or not part.strip():
+        return [f"message part {part!r} is not a non-empty string"]
+    problems = []
+    for match in PLACEHOLDER.finditer(part):
+        name = match.group(1)
+        if name.startswith("call."):
+            problems.append(
+                f"message part {part!r} names a per-language call form {{{name}}}; "
+                "call forms are no longer pinned"
+            )
+        elif name not in symbols:
+            problems.append(f"message part {part!r} names {{{name}}}, which isn't in names.json")
+    return problems
+
+
+def _message_expectations(node: object, path: str) -> list[tuple[str, dict[str, Any]]]:
+    if isinstance(node, dict):
+        out: list[tuple[str, dict[str, Any]]] = []
+        if "messageContains" in node or "messageNotContains" in node:
+            out.append((path, node))
+        for key, value in node.items():
+            if key not in {"messageContains", "messageNotContains"}:
+                out.extend(_message_expectations(value, f"{path}/{key}"))
+        return out
+    if isinstance(node, list):
+        out = []
+        for index, value in enumerate(node):
+            out.extend(_message_expectations(value, f"{path}/{index}"))
+        return out
+    return []
+
+
+def check_messages() -> list[str]:
+    """Return every scenario source whose message expectations aren't simplified key phrases."""
+    symbols = message_symbols()
+    problems: list[str] = []
+    for path in sorted((ROOT / "scenarios" / "src").rglob("*.json")):
+        data = load_json(path)
+        for where, node in _message_expectations(data, ""):
+            label = f"{path.relative_to(ROOT).as_posix()}{where}"
+            problems.extend(message_expectation_problems(label, node, symbols))
+    errors = load_json(ROOT / "contract" / "errors.json")
+    for key in ("templates", "callForms"):
+        if key in errors:
+            problems.append(f"contract/errors.json still carries {key}")
+    return problems
+
+
+def message_expectation_problems(
+    label: str, node: dict[str, Any], symbols: dict[str, dict[str, str]] | None = None
+) -> list[str]:
+    """Return why one error expectation's message fields aren't simplified key phrases."""
+    symbols = symbols or message_symbols()
+    problems = []
+    if "messageNotContains" in node:
+        problems.append(f"{label}: messageNotContains is no longer supported")
+    wants = node.get("messageContains", [])
+    if not isinstance(wants, list) or len(wants) > 1:
+        problems.append(f"{label}: messageContains must list at most one key phrase")
+        return problems
+    for part in wants:
+        problems.extend(f"{label}: {problem}" for problem in message_part_problems(part, symbols))
+    return problems
 
 
 def step_arguments() -> dict[str, set[str]]:  # noqa: C901 - one owner rule per contract row
@@ -110,6 +189,20 @@ def step_arguments() -> dict[str, set[str]]:  # noqa: C901 - one owner rule per 
     for concept in WEBHOOK_VECTOR_CONCEPTS:
         arguments[concept] = {"vector"}
     return arguments
+
+
+def defaults_dump() -> dict[str, Any]:
+    """Return the defaults dump a client built without options must give (CONTRACT.md)."""
+    defaults = load_json(ROOT / "contract" / "defaults.json")
+    return {
+        **{
+            entry["name"]: entry["default"]
+            for entry in defaults["options"]
+            if entry["default"] is not None
+        },
+        **{entry["name"]: entry["value"] for entry in defaults["limits"]},
+        "iterateSearchesCount": defaults["iterateSearchesCount"],
+    }
 
 
 STEP_ARGUMENTS = step_arguments()
@@ -245,7 +338,6 @@ class Checker:
             entry["name"] for entry in load_json(ROOT / "contract" / "errors.json")["classes"]
         }
         self.concepts = {row["id"] for row in load_json(ROOT / "contract" / "names.json")["rows"]}
-        self.contract = references.Contract()
         self.conditions = {item["requires"]: item for item in load_json(REQUIRES)["conditions"]}
 
     def problem(self, where: str, text: str) -> None:
@@ -268,8 +360,8 @@ class Checker:
             self.problem(where, f"id must be {expected_id}, the file's path")
         self._check_references(where, scenario)
         self._check_case_references(where, scenario)
+        self._check_defaults(where, scenario["expect"])
         self._check_requires(where, scenario)
-        self.problems.extend(references.check(scenario, where, self.contract))
         for exchanges in [
             scenario["exchanges"],
             *(c.get("exchanges", []) for c in scenario.get("cases", {}).values()),
@@ -333,7 +425,31 @@ class Checker:
     def _check_case_references(self, where: str, scenario: dict[str, Any]) -> None:
         """Check each case's merged exchanges and expectations like the scenario's own."""
         for name, case in scenario.get("cases", {}).items():
-            self._check_references(f"{where} case {name}", references.merge_case(scenario, case))
+            merged = merge_case(scenario, case)
+            self._check_references(f"{where} case {name}", merged)
+            if "expect" in case:
+                self._check_defaults(f"{where} case {name}", case["expect"])
+
+    def _check_defaults(self, where: str, expect: dict[str, Any]) -> None:
+        """Compare an expected defaults dump at construction with contract/defaults.json."""
+        value = expect.get("construct", {}).get("value")
+        if not isinstance(value, dict) or "defaults" not in value:
+            return
+        expected = defaults_dump()
+        dumped = value["defaults"]
+        for name in sorted(set(expected) | set(dumped)):
+            if name not in dumped:
+                self.problem(where, f"expect.construct.value.defaults lacks {name} (defaults.json)")
+            elif name not in expected:
+                self.problem(
+                    where, f"expect.construct.value.defaults.{name} isn't in defaults.json"
+                )
+            elif dumped[name] != expected[name]:
+                self.problem(
+                    where,
+                    f"expect.construct.value.defaults.{name} is {dumped[name]!r}; "
+                    f"defaults.json gives {expected[name]!r}",
+                )
 
     def _check_requires(self, where: str, scenario: dict[str, Any]) -> None:
         """Each `requires` is a condition of contract/requires.json a language it runs in may claim.

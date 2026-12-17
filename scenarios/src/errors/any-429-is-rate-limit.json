@@ -75,7 +75,22 @@
           "attempts": 2,
           "type": "too_many_requests",
           "statusCode": 429,
-          "messageContains": ["Slow down."]
+          "messageContains": ["Slow down."],
+          "requestId": "req_00000000000000000000000000000002",
+          "rayId": "8f00000000000002-LHR",
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 0,
+            "resetAt": "2026-12-01T12:05:01Z"
+          },
+          "retryAfter": 1,
+          "requestIds": [
+            "req_00000000000000000000000000000001",
+            "req_00000000000000000000000000000002"
+          ],
+          "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR"],
+          "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+          "absent": ["credits"]
         }
       }
     },
@@ -134,7 +149,22 @@
               "retryable": true,
               "attempts": 2,
               "type": "not_found",
-              "statusCode": 429
+              "statusCode": 429,
+              "requestId": "req_00000000000000000000000000000002",
+              "rayId": "8f00000000000002-LHR",
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 0,
+                "resetAt": "2026-12-01T12:05:01Z"
+              },
+              "retryAfter": 1,
+              "requestIds": [
+                "req_00000000000000000000000000000001",
+                "req_00000000000000000000000000000002"
+              ],
+              "rayIds": ["8f00000000000001-LHR", "8f00000000000002-LHR"],
+              "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+              "absent": ["credits"]
             }
           }
         },

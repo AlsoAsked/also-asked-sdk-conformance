@@ -294,8 +294,8 @@ def merge_case(scenario: dict[str, Any], case: dict[str, Any]) -> dict[str, Any]
     The case's `client` is merged over the scenario's one level deep (each of `construct`,
     `apiKey`, `env`, `options` and `seams` the case gives replaces the scenario's whole);
     `exchanges` and `expect` replace the scenario's when the case gives them, and so does
-    `onlyFor`. The case's `description` and `requires` describe the case only. tools/references.py
-    uses this function too, so the server and the reference checks merge alike.
+    `onlyFor`. The case's `description` and `requires` describe the case only. tools/common.py
+    carries the same rule for the repository tools.
     """
     merged = {key: value for key, value in scenario.items() if key != "cases"}
     if "client" in case:

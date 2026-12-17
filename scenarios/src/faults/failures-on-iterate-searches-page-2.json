@@ -95,7 +95,24 @@
     "steps": {
       "s1": {
         "error": {
-          "class": "ApiConnectionError"
+          "class": "ApiConnectionError",
+          "requestId": "req_00000000000000000000000000000002",
+          "rayId": "8f00000000000002-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "requestIds": ["req_00000000000000000000000000000002"],
+          "rayIds": ["8f00000000000002-LHR"],
+          "attempts": 3,
+          "retryable": true,
+          "hasCause": true,
+          "serialisedKeeps": ["requestIds", "attempts"],
+          "serialisedDrops": ["cause"],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
         }
       }
     },
@@ -182,7 +199,24 @@
         "steps": {
           "s1": {
             "error": {
-              "class": "ApiConnectionError"
+              "class": "ApiConnectionError",
+              "requestId": "req_00000000000000000000000000000002",
+              "rayId": "8f00000000000002-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:00Z"
+              },
+              "requestIds": ["req_00000000000000000000000000000002"],
+              "rayIds": ["8f00000000000002-LHR"],
+              "attempts": 3,
+              "retryable": true,
+              "hasCause": true,
+              "serialisedKeeps": ["requestIds", "attempts"],
+              "serialisedDrops": ["cause"],
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"]
             }
           }
         },
@@ -271,7 +305,24 @@
         "steps": {
           "s1": {
             "error": {
-              "class": "ApiConnectionError"
+              "class": "ApiConnectionError",
+              "requestId": "req_00000000000000000000000000000002",
+              "rayId": "8f00000000000002-LHR",
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 0,
+                "resetAt": "2026-12-01T12:05:00Z"
+              },
+              "retryAfter": 1,
+              "requestIds": ["req_00000000000000000000000000000002"],
+              "rayIds": ["8f00000000000002-LHR"],
+              "attempts": 3,
+              "retryable": true,
+              "hasCause": true,
+              "serialisedKeeps": ["requestIds", "attempts"],
+              "serialisedDrops": ["cause"],
+              "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+              "absent": ["credits"]
             }
           }
         },
@@ -356,7 +407,16 @@
         "steps": {
           "s1": {
             "error": {
-              "class": "ApiConnectionError"
+              "class": "ApiConnectionError",
+              "requestIds": [],
+              "rayIds": [],
+              "attempts": 3,
+              "retryable": true,
+              "hasCause": true,
+              "serialisedKeeps": ["requestIds", "attempts"],
+              "serialisedDrops": ["cause"],
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
           }
         },
@@ -450,7 +510,27 @@
         "steps": {
           "s1": {
             "error": {
-              "class": "ServerError"
+              "class": "ServerError",
+              "requestId": "req_00000000000000000000000000000004",
+              "rayId": "8f00000000000004-LHR",
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:01Z"
+              },
+              "requestIds": [
+                "req_00000000000000000000000000000002",
+                "req_00000000000000000000000000000003",
+                "req_00000000000000000000000000000004"
+              ],
+              "rayIds": ["8f00000000000002-LHR", "8f00000000000003-LHR", "8f00000000000004-LHR"],
+              "attempts": 3,
+              "statusCode": 500,
+              "type": "internal_server",
+              "retryable": true,
+              "present": ["requestId", "rayId", "credits", "rateLimit"],
+              "absent": ["retryAfter"]
             }
           }
         },
@@ -558,7 +638,20 @@
         "steps": {
           "s1": {
             "error": {
-              "class": "ApiError"
+              "class": "ApiError",
+              "requestId": "req_00000000000000000000000000000004",
+              "rayId": "8f00000000000004-LHR",
+              "requestIds": [
+                "req_00000000000000000000000000000002",
+                "req_00000000000000000000000000000003",
+                "req_00000000000000000000000000000004"
+              ],
+              "rayIds": ["8f00000000000002-LHR", "8f00000000000003-LHR", "8f00000000000004-LHR"],
+              "attempts": 3,
+              "statusCode": 502,
+              "retryable": true,
+              "present": ["requestId", "rayId"],
+              "absent": ["credits", "rateLimit", "retryAfter"]
             }
           }
         },

@@ -34,7 +34,6 @@ from typing import Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools import decisions, references
 from tools.check_results import check as check_results
 from tools.check_results import expected_results
 from tools.common import (
@@ -42,13 +41,13 @@ from tools.common import (
     TITLES,
     load_json,
     markdown_table,
+    merge_case,
     parse_pairs,
     problems_section,
+    server_error_retryable,
     write_output,
 )
-from tools.decisions import server_error_retryable
 from tools.expand import USER_AGENT
-from tools.references import merge_case
 from tools.surface import BASE_MEMBERS, Expected, differences, effective, load_actual
 
 Report = tuple[str, list[str]]
@@ -223,17 +222,29 @@ def render_defaults(
 
 def _search_known_steps(scenario: dict[str, Any]) -> set[str]:
     """Return the steps whose performSearch error is raised once the search ID is known."""
-    refs = references.ScenarioReferences(
-        references.Contract(), scenario, str(scenario.get("id", "scenario"))
-    )
-    model = decisions.Decisions(refs)
-    return {
-        step
-        for step, outcome in scenario.get("expect", {}).get("steps", {}).items()
-        if isinstance(outcome, dict)
-        and "error" in outcome
-        and model.search_known(step, refs.outcome_exchanges(step))
+    calls = {
+        call["id"]: call
+        for step in scenario.get("steps", [])
+        for call in [step, *step.get("parallel", [])]
     }
+    known: set[str] = set()
+    for step, outcome in scenario.get("expect", {}).get("steps", {}).items():
+        if not isinstance(outcome, dict) or "error" not in outcome:
+            continue
+        if calls.get(step, {}).get("call") != "op.performSearch":
+            continue
+        exchanges = [e for e in scenario.get("exchanges", []) if e.get("step") == step]
+        for exchange in exchanges[:-1]:
+            request, reply = exchange["request"], exchange["reply"]
+            if request["method"] != "POST" or not 200 <= (reply.get("status") or 0) < 300:  # noqa: PLR2004 - HTTP status codes
+                continue
+            if "fault" in reply or "delayHeaders" in reply:
+                continue
+            body = (reply.get("body") or {}).get("json")
+            if isinstance(body, dict) and isinstance(body.get("id"), str):
+                known.add(step)
+                break
+    return known
 
 
 def _says_search_known(node: dict[str, Any], step: str | None, skip_steps: set[str]) -> bool:

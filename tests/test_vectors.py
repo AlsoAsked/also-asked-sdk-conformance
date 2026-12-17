@@ -39,6 +39,11 @@ class SignatureRecordTest(unittest.TestCase):
 
 
 class RecordedBodyTest(unittest.TestCase):
+    def test_every_recipe_states_its_expectation_explicitly(self) -> None:
+        for recipe in vectors.RECIPES:
+            with self.subTest(vector=recipe.id):
+                self.assertTrue({"event", "error"} & set(recipe.expect))
+
     def test_a_recorded_body_is_the_file_byte_for_byte(self) -> None:
         for name, recipe in ((r.id, r) for r in vectors.RECIPES):
             source = vectors.BODIES[recipe.body]

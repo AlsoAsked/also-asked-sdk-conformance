@@ -1,0 +1,422 @@
+{
+  "$comment": "Hand-written expected events of the recorded v1.1 webhook vectors. tools/vectors.py embeds them in the recipes; nothing decodes a body to derive them.",
+  "v1-1-full-success-depth-3": {
+    "event": {
+      "eventId": "k3N8y7xBDvJMlXgy19pzKr14jGZamoQg",
+      "format": "v1.1",
+      "type": "search_succeeded",
+      "environment": "live",
+      "search": {
+        "id": "k3N8y7xBDvJMlXgY6JpzKr14jGZamoQg",
+        "language": "en",
+        "region": "gb",
+        "coordinates": {
+          "latitude": 51.5072,
+          "longitude": -0.1276
+        },
+        "status": "success",
+        "deleted": false,
+        "depth": 3,
+        "cached": false,
+        "createdAt": "2026-12-01T12:00:00Z",
+        "updatedAt": "2026-12-01T12:00:21Z",
+        "cachedAt": null,
+        "queries": [
+          {
+            "term": "When to plant out broad beans?",
+            "status": "success",
+            "languageFallback": false,
+            "regionFallback": false,
+            "results": [
+              {
+                "question": "When to plant out broad beans?",
+                "position": [1],
+                "answerExcerpt": "An answer to the question When to plant out broad beans?",
+                "answerHref": "https://example.com/broad-beans/r1",
+                "answerPageTitle": "When to plant out broad beans? - Example Gardening",
+                "aiOverview": true,
+                "aiOverviewHrefs": [
+                  "https://example.com/broad-beans/r1",
+                  "https://example.org/beans"
+                ],
+                "aiOverviewPageTitles": [
+                  "When to plant out broad beans? - Example Gardening",
+                  "Beans - Example Org"
+                ],
+                "results": [
+                  {
+                    "question": "When can I transplant broad beans?",
+                    "position": [1, 1],
+                    "answerExcerpt": "An answer to the question When can I transplant broad beans?",
+                    "answerHref": "https://example.com/broad-beans/r1-1",
+                    "answerPageTitle": "When can I transplant broad beans? - Example Gardening",
+                    "aiOverview": false,
+                    "aiOverviewHrefs": [],
+                    "aiOverviewPageTitles": [],
+                    "results": [
+                      {
+                        "question": "Do you get a second crop of broad beans?",
+                        "position": [1, 1, 1],
+                        "answerExcerpt": "An answer to the question Do you get a second crop of broad beans?",
+                        "answerHref": "https://example.com/broad-beans/r1-1-1",
+                        "answerPageTitle": "Do you get a second crop of broad beans? - Example Gardening",
+                        "aiOverview": false,
+                        "aiOverviewHrefs": [],
+                        "aiOverviewPageTitles": [],
+                        "results": [],
+                        "resultsDepthFirst": []
+                      },
+                      {
+                        "question": "What not to plant with broad beans?",
+                        "position": [1, 1, 2],
+                        "answerExcerpt": "An answer to the question What not to plant with broad beans?",
+                        "answerHref": "https://example.com/broad-beans/r1-1-2",
+                        "answerPageTitle": "What not to plant with broad beans? - Example Gardening",
+                        "aiOverview": false,
+                        "aiOverviewHrefs": [],
+                        "aiOverviewPageTitles": [],
+                        "results": [],
+                        "resultsDepthFirst": []
+                      }
+                    ],
+                    "resultsDepthFirst": [[1, 1, 1], [1, 1, 2]]
+                  },
+                  {
+                    "question": "Do broad beans need to be dried before planting?",
+                    "position": [1, 2],
+                    "answerExcerpt": "An answer to the question Do broad beans need to be dried before planting?",
+                    "answerHref": "https://example.com/broad-beans/r1-2",
+                    "answerPageTitle": "Do broad beans need to be dried before planting? - Example Gardening",
+                    "aiOverview": false,
+                    "aiOverviewHrefs": [],
+                    "aiOverviewPageTitles": [],
+                    "results": [],
+                    "resultsDepthFirst": []
+                  }
+                ],
+                "resultsDepthFirst": [[1, 1], [1, 1, 1], [1, 1, 2], [1, 2]]
+              },
+              {
+                "question": "How deep do you plant broad beans?",
+                "position": [2],
+                "answerExcerpt": "An answer to the question How deep do you plant broad beans?",
+                "answerHref": "https://example.com/broad-beans/r2",
+                "answerPageTitle": "How deep do you plant broad beans? - Example Gardening",
+                "aiOverview": false,
+                "aiOverviewHrefs": [],
+                "aiOverviewPageTitles": [],
+                "results": [
+                  {
+                    "question": "Can you plant broad beans too deep?",
+                    "position": [2, 1],
+                    "answerExcerpt": "An answer to the question Can you plant broad beans too deep?",
+                    "answerHref": "https://example.com/broad-beans/r2-1",
+                    "answerPageTitle": "Can you plant broad beans too deep? - Example Gardening",
+                    "aiOverview": false,
+                    "aiOverviewHrefs": [],
+                    "aiOverviewPageTitles": [],
+                    "results": [],
+                    "resultsDepthFirst": []
+                  }
+                ],
+                "resultsDepthFirst": [[2, 1]]
+              }
+            ],
+            "isSuccess": true,
+            "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 2], [2], [2, 1]]
+          }
+        ],
+        "isDeleted": false,
+        "isComplete": true,
+        "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 2], [2], [2, 1]]
+      }
+    }
+  },
+  "v1-1-partial-failure": {
+    "event": {
+      "eventId": "k3N8y7xBDvJMlXgy19pzKr14jGZamoQg",
+      "format": "v1.1",
+      "type": "search_succeeded",
+      "environment": "live",
+      "search": {
+        "id": "x6jrklWy2MObeLmy6gL5G3BDQg9avNEo",
+        "language": "en",
+        "region": "gb",
+        "coordinates": {
+          "latitude": 51.5072,
+          "longitude": -0.1276
+        },
+        "status": "success",
+        "deleted": false,
+        "depth": 2,
+        "cached": false,
+        "createdAt": "2026-12-01T12:00:00Z",
+        "updatedAt": "2026-12-01T12:00:21Z",
+        "cachedAt": null,
+        "queries": [
+          {
+            "term": "How to grow broad beans?",
+            "status": "success",
+            "languageFallback": false,
+            "regionFallback": false,
+            "results": [
+              {
+                "question": "How long do broad beans take to grow?",
+                "position": [1],
+                "answerExcerpt": "An answer to the question How long do broad beans take to grow?",
+                "answerHref": "https://example.com/broad-beans/g1",
+                "answerPageTitle": "How long do broad beans take to grow? - Example Gardening",
+                "aiOverview": true,
+                "aiOverviewHrefs": [
+                  "https://example.com/broad-beans/g1",
+                  "https://example.org/beans"
+                ],
+                "aiOverviewPageTitles": [
+                  "How long do broad beans take to grow? - Example Gardening",
+                  "Beans - Example Org"
+                ],
+                "results": [
+                  {
+                    "question": "Do broad beans need full sun?",
+                    "position": [1, 1],
+                    "answerExcerpt": "An answer to the question Do broad beans need full sun?",
+                    "answerHref": "https://example.com/broad-beans/g1-1",
+                    "answerPageTitle": "Do broad beans need full sun? - Example Gardening",
+                    "aiOverview": false,
+                    "aiOverviewHrefs": [],
+                    "aiOverviewPageTitles": [],
+                    "results": [],
+                    "resultsDepthFirst": []
+                  }
+                ],
+                "resultsDepthFirst": [[1, 1]]
+              }
+            ],
+            "isSuccess": true,
+            "resultsDepthFirst": [[1], [1, 1]]
+          },
+          {
+            "term": "Can you eat broad bean leaves?",
+            "status": "error",
+            "languageFallback": null,
+            "regionFallback": null,
+            "results": [],
+            "isSuccess": false,
+            "resultsDepthFirst": []
+          }
+        ],
+        "isDeleted": false,
+        "isComplete": true,
+        "resultsDepthFirst": [[1], [1, 1]]
+      }
+    }
+  },
+  "v1-1-failed": {
+    "event": {
+      "eventId": "k3N8y7xBDvJMlXgy19pzKr14jGZamoQg",
+      "format": "v1.1",
+      "type": "search_failed",
+      "environment": "live",
+      "search": {
+        "id": "aroDMR0qJ9b3YXMZVgP5VKgWnOEvGyxk",
+        "language": "en",
+        "region": "gb",
+        "coordinates": {
+          "latitude": 51.5072,
+          "longitude": -0.1276
+        },
+        "status": "error",
+        "deleted": false,
+        "depth": 2,
+        "cached": false,
+        "createdAt": "2026-12-01T12:00:00Z",
+        "updatedAt": "2026-12-01T12:00:21Z",
+        "cachedAt": null,
+        "queries": [
+          {
+            "term": "Why are my broad beans turning black?",
+            "status": "error",
+            "languageFallback": null,
+            "regionFallback": null,
+            "results": [],
+            "isSuccess": false,
+            "resultsDepthFirst": []
+          }
+        ],
+        "isDeleted": false,
+        "isComplete": true,
+        "resultsDepthFirst": []
+      }
+    }
+  },
+  "v1-1-no-results": {
+    "event": {
+      "eventId": "k3N8y7xBDvJMlXgy19pzKr14jGZamoQg",
+      "format": "v1.1",
+      "type": "search_succeeded",
+      "environment": "live",
+      "search": {
+        "id": "8MvyDVYR74kZ9PQlBqXW5ndQK3NrB6eE",
+        "language": "en",
+        "region": "gb",
+        "coordinates": {
+          "latitude": 51.5072,
+          "longitude": -0.1276
+        },
+        "status": "no_results",
+        "deleted": false,
+        "depth": 2,
+        "cached": false,
+        "createdAt": "2026-12-01T12:00:00Z",
+        "updatedAt": "2026-12-01T12:00:21Z",
+        "cachedAt": null,
+        "queries": [
+          {
+            "term": "broad bean xqzv",
+            "status": "no_results",
+            "languageFallback": null,
+            "regionFallback": null,
+            "results": [],
+            "isSuccess": false,
+            "resultsDepthFirst": []
+          }
+        ],
+        "isDeleted": false,
+        "isComplete": true,
+        "resultsDepthFirst": []
+      }
+    }
+  },
+  "website-search-v1-1": {
+    "event": {
+      "eventId": "k3N8y7xBDvJMlXgy19pzKr14jGZamoQg",
+      "format": "v1.1",
+      "type": "search_succeeded",
+      "environment": "live",
+      "search": {
+        "id": "3MKqG4klEw51xLvqgwpA8bnYDVNezaOm",
+        "language": "en",
+        "region": "gb",
+        "coordinates": {
+          "latitude": 51.5072,
+          "longitude": -0.1276
+        },
+        "status": "success",
+        "deleted": false,
+        "depth": 3,
+        "cached": false,
+        "createdAt": "2026-12-01T12:00:00Z",
+        "updatedAt": "2026-12-01T12:00:21Z",
+        "cachedAt": null,
+        "queries": [
+          {
+            "term": "When to plant out broad beans?",
+            "status": "success",
+            "languageFallback": false,
+            "regionFallback": false,
+            "results": [
+              {
+                "question": "When to plant out broad beans?",
+                "position": [1],
+                "answerExcerpt": "An answer to the question When to plant out broad beans?",
+                "answerHref": "https://example.com/broad-beans/r1",
+                "answerPageTitle": "When to plant out broad beans? - Example Gardening",
+                "aiOverview": true,
+                "aiOverviewHrefs": [
+                  "https://example.com/broad-beans/r1",
+                  "https://example.org/beans"
+                ],
+                "aiOverviewPageTitles": [
+                  "When to plant out broad beans? - Example Gardening",
+                  "Beans - Example Org"
+                ],
+                "results": [
+                  {
+                    "question": "When can I transplant broad beans?",
+                    "position": [1, 1],
+                    "answerExcerpt": "An answer to the question When can I transplant broad beans?",
+                    "answerHref": "https://example.com/broad-beans/r1-1",
+                    "answerPageTitle": "When can I transplant broad beans? - Example Gardening",
+                    "aiOverview": false,
+                    "aiOverviewHrefs": [],
+                    "aiOverviewPageTitles": [],
+                    "results": [
+                      {
+                        "question": "Do you get a second crop of broad beans?",
+                        "position": [1, 1, 1],
+                        "answerExcerpt": "An answer to the question Do you get a second crop of broad beans?",
+                        "answerHref": "https://example.com/broad-beans/r1-1-1",
+                        "answerPageTitle": "Do you get a second crop of broad beans? - Example Gardening",
+                        "aiOverview": false,
+                        "aiOverviewHrefs": [],
+                        "aiOverviewPageTitles": [],
+                        "results": [],
+                        "resultsDepthFirst": []
+                      },
+                      {
+                        "question": "What not to plant with broad beans?",
+                        "position": [1, 1, 2],
+                        "answerExcerpt": "An answer to the question What not to plant with broad beans?",
+                        "answerHref": "https://example.com/broad-beans/r1-1-2",
+                        "answerPageTitle": "What not to plant with broad beans? - Example Gardening",
+                        "aiOverview": false,
+                        "aiOverviewHrefs": [],
+                        "aiOverviewPageTitles": [],
+                        "results": [],
+                        "resultsDepthFirst": []
+                      }
+                    ],
+                    "resultsDepthFirst": [[1, 1, 1], [1, 1, 2]]
+                  },
+                  {
+                    "question": "Do broad beans need to be dried before planting?",
+                    "position": [1, 2],
+                    "answerExcerpt": "An answer to the question Do broad beans need to be dried before planting?",
+                    "answerHref": "https://example.com/broad-beans/r1-2",
+                    "answerPageTitle": "Do broad beans need to be dried before planting? - Example Gardening",
+                    "aiOverview": false,
+                    "aiOverviewHrefs": [],
+                    "aiOverviewPageTitles": [],
+                    "results": [],
+                    "resultsDepthFirst": []
+                  }
+                ],
+                "resultsDepthFirst": [[1, 1], [1, 1, 1], [1, 1, 2], [1, 2]]
+              },
+              {
+                "question": "How deep do you plant broad beans?",
+                "position": [2],
+                "answerExcerpt": "An answer to the question How deep do you plant broad beans?",
+                "answerHref": "https://example.com/broad-beans/r2",
+                "answerPageTitle": "How deep do you plant broad beans? - Example Gardening",
+                "aiOverview": false,
+                "aiOverviewHrefs": [],
+                "aiOverviewPageTitles": [],
+                "results": [
+                  {
+                    "question": "Can you plant broad beans too deep?",
+                    "position": [2, 1],
+                    "answerExcerpt": "An answer to the question Can you plant broad beans too deep?",
+                    "answerHref": "https://example.com/broad-beans/r2-1",
+                    "answerPageTitle": "Can you plant broad beans too deep? - Example Gardening",
+                    "aiOverview": false,
+                    "aiOverviewHrefs": [],
+                    "aiOverviewPageTitles": [],
+                    "results": [],
+                    "resultsDepthFirst": []
+                  }
+                ],
+                "resultsDepthFirst": [[2, 1]]
+              }
+            ],
+            "isSuccess": true,
+            "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 2], [2], [2, 1]]
+          }
+        ],
+        "isDeleted": false,
+        "isComplete": true,
+        "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 2], [2], [2, 1]]
+      }
+    }
+  }
+}

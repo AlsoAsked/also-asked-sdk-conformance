@@ -14,7 +14,7 @@ import re
 from typing import Any
 
 from tools.common import ROOT, load_json
-from tools.normalise import mismatches
+from tools.matching import mismatches
 
 VECTORS = ROOT / "scenarios" / "checker-vectors.json"
 KEYS = {

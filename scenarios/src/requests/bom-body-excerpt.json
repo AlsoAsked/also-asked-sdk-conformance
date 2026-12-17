@@ -36,7 +36,7 @@
       "reply": {
         "status": 500,
         "body": {
-          "text": "\ufeffblocked"
+          "text": "﻿blocked"
         },
         "headers": [["Content-Type", "text/plain"]]
       }
@@ -53,10 +53,22 @@
           "attempts": 1,
           "contentType": "text/plain",
           "fields": {
-            "bodyExcerpt": "\ufeffblocked"
+            "bodyExcerpt": "﻿blocked"
           },
           "messageContains": ["text/plain"],
-          "secretsAbsent": true
+          "secretsAbsent": true,
+          "requestId": "req_00000000000000000000000000000001",
+          "rayId": "8f00000000000001-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
         }
       }
     },

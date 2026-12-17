@@ -113,7 +113,15 @@
               "registeredAt": "2023-01-01T00:00:00Z"
             },
             "meta": {
-              "absent": ["rayId", "idempotencyKey"]
+              "absent": ["rayId", "idempotencyKey"],
+              "requestId": "req_00000000000000000000000000000001",
+              "credits": 110,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:00Z"
+              },
+              "replayed": false
             }
           }
         },
@@ -159,7 +167,13 @@
               "rayIds": [],
               "contentType": "application/json",
               "present": ["requestId", "credits", "rateLimit"],
-              "absent": ["rayId", "retryAfter"]
+              "absent": ["rayId", "retryAfter"],
+              "credits": 995,
+              "rateLimit": {
+                "limit": 200,
+                "remaining": 199,
+                "resetAt": "2026-12-01T12:05:00Z"
+              }
             }
           }
         },

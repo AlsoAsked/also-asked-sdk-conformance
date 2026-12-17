@@ -70,7 +70,12 @@
           "contentType": "text/html",
           "messageContains": ["text/html"],
           "absent": ["credits", "rateLimit", "retryAfter"],
-          "present": ["requestId", "rayId"]
+          "present": ["requestId", "rayId"],
+          "requestId": "req_00000000000000000000000000000001",
+          "rayId": "8f00000000000001-LHR",
+          "requestIds": ["req_00000000000000000000000000000001"],
+          "rayIds": ["8f00000000000001-LHR"],
+          "attempts": 1
         }
       }
     }

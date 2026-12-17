@@ -158,14 +158,52 @@
           "class": "ServerError",
           "retryable": false,
           "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-          "messageContains": ["{helper.waitForSearch}"]
+          "messageContains": ["{helper.waitForSearch}"],
+          "requestId": "req_00000000000000000000000000000004",
+          "rayId": "8f00000000000004-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:06Z"
+          },
+          "requestIds": [
+            "req_00000000000000000000000000000002",
+            "req_00000000000000000000000000000003",
+            "req_00000000000000000000000000000004"
+          ],
+          "rayIds": ["8f00000000000002-LHR", "8f00000000000003-LHR", "8f00000000000004-LHR"],
+          "attempts": 3,
+          "statusCode": 500,
+          "type": "internal_server",
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
         }
       },
       "s2": {
         "error": {
           "class": "ServerError",
           "retryable": true,
-          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+          "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+          "requestId": "req_00000000000000000000000000000007",
+          "rayId": "8f00000000000007-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:08Z"
+          },
+          "requestIds": [
+            "req_00000000000000000000000000000005",
+            "req_00000000000000000000000000000006",
+            "req_00000000000000000000000000000007"
+          ],
+          "rayIds": ["8f00000000000005-LHR", "8f00000000000006-LHR", "8f00000000000007-LHR"],
+          "attempts": 3,
+          "statusCode": 500,
+          "type": "internal_server",
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"]
         }
       }
     },
@@ -327,7 +365,13 @@
               "statusCode": 502,
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "messageContains": ["{helper.waitForSearch}"]
+              "messageContains": ["{helper.waitForSearch}"],
+              "rayId": "8f00000000000004-LHR",
+              "requestIds": [],
+              "rayIds": ["8f00000000000002-LHR", "8f00000000000003-LHR", "8f00000000000004-LHR"],
+              "attempts": 3,
+              "present": ["rayId"],
+              "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
           },
           "s2": {
@@ -335,7 +379,13 @@
               "class": "ApiError",
               "statusCode": 502,
               "retryable": true,
-              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "rayId": "8f00000000000007-LHR",
+              "requestIds": [],
+              "rayIds": ["8f00000000000005-LHR", "8f00000000000006-LHR", "8f00000000000007-LHR"],
+              "attempts": 3,
+              "present": ["rayId"],
+              "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
           }
         },
@@ -460,14 +510,30 @@
               "class": "ApiConnectionError",
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "messageContains": ["{helper.waitForSearch}"]
+              "messageContains": ["{helper.waitForSearch}"],
+              "requestIds": [],
+              "rayIds": [],
+              "attempts": 3,
+              "hasCause": true,
+              "serialisedKeeps": ["requestIds", "attempts"],
+              "serialisedDrops": ["cause"],
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
           },
           "s2": {
             "error": {
               "class": "ApiConnectionError",
               "retryable": true,
-              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "requestIds": [],
+              "rayIds": [],
+              "attempts": 3,
+              "hasCause": true,
+              "serialisedKeeps": ["requestIds", "attempts"],
+              "serialisedDrops": ["cause"],
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
           }
         },
@@ -598,14 +664,24 @@
               "class": "ApiTimeoutError",
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "messageContains": ["{helper.waitForSearch}"]
+              "messageContains": ["{helper.waitForSearch}"],
+              "requestIds": [],
+              "rayIds": [],
+              "attempts": 3,
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
           },
           "s2": {
             "error": {
               "class": "ApiTimeoutError",
               "retryable": true,
-              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "requestIds": [],
+              "rayIds": [],
+              "attempts": 3,
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
           }
         },
@@ -704,14 +780,26 @@
               "class": "UnexpectedResponseError",
               "retryable": false,
               "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "messageContains": ["{helper.waitForSearch}"]
+              "messageContains": ["{helper.waitForSearch}"],
+              "requestIds": [],
+              "rayIds": [],
+              "attempts": 1,
+              "statusCode": 200,
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
           },
           "s2": {
             "error": {
               "class": "UnexpectedResponseError",
               "retryable": false,
-              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba"
+              "searchId": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
+              "requestIds": [],
+              "rayIds": [],
+              "attempts": 1,
+              "statusCode": 200,
+              "present": [],
+              "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
             }
           }
         },

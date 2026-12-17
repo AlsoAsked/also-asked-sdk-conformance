@@ -12,9 +12,10 @@ come from `openssl mac` over those exact bytes, an independent tool, never from 
 vector records how it was signed (`signedWith`: key ID, hex-decoded or not, join order, signed
 timestamp, the signature, and whether a recipe then edited the signature header); the check
 recomputes every signature from that record with Python's hmac and validates each verifiable
-v1.1 body against the strict spec overlay. A recorded v1.1 body's expected event is derived by
-tools/normalise.py, and a recorded v1 body expects WebhookMalformedBodyError: it was created
-through API v1. The server's own signer is compared in the web repo's replay test.
+v1.1 body against the strict spec overlay. Each recipe states its expected event (or error)
+explicitly (`webhooks/expected-events.json` holds the recorded bodies' events), so nothing decodes
+the body to derive an expectation. A recorded v1 body expects WebhookMalformedBodyError: it was
+created through API v1. The server's own signer is compared in the web repo's replay test.
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ from typing import TYPE_CHECKING, Any
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools import expand, normalise
+from tools import expand
 from tools.common import ROOT, CheckError, load_json, write_json
 
 if TYPE_CHECKING:
@@ -43,6 +44,7 @@ if TYPE_CHECKING:
 VECTORS = ROOT / "webhooks" / "vectors"
 RECORDED = ROOT / "webhooks" / "bodies" / "server-test"
 RECORDED_PROVENANCE = ROOT / "webhooks" / "bodies" / "provenance.json"
+RECORDED_EXPECTATIONS = load_json(ROOT / "webhooks" / "expected-events.json")
 NOW = expand.epoch(expand.DEFAULT_CLOCK_START)  # 2026-12-01T12:00:00Z, 1796126400
 TOLERANCE = 300
 # json_encode output is stable from PHP 8.1 (serialize_precision -1); CI images have 8.3.
@@ -224,8 +226,7 @@ class Recipe:
     id: str
     title: str
     body: str
-    # None: the event tools/normalise.py decodes from the body (recorded bodies)
-    expect: dict[str, Any] | None
+    expect: dict[str, Any]
     timestamp: str = str(NOW)
     signed_timestamp: str | None = None
     key_id: str = "synthetic-1"
@@ -506,32 +507,32 @@ RECIPES = [
         "v1-1-full-success-depth-3",
         "The recorded v1.1 body of the same depth-3 search as v1-full-success-depth-3",
         "recorded-full-success-depth-3-v1.1",
-        None,
+        RECORDED_EXPECTATIONS["v1-1-full-success-depth-3"],
     ),
     Recipe(
         "v1-1-partial-failure",
         "The recorded v1.1 body of the same search as v1-partial-failure",
         "recorded-partial-failure-v1.1",
-        None,
+        RECORDED_EXPECTATIONS["v1-1-partial-failure"],
     ),
     Recipe(
         "v1-1-failed",
         "The recorded v1.1 body of the same search as v1-failed",
         "recorded-failed-v1.1",
-        None,
+        RECORDED_EXPECTATIONS["v1-1-failed"],
         event_type="search_failed",
     ),
     Recipe(
         "v1-1-no-results",
         "The recorded v1.1 body of the same search as v1-no-results",
         "recorded-no-results-v1.1",
-        None,
+        RECORDED_EXPECTATIONS["v1-1-no-results"],
     ),
     Recipe(
         "website-search-v1-1",
         "A recorded website-search body, in the v1.1 format",
         "recorded-website-search-v1.1",
-        None,
+        RECORDED_EXPECTATIONS["website-search-v1-1"],
     ),
 ]
 
@@ -618,9 +619,7 @@ def build_vector(recipe: Recipe, bodies: dict[str, bytes]) -> dict[str, Any]:
     if recipe.overlay_exempt is not None:
         vector["overlayExempt"] = recipe.overlay_exempt
     vector["signedWith"] = signed_with
-    vector["expect"] = (
-        recipe.expect if recipe.expect is not None else {"event": normalise.webhook_event(sent)}
-    )
+    vector["expect"] = recipe.expect
     return vector
 
 
@@ -666,22 +665,37 @@ def check_signatures(name: str, vector: dict[str, Any]) -> list[str]:
 EVENT_SCHEMA = "#/components/requestBodies/StatusChangedWebhook/content/application~1json/schema"
 
 
+def _decodable_webhook_body(raw: bytes) -> bool:
+    """Whether a body has the v1.1 event envelope a webhook event needs.
+
+    This is a structural check only: UTF-8 JSON object, a string `event_id` and, when present, a
+    string `id`. Anything else is a body an SDK raises WebhookMalformedBodyError for.
+    """
+    try:
+        body = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return False
+    if not isinstance(body, dict) or not isinstance(body.get("event_id"), str):
+        return False
+    return "id" not in body or isinstance(body["id"], str)
+
+
 def check_bodies(name: str, vector: dict[str, Any], checker: Any) -> list[str]:  # noqa: ANN401
     """Validate the body of a vector that verifies against the strict spec overlay.
 
-    A vector expecting WebhookMalformedBodyError must have a body tools/normalise.py can't decode;
+    A vector expecting WebhookMalformedBodyError must have a body without the v1.1 event envelope;
     that includes every API v1 body, which has no `event_id`.
     """
     where = f"webhooks/vectors/{name}.json"
     raw = base64.b64decode(vector["body"]["base64"])
     if vector["expect"].get("error", {}).get("class") == "WebhookMalformedBodyError":
-        try:
-            normalise.webhook_event(raw)
-        except normalise.MalformedWebhookBodyError:
+        if not _decodable_webhook_body(raw):
             return []
         return [f"{where}: expects WebhookMalformedBodyError, but the body decodes"]
     if "event" not in vector["expect"]:
         return []
+    if not _decodable_webhook_body(raw):
+        return [f"{where}: expects an event, but the body has no v1.1 event envelope"]
     body = json.loads(raw)
     problems: list[str] = []
     failures = checker.overlay_failures(expand.pointer_get(checker.spec, EVENT_SCHEMA), body)
@@ -691,11 +705,6 @@ def check_bodies(name: str, vector: dict[str, Any], checker: Any) -> list[str]: 
         )
     elif not failures:
         problems.append(f"{where}: overlayExempt is set, but the body passes the overlay")
-    decoded = normalise.webhook_event(raw)
-    problems.extend(
-        f"{where}: {problem} (decoded from the body)"
-        for problem in normalise.mismatches(decoded, vector["expect"]["event"], "expect.event")
-    )
     return problems
 
 

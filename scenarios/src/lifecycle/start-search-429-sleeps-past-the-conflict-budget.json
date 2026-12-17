@@ -135,7 +135,16 @@
           "messageContains": ["10 seconds"],
           "secretsAbsent": true,
           "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
-          "absent": ["credits"]
+          "absent": ["credits"],
+          "requestId": "req_00000000000000000000000000000003",
+          "rayId": "8f00000000000003-LHR",
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 0,
+            "resetAt": "2026-12-01T12:05:20Z"
+          },
+          "statusCode": 429,
+          "type": "rate_limit_exceeded"
         }
       }
     },

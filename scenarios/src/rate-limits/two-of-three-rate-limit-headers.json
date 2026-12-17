@@ -44,7 +44,9 @@
           "requestId": "req_00000000000000000000000000000001",
           "credits": 110,
           "present": ["requestId", "rayId", "credits"],
-          "absent": ["rateLimit", "retryAfter"]
+          "absent": ["rateLimit", "retryAfter"],
+          "rayId": "8f00000000000001-LHR",
+          "replayed": false
         }
       }
     }

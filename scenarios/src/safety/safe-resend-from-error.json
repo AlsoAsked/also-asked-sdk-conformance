@@ -140,7 +140,31 @@
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
           "present": [],
           "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"],
-          "retryBefore": "2026-12-02T12:00:00Z"
+          "retryBefore": "2026-12-02T12:00:00Z",
+          "requestIds": [],
+          "rayIds": [],
+          "firstSentAt": "2026-12-01T12:00:00Z",
+          "fields": {
+            "searchInputs": {
+              "terms": ["When to plant out broad beans?"],
+              "language": "$absent",
+              "region": "$absent",
+              "depth": "$absent",
+              "fresh": "$absent",
+              "notifyWebhooks": "$absent",
+              "coordinates": "$absent"
+            }
+          },
+          "hasCause": true,
+          "serialisedKeeps": [
+            "idempotencyKey",
+            "searchInputs",
+            "requestIds",
+            "attempts",
+            "retryBefore"
+          ],
+          "serialisedDrops": ["cause"],
+          "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"]
         }
       },
       "s2": {
@@ -166,7 +190,15 @@
         },
         "meta": {
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-          "replayed": true
+          "replayed": true,
+          "requestId": "req_00000000000000000000000000000004",
+          "rayId": "8f00000000000004-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          }
         }
       }
     }

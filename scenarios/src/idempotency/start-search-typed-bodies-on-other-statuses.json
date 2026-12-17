@@ -86,7 +86,35 @@
           "retryable": false,
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
           "retryBefore": "2026-12-02T12:00:00Z",
-          "secretsAbsent": true
+          "secretsAbsent": true,
+          "rayId": "8f00000000000002-LHR",
+          "requestIds": [],
+          "rayIds": ["8f00000000000002-LHR"],
+          "attempts": 2,
+          "firstSentAt": "2026-12-01T12:00:00Z",
+          "fields": {
+            "searchInputs": {
+              "terms": ["When to plant out broad beans?"],
+              "language": "$absent",
+              "region": "$absent",
+              "depth": "$absent",
+              "fresh": "$absent",
+              "notifyWebhooks": "$absent",
+              "coordinates": "$absent"
+            }
+          },
+          "hasCause": true,
+          "serialisedKeeps": [
+            "idempotencyKey",
+            "searchInputs",
+            "requestIds",
+            "attempts",
+            "retryBefore"
+          ],
+          "serialisedDrops": ["cause"],
+          "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+          "present": ["rayId"],
+          "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
         }
       }
     }
@@ -175,7 +203,35 @@
               "retryable": false,
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "retryBefore": "2026-12-02T12:00:00Z",
-              "secretsAbsent": true
+              "secretsAbsent": true,
+              "rayId": "8f00000000000002-LHR",
+              "requestIds": [],
+              "rayIds": ["8f00000000000002-LHR"],
+              "attempts": 2,
+              "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"],
+                  "language": "$absent",
+                  "region": "$absent",
+                  "depth": "$absent",
+                  "fresh": "$absent",
+                  "notifyWebhooks": "$absent",
+                  "coordinates": "$absent"
+                }
+              },
+              "hasCause": true,
+              "serialisedKeeps": [
+                "idempotencyKey",
+                "searchInputs",
+                "requestIds",
+                "attempts",
+                "retryBefore"
+              ],
+              "serialisedDrops": ["cause"],
+              "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+              "present": ["rayId"],
+              "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
           }
         }
@@ -249,7 +305,35 @@
               "retryable": false,
               "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
               "retryBefore": "2026-12-02T12:00:00Z",
-              "secretsAbsent": true
+              "secretsAbsent": true,
+              "rayId": "8f00000000000002-LHR",
+              "requestIds": [],
+              "rayIds": ["8f00000000000002-LHR"],
+              "attempts": 2,
+              "firstSentAt": "2026-12-01T12:00:00Z",
+              "fields": {
+                "searchInputs": {
+                  "terms": ["When to plant out broad beans?"],
+                  "language": "$absent",
+                  "region": "$absent",
+                  "depth": "$absent",
+                  "fresh": "$absent",
+                  "notifyWebhooks": "$absent",
+                  "coordinates": "$absent"
+                }
+              },
+              "hasCause": true,
+              "serialisedKeeps": [
+                "idempotencyKey",
+                "searchInputs",
+                "requestIds",
+                "attempts",
+                "retryBefore"
+              ],
+              "serialisedDrops": ["cause"],
+              "searchInputsOmit": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
+              "present": ["rayId"],
+              "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
           }
         }
@@ -303,7 +387,15 @@
             "error": {
               "class": "ServerError",
               "retryable": true,
-              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
+              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
+              "rayId": "8f00000000000001-LHR",
+              "requestIds": [],
+              "rayIds": ["8f00000000000001-LHR"],
+              "attempts": 1,
+              "statusCode": 502,
+              "type": "internal_server",
+              "present": ["rayId"],
+              "absent": ["requestId", "credits", "rateLimit", "retryAfter"]
             }
           }
         }

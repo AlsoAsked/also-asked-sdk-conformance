@@ -313,23 +313,63 @@
       "s1": {
         "value": {
           "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "rayId": "8f00000000000001-LHR",
+          "credits": 110,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
         }
       },
       "s2": {
         "value": {
           "page": 2,
           "total": 32
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002",
+          "rayId": "8f00000000000002-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
         }
       },
       "s3": {
         "value": {
           "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "isComplete": true
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000003",
+          "rayId": "8f00000000000003-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
         }
       },
       "s4": {
         "value": {
-          "requestId": "req_00000000000000000000000000000004"
+          "requestId": "req_00000000000000000000000000000004",
+          "rayId": "8f00000000000004-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          }
         }
       },
       "s5": {
@@ -339,7 +379,15 @@
         },
         "meta": {
           "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-          "replayed": false
+          "replayed": false,
+          "requestId": "req_00000000000000000000000000000005",
+          "rayId": "8f00000000000005-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          }
         }
       },
       "s6": {
@@ -349,13 +397,32 @@
         },
         "meta": {
           "idempotencyKey": "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e",
-          "replayed": true
+          "replayed": true,
+          "requestId": "req_00000000000000000000000000000007",
+          "rayId": "8f00000000000007-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          }
         }
       },
       "s7": {
         "value": {
           "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
           "isComplete": true
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000008",
+          "rayId": "8f00000000000008-LHR",
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
         }
       },
       "s8": {
