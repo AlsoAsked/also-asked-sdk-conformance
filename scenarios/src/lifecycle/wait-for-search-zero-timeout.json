@@ -30,7 +30,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [0, 0.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 200,
@@ -89,7 +89,7 @@
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
             "window": [0, 0.01],
-            "timeToHeaders": 30
+            "timeToHeaders": 130
           },
           "reply": {
             "status": 200,

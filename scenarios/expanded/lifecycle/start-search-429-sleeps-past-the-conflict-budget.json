@@ -63,7 +63,7 @@
           "forbidden": ["Content-Encoding", "X-Request-Id"],
           "exactlyOnce": ["Idempotency-Key"]
         },
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 429,
@@ -115,7 +115,7 @@
           "exactlyOnce": ["Idempotency-Key"]
         },
         "sameIdempotencyKeyAs": "x1",
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 429,
@@ -167,7 +167,7 @@
           "exactlyOnce": ["Idempotency-Key"]
         },
         "sameIdempotencyKeyAs": "x1",
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 429,

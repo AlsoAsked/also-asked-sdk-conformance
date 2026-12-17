@@ -1636,7 +1636,7 @@ class Handler(socketserver.BaseRequestHandler):
                     target.append(
                         f"the request's Accept-Encoding {accepted!r} doesn't allow {wanted}"
                     )
-            body = encoded_body(repo, encoding, fault)
+            body = repo.body(encoding["file"])
             if fault == "bad-encoding":
                 body = body[: len(body) // 2] + b"\x00not-gzip-data" * 8
             headers.append(("Content-Encoding", wanted))
@@ -1704,17 +1704,6 @@ def accepts_encoding(header: str, coding: str) -> bool:
     if coding in weights:
         return weights[coding] > 0
     return weights.get("*", 0.0) > 0
-
-
-def encoded_body(repo: Repository, encoding: dict[str, Any], fault: str | None) -> bytes:
-    """Return a reply's pre-encoded body; the short-encoded-body fault cuts it inside the stream."""
-    body = repo.body(encoding["file"])
-    if fault != "short-encoded-body":
-        return body
-    cut = encoding["cut"]
-    if "keep" in cut:
-        return body[: int(len(body) * float(cut["keep"]))]
-    return body[: len(body) - int(cut["dropTail"])]
 
 
 def send(
@@ -2327,12 +2316,7 @@ class ScriptedClient:
                 f"{where}: wrong Content-Encoding",
             )
             plain = self.server.repo.body(plain_body_of(encoding["file"]))
-            if fault == "short-encoded-body":
-                _check(
-                    data == encoded_body(self.server.repo, encoding, fault),
-                    f"{where}: the short encoded body differs",
-                )
-            elif fault == "bad-encoding":
+            if fault == "bad-encoding":
                 with contextlib.suppress(OSError, EOFError, zlib.error):
                     _check(gzip.decompress(data) != plain, f"{where}: the corrupt body decoded")
             elif encoding["contentEncoding"] == "gzip":

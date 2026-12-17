@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "idempotency/start-search-timeouts",
   "title": "startSearch that times out on every attempt raises SearchOutcomeUnknownError, never ApiTimeoutError",
-  "description": "A POST cut by its own time-to-headers limit may have created the search, so the call retries with the same key and ends in SearchOutcomeUnknownError. In process, the runner's transport seam advances the virtual clock by each attempt's limit (30 s).",
+  "description": "A POST cut by its own time-to-headers limit may have created the search, so the call retries with the same key and ends in SearchOutcomeUnknownError. In process, the runner's transport seam advances the virtual clock by each attempt's limit (130 s).",
   "contract": ["2.6", "2.7", "2.8"],
   "tags": ["synthetic", "in-process"],
   "provenance": {
@@ -34,7 +34,7 @@
           }
         },
         "window": [0, 0.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -57,8 +57,8 @@
             "async": true
           }
         },
-        "window": [30.5, 30.51],
-        "timeToHeaders": 30,
+        "window": [130.5, 130.51],
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -82,8 +82,8 @@
             "async": true
           }
         },
-        "window": [61.5, 61.51],
-        "timeToHeaders": 30,
+        "window": [261.5, 261.51],
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -127,13 +127,13 @@
       }
     },
     "elapsed": {
-      "min": 91.5,
-      "max": 91.55
+      "min": 391.5,
+      "max": 391.55
     }
   },
   "cases": {
     "three-timeouts": {
-      "description": "Every attempt times out at the 30 s limit: the retries wait 0.5 s then 1 s, and the call ends in SearchOutcomeUnknownError, not ApiTimeoutError.",
+      "description": "Every attempt times out at the 130 s limit: the retries wait 0.5 s then 1 s, and the call ends in SearchOutcomeUnknownError, not ApiTimeoutError.",
       "exchanges": [
         {
           "id": "x1",
@@ -148,7 +148,7 @@
               }
             },
             "window": [0, 0.01],
-            "timeToHeaders": 30,
+            "timeToHeaders": 130,
             "headers": {
               "required": {
                 "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -171,8 +171,8 @@
                 "async": true
               }
             },
-            "window": [30.5, 30.51],
-            "timeToHeaders": 30,
+            "window": [130.5, 130.51],
+            "timeToHeaders": 130,
             "headers": {
               "required": {
                 "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -196,8 +196,8 @@
                 "async": true
               }
             },
-            "window": [61.5, 61.51],
-            "timeToHeaders": 30,
+            "window": [261.5, 261.51],
+            "timeToHeaders": 130,
             "headers": {
               "required": {
                 "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -241,8 +241,8 @@
           }
         },
         "elapsed": {
-          "min": 91.5,
-          "max": 91.55
+          "min": 391.5,
+          "max": 391.55
         }
       }
     }

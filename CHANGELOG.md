@@ -1,8 +1,37 @@
 # Changelog
 
 Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Each
-release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
-and corrections (a minor release, "Versions") start with **Correction:**.
+release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"); breaking entries start with **Breaking:**.
+Changes collect under `## [Unreleased]` and a release commit turns that section into the tag's entry. Planned SDK
+releases are in [RELEASES.md](RELEASES.md).
+
+## [Unreleased]
+
+### Added
+
+- Scenarios `wire/slow-headers-body-inactivity` (headers delayed past a small `bodyInactivityLimit` in real time succeed), `logging/throwing-logger` (a throwing logger after a created search loses neither the search nor its key) and `options/per-call-overrides` (per-call `requestTimeout`, `maxRetries` and `maxRetryWait`), plus the `client.seams.logger` schema seam (`throwing`).
+- The `tracing` Rust feature and the `resend_start` Rust helper, with `client` and `native-tls` Rust features and the re-exported `reqwest` type.
+- TypeScript `dangerouslyAllowBrowser`, the .NET `RequestOptions` object for per-call overrides, and the native logger types: PHP PSR-3 `LoggerInterface` or callable, Python `logging.Logger`/`LoggerAdapter` or callable, .NET `ILogger`, Go `*slog.Logger`.
+- `RELEASES.md` with the planned SDK releases and the contract's latest-pin rule.
+
+### Changed
+
+- **Breaking:** `requestTimeout` is a total per-attempt timeout (connect, response headers and body) applied to every operation; its default is 130 s for every operation (it replaces the 30 s default for non-synchronous requests).
+- **Breaking:** `bodyInactivityLimit` (30 s) applies only after the response headers arrive, to gaps between body bytes; it must never be a stack read timeout or idle timeout that also covers the wait for headers. The HTTP stack handles compression framing, including a truncated compressed stream; the dedicated rule and `wire/compressed-body-short` are removed.
+- **Breaking:** the default `webhookMaxBodyBytes` cap is 32 MiB (33554432), not 1 GiB.
+- **Breaking:** the logger option takes each language's native logger at debug level, one diagnostic per attempt, retry or response, with no API or webhook keys, request or response bodies, or full header maps; the SDK catches and drops logger exceptions. Rust removes its bespoke logger option and emits `tracing` debug events behind the `tracing` feature.
+- **Breaking:** .NET per-call overrides are a `RequestOptions` object (`WaitTimeout`, `RequestTimeout`, `MaxRetries`, `MaxRetryWait`) passed before the `CancellationToken`, which stays last. Rust's `http_client` takes a `reqwest::ClientBuilder` and the SDK applies `Policy::none()` and its own timeout. Go's `WaitOption` and `RequestOption` stay distinct.
+- **Breaking:** `Retry-After` seconds parse with the language's standard integer parser; overflow, malformed input and non-integers are unparsable (backoff), and the 400-digit and year-9999 cases are removed. Webhook tolerance uses whole-second clocks and timestamps and remains inclusive and symmetric.
+- **Breaking:** the synthetic rules and cases for a late-returning sleep, `errors/method-not-allowed-with-allow`, `timestamp-plus-sign`, the signing-key U+001C/BOM wording and the comma-joined webhook header are removed. The realism bar is stated in CONTRACT.md and CONTRIBUTING.md.
+- Webhook out-of-window messages and enum docs no longer call the request authentic, since tolerance is checked before the HMAC.
+- CONTRACT.md documents the latest-pin rule for `ci/release/release.py` and no longer carries the empty generated "Message templates" and "Call forms" sections or the "no public reqwest type" and "no options in v1" notes.
+
+### Removed
+
+- `wire/compressed-body-short`, `helpers/verify-webhook-clock-fraction`, `errors/method-not-allowed-with-allow`, `idempotency/conflict-sleep-returns-late-perform-search`, `idempotency/conflict-sleep-returns-late-start-search`, and webhook vectors `tolerance-299-5-past`, `tolerance-300-4-past`, `tolerance-300-4-future`, `tolerance-300-5-past` and `timestamp-plus-sign`.
+- The `short-encoded-body` fault and `encoding.cut` from the scenario schema, the mock server, `tools/common.py` and `faults/post-undecodable-2xx-then-replay`.
+- The `clock.sleepOverrun` scenario seam.
+- `contract/errors.json` message-template and call-form notes.
 
 ## [contract-v6.0.0] - 2026-12-17
 

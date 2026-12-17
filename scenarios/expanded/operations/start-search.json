@@ -55,7 +55,7 @@
           }
         },
         "window": [0, 0.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Accept": "application/json",

@@ -56,7 +56,7 @@
           }
         },
         "window": [0, 0.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Accept": "application/json",
@@ -111,7 +111,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [5, 5.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "body": null,
         "headers": {
           "required": {
@@ -162,7 +162,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [15, 15.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "body": null,
         "headers": {
           "required": {
@@ -213,7 +213,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [35, 35.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "body": null,
         "headers": {
           "required": {
@@ -264,7 +264,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [75, 75.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "body": null,
         "headers": {
           "required": {
@@ -315,7 +315,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [135, 135.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "body": null,
         "headers": {
           "required": {

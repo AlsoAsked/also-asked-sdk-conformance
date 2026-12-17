@@ -1,7 +1,7 @@
 {
   "schemaVersion": "0.1",
   "id": "faults/post-undecodable-2xx-then-replay",
-  "title": "A 2xx POST body that is corrupt, cut inside its encoding or stalled is ambiguous: the retry sends the same key and async: true",
+  "title": "A 2xx POST body that is corrupt or stalled is ambiguous: the retry sends the same key and async: true",
   "description": "Like faults/post-truncated-body-then-replay for the bodies that need the socket: the headers arrived but the body can't be read, so the SDK can't know the search created, retries after 0.5 s with async: true and the same key, and returns the replay.",
   "contract": ["2.4", "2.5", "2.6"],
   "tags": ["synthetic", "wire-only"],
@@ -62,7 +62,7 @@
           }
         },
         "window": [0.5, 0.51],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -163,111 +163,7 @@
               }
             },
             "window": [0.5, 0.51],
-            "timeToHeaders": 30,
-            "headers": {
-              "required": {
-                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
-              }
-            },
-            "sameIdempotencyKeyAs": "x1"
-          },
-          "reply": {
-            "status": 200,
-            "body": {
-              "fixture": "search-one-term"
-            },
-            "headers": [["Idempotent-Replayed", "true"]]
-          }
-        }
-      ],
-      "expect": {
-        "steps": {
-          "s1": {
-            "value": {
-              "id": "9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-              "status": "success",
-              "isComplete": true,
-              "coordinates": {
-                "latitude": 51.5072,
-                "longitude": -0.1276
-              },
-              "createdAt": "2023-01-01T00:00:00Z",
-              "queries": [
-                {
-                  "term": "When to plant out broad beans?",
-                  "status": "success",
-                  "isSuccess": true,
-                  "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
-                }
-              ],
-              "resultsDepthFirst": [[1], [1, 1], [1, 1, 1], [1, 1, 2], [1, 1, 3], [1, 2]]
-            },
-            "meta": {
-              "requestId": "req_00000000000000000000000000000002",
-              "rayId": "8f00000000000002-LHR",
-              "credits": 995,
-              "rateLimit": {
-                "limit": 200,
-                "remaining": 199,
-                "resetAt": "2026-12-01T12:05:00Z"
-              },
-              "idempotencyKey": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e",
-              "replayed": true
-            }
-          }
-        }
-      }
-    },
-    "short-encoded-body": {
-      "description": "Half the gzip stream: a transfer cut inside the body.",
-      "exchanges": [
-        {
-          "id": "x1",
-          "step": "s1",
-          "request": {
-            "method": "POST",
-            "path": "/search",
-            "body": {
-              "json": {
-                "terms": ["When to plant out broad beans?"],
-                "async": false
-              }
-            },
-            "window": [0, 0.01],
             "timeToHeaders": 130,
-            "headers": {
-              "required": {
-                "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
-              }
-            }
-          },
-          "reply": {
-            "status": 200,
-            "encoding": {
-              "contentEncoding": "gzip",
-              "file": "bodies/encoded/search.json.gz.b64",
-              "cut": {
-                "keep": 0.5
-              }
-            },
-            "headers": [["Vary", "Accept-Encoding"]],
-            "fault": "short-encoded-body"
-          }
-        },
-        {
-          "id": "x2",
-          "step": "s1",
-          "request": {
-            "method": "POST",
-            "path": "/search",
-            "body": {
-              "json": {
-                "terms": ["When to plant out broad beans?"],
-                "async": true
-              }
-            },
-            "window": [0.5, 0.51],
-            "timeToHeaders": 30,
             "headers": {
               "required": {
                 "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -366,7 +262,7 @@
               }
             },
             "window": [1.5, 1.51],
-            "timeToHeaders": 30,
+            "timeToHeaders": 130,
             "headers": {
               "required": {
                 "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"

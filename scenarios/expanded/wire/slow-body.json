@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "wire/slow-body",
   "title": "A body gap longer than the inactivity limit gives ApiTimeoutError",
-  "description": "The body inactivity limit is set to 1 s through the internal seam, mapping to the stack's read or idle timeout; the server pauses 2 s halfway through the body.",
+  "description": "The body inactivity limit is 1 s from the internal seam and applies only after the response headers arrive; the server pauses 2 s halfway through the body. The limit bounds each gap between body bytes.",
   "contract": ["2.6", "2.15"],
   "tags": ["synthetic", "wire-only"],
   "provenance": {

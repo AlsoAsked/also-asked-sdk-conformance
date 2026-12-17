@@ -51,6 +51,7 @@ NAME_GROUPS = (
             "option.fetch",
             "option.http",
             "option.logger",
+            "option.dangerouslyAllowBrowser",
             "option.user",
         ),
     ),
@@ -74,6 +75,7 @@ NAME_GROUPS = (
             "type.PerformSearchRequest",
             "type.StartSearchRequest",
             "type.WaitForSearchRequest",
+            "type.RequestOptions",
         ),
     ),
     (
@@ -269,9 +271,7 @@ def render_errors(errors: dict[str, Any]) -> str:
             "#### Messages for untyped responses\n\n"
             + table(["Shape", "Match", "What the message says"], untyped),
             "#### Message rules\n\n" + rules,
-            "#### Message templates\n\n" + cell(errors["templatesNote"]),
             "#### Placeholders\n\n" + table(["Placeholder", "Filled with"], placeholders),
-            "#### Call forms\n\n" + cell(errors["callFormsNote"]),
         ]
     )
 
@@ -372,7 +372,9 @@ def blocking_times(defaults: dict[str, Any]) -> list[tuple[str, float]]:
             options["maxRetryWait"]["default"] + limits["retryAfterJitter"][1]
         ),
     }
-    other, sync = timeout["other"], timeout["synchronousPerformSearchPost"]
+    other = sync = float(timeout) if not isinstance(timeout, dict) else timeout["other"]
+    if isinstance(timeout, dict):
+        sync = timeout["synchronousPerformSearchPost"]
     read = worst_time_to_headers(other, other, attempts, **bounds)
     return [
         ("getAccount, listSearches, getSearch, deleteSearch", read),
@@ -390,10 +392,9 @@ def render_blocking(defaults: dict[str, Any]) -> str:
     ]
     return (
         table(["Operation", "Worst case to the last response headers, defaults"], rows)
-        + "\n\nReading a large body adds time beyond the response headers: the body inactivity "
-        "limit bounds each gap without bytes, and the stack's native request timeout and a "
-        "deadline (the native one, or the `deadline` option) bound the attempt and call as the "
-        "SDK's docs page states."
+        + "\n\nA large body is bounded by the per-attempt `requestTimeout` (which covers the body "
+        "too), the body inactivity limit for each gap without bytes, and a deadline where the "
+        "language has one; the attempt's own timeout and the SDK's docs page state the details."
     )
 
 

@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "requests/default-timeouts",
-  "title": "Under the defaults a synchronous POST /search gets 130 s to headers and every other request 30 s",
-  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\" and defaults.json requestTimeout: with requestTimeout unset, a synchronous POST /search (a one-term performSearch, async false) gets 130 s to the response headers, above the 90 s server wait and Cloudflare's 125 s, and every other request 30 s: getAccount, the async POST of a multi-term performSearch, and its poll. The runner builds the client through the public constructor with no options and passes no default itself (CONTRACT.md, \"Runners\"), so a constructor whose own default drifted fails here. timeToHeaders is the limit the runner reads from its transport seam for each attempt. faults/reset-after-write-replay covers the retry after an ambiguous synchronous attempt, which is async and gets 30 s.",
+  "title": "Under the defaults every request attempt gets 130 s to the response headers",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\" and defaults.json requestTimeout: with requestTimeout unset, every request attempt gets 130 s in total, covering the response headers and the body: getAccount, the synchronous POST /search of a one-term performSearch (async false), the async POST of a multi-term performSearch and its poll. The runner builds the client through the public constructor with no options and passes no default itself (CONTRACT.md, \"Runners\"), so a constructor whose own default drifted fails here. timeToHeaders is the limit the runner reads from its transport seam for each attempt. faults/reset-after-write-replay covers the retry after an ambiguous synchronous attempt, which is async and also gets 130 s.",
   "contract": ["2.6", "2.15"],
   "tags": ["synthetic"],
   "provenance": {
@@ -43,7 +43,7 @@
         "path": "/account",
         "query": {},
         "window": [0, 0.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 200,
@@ -96,7 +96,7 @@
           }
         },
         "window": [0, 0.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Idempotency-Key": "7c1e9a4b-3d2f-4e8a-b6c5-0f1a2b3c4d5e"
@@ -118,7 +118,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [5, 5.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 200,

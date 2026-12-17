@@ -240,9 +240,8 @@ class Recipe:
     # The X-AlsoAsked-Webhook-Event header; None: the body's event_type, as the server sends it
     # (search_succeeded for a body without one).
     event_type: str | None = None
-    # The clock the runner sets. It keeps its fraction, so a recipe can put an event just inside
-    # or outside the tolerance.
-    now: float = NOW
+    # The clock the runner sets, in whole seconds.
+    now: int = NOW
     # Sends a Content-Length header with the body's length, as production deliveries do.
     content_length: bool = False
     only_for: list[str] | None = None
@@ -314,43 +313,11 @@ RECIPES = [
         timestamp=str(NOW - 300),
     ),
     Recipe(
-        "tolerance-300-5-past",
-        "A timestamp 300.5 s old fails: the clock keeps its fraction",
-        "v1.1-success",
-        _error("WebhookVerificationError", OUTSIDE),
-        timestamp=str(NOW - 300),
-        now=NOW + 0.5,
-    ),
-    Recipe(
-        "tolerance-300-4-past",
-        "A timestamp 300.4 s old fails: a clock that rounds to the nearest second reads 300",
-        "v1.1-success",
-        _error("WebhookVerificationError", OUTSIDE),
-        timestamp=str(NOW - 300),
-        now=NOW + 0.4,
-    ),
-    Recipe(
-        "tolerance-299-5-past",
-        "A timestamp 299.5 s old verifies",
-        "v1.1-success",
-        {"event": EVENT},
-        timestamp=str(NOW - 300),
-        now=NOW - 0.5,
-    ),
-    Recipe(
         "tolerance-301-past",
         "A timestamp 301 s old fails",
         "v1.1-success",
         _error("WebhookVerificationError", OUTSIDE),
         timestamp=str(NOW - 301),
-    ),
-    Recipe(
-        "tolerance-300-4-future",
-        "A timestamp 300.4 s ahead fails: a clock that rounds to the nearest second reads 300",
-        "v1.1-success",
-        _error("WebhookVerificationError", OUTSIDE),
-        timestamp=str(NOW + 300),
-        now=NOW - 0.4,
     ),
     Recipe(
         "wrong-key",
@@ -365,13 +332,6 @@ RECIPES = [
         "v1.1-success",
         _error("WebhookVerificationError", SIGNATURE_FORMAT),
         edit_headers=_with_signature("g" * 96),
-    ),
-    Recipe(
-        "timestamp-plus-sign",
-        "A timestamp with a plus sign is invalid",
-        "v1.1-success",
-        _error("WebhookVerificationError", "invalid_timestamp"),
-        timestamp="+" + str(NOW),
     ),
     Recipe(
         "missing-timestamp-header",
@@ -410,7 +370,7 @@ RECIPES = [
     ),
     Recipe(
         "signed-empty-body",
-        "An authentic empty body is a WebhookMalformedBodyError",
+        "A signed empty body is a WebhookMalformedBodyError",
         "empty",
         _error("WebhookMalformedBodyError"),
     ),

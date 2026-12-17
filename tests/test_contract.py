@@ -15,15 +15,16 @@ DEFAULTS = load_json(ROOT / "contract" / "defaults.json")
 class BlockingTimesTest(unittest.TestCase):
     def test_the_defaults(self) -> None:
         times = dict(contract.blocking_times(DEFAULTS))
-        self.assertEqual(times["getAccount, listSearches, getSearch, deleteSearch"], 152)
-        self.assertEqual(times["performSearch, one term (POST)"], 252)
+        self.assertEqual(times["getAccount, listSearches, getSearch, deleteSearch"], 406)
+        self.assertEqual(times["startSearch (POST)"], 421)
+        self.assertEqual(times["performSearch, one term (POST)"], 406)
 
     def test_every_attempt_ordering_counts(self) -> None:
         defaults = copy.deepcopy(DEFAULTS)
         next(o for o in defaults["options"] if o["name"] == "maxRetryWait")["default"] = 0
         times = dict(contract.blocking_times(defaults))
-        # A synchronous POST that times out, then two async attempts that time out: 138 + 38 + 30.
-        self.assertEqual(times["performSearch, one term (POST)"], 206)
+        # Three attempts that each time out at 130 s with 0.5 s and 1 s backoff: 138 + 138 + 130.
+        self.assertEqual(times["performSearch, one term (POST)"], 406)
 
 
 class CellTest(unittest.TestCase):

@@ -57,7 +57,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [65, 65.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 200,
@@ -75,7 +75,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [77, 77.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 200,

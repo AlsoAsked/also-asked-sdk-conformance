@@ -42,7 +42,7 @@
         "path": "/account",
         "query": {},
         "window": [0, 0.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "body": null,
         "headers": {
           "required": {

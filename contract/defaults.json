@@ -1,5 +1,5 @@
 {
-  "$comment": "Defaults and limits. Source of truth: CONTRACT.md's options and defaults tables are generated from this file. Values marked proposed are recommendations awaiting the owner's review; the others are stated in the plan.",
+  "$comment": "Defaults and limits. Source of truth: CONTRACT.md's options and defaults tables are generated from this file. Values marked proposed are recommendations awaiting the owner's review.",
   "durationUnits": {
     "php": "seconds (int|float)",
     "typescript": "milliseconds (number)",
@@ -12,12 +12,9 @@
     {
       "name": "requestTimeout",
       "type": "duration",
-      "default": {
-        "synchronousPerformSearchPost": 130,
-        "other": 30
-      },
+      "default": 130,
       "unit": "s",
-      "meaning": "Per attempt; maps to the HTTP stack's native timeout. When set, it applies to every request. The remaining waitTimeout (except on the first attempt of waitForSearch's first GET) and deadline cap it."
+      "meaning": "Total per attempt for every operation (connect, response headers and body); maps to the HTTP stack's native request timeout. When set, it applies to every request. The remaining waitTimeout (except on the first attempt of waitForSearch's first GET) and deadline cap it."
     },
     {
       "name": "maxRetries",
@@ -117,7 +114,7 @@
       "name": "bodyInactivityLimit",
       "value": 30,
       "unit": "s",
-      "meaning": "Time without receiving body bytes before the read fails with ApiTimeoutError; maps to the stack's read or idle timeout where it has one."
+      "meaning": "Time without receiving body bytes after the response headers arrive before the read fails with ApiTimeoutError; never covers the wait for headers and must not be a stack read timeout that includes them."
     },
     {
       "name": "serverSynchronousWait",
@@ -151,9 +148,9 @@
     },
     {
       "name": "webhookMaxBodyBytes",
-      "value": 1073741824,
+      "value": 33554432,
       "unit": "bytes",
-      "meaning": "Body cap of the webhook stream and request forms (1 GiB); the raw-bytes form has none."
+      "meaning": "Body cap of the webhook stream and request forms (32 MiB); the raw-bytes form has none."
     },
     {
       "name": "webhookTolerance",

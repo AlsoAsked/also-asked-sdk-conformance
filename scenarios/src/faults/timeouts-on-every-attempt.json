@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "faults/timeouts-on-every-attempt",
   "title": "A GET or DELETE that times out on every attempt raises ApiTimeoutError after three attempts, with no metadata",
-  "description": "getSearch, listSearches and deleteSearch each time out at their 30 s limit three times (backoff 0.5 s then 1 s) and raise ApiTimeoutError: retryable, three attempts and no response metadata. In process, the runner's transport seam advances the virtual clock by each attempt's limit.",
+  "description": "getSearch, listSearches and deleteSearch each time out at their 130 s limit three times (backoff 0.5 s then 1 s) and raise ApiTimeoutError: retryable, three attempts and no response metadata. In process, the runner's transport seam advances the virtual clock by each attempt's limit.",
   "contract": ["2.4", "2.5", "2.6"],
   "tags": ["synthetic", "in-process"],
   "provenance": {
@@ -39,7 +39,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "window": [0, 0.01],
         "query": {},
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "fault": "timeout"
@@ -51,9 +51,9 @@
       "request": {
         "method": "GET",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-        "window": [30.5, 30.51],
+        "window": [130.5, 130.51],
         "query": {},
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "fault": "timeout"
@@ -65,9 +65,9 @@
       "request": {
         "method": "GET",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-        "window": [61.5, 61.51],
+        "window": [261.5, 261.51],
         "query": {},
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "fault": "timeout"
@@ -79,9 +79,9 @@
       "request": {
         "method": "GET",
         "path": "/search",
-        "window": [91.5, 91.51],
+        "window": [391.5, 391.51],
         "query": {},
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "fault": "timeout"
@@ -93,9 +93,9 @@
       "request": {
         "method": "GET",
         "path": "/search",
-        "window": [122.0, 122.01],
+        "window": [522.0, 522.01],
         "query": {},
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "fault": "timeout"
@@ -107,9 +107,9 @@
       "request": {
         "method": "GET",
         "path": "/search",
-        "window": [153.0, 153.01],
+        "window": [653.0, 653.01],
         "query": {},
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "fault": "timeout"
@@ -121,8 +121,8 @@
       "request": {
         "method": "DELETE",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-        "window": [183.0, 183.01],
-        "timeToHeaders": 30
+        "window": [783.0, 783.01],
+        "timeToHeaders": 130
       },
       "reply": {
         "fault": "timeout"
@@ -134,8 +134,8 @@
       "request": {
         "method": "DELETE",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-        "window": [213.5, 213.51],
-        "timeToHeaders": 30
+        "window": [913.5, 913.51],
+        "timeToHeaders": 130
       },
       "reply": {
         "fault": "timeout"
@@ -147,8 +147,8 @@
       "request": {
         "method": "DELETE",
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
-        "window": [244.5, 244.51],
-        "timeToHeaders": 30
+        "window": [1044.5, 1044.51],
+        "timeToHeaders": 130
       },
       "reply": {
         "fault": "timeout"
@@ -192,8 +192,8 @@
       }
     },
     "elapsed": {
-      "min": 274.5,
-      "max": 274.55
+      "min": 1174.5,
+      "max": 1174.55
     }
   }
 }

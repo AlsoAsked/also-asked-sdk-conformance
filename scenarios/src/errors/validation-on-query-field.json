@@ -29,7 +29,7 @@
           "count": "101"
         },
         "window": [0, 0.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 422,

@@ -78,7 +78,7 @@ OPTION_MEANINGS = {
     ),
     "option.baseUrl": "Another server for the requests, for example a mock server.",
     "option.requestTimeout": (
-        "How long each request attempt may take, as the SDK's HTTP client applies it."
+        "How long each request attempt may take, including the response headers and body."
     ),
     "option.maxRetries": (
         "How many times to send a request again after no response, a `5xx` status code, or a "
@@ -313,9 +313,13 @@ def render_options(data: dict[str, Any], lang: str) -> str:
             default = special[row_id]
         elif row_id == "option.requestTimeout":
             value = defaults[key]
-            other = duration(value["other"], lang)
-            sync = duration(value["synchronousPerformSearchPost"], lang)
-            default = f"{other}, or {sync} for {perform} with one term"
+            default = (
+                f"{duration(value['other'], lang)}, or "
+                f"{duration(value['synchronousPerformSearchPost'], lang)} "
+                f"for {perform} with one term"
+                if isinstance(value, dict)
+                else duration(value, lang)
+            )
         elif row_id in DURATION_OPTIONS:
             default = duration(defaults[key], lang)
         else:

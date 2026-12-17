@@ -580,7 +580,7 @@
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
             "window": [5, 5.01],
-            "timeToHeaders": 30
+            "timeToHeaders": 130
           },
           "reply": {
             "fault": "timeout"
@@ -594,7 +594,7 @@
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
             "window": [35.5, 35.51],
-            "timeToHeaders": 30
+            "timeToHeaders": 130
           },
           "reply": {
             "fault": "timeout"
@@ -608,7 +608,7 @@
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
             "window": [66.5, 66.51],
-            "timeToHeaders": 30
+            "timeToHeaders": 130
           },
           "reply": {
             "fault": "timeout"
@@ -622,7 +622,7 @@
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
             "window": [96.5, 96.51],
-            "timeToHeaders": 30
+            "timeToHeaders": 130
           },
           "reply": {
             "fault": "timeout"
@@ -636,7 +636,7 @@
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
             "window": [127, 127.01],
-            "timeToHeaders": 30
+            "timeToHeaders": 130
           },
           "reply": {
             "fault": "timeout"
@@ -650,7 +650,7 @@
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
             "window": [158, 158.01],
-            "timeToHeaders": 30
+            "timeToHeaders": 130
           },
           "reply": {
             "fault": "timeout"

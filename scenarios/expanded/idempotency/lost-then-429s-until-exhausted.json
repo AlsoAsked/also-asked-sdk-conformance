@@ -84,7 +84,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [0.5, 0.51],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Accept": "application/json",
@@ -136,7 +136,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [3.5, 3.51],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Accept": "application/json",

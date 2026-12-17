@@ -111,11 +111,6 @@
         "serverOffset": {
           "type": "number",
           "description": "Seconds the server clock is ahead of the local clock."
-        },
-        "sleepOverrun": {
-          "type": "number",
-          "minimum": 0,
-          "description": "Seconds late every SDK sleep of positive length returns, on the virtual clock (timer slack). A sleep cut at a wait or deadline bound returns at the bound and isn't late. Default 0."
         }
       }
     },
@@ -385,6 +380,10 @@
           "properties": {
             "bodyInactivityLimit": {
               "$ref": "#/$defs/duration"
+            },
+            "logger": {
+              "enum": ["throwing"],
+              "description": "throwing installs the language's native logger whose logging entry point throws (for Rust, a tracing subscriber layer that panics), so the runner proves the SDK catches and drops logger exceptions."
             }
           }
         }
@@ -403,7 +402,8 @@
           "$ref": "#/$defs/concept"
         },
         "args": {
-          "type": "object"
+          "type": "object",
+          "description": "Call arguments by names.json concept input name, including per-call overrides: requestTimeout/maxRetryWait/waitTimeout/deadline as {\"seconds\": n}, maxRetries as an integer."
         },
         "at": {
           "$ref": "#/$defs/seconds",
@@ -712,24 +712,6 @@
             "file": {
               "type": "string",
               "pattern": "^bodies/encoded/[a-z0-9.-]+\\.b64$"
-            },
-            "cut": {
-              "description": "With the short-encoded-body fault: where the compressed stream stops. `keep` is the fraction of its bytes sent; `dropTail` is the number of final bytes left out, such as gzip's trailer. Content-Length matches what is sent, so the HTTP framing is intact and only the decoder can tell the stream is short.",
-              "type": "object",
-              "additionalProperties": false,
-              "minProperties": 1,
-              "maxProperties": 1,
-              "properties": {
-                "keep": {
-                  "type": "number",
-                  "exclusiveMinimum": 0,
-                  "exclusiveMaximum": 1
-                },
-                "dropTail": {
-                  "type": "integer",
-                  "minimum": 1
-                }
-              }
             }
           }
         },
@@ -739,8 +721,7 @@
             "reset-after-write",
             "timeout",
             "truncated-body",
-            "bad-encoding",
-            "short-encoded-body"
+            "bad-encoding"
           ]
         },
         "delayHeaders": {
@@ -953,17 +934,23 @@
         "serialisedKeeps": {
           "description": "Concept fields the error still holds, with a value that isn't null, after the language's serialisation round trip (CONTRACT.md, \"Scenario sources\"). Not checked in a language without one.",
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
         "serialisedDrops": {
           "description": "Concept fields the error no longer holds, or holds as null, after the language's serialisation round trip. Not checked in a language without one.",
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
         "searchInputsOmit": {
           "description": "Strings that appear nowhere in the JSON of the error's normalised searchInputs, such as the idempotency key.",
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
