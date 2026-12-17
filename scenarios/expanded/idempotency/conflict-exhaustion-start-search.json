@@ -48,7 +48,7 @@
           }
         },
         "window": [0, 0.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Accept": "application/json",
@@ -101,7 +101,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [1.5, 1.51],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Accept": "application/json",
@@ -154,7 +154,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [4, 4.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Accept": "application/json",
@@ -207,7 +207,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [8.5, 8.51],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Accept": "application/json",

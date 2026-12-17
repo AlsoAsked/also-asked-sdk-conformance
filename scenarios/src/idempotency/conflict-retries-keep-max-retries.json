@@ -66,7 +66,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [1, 1.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -98,7 +98,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [3, 3.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -123,7 +123,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [3.5, 3.51],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"

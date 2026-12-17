@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "idempotency/undecodable-2xx-after-ambiguous",
   "title": "A complete 2xx POST /search body that doesn't decode, after a lost response, is UnexpectedResponseError with the key",
-  "description": "Triage B14: the first POST's response is lost (ambiguous), so the retry 0.5 s later (backoff, random 0) sends async: true with the same key. It gets a complete 200 whose search has no id, which doesn't decode. The outcome rule of CONTRACT.md, \"Retries, timeouts and deadlines\", covers a POST that ended without a 2xx, so this is an UnexpectedResponseError, never retried, not a SearchOutcomeUnknownError; it carries the key, and its message gives the safe resend with the SDK's own names because the search may exist under the key.",
+  "description": "the first POST's response is lost (ambiguous), so the retry 0.5 s later (backoff, random 0) sends async: true with the same key. It gets a complete 200 whose search has no id, which doesn't decode. The outcome rule of CONTRACT.md, \"Retries, timeouts and deadlines\", covers a POST that ended without a 2xx, so this is an UnexpectedResponseError, never retried, not a SearchOutcomeUnknownError; it carries the key, and its message gives the safe resend with the SDK's own names because the search may exist under the key.",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
@@ -84,7 +84,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [0.5, 0.51],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Accept": "application/json",

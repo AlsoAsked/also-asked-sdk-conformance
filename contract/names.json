@@ -112,7 +112,7 @@
       "constructor": "new AlsoAskedClient(apiKey, options)",
       "clientOptions": "AlsoAskedClientOptions (settable properties, copied at construction)",
       "searchOptions": "SearchOptions (settable properties, copied per call)",
-      "callOptions": "parameters (waitTimeout, cancellationToken, requestTimeout, maxRetries, maxRetryWait)",
+      "callOptions": "a RequestOptions object (WaitTimeout, RequestTimeout, MaxRetries, MaxRetryWait), with the CancellationToken last",
       "errors": "exceptions extending AlsoAskedException",
       "localeConstants": "Language.ZhCN",
       "webhookHelpers": "static Webhooks.Verify() and Webhooks.VerifyAsync()",
@@ -547,7 +547,8 @@
         "rust": {
           "symbol": "http_client",
           "kind": "method",
-          "owner": "type.ClientBuilder"
+          "owner": "type.ClientBuilder",
+          "note": "takes a reqwest::ClientBuilder; the SDK applies Policy::none() and its own timeouts"
         },
         "go": {
           "symbol": "alsoasked.WithHTTPClient",
@@ -556,7 +557,7 @@
           "note": "returns a ClientOption"
         }
       },
-      "note": "The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust reqwest::Client, Go *http.Client."
+      "note": "The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust reqwest::ClientBuilder (reqwest is re-exported), Go *http.Client."
     },
     {
       "id": "option.fetch",
@@ -570,6 +571,21 @@
         }
       },
       "note": "TypeScript alias of option.httpClient; both are accepted and passing both is a ConfigurationError."
+    },
+    {
+      "id": "option.dangerouslyAllowBrowser",
+      "kind": "client option",
+      "section": "2.2",
+      "owner": "ctor.new",
+      "cells": {
+        "typescript": {
+          "symbol": "dangerouslyAllowBrowser",
+          "kind": "property",
+          "owner": "type.ClientOptions",
+          "note": "boolean"
+        }
+      },
+      "note": "TypeScript only: allows the client where the browser guard detects a browser-like environment (for example jsdom or happy-dom in tests); the guard's ConfigurationError names the option. Default false."
     },
     {
       "id": "option.userAgentSuffix",
@@ -618,36 +634,35 @@
         "php": {
           "symbol": "logger",
           "kind": "named argument",
-          "alsoOwners": ["ctor.fromEnv"]
+          "alsoOwners": ["ctor.fromEnv"],
+          "note": "a PSR-3 LoggerInterface or callable"
         },
         "typescript": {
           "symbol": "logger",
           "kind": "property",
-          "owner": "type.ClientOptions"
+          "owner": "type.ClientOptions",
+          "note": "callback"
         },
         "dotnet": {
           "symbol": "Logger",
           "kind": "property",
-          "owner": "type.ClientOptions"
+          "owner": "type.ClientOptions",
+          "note": "Microsoft.Extensions.Logging.ILogger"
         },
         "python": {
           "symbol": "logger",
           "kind": "keyword argument",
-          "alsoOwners": ["ctor.fromEnv"]
-        },
-        "rust": {
-          "symbol": "logger",
-          "kind": "method",
-          "owner": "type.ClientBuilder"
+          "alsoOwners": ["ctor.fromEnv"],
+          "note": "logging.Logger or logging.LoggerAdapter, or callable"
         },
         "go": {
           "symbol": "alsoasked.WithLogger",
           "kind": "function",
           "owner": null,
-          "note": "returns a ClientOption"
+          "note": "returns a ClientOption; takes *slog.Logger"
         }
       },
-      "note": "Optional logging hook for human-readable diagnostics; never includes the API key or the webhook signing key. Default: none."
+      "note": "Optional logger: PHP PSR-3 LoggerInterface or callable, Python logging.Logger or LoggerAdapter or callable, .NET ILogger, Go *slog.Logger, TypeScript a callback; Rust emits tracing events behind its feature. Logs at debug level, one diagnostic per attempt, retry or response; never includes the API key, the webhook signing key, request or response bodies, or full header maps. Default: none. The SDK catches and drops logger exceptions."
     },
     {
       "id": "op.getAccount",
@@ -903,6 +918,20 @@
         }
       },
       "note": "Rust only: builds a performSearch request from SearchInputs with the given idempotency key."
+    },
+    {
+      "id": "helper.resendStart",
+      "kind": "method",
+      "section": "2.3",
+      "owner": "type.AlsoAskedClient",
+      "cells": {
+        "rust": {
+          "symbol": "resend_start",
+          "kind": "method",
+          "owner": "type.AlsoAskedClient"
+        }
+      },
+      "note": "Rust only: builds a startSearch request from SearchInputs with the given idempotency key, so resending a startSearch doesn't block for the search."
     },
     {
       "id": "input.terms",
@@ -1222,6 +1251,17 @@
       "note": "Named type where the language needs one (Go, .NET, PHP); TypeScript exports the options type."
     },
     {
+      "id": "type.RequestOptions",
+      "kind": "type",
+      "section": "2.3",
+      "cells": {
+        "dotnet": {
+          "symbol": "AlsoAsked.RequestOptions"
+        }
+      },
+      "note": "The .NET per-call override object (WaitTimeout, RequestTimeout, MaxRetries, MaxRetryWait); every operation takes it before the CancellationToken, which stays last."
+    },
+    {
       "id": "type.PerformSearchRequest",
       "kind": "type",
       "section": "2.1",
@@ -1272,8 +1312,11 @@
           "kind": "option property"
         },
         "dotnet": {
-          "symbol": "waitTimeout",
-          "kind": "parameter"
+          "symbol": "WaitTimeout",
+          "kind": "property",
+          "owner": "type.RequestOptions",
+          "alsoOwners": [],
+          "note": "on the RequestOptions object; performSearch and waitForSearch use it"
         },
         "python": {
           "symbol": "wait_timeout",
@@ -1327,17 +1370,10 @@
           ]
         },
         "dotnet": {
-          "symbol": "requestTimeout",
-          "kind": "parameter",
-          "alsoOwners": [
-            "op.listSearches",
-            "op.getSearch",
-            "op.deleteSearch",
-            "op.performSearch",
-            "op.startSearch",
-            "helper.waitForSearch",
-            "helper.iterateSearches"
-          ]
+          "symbol": "RequestTimeout",
+          "kind": "property",
+          "owner": "type.RequestOptions",
+          "alsoOwners": []
         },
         "python": {
           "symbol": "request_timeout",
@@ -1398,17 +1434,10 @@
           ]
         },
         "dotnet": {
-          "symbol": "maxRetries",
-          "kind": "parameter",
-          "alsoOwners": [
-            "op.listSearches",
-            "op.getSearch",
-            "op.deleteSearch",
-            "op.performSearch",
-            "op.startSearch",
-            "helper.waitForSearch",
-            "helper.iterateSearches"
-          ]
+          "symbol": "MaxRetries",
+          "kind": "property",
+          "owner": "type.RequestOptions",
+          "alsoOwners": []
         },
         "python": {
           "symbol": "max_retries",
@@ -1469,17 +1498,10 @@
           ]
         },
         "dotnet": {
-          "symbol": "maxRetryWait",
-          "kind": "parameter",
-          "alsoOwners": [
-            "op.listSearches",
-            "op.getSearch",
-            "op.deleteSearch",
-            "op.performSearch",
-            "op.startSearch",
-            "helper.waitForSearch",
-            "helper.iterateSearches"
-          ]
+          "symbol": "MaxRetryWait",
+          "kind": "property",
+          "owner": "type.RequestOptions",
+          "alsoOwners": []
         },
         "python": {
           "symbol": "max_retry_wait",
@@ -1531,7 +1553,7 @@
           "note": "pass an AbortSignal, for example AbortSignal.timeout()"
         },
         "dotnet": {
-          "note": "pass a CancellationToken"
+          "note": "pass a CancellationToken last (for example CancellationTokenSource(timeout).Token)"
         },
         "python": {
           "symbol": "deadline",
@@ -1585,14 +1607,15 @@
           "symbol": "cancellationToken",
           "kind": "parameter",
           "alsoOwners": [
-            "op.getAccount",
             "op.listSearches",
             "op.getSearch",
             "op.deleteSearch",
             "op.performSearch",
             "op.startSearch",
+            "helper.waitForSearch",
             "helper.iterateSearches"
-          ]
+          ],
+          "note": "the last parameter, after the RequestOptions object"
         },
         "python": {
           "note": "asyncio task cancellation"
@@ -1624,7 +1647,8 @@
         "go": {
           "symbol": "alsoasked.WaitOption"
         }
-      }
+      },
+      "note": "Go's wait-call option type (`WithWaitTimeout`); distinct from RequestOption, so a wait option doesn't compile on other methods."
     },
     {
       "id": "type.RequestOption",
@@ -1635,7 +1659,7 @@
           "symbol": "alsoasked.RequestOption"
         }
       },
-      "note": "Exported with no options in v1."
+      "note": "Go's per-request call option type (`WithCallRequestTimeout`, `WithCallMaxRetries`, `WithCallMaxRetryWait`); WaitOption is distinct."
     },
     {
       "id": "type.WebhookOption",
@@ -1751,7 +1775,7 @@
           "symbol": "VerifyAsync",
           "kind": "static method",
           "owner": "type.Webhooks",
-          "signature": "Webhooks.VerifyAsync(Stream body, IEnumerable<KeyValuePair<string, string>> headers, string signingKey, long maxBodyBytes = 1073741824, CancellationToken cancellationToken = default), and a generic overload for multi-valued headers"
+          "signature": "Webhooks.VerifyAsync(Stream body, IEnumerable<KeyValuePair<string, string>> headers, string signingKey, long maxBodyBytes = 33554432, CancellationToken cancellationToken = default), and a generic overload for multi-valued headers"
         },
         "go": {
           "symbol": "alsoasked.VerifyWebhookRequest",
@@ -1780,7 +1804,8 @@
           "owner": null,
           "note": "returns a WebhookOption"
         }
-      }
+      },
+      "note": "Default 33554432 bytes (32 MiB)."
     },
     {
       "id": "type.Webhooks",
@@ -7124,7 +7149,29 @@
           "symbol": "rustls"
         }
       },
-      "note": "Default feature: reqwest over rustls (aws-lc-rs)."
+      "note": "Default feature: TLS for the built-in reqwest client over rustls (aws-lc-rs); not with native-tls."
+    },
+    {
+      "id": "feature.client",
+      "kind": "feature",
+      "section": "2.2",
+      "cells": {
+        "rust": {
+          "symbol": "client"
+        }
+      },
+      "note": "Default feature: the built-in reqwest HTTP client; with it off, inject one through http_client."
+    },
+    {
+      "id": "feature.native-tls",
+      "kind": "feature",
+      "section": "2.2",
+      "cells": {
+        "rust": {
+          "symbol": "native-tls"
+        }
+      },
+      "note": "Feature: TLS for the built-in reqwest client over the platform's native TLS instead of rustls (no aws-lc-sys)."
     },
     {
       "id": "feature.webhooks",
@@ -7136,6 +7183,17 @@
         }
       },
       "note": "Default feature: verify_webhook and alsoasked::testing."
+    },
+    {
+      "id": "feature.tracing",
+      "kind": "feature",
+      "section": "2.2",
+      "cells": {
+        "rust": {
+          "symbol": "tracing"
+        }
+      },
+      "note": "Optional feature: emits tracing debug events and exposes the conformance test seam; logs never include keys, bodies or header maps."
     }
   ]
 }

@@ -1,0 +1,214 @@
+{
+  "schemaVersion": "0.1",
+  "id": "options/per-call-overrides",
+  "title": "Per-call requestTimeout, maxRetries and maxRetryWait override the client options for that call only",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": every operation accepts per-call requestTimeout, maxRetries and maxRetryWait overrides; absent values use client options, and an override applies only to that call, including its retries and polls. The client sets requestTimeout 45 s, maxRetries 2 and maxRetryWait 60 s. s1 calls getAccount with requestTimeout 7.5 s and succeeds, proving the per-call limit (timeToHeaders 7.5 s). s2 calls it without overrides and gets the client's 45 s. s3 overrides maxRetryWait to 0 on a 429 with Retry-After 3 s, so it raises RateLimitError at once instead of sleeping and retrying. s4 overrides maxRetries to 0 on a typed 500, so it raises ServerError after one attempt with no backoff sleep.",
+  "contract": ["2.3", "2.5", "2.6", "2.8"],
+  "tags": ["synthetic"],
+  "provenance": {
+    "kind": "synthetic",
+    "source": "the contract"
+  },
+  "random": [0],
+  "client": {
+    "apiKey": "$sandboxKey",
+    "options": {
+      "environment": "sandbox",
+      "baseUrl": "$mockBaseUrl",
+      "requestTimeout": {
+        "seconds": 45
+      },
+      "maxRetries": 2,
+      "maxRetryWait": {
+        "seconds": 60
+      }
+    }
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "call": "op.getAccount",
+      "args": {
+        "requestTimeout": {
+          "seconds": 7.5
+        }
+      }
+    },
+    {
+      "id": "s2",
+      "call": "op.getAccount"
+    },
+    {
+      "id": "s3",
+      "call": "op.getAccount",
+      "args": {
+        "maxRetryWait": {
+          "seconds": 0
+        }
+      }
+    },
+    {
+      "id": "s4",
+      "call": "op.getAccount",
+      "args": {
+        "maxRetries": 0
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "id": "x1",
+      "step": "s1",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "timeToHeaders": 7.5
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    },
+    {
+      "id": "x2",
+      "step": "s2",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "timeToHeaders": 45
+      },
+      "reply": {
+        "status": 200,
+        "body": {
+          "fixture": "account"
+        }
+      }
+    },
+    {
+      "id": "x3",
+      "step": "s3",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "timeToHeaders": 45
+      },
+      "reply": {
+        "status": 429,
+        "body": {
+          "fixture": "rate-limit-exceeded"
+        },
+        "headers": [["Retry-After", "3"]],
+        "outsideSpec": "The seconds form of Retry-After, which SDKs accept (CONTRACT.md, \"Rate limits\") although the spec documents only the HTTP date."
+      }
+    },
+    {
+      "id": "x4",
+      "step": "s4",
+      "request": {
+        "method": "GET",
+        "path": "/account",
+        "query": {},
+        "window": [0, 0.01],
+        "timeToHeaders": 45
+      },
+      "reply": {
+        "status": 500,
+        "body": {
+          "fixture": "internal-server"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "steps": {
+      "s1": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000001",
+          "rayId": "8f00000000000001-LHR",
+          "credits": 110,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
+        }
+      },
+      "s2": {
+        "value": {
+          "id": "6G8QgoK9ar0E1pB7Rl0LN5mxljdAvBWb"
+        },
+        "meta": {
+          "requestId": "req_00000000000000000000000000000002",
+          "rayId": "8f00000000000002-LHR",
+          "credits": 110,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "replayed": false
+        }
+      },
+      "s3": {
+        "error": {
+          "class": "RateLimitError",
+          "type": "rate_limit_exceeded",
+          "statusCode": 429,
+          "retryable": true,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000003",
+          "requestIds": ["req_00000000000000000000000000000003"],
+          "rayIds": ["8f00000000000003-LHR"],
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 0,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "retryAfter": 3,
+          "present": ["requestId", "rayId", "rateLimit", "retryAfter"],
+          "absent": ["credits"],
+          "secretsAbsent": true,
+          "rayId": "8f00000000000003-LHR"
+        }
+      },
+      "s4": {
+        "error": {
+          "class": "ServerError",
+          "type": "internal_server",
+          "statusCode": 500,
+          "retryable": true,
+          "attempts": 1,
+          "requestId": "req_00000000000000000000000000000004",
+          "requestIds": ["req_00000000000000000000000000000004"],
+          "rayIds": ["8f00000000000004-LHR"],
+          "credits": 995,
+          "rateLimit": {
+            "limit": 200,
+            "remaining": 199,
+            "resetAt": "2026-12-01T12:05:00Z"
+          },
+          "present": ["requestId", "rayId", "credits", "rateLimit"],
+          "absent": ["retryAfter"],
+          "secretsAbsent": true,
+          "rayId": "8f00000000000004-LHR"
+        }
+      }
+    },
+    "elapsed": {
+      "min": 0,
+      "max": 0.05
+    }
+  }
+}

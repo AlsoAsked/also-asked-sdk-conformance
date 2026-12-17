@@ -1,7 +1,5 @@
 """Write the GitHub release body: the CHANGELOG entry unchanged, then hashes and links.
 
-Plan section 4.3.
-
 Usage:
     python3 conformance/ci/release/notes.py --tag v1.0.0 --repo AlsoAsked/also-asked-python \
         --changelog CHANGELOG.md [--sums SHA256SUMS] [--go-sum h1:...] > notes.md

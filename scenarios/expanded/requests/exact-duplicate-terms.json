@@ -48,7 +48,7 @@
         },
         "outsideSpec": "The spec's uniqueItems makes this body invalid; the SDK sends the terms as given, and the server refuses them.",
         "window": [0, 0.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Accept": "application/json",

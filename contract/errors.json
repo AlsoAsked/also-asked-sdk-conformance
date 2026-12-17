@@ -182,7 +182,7 @@
     {
       "name": "ApiTimeoutError",
       "parent": "ApiConnectionError",
-      "chosenWhen": "`requestTimeout`, the body inactivity limit or the deadline expired with no response",
+      "chosenWhen": "`requestTimeout` or the deadline expired with no response, or a body gap after the headers exceeded the body inactivity limit",
       "retryable": true
     },
     {
@@ -220,14 +220,14 @@
     {
       "name": "WebhookVerificationError",
       "parent": "AlsoAskedError",
-      "chosenWhen": "Plan section 2.11, with a `reason`",
+      "chosenWhen": "A webhook verification failure, with a `reason`",
       "retryable": false,
       "fields": ["message", "reason", "retryable"]
     },
     {
       "name": "WebhookMalformedBodyError",
       "parent": "AlsoAskedError",
-      "chosenWhen": "Authentic body that is empty, not a JSON object, undecodable, or created through API v1 (no `event_id`)",
+      "chosenWhen": "A body that is empty, not a JSON object, undecodable, or created through API v1 (no `event_id`)",
       "retryable": false,
       "fields": ["message", "retryable"]
     },
@@ -463,7 +463,7 @@
     "A message identifies the failure and never contains the API key or the webhook signing key.",
     "A typed response's message carries the body's `message` where the body has one; an untyped response's message says what the response was (status, content type, Cloudflare error, or the base URL and method hint).",
     "A typed 429 without a usable `Retry-After` says to wait before retrying; a `RateLimitError` states the wait in whole seconds and never `resetAt`.",
-    "`SearchOutcomeUnknownError` tells the caller the search may have been created and to resend with `performSearch`, the error's key, terms and options (for `startSearch`, the same through `performSearch`); those wording requirements are fields plus a key phrase, not a fixed sentence.",
+    "`SearchOutcomeUnknownError` tells the caller the search may have been created and to resend with `performSearch`, the error's key, terms and options (for `startSearch`, the same through `performSearch`, or in Rust through `resend_start`); those wording requirements are fields plus a key phrase, not a fixed sentence.",
     "An error `performSearch` raises once the search ID is known says the search was created and points to `waitForSearch`; `SearchWaitTimeoutError` and `SearchDeletedError` name the search; an `InvalidArgumentError` message names the argument in the SDK's own spelling; a webhook body without `event_id` says the search was created through API v1.",
     "Times in messages, where present, are RFC 3339 in UTC to the second; an endpoint is the method and path after the base URL, without the query."
   ],
@@ -474,7 +474,5 @@
     "input.idempotencyKey": "the SDK's name for the idempotencyKey input",
     "input.terms": "the SDK's name for the terms input",
     "input.coordinates": "the SDK's name for the coordinates input"
-  },
-  "templatesNote": "None: messages are each SDK's own wording; fields are authoritative and a scenario asserts at most one key phrase.",
-  "callFormsNote": "None: calls in messages use each SDK's own names from names.json; no per-language call form is pinned."
+  }
 }

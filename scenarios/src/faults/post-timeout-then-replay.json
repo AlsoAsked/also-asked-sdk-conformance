@@ -1,8 +1,8 @@
 {
   "schemaVersion": "0.1",
   "id": "faults/post-timeout-then-replay",
-  "title": "A synchronous POST cut by its own 130 s limit is resent with the same key, async: true and the 30 s limit",
-  "description": "The first POST may have created the search, so a timeout is ambiguous like a lost response: the retry after 0.5 s reuses the key, sends async: true and gets the 30 s limit, and the replay is returned (no ApiTimeoutError, no second charge). In process, the runner's transport seam advances the virtual clock by the attempt's limit.",
+  "title": "A synchronous POST cut by its own 130 s limit is resent with the same key, async: true and the 130 s limit",
+  "description": "The first POST may have created the search, so a timeout is ambiguous like a lost response: the retry after 0.5 s reuses the key, sends async: true and gets the 130 s limit, and the replay is returned (no ApiTimeoutError, no second charge). In process, the runner's transport seam advances the virtual clock by the attempt's limit.",
   "contract": ["2.6", "2.7", "2.8"],
   "tags": ["synthetic", "in-process"],
   "provenance": {
@@ -59,7 +59,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [130.5, 130.51],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"

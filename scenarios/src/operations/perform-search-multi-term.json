@@ -42,7 +42,7 @@
           }
         },
         "window": [0, 0.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -64,7 +64,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [5, 5.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 200,
@@ -81,7 +81,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [15, 15.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 200,
@@ -98,7 +98,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [35, 35.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 200,
@@ -115,7 +115,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [75, 75.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 200,
@@ -132,7 +132,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [135, 135.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 200,

@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "requests/empty-terms",
   "title": "An empty terms list is InvalidArgumentError and nothing is sent",
-  "description": "CONTRACT.md, \"Requests\": terms is a non-empty sequence, checked locally, because an empty list builds a request the server can only refuse (interface-footguns#10). performSearch and startSearch each raise InvalidArgumentError naming terms (the SDK's own name for the input) and send nothing. Only the empty list is local: an empty string inside the list is a well-formed request, and its 422 belongs to the server.",
+  "description": "CONTRACT.md, \"Requests\": terms is a non-empty sequence, checked locally, because an empty list builds a request the server can only refuse. performSearch and startSearch each raise InvalidArgumentError naming terms (the SDK's own name for the input) and send nothing. Only the empty list is local: an empty string inside the list is a well-formed request, and its 422 belongs to the server.",
   "contract": ["2.3"],
   "tags": ["local", "synthetic"],
   "provenance": {

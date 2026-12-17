@@ -544,7 +544,7 @@
       }
     },
     "timeouts": {
-      "description": "Every poll attempt times out at its 30 s limit: an ApiTimeoutError, retryable for waitForSearch only.",
+      "description": "Every poll attempt times out at its 130 s limit: an ApiTimeoutError, retryable for waitForSearch only. s1's polls start at 5 s; each retry adds its backoff and 130 s limit, so s2's first GET is at 396.5 s and the call ends at 788 s.",
       "exchanges": [
         {
           "id": "x1",
@@ -580,7 +580,7 @@
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
             "window": [5, 5.01],
-            "timeToHeaders": 30
+            "timeToHeaders": 130
           },
           "reply": {
             "fault": "timeout"
@@ -593,8 +593,8 @@
             "method": "GET",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
-            "window": [35.5, 35.51],
-            "timeToHeaders": 30
+            "window": [135.5, 135.51],
+            "timeToHeaders": 130
           },
           "reply": {
             "fault": "timeout"
@@ -607,8 +607,8 @@
             "method": "GET",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
-            "window": [66.5, 66.51],
-            "timeToHeaders": 30
+            "window": [266.5, 266.51],
+            "timeToHeaders": 130
           },
           "reply": {
             "fault": "timeout"
@@ -621,8 +621,8 @@
             "method": "GET",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
-            "window": [96.5, 96.51],
-            "timeToHeaders": 30
+            "window": [396.5, 396.51],
+            "timeToHeaders": 130
           },
           "reply": {
             "fault": "timeout"
@@ -635,8 +635,8 @@
             "method": "GET",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
-            "window": [127, 127.01],
-            "timeToHeaders": 30
+            "window": [527, 527.01],
+            "timeToHeaders": 130
           },
           "reply": {
             "fault": "timeout"
@@ -649,8 +649,8 @@
             "method": "GET",
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
-            "window": [158, 158.01],
-            "timeToHeaders": 30
+            "window": [658, 658.01],
+            "timeToHeaders": 130
           },
           "reply": {
             "fault": "timeout"
@@ -686,8 +686,8 @@
           }
         },
         "elapsed": {
-          "min": 188,
-          "max": 188.05
+          "min": 788,
+          "max": 788.05
         }
       }
     },

@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "wire/slow-headers",
   "title": "Headers later than requestTimeout give ApiTimeoutError near the limit",
-  "description": "Real time: the call must end within about 1 s, never hang until the headers arrive. requestTimeout 1 s maps to the stack's native per-attempt timeout, and no bytes arrive before the headers, so the attempt times out.",
+  "description": "Real time: the call must end within about 1 s, never hang until the headers arrive. requestTimeout 1 s is a total per-attempt timeout applied by the stack, and no bytes arrive before the headers, so the attempt times out.",
   "contract": ["2.6", "2.15"],
   "tags": ["synthetic", "wire-only"],
   "provenance": {

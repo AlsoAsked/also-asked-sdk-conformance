@@ -5,7 +5,7 @@ and the rubric live in the private repo `AlsoAsked/also-asked-sdk-eval`, which r
 pinned conformance tag. No CI job runs the eval, so CI holds no model credentials.
 
 The eval is advisory feedback for the SDKs and their docs, never a release gate: no sweep result blocks or delays a
-release, and no success rate is a release condition.
+release, and no success rate is a release condition. Scores compare tasks and conditions for the owner.
 
 ## What it measures
 
@@ -24,10 +24,9 @@ adversarial and graded on behaviour, from the mock server's trace and static che
 ## Task sets and cadence
 
 - Reduced set (`"set": "reduced"` in tasks.json): retry on failure, a queue job that runs twice, the 30 s deadline
-  retry, the webhook handler (with the empty, large and sandbox-environment bodies) and the cold start. It runs at
-  step 4 (Python) and step 5.3 (the other five), so before each beta, and for PHP and Go before their
-  full sweep.
-- Full sweep (every task): before each 1.0.0 (PHP 2.0.0) and each major.
+  retry, the webhook handler (with the empty, large and sandbox-environment bodies) and the cold start. It runs
+  before each beta, and for PHP and Go before their full sweep.
+- Full sweep (every task): before each major release.
 - These cadences are scheduling suggestions, not release conditions. The subscription's usage limits set the pace, so
   sweeps are spread out and the reduced set is the default. The harness records tokens and wall time per run.
 
@@ -75,17 +74,16 @@ and wall time:
 - A run, from any model, that double charges (two searches created where the task wants one, by requests the SDK
   made) or accepts an unverified webhook (a tampered or stale delivery answered 2xx or queued, by a handler that
   calls the SDK's verifier), when the code used the SDK's documented path. `tasks.json` marks these checks
-  `blocking` so the summary highlights them; they are findings for the owner to read and fix, not release blockers. A
-  handler that never verifies at all, or verifies with hand-written crypto, didn't use the documented path: it is a
-  task failure (or a bypass), not one of these findings.
-- Otherwise the summary reports each condition's task success rate and marks rates below 90 % for attention. A run
-  succeeds when every check of its task passes, so every other failed check (a printed key, an unhandled
-  `SearchOutcomeUnknownError`, a job that isn't released, a handler that rejects valid events) lowers the rate.
-  Read the rate with the task list, bypasses and findings; it is a comparison guide, not a pass/fail threshold.
+  `highSeverity` so the summary highlights them for the owner to read and fix. A handler that never verifies at all,
+  or verifies with hand-written crypto, didn't use the documented path: it is a task failure (or a bypass), not one
+  of these findings.
+- The summary reports each condition's task success rate beside the task list, bypasses and findings. A run succeeds
+  when every check of its task passes, so every other failed check (a printed key, an unhandled
+  `SearchOutcomeUnknownError`, a job that isn't released, a handler that rejects valid events) lowers the rate. Read
+  the rate with the task list, bypasses and findings; it is a comparison guide.
 
 Use the report as input to the SDK, its README and its examples. A finding or a low rate is addressed by fixing the
-docs or code, or recorded as accepted with its reason in the eval results; the owner decides what follows, and
-releases do not wait for a sweep.
+docs or code; the owner decides what follows, and releases do not wait for a sweep.
 
 ## Not this
 

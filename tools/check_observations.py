@@ -24,12 +24,12 @@ import sys
 import urllib.parse
 from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, NoReturn, cast
 
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from tools import checker_vectors
+from tools import checker_vectors, observations_schema
 from tools.common import LANGUAGES, load_json
 from tools.matching import mismatches
 from tools.vectors import SYNTHETIC_KEYS
@@ -94,6 +94,24 @@ SERIALISING_LANGUAGES = frozenset({"php", "python", "typescript"})
 @lru_cache(maxsize=1)
 def _expect_keys() -> frozenset[str]:
     return _schema_keys("expect")
+
+
+@lru_cache(maxsize=1)
+def _error_field_names() -> frozenset[str]:
+    rows = load_json(HERE / "contract" / "errors.json")["fields"]
+    return frozenset(str(row["name"]) for row in rows)
+
+
+@lru_cache(maxsize=1)
+def _meta_field_names() -> frozenset[str]:
+    fields = load_json(HERE / "spec" / "models.json")["models"]["ResponseMeta"]["fields"]
+    return frozenset(str(field["concept"]) for field in fields)
+
+
+@lru_cache(maxsize=1)
+def _meta_names() -> frozenset[str]:
+    schema = load_json(SCENARIO_SCHEMA)
+    return frozenset(str(name) for name in schema["$defs"]["metaNames"]["items"]["enum"])
 
 
 def _double_numbers(value: object) -> object:
@@ -307,6 +325,13 @@ def _check_error(
     failures = [
         f"{prefix}: unknown expectation key {key!r}" for key in wanted if key not in _error_keys()
     ]
+    for key in ("present", "absent"):
+        for name in wanted.get(key, []):
+            if name not in _error_field_names():
+                failures.append(f"{prefix}: unknown error field {name!r} in {key}")
+    for name in wanted.get("fields") or {}:
+        if name not in _error_field_names():
+            failures.append(f"{prefix}: unknown error field {name!r} in fields")
     error = error_observation.get("error") or {}
     if error.get("class") != wanted.get("class"):
         failures.append(f"{prefix}: error {error.get('class')} != {wanted.get('class')}")
@@ -329,16 +354,24 @@ def _check_error(
     return failures
 
 
-def _check_meta(  # noqa: C901 - one branch per meta expectation
+def _check_meta(  # noqa: C901, PLR0912 - one branch per meta expectation
     prefix: str, observation: dict[str, Any], wanted: dict[str, Any], language: str = "python"
 ) -> list[str]:
+    failures = [
+        f"{prefix}: meta.{key} isn't a ResponseMeta field"
+        for key in wanted
+        if key not in {"present", "absent"} and key not in _meta_field_names()
+    ]
+    for key in ("present", "absent"):
+        for name in wanted.get(key, []):
+            if name not in _meta_names():
+                failures.append(f"{prefix}: meta.{key} names unknown field {name!r}")
     if not observation.get("hasMeta"):
-        return [f"{prefix}: value has no meta"]
+        return [*failures, f"{prefix}: value has no meta"]
     meta = observation.get("meta")
     if meta is None:
-        return [f"{prefix}: meta missing"]
+        return [*failures, f"{prefix}: meta missing"]
     normalized = cast("dict[str, Any]", meta)
-    failures = []
     for key in wanted.get("present", []):
         if normalized.get(_camel(key)) is None:
             failures.append(f"{prefix}: meta.{key} missing")
@@ -609,7 +642,8 @@ def _check_required_header(  # noqa: C901, PLR0911, PLR0912 - one branch per hea
             return [f"header {name} {actual!r} != {resolved!r}"]
         return []
     if isinstance(wanted, dict) and "mediaType" in wanted:
-        if actual is None or actual.split(";")[0].strip() != wanted["mediaType"]:
+        media = None if actual is None else actual.split(";")[0].strip().lower()
+        if media != str(wanted["mediaType"]).lower():
             return [f"header {name} {actual!r} mediaType {wanted['mediaType']}"]
         return []
     if isinstance(wanted, dict) and "pattern" in wanted:
@@ -704,6 +738,7 @@ def _request_failures(scenario: dict[str, Any], observation: dict[str, Any]) -> 
     by_id = {exchange["id"]: exchange for exchange in exchanges}
     problems: dict[str, list[str]] = {exchange["id"]: [] for exchange in exchanges}
     unexpected: list[str] = []
+    unknown_exchanges: list[str] = []
     sent_keys: dict[str, str | None] = {}
     seen_exchanges: set[str] = set()
     for request in requests:
@@ -714,6 +749,7 @@ def _request_failures(scenario: dict[str, Any], observation: dict[str, Any]) -> 
             continue
         exchange = by_id.get(exchange_id)
         if exchange is None:
+            unknown_exchanges.append(f"request names unknown exchange {exchange_id}")
             continue
         seen_exchanges.add(exchange_id)
         local = problems[exchange_id]
@@ -730,6 +766,7 @@ def _request_failures(scenario: dict[str, Any], observation: dict[str, Any]) -> 
     for exchange in exchanges:
         failures.extend(problems[exchange["id"]])
     failures.extend(unexpected)
+    failures.extend(unknown_exchanges)
     return failures
 
 
@@ -894,7 +931,14 @@ def result_for_scenario(
     root: Path = HERE,
 ) -> dict[str, Any]:
     """Return the result entry for one scenario or case observation."""
-    failures: list[str] = []
+    failures: list[str] = [
+        f"observation schema: {problem}"
+        for problem in observations_schema.validate_observation(observation)
+    ]
+    if observation.get("pass", "in-process") == "in-process" and not isinstance(
+        observation.get("requests"), list
+    ):
+        failures.append("requests: the in-process observation lacks a requests trace")
     expected = scenario.get("expect", {})
     failures.extend(
         f"unknown expectation key {key!r}" for key in expected if key not in _expect_keys()
@@ -939,21 +983,32 @@ def result_for_vector(
     expected = vector["expect"]
     outcome = observation.get("outcome")
     if not isinstance(outcome, dict):
-        return _result(observation, [f"{name}: the vector outcome was not observed"])
+        schema_failures = [
+            f"observation schema: {problem}"
+            for problem in observations_schema.validate_observation(observation)
+        ]
+        return _result(
+            observation, [*schema_failures, f"{name}: the vector outcome was not observed"]
+        )
     scenario = {"steps": [{"id": "v", "args": {"vector": name}}]}
-    failures: list[str]
+    failures: list[str] = [
+        f"observation schema: {problem}"
+        for problem in observations_schema.validate_observation(observation)
+    ]
     if "error" in expected:
         if outcome.get("kind") == "error":
-            failures = _check_error(name, outcome, expected["error"], scenario, language, root)
+            failures.extend(
+                _check_error(name, outcome, expected["error"], scenario, language, root)
+            )
         else:
-            failures = [
+            failures.append(
                 f"{name}: expected error {expected['error']['class']}, got {outcome.get('type')}"
-            ]
+            )
     elif outcome.get("kind") == "error":
         error = outcome.get("error") or {}
-        failures = [f"{name}: unexpected {outcome.get('type')}: {error.get('message', '')}"]
+        failures.append(f"{name}: unexpected {outcome.get('type')}: {error.get('message', '')}")
     else:
-        failures = _mismatches(outcome.get("value"), expected["event"], name, language)
+        failures.extend(_mismatches(outcome.get("value"), expected["event"], name, language))
     reads = vector.get("reads")
     if isinstance(reads, dict):
         actual_reads = observation.get("reads")
@@ -1029,15 +1084,36 @@ def check_document(
 def main(argv: list[str] | None = None) -> int:
     """Run the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("observations", type=Path)
-    parser.add_argument("--language", required=True, choices=LANGUAGES)
+    parser.add_argument("observations", type=Path, nargs="?")
+    parser.add_argument("--language", choices=LANGUAGES)
     parser.add_argument("--output", type=Path, help="write the results document here")
     parser.add_argument("--manifest", type=Path, default=HERE / "scenarios" / "manifest.json")
+    parser.add_argument(
+        "--serve",
+        action="store_true",
+        help=(
+            "read JSON-line checker requests from standard input and write answers to standard "
+            "output"
+        ),
+    )
     args = parser.parse_args(argv)
+    if args.language is None:
+        parser.error("--language is required")
+    if args.serve:
+        manifest = load_json(args.manifest)
+        return serve(sys.stdin, sys.stdout, args.language, manifest)
+    if args.observations is None:
+        parser.error("observations is required unless --serve is given")
     document = load_json(args.observations)
     if document.get("format") != FORMAT:
         msg = f"observations format must be {FORMAT!r}, got {document.get('format')!r}"
         print(msg, file=sys.stderr)  # noqa: T201
+        return 2
+    envelope = observations_schema.validate_envelope(document)
+    if envelope:
+        print(  # noqa: T201
+            "observations schema: " + "; ".join(envelope), file=sys.stderr
+        )
         return 2
     manifest = load_json(args.manifest)
     output = check_document(document, manifest, args.language)
@@ -1055,6 +1131,99 @@ def main(argv: list[str] | None = None) -> int:
     for key in failed:
         print(f"{key}: {output['results'][key].get('reason', '')}", file=sys.stderr)  # noqa: T201
     return 1 if failed else 0
+
+
+def _require(condition: object, message: str, error: type[Exception] = ValueError) -> None:
+    """Raise `error` with `message` when `condition` is false."""
+    if not condition:
+        raise error(message)
+
+
+def _invalid_operation(operation: object) -> NoReturn:
+    """Raise for an unknown checker request operation."""
+    msg = f"unknown checker operation {operation!r}"
+    raise ValueError(msg)
+
+
+def serve(
+    input_stream: Any,  # noqa: ANN401 - text IO
+    output_stream: Any,  # noqa: ANN401 - text IO
+    language: str,
+    manifest: dict[str, Any],
+    *,
+    root: Path = HERE,
+) -> int:
+    """Answer newline-delimited checker requests on standard input and output.
+
+    Each request is one JSON object with an `op`:
+
+    - `document`: `{"document": {...}}` — returns the results document for a raw observations
+      document.
+    - `scenario`: `{"scenario": {...}, "observation": {...}}` — returns one result entry.
+    - `vector`: `{"name": "...", "observation": {...}}` — returns one result entry.
+    - `vectors`: returns the checker-vector problems.
+    - `quit`: answers `{"ok": true}` and stops.
+
+    Every answer is one JSON line, flushed. A malformed request or a failed operation answers
+    `{"error": "..."}` and the process keeps serving. One line is one response.
+    """
+    for line in input_stream:
+        if not line.strip():
+            continue
+        try:
+            request = json.loads(line)
+            _require(isinstance(request, dict), "request must be a JSON object", TypeError)
+            request = cast("dict[str, Any]", request)
+            operation = request.get("op")
+            request_language = str(request.get("language", language))
+            if operation == "document":
+                document = request.get("document")
+                _require(isinstance(document, dict), "document must be an object", TypeError)
+                document = cast("dict[str, Any]", document)
+                request_manifest = (
+                    load_json(Path(request["manifest"])) if "manifest" in request else manifest
+                )
+                answer: Any = check_document(
+                    document, request_manifest, request_language, root=root
+                )
+            elif operation == "scenario":
+                scenario = request.get("scenario")
+                observation = request.get("observation")
+                _require(
+                    isinstance(scenario, dict) and isinstance(observation, dict),
+                    "scenario and observation must be objects",
+                    TypeError,
+                )
+                scenario = cast("dict[str, Any]", scenario)
+                observation = cast("dict[str, Any]", observation)
+                answer = result_for_scenario(
+                    scenario, observation, language=request_language, root=root
+                )
+            elif operation == "vector":
+                name = request.get("name")
+                observation = request.get("observation")
+                _require(
+                    isinstance(name, str) and isinstance(observation, dict),
+                    "vector needs a name and an observation object",
+                    TypeError,
+                )
+                name = cast("str", name)
+                observation = cast("dict[str, Any]", observation)
+                answer = result_for_vector(name, observation, language=request_language, root=root)
+            elif operation == "vectors":
+                answer = checker_vectors.check()
+            elif operation == "quit":
+                answer = {"ok": True}
+                output_stream.write(json.dumps(answer, ensure_ascii=False) + "\n")
+                output_stream.flush()
+                return 0
+            else:
+                _invalid_operation(operation)
+        except Exception as exc:  # noqa: BLE001 - answer every request and keep serving
+            answer = {"error": f"{type(exc).__name__}: {exc}"}
+        output_stream.write(json.dumps(answer, ensure_ascii=False) + "\n")
+        output_stream.flush()
+    return 0
 
 
 if __name__ == "__main__":

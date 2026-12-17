@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "decoding/account-credits-from-body",
   "title": "Account.credits comes from the body, never from X-AlsoAsked-Credits",
-  "description": "Triage B20: Account.credits is the body's credits; the X-AlsoAsked-Credits header is only meta.credits. The spec and the server keep the two equal on GET /account, so this synthetic reply makes them differ to tell them apart: the header says 42 and the body 110, so the value has 110 and meta 42. In the header-absent case the reply has no credits header, so meta.credits is absent while Account.credits is still 110.",
+  "description": "Account.credits is the body's credits; the X-AlsoAsked-Credits header is only meta.credits. The spec and the server keep the two equal on GET /account, so this synthetic reply makes them differ to tell them apart: the header says 42 and the body 110, so the value has 110 and meta 42. In the header-absent case the reply has no credits header, so meta.credits is absent while Account.credits is still 110.",
   "contract": ["2.4"],
   "tags": ["synthetic"],
   "provenance": {

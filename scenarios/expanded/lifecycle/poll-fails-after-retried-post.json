@@ -83,7 +83,7 @@
           }
         },
         "window": [0.5, 0.51],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Accept": "application/json",
@@ -256,7 +256,7 @@
               }
             },
             "window": [0.5, 0.51],
-            "timeToHeaders": 30,
+            "timeToHeaders": 130,
             "headers": {
               "required": {
                 "Accept": "application/json",
@@ -429,7 +429,7 @@
               }
             },
             "window": [0.5, 0.51],
-            "timeToHeaders": 30,
+            "timeToHeaders": 130,
             "headers": {
               "required": {
                 "Accept": "application/json",
@@ -686,7 +686,7 @@
               }
             },
             "window": [0.5, 0.51],
-            "timeToHeaders": 30,
+            "timeToHeaders": 130,
             "headers": {
               "required": {
                 "Accept": "application/json",
@@ -886,7 +886,7 @@
               }
             },
             "window": [0.5, 0.51],
-            "timeToHeaders": 30,
+            "timeToHeaders": 130,
             "headers": {
               "required": {
                 "Accept": "application/json",
@@ -1076,7 +1076,7 @@
               }
             },
             "window": [0.5, 0.51],
-            "timeToHeaders": 30,
+            "timeToHeaders": 130,
             "headers": {
               "required": {
                 "Accept": "application/json",

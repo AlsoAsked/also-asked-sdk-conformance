@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import io
 import json
 import tempfile
 import unittest
@@ -441,6 +442,99 @@ class VectorAndDocumentTest(unittest.TestCase):
         }
         jsonschema.Draft202012Validator(schema).validate(document)
 
+    def test_a_missing_in_process_requests_trace_fails(self) -> None:
+        scenario = RequestAndTraceTest().scenario()
+        observed = observation(requests=[RequestAndTraceTest().request()])
+        del observed["requests"]
+        result = check_observations.result_for_scenario(scenario, observed)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("requests trace", result["reason"])
+
+    def test_an_unknown_exchange_id_fails(self) -> None:
+        scenario = RequestAndTraceTest().scenario()
+        request = RequestAndTraceTest().request()
+        request["exchange"] = "x9"
+        result = check_observations.result_for_scenario(scenario, observation(requests=[request]))
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("unknown exchange x9", result["reason"])
+
+    def test_an_observation_that_breaks_the_schema_fails(self) -> None:
+        observed = observation()
+        observed["unexpected"] = True
+        result = check_observations.result_for_scenario(SCENARIO, observed)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("observation schema", result["reason"])
+        bad_outcome = observation()
+        bad_outcome["steps"]["s1"]["kind"] = "mystery"
+        result = check_observations.result_for_scenario(SCENARIO, bad_outcome)
+        self.assertIn("observation schema", result["reason"])
+
+    def test_mistyped_error_expectation_field_names_fail(self) -> None:
+        scenario = copy.deepcopy(SCENARIO)
+        scenario["expect"]["steps"]["s1"] = {
+            "error": {
+                "class": "ApiError",
+                "retryable": True,
+                "present": [],
+                "absent": ["requestIdd"],
+                "fields": {"searachInputs": "$absent"},
+            }
+        }
+        observed = observation(
+            steps={
+                "s1": {
+                    "kind": "error",
+                    "type": "APIError",
+                    "error": {"class": "ApiError", "message": "x", "retryable": True},
+                    "cause": None,
+                }
+            }
+        )
+        result = check_observations.result_for_scenario(scenario, observed)
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("unknown error field 'requestIdd'", result["reason"])
+        self.assertIn("unknown error field 'searachInputs'", result["reason"])
+
+    def test_media_type_is_case_insensitive(self) -> None:
+        scenario = RequestAndTraceTest().scenario()
+        scenario["exchanges"][0]["request"]["headers"]["required"]["Content-Type"] = {
+            "mediaType": "application/json"
+        }
+        scenario["exchanges"][0]["request"]["headers"]["forbidden"].remove("Content-Type")
+        request = RequestAndTraceTest().request()
+        request["headers"].append(["Content-Type", "Application/JSON; charset=utf-8"])
+        result = check_observations.result_for_scenario(scenario, observation(requests=[request]))
+        self.assertEqual(result["status"], "passed", result)
+
+    def test_serve_answers_json_lines_and_keeps_serving_after_errors(self) -> None:
+        manifest = load_json(ROOT / "scenarios" / "manifest.json")
+        scenario = RequestAndTraceTest().scenario()
+        requests = [
+            {
+                "op": "scenario",
+                "scenario": scenario,
+                "observation": observation(requests=[RequestAndTraceTest().request()]),
+            },
+            {"op": "nope"},
+            {
+                "op": "document",
+                "document": {
+                    "format": check_observations.FORMAT,
+                    "observations": {"operations/get-account": observation()},
+                },
+            },
+            {"op": "quit"},
+        ]
+        source = io.StringIO("\n".join(json.dumps(item) for item in requests) + "\n")
+        output = io.StringIO()
+        self.assertEqual(check_observations.serve(source, output, "python", manifest), 0)
+        answers = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual(len(answers), 4)
+        self.assertEqual(answers[0]["status"], "passed")
+        self.assertIn("unknown checker operation", answers[1]["error"])
+        self.assertIn("results", answers[2])
+        self.assertTrue(answers[3]["ok"])
+
 
 class CentralCheckerRulesTest(unittest.TestCase):
     def test_serialisation_keys_are_skipped_for_languages_without_a_round_trip(self) -> None:
@@ -628,7 +722,7 @@ class CentralCheckerRulesTest(unittest.TestCase):
             observed: dict[str, Any] = {
                 "kind": "vector",
                 "pass": "in-process",
-                "outcome": {"kind": "value", "value": {"id": "s"}},
+                "outcome": {"kind": "value", "type": "WebhookEvent", "value": {"id": "s"}},
                 "reads": {"maxChunksRead": 5, "cancelled": True},
             }
             self.assertEqual(

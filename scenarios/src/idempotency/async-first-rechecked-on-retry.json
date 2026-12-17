@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "idempotency/async-first-rechecked-on-retry",
   "title": "The async-first rule is re-checked before every POST attempt",
-  "description": "waitTimeout 110 s is at or above serverSynchronousWait + asyncFirstMargin (100 s), so the first POST of a one-term performSearch is synchronous, and its time-to-headers limit is the 110 s of waitTimeout left, below the 130 s default. Its 429 asks for 15 s (within maxRetryWait; random 0, so no jitter). A 429 isn't ambiguous, but the SDK re-checks the rule before the retry (CONTRACT.md, \"Searching and waiting\"): 95 s of waitTimeout are left, below 100 s, so the retry sends async: true with the same key and gets 30 s, the async default. The search is running, so the SDK polls 5 s after that response.",
+  "description": "waitTimeout 110 s is at or above serverSynchronousWait + asyncFirstMargin (100 s), so the first POST of a one-term performSearch is synchronous, and its time-to-headers limit is the 110 s of waitTimeout left, below the 130 s default. Its 429 asks for 15 s (within maxRetryWait; random 0, so no jitter). A 429 isn't ambiguous, but the SDK re-checks the rule before the retry (CONTRACT.md, \"Searching and waiting\"): 95 s of waitTimeout are left, below 100 s, so the retry sends async: true with the same key and gets the 95 s left; the search is running, so the SDK polls 5 s after that response with 90 s left. Both are below the 130 s default requestTimeout.",
   "contract": ["2.6", "2.8"],
   "tags": ["synthetic"],
   "provenance": {
@@ -66,7 +66,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [15, 15.01],
-        "timeToHeaders": 30,
+        "timeToHeaders": 95,
         "headers": {
           "required": {
             "Idempotency-Key": "2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"
@@ -88,7 +88,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [20, 20.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 90
       },
       "reply": {
         "status": 200,

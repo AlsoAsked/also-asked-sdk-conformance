@@ -12,8 +12,7 @@ on:
       - sandbox/**
       - .github/workflows/sandbox.yml
   schedule:
-    # GitHub sends scheduled-workflow notifications to whoever last edited this line. Only the owner (jackwakefield)
-    # pushes to this repo, so the owner is always that person.
+    # GitHub sends scheduled-workflow notifications to whoever last edited this line. Only the owner pushes to this repo.
     - cron: '47 6 * * 1'
   workflow_dispatch:
 

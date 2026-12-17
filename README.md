@@ -21,11 +21,13 @@ CHANGELOG.md entry.
 - [examples/](examples/): one example scenario per runnable SDK example, as a source (`src/`) and expanded
   (`expanded/`).
 - [shared/](shared/): the shared lint configs, the Vale SDK variant, the shared blocks of `mise.toml`,
-  `.editorconfig` and `.gitattributes`, and the `install-tools` composite action under `shared/gh-actions/`.
+  `.editorconfig` and `.gitattributes`, and the `install-tools` composite action under `shared/gh-actions/`
+  (it installs the pinned mise when missing, then the requested tools).
 - [ci/](ci/): the CI and release templates, the release scripts and the weekly health checks.
 - [tools/](tools/): the repository checks, the README check, the snippet script and the fixture check.
 - [OBSERVATIONS.md](OBSERVATIONS.md): the raw observation format an SDK runner dumps, and the
   standard-library checker that turns it into a results document.
+- [RELEASES.md](RELEASES.md): the planned SDK releases and the contract's latest-pin rule.
 - [llm-eval/](llm-eval/): the advisory eval protocol and tasks. [checklists/](checklists/): the review checklists.
 
 ## Using it from an SDK repo
@@ -100,11 +102,11 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 |---|---|---|
 | `AlsoAsked/also-asked-sdk-conformance` | public | This repo |
 | `AlsoAsked/also-asked-php` | public | PHP SDK (2.x replaces 1.x on `main`; `1.x` branch unmaintained) |
-| `AlsoAsked/also-asked-typescript` | private until step 5.6 | TypeScript SDK |
-| `AlsoAsked/also-asked-dotnet` | private until step 4 | .NET SDK |
-| `AlsoAsked/also-asked-python` | private until step 4 | Python SDK |
-| `AlsoAsked/also-asked-rust` | private until step 5.6 | Rust SDK |
-| `AlsoAsked/also-asked-go` | private until step 5.6 | Go SDK |
+| `AlsoAsked/also-asked-typescript` | private | TypeScript SDK |
+| `AlsoAsked/also-asked-dotnet` | private | .NET SDK |
+| `AlsoAsked/also-asked-python` | private | Python SDK |
+| `AlsoAsked/also-asked-rust` | private | Rust SDK |
+| `AlsoAsked/also-asked-go` | private | Go SDK |
 | `AlsoAsked/also-asked-sdk-eval` | private | LLM eval harness and rubric |
 | `AlsoAsked/.github` | public | Org SECURITY.md and issue-template config |
 
@@ -112,7 +114,7 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 
 | Workflow | Runs on | What it does |
 |---|---|---|
-| `ci.yml` | push to `main`, dispatch | `lint` (`mise run lint`), `test` (`mise run test`), `ci-passed` |
+| `ci.yml` | push to `main`, pull requests, dispatch | `lint` (`mise run lint`), `test` (`mise run test`), `ci-passed`; fork pull requests run no fork code and fail the required `ci-passed` check on a hosted runner |
 | `codeql.yml` | push to `main`, weekly, dispatch | CodeQL for `actions` and `python` (advisory) |
 | `contract-tag.yml` | push of a `contract-v*` tag | `check-tag`: the tagged commit's newest CHANGELOG section and `Contract version:` line name the tag |
 | `sandbox.yml` | push touching `sandbox/`, weekly (Monday 06:47 UTC), dispatch | The replay and mismatch tests in the `sandbox` environment |
@@ -128,7 +130,7 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 
 | Tool | Version | Where |
 |---|---|---|
-| mise | v2026.11.14 | CI binary by SHA-256 (`ci/ci-template.yml`) |
+| mise | v2026.11.14 | CI binary by SHA-256 (`shared/gh-actions/install-tools/action.yml` and `ci/release/template.yml`) |
 | actionlint, gh, rumdl, shellcheck, typos, Vale, zizmor | see `shared/blocks/mise-tools.block` | `mise.toml` shared block, `mise.lock` |
 | Biome, tombi, uv | see `mise.toml` | `mise.toml`, `mise.lock` |
 | Python | 3.11.18 and 3.15.2 | `actions/setup-python` in the workflows |
@@ -146,11 +148,12 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 | `tools/checker_vectors.py` | here | The reference matcher that proves `scenarios/checker-vectors.json`; each runner feeds the vectors to its own matcher |
 | `tools/fixtures.py` | here and SDK repos | Fail on live keys, real emails and real signing keys |
 | `tools/check_results.py` | SDK repos | Compare a runner's results with the manifest |
+| `tools/check_observations.py`, `tools/observations_schema.py` | SDK repos, here | Validate raw observations against the schema and turn them into a results document; `--serve` mode answers JSON-line requests |
 | `tools/surface.py` | SDK repos, here | Compare an SDK's exported names with `contract/names.json` |
 | `tools/names.py` | here | Write and check `contract/names.json`'s generated rows |
 | `tools/expand.py`, `tools/matching.py` | here | Expand scenarios and examples, and the partial-value matcher the observations and checker-vector checks share |
 | `tools/review_artefacts.py` | here, cross-SDK review | Render defaults, error tables, scenario verdicts, User-Agents and package contents side by side |
-| `tools/sync_shared.py` | SDK repos and here | Copy and check the shared blocks and the `install-tools` action |
+| `tools/sync_shared.py` | SDK repos and here | Copy and check the shared blocks and the `install-tools` action (biome.json is not copied) |
 | `tools/readme_check.py`, `tools/snippets.py` | SDK repos, spec repo | The README template and snippet sync |
 | `tools/docs_tables.py` | spec repo, through `snippets.py` | Render the developer docs' contract tables |
 | `tools/check_all.py` | here | Run every repository check |

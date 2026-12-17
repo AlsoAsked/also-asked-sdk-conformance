@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/delete-not-found-after-lost-response-confirmed",
   "title": "A DELETE whose retry gets not_found counts as success",
-  "description": "Plan section 2.6: the first DELETE's response is lost (or a 5xx), so the retry's typed not_found may mean the first attempt deleted the search; it counts as success with no confirming GET. Its value is the ResponseMeta of the DELETE's last response (the not_found). The 429 doesn't clear an earlier lost response or 5xx, so the two failures can come in either order. The first DELETE's response is lost (after-lost-response) or a typed 500 (after-500), and the 429 can come after it (after-lost-response-then-429) or before it (after-429-then-500); after-500-then-429 puts a typed 500 before a 429.",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": the first DELETE's response is lost (or a 5xx), so the retry's typed not_found may mean the first attempt deleted the search; it counts as success with no confirming GET. Its value is the ResponseMeta of the DELETE's last response (the not_found). The 429 doesn't clear an earlier lost response or 5xx, so the two failures can come in either order. The first DELETE's response is lost (after-lost-response) or a typed 500 (after-500), and the 429 can come after it (after-lost-response-then-429) or before it (after-429-then-500); after-500-then-429 puts a typed 500 before a 429.",
   "contract": ["2.6"],
   "tags": ["synthetic"],
   "provenance": {

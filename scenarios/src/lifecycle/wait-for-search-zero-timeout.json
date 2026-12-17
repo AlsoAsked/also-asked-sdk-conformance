@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/wait-for-search-zero-timeout",
   "title": "waitForSearch with a waitTimeout of 0 sends one GET, then returns a complete search or raises SearchWaitTimeoutError",
-  "description": "CONTRACT.md, \"Searching and waiting\": waitForSearch sends its first GET at once, and a zero waitTimeout sends that one GET and no more. running: the search isn't complete, the first poll gap would end past the bound, and the SDK raises SearchWaitTimeoutError with the ID and the last search, with no second GET and no sleep. complete: the first GET shows a complete search, which is returned. The first GET isn't capped by waitTimeout: its time-to-headers limit is requestTimeout's default, 30 s (timeToHeaders), not 0. An SDK that rejects 0, gives the GET a zero limit, sends no GET, or sleeps a gap before raising fails.",
+  "description": "CONTRACT.md, \"Searching and waiting\": waitForSearch sends its first GET at once, and a zero waitTimeout sends that one GET and no more. running: the search isn't complete, the first poll gap would end past the bound, and the SDK raises SearchWaitTimeoutError with the ID and the last search, with no second GET and no sleep. complete: the first GET shows a complete search, which is returned. The first GET isn't capped by waitTimeout: its time-to-headers limit is requestTimeout's default, 130 s (timeToHeaders), not 0. An SDK that rejects 0, gives the GET a zero limit, sends no GET, or sleeps a gap before raising fails.",
   "contract": ["2.8", "2.6"],
   "tags": ["synthetic"],
   "provenance": {
@@ -30,7 +30,7 @@
         "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
         "query": {},
         "window": [0, 0.01],
-        "timeToHeaders": 30
+        "timeToHeaders": 130
       },
       "reply": {
         "status": 200,
@@ -89,7 +89,7 @@
             "path": "/search/9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba",
             "query": {},
             "window": [0, 0.01],
-            "timeToHeaders": 30
+            "timeToHeaders": 130
           },
           "reply": {
             "status": 200,

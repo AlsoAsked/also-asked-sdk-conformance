@@ -124,7 +124,6 @@ def encoded_json(reply: dict[str, Any]) -> Any:  # noqa: ANN401 - JSON documents
     if not isinstance(encoding, dict) or reply.get("fault") in {
         "truncated-body",
         "bad-encoding",
-        "short-encoded-body",
     }:
         return None
     name = str(encoding.get("file", "")).removeprefix("bodies/")

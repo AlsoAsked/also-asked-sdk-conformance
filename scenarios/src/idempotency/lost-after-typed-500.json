@@ -87,7 +87,7 @@
         },
         "sameIdempotencyKeyAs": "x1",
         "window": [1.5, 1.51],
-        "timeToHeaders": 30,
+        "timeToHeaders": 130,
         "headers": {
           "required": {
             "Idempotency-Key": "7c1e4a2b-3d5f-4e6a-8b9c-0d1e2f3a4b5c"

@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "wire/injected-client-timeouts",
   "title": "An injected client keeps its stack's own timeout while requestTimeout overrides the stack default",
-  "description": "CONTRACT.md, \"Injected clients\" and \"Retries, timeouts and deadlines\": an injected client supplies only transport, and the stack's native timeout still applies. With the stack's default client injected and headers 6 s late, the SDK's default requestTimeout (30 s) lets the reply arrive on every stack, including stacks whose own default is shorter (httpx2's 5 s). .NET alone runs a case with HttpClient.Timeout 2 s on the injected client: its own timeout caps the attempt and the call raises ApiTimeoutError. Where the injected stack owns its timeout and the SDK can't set one per request, requestTimeout isn't pinned on the wire.",
+  "description": "CONTRACT.md, \"Injected clients\" and \"Retries, timeouts and deadlines\": an injected client supplies only transport, and the stack's native timeout still applies. With the stack's default client injected and headers 6 s late, the SDK's default requestTimeout (130 s) lets the reply arrive on every stack, including stacks whose own default is shorter (httpx2's 5 s). .NET alone runs a case with HttpClient.Timeout 2 s on the injected client: its own timeout caps the attempt and the call raises ApiTimeoutError. Where the injected stack owns its timeout and the SDK can't set one per request, requestTimeout isn't pinned on the wire.",
   "contract": ["2.3", "2.15"],
   "tags": ["synthetic", "wire-only"],
   "provenance": {
