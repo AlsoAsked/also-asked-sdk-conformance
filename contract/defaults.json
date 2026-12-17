@@ -42,7 +42,7 @@
       "type": "point in time or duration",
       "default": null,
       "unit": "s",
-      "meaning": "Overall bound per call where the language has no native deadline (PHP, sync Python, Rust)."
+      "meaning": "Overall bound per call where the language has no native readable deadline (PHP, Python, Rust)."
     },
     {
       "name": "environment",

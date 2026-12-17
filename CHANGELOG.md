@@ -5,6 +5,19 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"); breaki
 Changes collect under `## [Unreleased]` and a release commit turns that section into the tag's entry. Planned SDK
 releases are in [RELEASES.md](RELEASES.md).
 
+## [contract-v7.0.3] - 2026-12-17
+
+### Added
+
+- Scenario `idempotency/per-call-request-timeout-30-async-first`: a per-call `requestTimeout` of 30 s overrides the client's 130 s for a one-term `performSearch`, so its POST sends `async: true` and polls with the per-call limit.
+- `requests/base-url-refused` now also refuses a non-decimal base URL port, matching the existing contract rule.
+
+### Changed
+
+- `CONTRACT.md` and `contract/names.json` now say Python's async client accepts the `deadline` option like the sync client; `deadline` scenarios apply to Python generally, and `contract/defaults.json` and the scenario descriptions no longer say only the sync Python client runs them.
+- `CONTRACT.md` and `DECISIONS.md` reconcile PHP's timeout classification: Guzzle's transport and Symfony's native client fall back to monotonic elapsed time at `requestTimeout` only when their native exception doesn't distinguish a timeout from a reset, never from message text. `DECISIONS.md` also records Rust's 100-year read timeout instead of `Duration::MAX`.
+- `CONTRACT.md` no longer says base URL ports are wholly unpinned while requiring a non-decimal port to raise `ConfigurationError`.
+
 ## [contract-v7.0.2] - 2026-12-17
 
 ### Changed

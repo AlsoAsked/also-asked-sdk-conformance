@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/deadline-passed-before-first-attempt",
   "title": "A call whose deadline has passed before its first attempt sends nothing and raises ApiTimeoutError with attempts 0",
-  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\" and \"Errors\": getAccount gets a deadline of 0 s, which ends at the call's start, so the call has no time for an attempt. Nothing is sent: the script has no exchanges. The call raises ApiTimeoutError, retryable, with attempts 0, no request IDs and none of the five optional fields. Its message says no request was sent. PHP, Python's sync client and Go run it (Go: a context whose deadline is the step's start); Rust's getAccount has no deadline option, and .NET, TypeScript and async Python end a call on their native deadline like a cancellation.",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\" and \"Errors\": getAccount gets a deadline of 0 s, which ends at the call's start, so the call has no time for an attempt. Nothing is sent: the script has no exchanges. The call raises ApiTimeoutError, retryable, with attempts 0, no request IDs and none of the five optional fields. Its message says no request was sent. PHP, Python and Go run it (Go: a context whose deadline is the step's start); Rust's getAccount has no deadline option, and .NET and TypeScript end a call on their native deadline like a cancellation.",
   "contract": ["2.4", "2.5", "2.6"],
   "tags": ["local", "synthetic"],
   "onlyFor": ["php", "python", "go"],
