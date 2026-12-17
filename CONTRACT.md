@@ -344,14 +344,12 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 
 | ID | Kind | Owner | PHP | TypeScript | .NET | Python | Rust | Go |
 |---|---|---|---|---|---|---|---|---|
-| `member.PartialFailure.new` | static method | `type.PartialFailure` |  |  |  |  | `new` |  |
 | `member.v1Client.create` | static method | `type.v1Client` | `create` |  |  |  |  |  |
 | `member.APIError.is` | method | `error.ApiError` |  |  |  |  |  | `Is` |
 | `member.SearchOutcomeUnknownError.cause` | field | `error.SearchOutcomeUnknownError` |  |  |  |  |  | `Cause` |
 | `member.SearchWaitTimeoutError.unwrap` | method | `error.SearchWaitTimeoutError` |  |  |  |  |  | `Unwrap` |
 | `member.Account.format` | method | `model.Account` |  |  |  |  |  | `Format` |
 | `member.ClientBuilder.build` | method | `type.ClientBuilder` |  |  |  |  | `build` |  |
-| `member.Transport.send` | method | `type.Transport` |  |  |  |  | `send` |  |
 | `member.SearchPager.tryNext` | method | `type.SearchPager` |  |  |  |  | `try_next` |  |
 | `member.searchRequest.key` | method | `type.PerformSearchRequest` |  |  |  |  | `key` also on `type.StartSearchRequest` |  |
 | `member.asStr` | method | `enum.*` |  |  |  |  | `as_str` also on `type.IdempotencyKey` |  |
@@ -371,8 +369,6 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 | `type.ClientBuilder` | type |  |  |  |  |  | `alsoasked::ClientBuilder` |  |
 | `type.IdempotencyKey` | type |  |  |  |  |  | `alsoasked::IdempotencyKey` |  |
 | `type.SearchPager` | type |  |  |  |  |  | `alsoasked::SearchPager` |  |
-| `type.Transport` | trait |  |  |  |  |  | `alsoasked::Transport` |  |
-| `type.PartialFailure` | struct |  |  |  |  |  | `alsoasked::PartialFailure` |  |
 | `helper.isAlsoAskedError` | free function |  |  | `isAlsoAskedError` |  |  |  |  |
 | `type.v1Client` | class |  | `AlsoAsked\Api\Client` |  |  |  |  |  |
 | `feature.futures-03` | feature |  |  |  |  |  | `futures-03` |  |
@@ -406,7 +402,6 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 | `input.depth` | Go | `Depth *int` |
 | `input.fresh` | Go | `Fresh *bool` |
 | `input.notifyWebhooks` | Go | `NotifyWebhooks *bool` |
-| `member.PartialFailure.new` | Rust | `fn new(status: u16, headers: http::HeaderMap, timed_out: bool, cause: Box<dyn std::error::Error + Send + Sync>) -> Self` |
 | `helper.verifyWebhook` | PHP | `Webhooks::verify(string $rawBody, array $headers, string $signingKey): WebhookEvent` |
 | `helper.verifyWebhook` | TypeScript | `verifyWebhook(rawBody: Uint8Array, headers, signingKey): Promise<WebhookEvent>` |
 | `helper.verifyWebhook` | .NET | `Webhooks.Verify(ReadOnlySpan<byte> rawBody, IEnumerable<KeyValuePair<string, string>> headers, string signingKey), and a generic overload for multi-valued headers such as ASP.NET Core's` |
@@ -439,7 +434,6 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 | `member.SearchWaitTimeoutError.unwrap` | Go | `func (e *SearchWaitTimeoutError) Unwrap() error` |
 | `member.Account.format` | Go | `func (a Account) Format(f fmt.State, verb rune)` |
 | `member.ClientBuilder.build` | Rust | `build(self) -> Result<Client, Error>` |
-| `member.Transport.send` | Rust | `fn send(&self, request: http::Request<Bytes>, timeout: Duration) -> Pin<Box<dyn Future<Output = Result<http::Response<Bytes>, Box<dyn std::error::Error + Send + Sync>>> + Send + '_>>` |
 | `member.SearchPager.tryNext` | Rust | `async fn try_next(&mut self) -> Result<Option<SearchSummary>, Error>` |
 | `member.searchRequest.key` | Rust | `fn key(&self) -> &IdempotencyKey` |
 | `member.asStr` | Rust | `fn as_str(&self) -> &str` |
@@ -495,7 +489,7 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 | `prop.environment` | Read-only. PHP, Rust and Go expose it as a method. Inferred from a known key prefix even with a custom base URL; null (Python None, Go "") when no environment option was given and the key has no known prefix. |
 | `method.close` | Python only; closes the httpx2 client the SDK created. Other SDKs own no connection and have no close; Rust closes on drop. |
 | `option.baseUrl` | .NET BaseUrl is a System.Uri; Go WithBaseURL. |
-| `option.httpClient` | The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust Transport, Go *http.Client. |
+| `option.httpClient` | The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust reqwest::Client, Go *http.Client. |
 | `option.fetch` | TypeScript alias of option.httpClient; both are accepted and passing both is a ConfigurationError. |
 | `option.logger` | Optional logging hook for human-readable diagnostics; never includes the API key or the webhook signing key. Default: none. |
 | `helper.resend` | Rust only: builds a performSearch request from SearchInputs with the given idempotency key. |
@@ -509,8 +503,6 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 | `call.deadline` | Only where the language has no native deadline. |
 | `type.RequestOption` | Exported with no options in v1. |
 | `type.SearchPager` | Stream impl behind the futures-03 feature. |
-| `member.PartialFailure.new` | Rust only: builds a PartialFailure transport error from a response's status, headers, whether the body read timed out, and its cause. |
-| `type.PartialFailure` | Rust only: a Transport's error for a response whose headers arrived but whose body couldn't be read whole; construct it with new. |
 | `helper.verifyWebhook` | Static method on Webhooks in PHP and .NET. |
 | `helper.verifyWebhook.request` | The stream and request forms; PHP, Python and Rust have none. |
 | `type.WebhookRequest` | The minimal structural type for a web request that verifyWebhook's request overload takes. |
@@ -576,7 +568,6 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 | `member.SearchWaitTimeoutError.unwrap` | Go only: returns context.DeadlineExceeded when the caller's context deadline ended the wait, and nil when WithWaitTimeout did, so errors.Is(err, context.DeadlineExceeded) holds for a context deadline, as call.deadline says. A cancel never makes a SearchWaitTimeoutError: the call ends with the context's own error (context.Canceled), or with *SearchOutcomeUnknownError after an ambiguous POST. |
 | `member.Account.format` | Keeps email and name out of %v, %+v and %#v. |
 | `member.ClientBuilder.build` | The builder's fallible finish. |
-| `member.Transport.send` | The Transport trait's one method; it must not follow redirects. |
 | `member.SearchPager.tryNext` | The documented way to advance the pager. |
 | `member.searchRequest.key` | Reads the key the builder generated, before the call is awaited. |
 | `member.asStr` | The raw wire value of an open-enum newtype or key. |
@@ -635,7 +626,7 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 | TypeScript | Any `fetch`-compatible function. The SDK passes `redirect: 'manual'` and its own `AbortSignal` per request. |
 | .NET | An injected `HttpClient` keeps its redirect setting, and its `Timeout` caps each attempt. The README's IHttpClientFactory snippet sets `AllowAutoRedirect = false` and `Timeout = Timeout.InfiniteTimeSpan`. A `TaskCanceledException` with an inner `TimeoutException` maps to `ApiTimeoutError`. |
 | Python | An httpx2 client; the SDK sets its native timeouts and `follow_redirects=False` per request. The sync and async clients use the same timeout semantics, stated on the docs page. |
-| Rust | A `Transport` implementation, which must not follow redirects (the trait's doc says so). `examples/custom_transport.rs` builds its `reqwest::Client` with `redirect(Policy::none())`. |
+| Rust | A `reqwest::Client`. The SDK-built client uses `redirect(Policy::none())`; an injected client keeps its own redirect policy, and the README tells callers to disable redirects because a redirect-following client sends `X-Api-Key` to the new host. |
 | Go | A shallow copy of the injected `*http.Client` with its own `CheckRedirect` (returning `http.ErrUseLastResponse`) and `Timeout = 0`, sharing its Transport and Jar. |
 
 ### Redirected requests in .NET
@@ -1175,7 +1166,7 @@ Runners compare outcomes against a normalised dump:
 
 ### Runners
 
-SDKs have internal seams for transport, clock, sleep, randomness and key generation; only the transport is public. The transport seam takes each attempt's timeout as a duration and returns a streaming body, so the body inactivity limit and `truncated-body` fault work in process.
+SDKs have internal seams for transport, clock, sleep, randomness and key generation; only the transport choice is public. The transport seam takes each attempt's timeout as a duration and returns a streaming body, so the body inactivity limit and `truncated-body` fault work in process.
 
 A runner builds each client through the public constructor, or `fromEnv()` for an environment-built scenario, passing only scenario-stated options; seams attach through the internal API. It never supplies a default itself, so omitted options test the constructor's default. Scenarios run in process on virtual time, then once through the mock server (the socket pass, in one matrix cell on the newest runtime), except `in-process` scenarios; `wire-only` scenarios and wire cases run only through the server, in every matrix cell. The socket pass keeps the virtual clock and sleep seams; the server checks order, method, path, query, headers and body, sends `Date` per the scenario's timing, and doesn't check windows or attempt timeouts. In-process runners synthesise `Date` by the same rule and omit it when `omitHeaders` lists `Date`.
 

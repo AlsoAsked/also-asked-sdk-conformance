@@ -556,7 +556,7 @@
           "note": "returns a ClientOption"
         }
       },
-      "note": "The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust Transport, Go *http.Client."
+      "note": "The one injection form per stack: PHP PSR-18 client, TypeScript fetch, .NET HttpClient, Python httpx2 client, Rust reqwest::Client, Go *http.Client."
     },
     {
       "id": "option.fetch",
@@ -1700,40 +1700,6 @@
         }
       },
       "note": "Stream impl behind the futures-03 feature."
-    },
-    {
-      "id": "type.Transport",
-      "kind": "trait",
-      "section": "2.3",
-      "cells": {
-        "rust": {
-          "symbol": "alsoasked::Transport"
-        }
-      }
-    },
-    {
-      "id": "member.PartialFailure.new",
-      "kind": "static method",
-      "section": "2.3",
-      "owner": "type.PartialFailure",
-      "cells": {
-        "rust": {
-          "symbol": "new",
-          "signature": "fn new(status: u16, headers: http::HeaderMap, timed_out: bool, cause: Box<dyn std::error::Error + Send + Sync>) -> Self"
-        }
-      },
-      "note": "Rust only: builds a PartialFailure transport error from a response's status, headers, whether the body read timed out, and its cause."
-    },
-    {
-      "id": "type.PartialFailure",
-      "kind": "struct",
-      "section": "2.3",
-      "cells": {
-        "rust": {
-          "symbol": "alsoasked::PartialFailure"
-        }
-      },
-      "note": "Rust only: a Transport's error for a response whose headers arrived but whose body couldn't be read whole; construct it with new."
     },
     {
       "id": "helper.verifyWebhook",
@@ -7070,19 +7036,6 @@
         }
       },
       "note": "The builder's fallible finish."
-    },
-    {
-      "id": "member.Transport.send",
-      "kind": "method",
-      "section": "2.3",
-      "owner": "type.Transport",
-      "cells": {
-        "rust": {
-          "symbol": "send",
-          "signature": "fn send(&self, request: http::Request<Bytes>, timeout: Duration) -> Pin<Box<dyn Future<Output = Result<http::Response<Bytes>, Box<dyn std::error::Error + Send + Sync>>> + Send + '_>>"
-        }
-      },
-      "note": "The Transport trait's one method; it must not follow redirects."
     },
     {
       "id": "member.SearchPager.tryNext",

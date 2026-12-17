@@ -4,6 +4,12 @@ Contract versions of the AlsoAsked SDKs, in [Keep a Changelog](https://keepachan
 release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"), breaking entries start with **Breaking:**,
 and corrections (a minor release, "Versions") start with **Correction:**.
 
+## [Unreleased]
+
+### Changed
+
+- Rust's public HTTP-client injection is `http_client(reqwest::Client)`; the public `Transport` trait and `PartialFailure` type are removed.
+
 ## [contract-v5.0.0] - 2026-12-17
 
 ### Changed
