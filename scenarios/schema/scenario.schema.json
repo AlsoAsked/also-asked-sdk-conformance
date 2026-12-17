@@ -1082,6 +1082,10 @@
             "$ref": "#/$defs/outcome"
           }
         },
+        "loggerCalled": {
+          "description": "Whether the scenario's throwing logger must be invoked.",
+          "type": "boolean"
+        },
         "elapsed": {
           "description": "Total virtual seconds from the scenario start to the end of the last call step (a cancel step doesn't end it), in the in-process pass.",
           "type": "object",

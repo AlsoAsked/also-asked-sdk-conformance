@@ -10,7 +10,7 @@
   "onlyFor": ["php", "python", "go"],
   "provenance": {
     "kind": "synthetic",
-    "source": "review 2026-12-13 (INT-3); CONTRACT.md \"Retries, timeouts and deadlines\""
+    "source": "CONTRACT.md \"Retries, timeouts and deadlines\""
   },
   "client": {
     "apiKey": "$sandboxKey",

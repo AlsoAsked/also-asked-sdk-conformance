@@ -972,6 +972,14 @@ def result_for_scenario(
             failures.append(f"{step_id}: {outcome.get('message', '')}")
     failures.extend(_distinct_step_failures(scenario, steps))
     failures.extend(_key_failures(scenario, observation))
+    if (
+        "loggerCalled" in expected
+        and observation.get("loggerCalled") is not expected["loggerCalled"]
+    ):
+        failures.append(
+            f"loggerCalled: {observation.get('loggerCalled')!r}, "
+            f"expected {expected['loggerCalled']!r}"
+        )
     failures.extend(_real_time_failures(expected, observation))
     failures.extend(_distinct_key_failures(scenario, observation))
     for step_id, wanted in expected.get("steps", {}).items():

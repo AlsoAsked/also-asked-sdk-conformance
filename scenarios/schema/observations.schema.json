@@ -90,6 +90,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "loggerCalled": {
+          "description": "Whether the scenario's throwing logger was invoked.",
+          "type": "boolean"
+        },
         "server": {
           "description": "The raw verdict of a socket session.",
           "type": "object",

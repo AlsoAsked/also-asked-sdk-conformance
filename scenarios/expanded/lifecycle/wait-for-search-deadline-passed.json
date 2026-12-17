@@ -10,7 +10,7 @@
   "onlyFor": ["php", "python", "rust", "go"],
   "provenance": {
     "kind": "synthetic",
-    "source": "Go SDK review 2026-12-15; CONTRACT.md \"Retries, timeouts and deadlines\""
+    "source": "CONTRACT.md \"Retries, timeouts and deadlines\""
   },
   "client": {
     "apiKey": "$sandboxKey",

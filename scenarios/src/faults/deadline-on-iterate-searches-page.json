@@ -8,7 +8,7 @@
   "onlyFor": ["php", "python"],
   "provenance": {
     "kind": "synthetic",
-    "source": "review 2026-12-13 (INT-3); CONTRACT.md \"Retries, timeouts and deadlines\""
+    "source": "CONTRACT.md \"Retries, timeouts and deadlines\""
   },
   "random": [0],
   "steps": [
