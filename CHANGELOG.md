@@ -5,6 +5,18 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"); breaki
 Changes collect under `## [Unreleased]` and a release commit turns that section into the tag's entry. Planned SDK
 releases are in [RELEASES.md](RELEASES.md).
 
+## [contract-v7.0.4] - 2026-12-17
+
+### Added
+
+- `loggerCalled` expectation and observation, set by `logging/throwing-logger`, so the scenario fails when the SDK never invokes the throwing logger.
+
+### Changed
+
+- `CONTRACT.md` now says Symfony's `HttpClientInterface` receives `max_redirects: 0` and the timeout options in `request()` rather than `withOptions()`.
+- The `requests/deadline-below-request-timeout` description now covers Python's sync and async clients.
+- Scenario provenance no longer cites internal review identifiers.
+
 ## [contract-v7.0.3] - 2026-12-17
 
 ### Added

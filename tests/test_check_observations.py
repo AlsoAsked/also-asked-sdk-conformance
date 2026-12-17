@@ -47,6 +47,15 @@ def observation(**overrides: Any) -> dict[str, Any]:  # noqa: ANN401 - JSON obse
 
 
 class ScenarioObservationTest(unittest.TestCase):
+    def test_logger_called_must_match(self) -> None:
+        scenario = copy.deepcopy(SCENARIO)
+        scenario["expect"]["loggerCalled"] = True
+        result = check_observations.result_for_scenario(scenario, observation(loggerCalled=True))
+        self.assertEqual(result["status"], "passed", result)
+        result = check_observations.result_for_scenario(scenario, observation(loggerCalled=False))
+        self.assertEqual(result["status"], "failed")
+        self.assertIn("loggerCalled", result["reason"])
+
     def test_real_time_holds_must_stay_between_the_floor_and_ceiling(self) -> None:
         scenario = copy.deepcopy(SCENARIO)
         scenario["expect"]["realTime"] = {"min": 1.5, "max": 4}

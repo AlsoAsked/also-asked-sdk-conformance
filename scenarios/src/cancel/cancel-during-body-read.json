@@ -7,7 +7,7 @@
   "tags": ["synthetic", "in-process"],
   "provenance": {
     "kind": "synthetic",
-    "source": "review 2026-12-13 (SDK2-14); CONTRACT.md \"Retries, timeouts and deadlines\""
+    "source": "CONTRACT.md \"Retries, timeouts and deadlines\""
   },
   "steps": [
     {

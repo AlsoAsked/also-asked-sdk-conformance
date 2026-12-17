@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v7.0.3`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v7.0.4`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Each SDK is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come from `contract/names.json`, `contract/errors.json`, `contract/defaults.json` and `spec/models.json`; edit the JSON, then run `python tools/contract.py write`. `python tools/contract.py check` fails when this file differs from them.
 
@@ -642,7 +642,7 @@ Each language keeps its idioms (casing, async style, error mechanism, cancellati
 
 | Stack | Rule |
 |---|---|
-| PHP | Any PSR-18 client. For `GuzzleHttp\ClientInterface` the SDK calls `send()` with `allow_redirects => false`, `http_errors => false` and its timeout options. For Symfony `HttpClientInterface` it uses `withOptions()` with `max_redirects: 0` and its timeout. The SDK-built Guzzle client names its handler: curl when ext-curl is loaded, otherwise the stream handler. Any other PSR-18 client owns its timeouts and redirects, and the README warns that a redirect-following client sends `X-Api-Key` to the new host; with such a client the SDK can't see its timeout, so the first `POST /search` of `performSearch` is sent `async: true`. Factories come from probing `GuzzleHttp\Psr7\HttpFactory` and `Nyholm\Psr7\Factory\Psr17Factory`; with neither, construction raises `ConfigurationError` with the `composer require` line. A Symfony client wrapped as `Psr18Client` gets the probed factory. |
+| PHP | Any PSR-18 client. For `GuzzleHttp\ClientInterface` the SDK calls `send()` with `allow_redirects => false`, `http_errors => false` and its timeout options. For Symfony `HttpClientInterface` it passes `max_redirects: 0` and its timeout options to `request()`. The SDK-built Guzzle client names its handler: curl when ext-curl is loaded, otherwise the stream handler. Any other PSR-18 client owns its timeouts and redirects, and the README warns that a redirect-following client sends `X-Api-Key` to the new host; with such a client the SDK can't see its timeout, so the first `POST /search` of `performSearch` is sent `async: true`. Factories come from probing `GuzzleHttp\Psr7\HttpFactory` and `Nyholm\Psr7\Factory\Psr17Factory`; with neither, construction raises `ConfigurationError` with the `composer require` line. A Symfony client wrapped as `Psr18Client` gets the probed factory. |
 | TypeScript | Any `fetch`-compatible function. The SDK declares its own fetch signature rather than `typeof fetch`; it passes `redirect: 'manual'` and its own `AbortSignal` per request. |
 | .NET | An injected `HttpClient` keeps its redirect setting, and its `Timeout` caps each attempt. The README's IHttpClientFactory snippet uses a pooled `SocketsHttpHandler` (`PooledConnectionLifetime`) with `AllowAutoRedirect = false` and `Timeout = Timeout.InfiniteTimeSpan`. A `TaskCanceledException` with an inner `TimeoutException` maps to `ApiTimeoutError`. |
 | Python | An httpx2 client; the SDK sets its native timeouts and `follow_redirects=False` per request. The sync and async clients use the same timeout semantics, stated on the docs page. |

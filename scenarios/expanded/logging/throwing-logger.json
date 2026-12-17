@@ -213,6 +213,7 @@
     }
   ],
   "expect": {
+    "loggerCalled": true,
     "steps": {
       "s1": {
         "value": {

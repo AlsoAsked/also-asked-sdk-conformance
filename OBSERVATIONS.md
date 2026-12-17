@@ -85,7 +85,8 @@ those keys for them. A request-form webhook vector observation may also carry `r
 `requests` is the in-process transport's raw trace, with each request's parsed JSON `body`,
 `bodyPresent`, query and header pairs, `timeToHeaders`, virtual `at` and `laneStartedAt`. An
 exchange of `null` marks an unexpected request. `server` is the socket session's raw verdict
-(`failures`, `unconsumed`, `unchecked`), and `proxySawConnect` records the proxy case.
+(`failures`, `unconsumed`, `unchecked`), `proxySawConnect` records the proxy case, and
+`loggerCalled` records whether the scenario's throwing logger was invoked.
 
 ## Checking it
 

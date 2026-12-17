@@ -9,7 +9,7 @@
   "tags": ["synthetic", "wire-only"],
   "provenance": {
     "kind": "synthetic",
-    "source": "follow-up review 2026-12-16 (N1); CONTRACT.md \"Responses\""
+    "source": "CONTRACT.md \"Responses\""
   },
   "client": {
     "apiKey": "$sandboxKey",
