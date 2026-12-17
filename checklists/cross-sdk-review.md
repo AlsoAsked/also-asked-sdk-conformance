@@ -5,7 +5,7 @@ six on the same contract version. It compares generated artefacts side by side, 
 
 Wave: ______ Contract tag: ______ SDK commits: ______
 
-- [ ] Symbol matrix: each SDK's exported names against `contract/names.json`, side by side; no unlisted public member;
+- [ ] Symbol matrix: each SDK's exported names against `contract/names.json`, side by side; every concept exists;
   the `(p)` cells all decided.
 - [ ] Defaults: each SDK's defaults dump against `contract/defaults.json`, with units.
 - [ ] Error table: each SDK's error classes, parents, `retryable` and fields against `contract/errors.json`.

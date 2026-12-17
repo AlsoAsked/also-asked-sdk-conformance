@@ -20,15 +20,17 @@ SDK: ______ Commit: ______ Contract tag: ______ Reviewer session: ______
   handling, and that secrets never appear in errors, logs or string forms.
 - [ ] Responses, headers and decoding: check every response path, header parser, decode site and error classifier
   against the contract and the scenario expectations; consider missing, wrong-typed and unknown fields.
-- [ ] Webhooks: trace the check order, body caps and forms, signature and tolerance handling, v1 and malformed-body
-  paths, and the handler-facing error classes against the contract and `webhooks/vectors/`.
+- [ ] Webhooks: trace the check order, body caps and forms, signature and tolerance handling, malformed-body paths
+  and the handler-facing error classes against the contract and `webhooks/vectors/`.
 - [ ] Concurrency and lifecycle: check shared-client safety, cancellation, resource ownership and any lifecycle
   method the contract keeps.
 - [ ] Surface and docs: compare exported names, defaults and errors with `contract/names.json`,
   `contract/errors.json` and `contract/defaults.json`; check doc comments, README sections, examples, package contents
   and dependencies against the contract.
-- [ ] Realism: when a rule, fixture or test needs a case no API, edge proxy or plausible caller produces, report it
-  instead of adding a more exotic case.
+- [ ] Realism: a behaviour gets a contract rule and a scenario only if the API itself, its edge (Cloudflare, nginx or
+  ALB), or a plausible caller configuration can produce the input. For anything else the contract says "whatever the
+  language's standard parser does; the SDK must not crash" and no scenario pins it. When a rule, fixture or test
+  needs an input none of those can produce, report it instead of adding a more exotic case.
 - [ ] Run the SDK's conformance suite, unit tests and lint; record the commands and results.
 
 ## Review hygiene
