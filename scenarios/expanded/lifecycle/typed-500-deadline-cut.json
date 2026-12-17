@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/typed-500-deadline-cut",
   "title": "A deadline that cuts the backoff after a typed 500 on the POST raises ApiTimeoutError carrying the 500's metadata",
-  "description": "The deadline counterpart of lifecycle/typed-500-wait-timeout-cut, for the languages that take a deadline option: PHP, Python's sync client, Rust and Go.",
+  "description": "The deadline counterpart of lifecycle/typed-500-wait-timeout-cut, for the languages that take a deadline option: PHP, Python, Rust and Go.",
   "contract": ["2.4", "2.6", "2.8"],
   "tags": ["synthetic", "in-process"],
   "onlyFor": ["php", "python", "rust", "go"],

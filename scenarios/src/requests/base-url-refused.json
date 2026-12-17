@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "requests/base-url-refused",
   "title": "A base URL the standard URL parser accepts but the contract refuses is a ConfigurationError at construction",
-  "description": "CONTRACT.md, \"Requests\": the base URL is parsed with the standard URL parser. Construction refuses it with a ConfigurationError when its scheme isn't https, or http to a host the parser reports as loopback; when it has userinfo, a query or a fragment (the message never contains the key or the userinfo); or when its parsed path, after one trailing slash is removed, is empty or its last segment is exactly v1. The v1 check is only the last segment, so a v1 earlier in the path is accepted. Other forms, such as dot or empty segments, percent-encoded segments, ports, whitespace and non-ASCII hosts, are whatever the standard parser does and aren't pinned here. Nothing is sent; the refused cases never run the step (CONTRACT.md, \"Construction, arguments and forms\").",
+  "description": "CONTRACT.md, \"Requests\": the base URL is parsed with the standard URL parser. Construction refuses it with a ConfigurationError when its scheme isn't https, or http to a host the parser reports as loopback; when it has userinfo, a query or a fragment (the message never contains the key or the userinfo); or when its parsed path, after one trailing slash is removed, is empty or its last segment is exactly v1. The v1 check is only the last segment, so a v1 earlier in the path is accepted. A port that is not a decimal integer is refused too. Other forms, such as dot or empty segments, percent-encoded segments, whitespace and non-ASCII hosts, are whatever the standard parser does and aren't pinned here. Nothing is sent; the refused cases never run the step (CONTRACT.md, \"Construction, arguments and forms\").",
   "contract": ["2.3", "2.5"],
   "tags": ["local", "synthetic"],
   "provenance": {
@@ -127,6 +127,28 @@
             "value": "$uuid4"
           }
         }
+      }
+    },
+    "non-decimal-port": {
+      "description": "https://api.example.test:abc/v1.1: a port that is not a decimal integer is refused.",
+      "client": {
+        "apiKey": "$sandboxKey",
+        "options": {
+          "environment": "sandbox",
+          "baseUrl": "https://api.example.test:abc/v1.1"
+        }
+      },
+      "expect": {
+        "construct": {
+          "error": {
+            "class": "ConfigurationError",
+            "retryable": false,
+            "secretsAbsent": true,
+            "present": [],
+            "absent": ["requestId", "rayId", "credits", "rateLimit", "retryAfter"]
+          }
+        },
+        "steps": {}
       }
     }
   }

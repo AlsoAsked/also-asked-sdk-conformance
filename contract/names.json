@@ -1558,7 +1558,7 @@
         "python": {
           "symbol": "deadline",
           "kind": "keyword argument",
-          "note": "sync client only; the async client uses asyncio timeouts",
+          "note": "both clients; the async client also supports asyncio timeouts",
           "alsoOwners": [
             "op.getAccount",
             "op.listSearches",

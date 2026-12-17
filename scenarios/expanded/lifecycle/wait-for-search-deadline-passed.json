@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/wait-for-search-deadline-passed",
   "title": "waitForSearch whose deadline has already passed sends no request",
-  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\" and \"Errors\": waitForSearch raises SearchWaitTimeoutError when the deadline ends it. A deadline of 0 s ends at the call's start, so the first GET is never sent. The error carries the search ID and none of the optional response fields, and its message says no request was sent. PHP, Python's sync client, Rust and Go run it (Go: a context whose deadline is the step's start).",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\" and \"Errors\": waitForSearch raises SearchWaitTimeoutError when the deadline ends it. A deadline of 0 s ends at the call's start, so the first GET is never sent. The error carries the search ID and none of the optional response fields, and its message says no request was sent. PHP, Python, Rust and Go run it (Go: a context whose deadline is the step's start).",
   "contract": ["2.5", "2.6", "2.8"],
   "tags": ["local", "synthetic"],
   "onlyFor": ["php", "python", "rust", "go"],
