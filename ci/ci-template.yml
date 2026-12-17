@@ -80,7 +80,8 @@ env:
 
 # The repo's ci-passed job adds `needs:` after the block, listing every other job of ci.yml; check_template.py fails
 # when one is missing, because branch protection requires only ci-passed. It runs on a GitHub-hosted runner so a fork
-# pull request fails it without any fork code running on RunsOn or being checked out.
+# pull request fails it without any fork code running on RunsOn or being checked out. A needed job skipped on a
+# same-repo pull_request is tolerated (a smoke job can run only on push); push still requires every job to succeed.
 # BEGIN template: ci-passed
 ci-passed:
   name: ci-passed
@@ -97,9 +98,16 @@ ci-passed:
       if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
       env:
         RESULTS: ${{ join(needs.*.result, ' ') }}
+        EVENT: ${{ github.event_name }}
       run: |
         echo "Job results: $RESULTS"
         for result in $RESULTS; do
-          [ "$result" = success ] || exit 1
+          if [ "$result" = success ]; then
+            continue
+          fi
+          if [ "$result" = skipped ] && [ "$EVENT" = pull_request ]; then
+            continue
+          fi
+          exit 1
         done
 # END template: ci-passed

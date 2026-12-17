@@ -5,6 +5,12 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"); breaki
 Changes collect under `## [Unreleased]` and a release commit turns that section into the tag's entry. Planned SDK
 releases are in [RELEASES.md](RELEASES.md).
 
+## [Unreleased]
+
+### Changed
+
+- `ci-passed` tolerates a needed job skipped on a same-repo pull request (such as a sandbox smoke job that runs only on push and the weekly schedule), while push still requires every job to succeed and fork pull requests still fail it on the hosted runner.
+
 ## [contract-v7.0.0] - 2026-12-17
 
 ### Added
