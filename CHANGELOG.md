@@ -5,6 +5,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"); breaki
 Changes collect under `## [Unreleased]` and a release commit turns that section into the tag's entry. Planned SDK
 releases are in [RELEASES.md](RELEASES.md).
 
+## [contract-v7.0.2] - 2026-12-17
+
+### Changed
+
+- `wire/slow-headers-body-inactivity` holds the headers for 2 s in real time (long enough to beat curl's whole-second low-speed rounding) and `expect.realTime` accepts an optional `min` floor, set to 1.5 s so a runner that scales the hold down fails the scenario.
+- `ci-passed` now allows a skipped needed job on a same-repo pull request only for the named push-only `smoke` job; any other skipped job fails the check.
+
 ## [contract-v7.0.1] - 2026-12-17
 
 ### Changed

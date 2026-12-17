@@ -1097,11 +1097,14 @@
           }
         },
         "realTime": {
-          "description": "A ceiling in real seconds, from the start of the scenario's call to its end, measured by the runner on a monotonic clock. Only for wire-only scenarios, where `elapsed` (virtual time, in process) doesn't apply: it proves a call ended at its limit, not after the server finished.",
+          "description": "A floor and ceiling in real seconds, from the start of the scenario's call to its end, measured by the runner on a monotonic clock. Only for wire-only scenarios, where `elapsed` (virtual time, in process) doesn't apply: the ceiling proves a call ended at its limit, not after the server finished, and the optional floor proves a hold stayed in real, unscaled time.",
           "type": "object",
           "additionalProperties": false,
           "required": ["max"],
           "properties": {
+            "min": {
+              "$ref": "#/$defs/seconds"
+            },
             "max": {
               "$ref": "#/$defs/seconds"
             }
