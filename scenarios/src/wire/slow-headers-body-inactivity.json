@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "wire/slow-headers-body-inactivity",
   "title": "Headers delayed longer than the body inactivity limit still succeed",
-  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": bodyInactivityLimit applies only after the response headers arrive, to gaps between body bytes. The seam sets it to 0.2 s and the server delays the headers 0.8 s in real, unscaled time; requestTimeout is 5 s, so the header wait is bounded only by requestTimeout and the call succeeds.",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": bodyInactivityLimit applies only after the response headers arrive, to gaps between body bytes. The seam sets it to 0.2 s and the server delays the headers 2 s in real, unscaled time; requestTimeout is 5 s, so the header wait is bounded only by requestTimeout and the call succeeds. The 2 s hold is longer than curl's whole-second low-speed rounding (a 0.8 s hold against a 0.2 s limit could be rounded up to 1 s and pass the old broken mapping), and realTime.min fails a runner that scales the hold down.",
   "contract": ["2.6"],
   "tags": ["synthetic", "wire-only"],
   "provenance": {
@@ -45,7 +45,7 @@
         "body": {
           "fixture": "account"
         },
-        "delayHeaders": 0.8
+        "delayHeaders": 2
       }
     }
   ],
@@ -69,7 +69,8 @@
       }
     },
     "realTime": {
-      "max": 3
+      "min": 1.5,
+      "max": 4
     }
   }
 }

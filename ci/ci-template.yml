@@ -80,8 +80,9 @@ env:
 
 # The repo's ci-passed job adds `needs:` after the block, listing every other job of ci.yml; check_template.py fails
 # when one is missing, because branch protection requires only ci-passed. It runs on a GitHub-hosted runner so a fork
-# pull request fails it without any fork code running on RunsOn or being checked out. A needed job skipped on a
-# same-repo pull_request is tolerated (a smoke job can run only on push); push still requires every job to succeed.
+# pull request fails it without any fork code running on RunsOn or being checked out. On a same-repo pull_request only
+# the named push-only `smoke` job may be skipped; every other needed job must succeed, so a mistyped `if:` cannot hide
+# a job behind a skip. Push still requires every job to succeed.
 # BEGIN template: ci-passed
 ci-passed:
   name: ci-passed
@@ -97,17 +98,26 @@ ci-passed:
     - name: Check that every job passed
       if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
       env:
-        RESULTS: ${{ join(needs.*.result, ' ') }}
+        NEEDS: ${{ toJSON(needs) }}
         EVENT: ${{ github.event_name }}
       run: |
-        echo "Job results: $RESULTS"
-        for result in $RESULTS; do
-          if [ "$result" = success ]; then
-            continue
-          fi
-          if [ "$result" = skipped ] && [ "$EVENT" = pull_request ]; then
-            continue
-          fi
-          exit 1
-        done
+        echo "Job results: $NEEDS"
+        python3 - <<'PY'
+        import json
+        import os
+        import sys
+
+        needs = json.loads(os.environ["NEEDS"])
+        event = os.environ["EVENT"]
+        allowed_skips = {"smoke"} if event == "pull_request" else set()
+        failed = [
+            f"{name}: {job.get('result')}"
+            for name, job in needs.items()
+            if job.get("result") != "success"
+            and not (job.get("result") == "skipped" and name in allowed_skips)
+        ]
+        if failed:
+            print("::error::" + ", ".join(failed))
+            sys.exit(1)
+        PY
 # END template: ci-passed

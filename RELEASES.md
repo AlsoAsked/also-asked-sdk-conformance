@@ -15,4 +15,4 @@ unless `--urgent-patch` is passed and the release's CHANGELOG entry names the pi
 | Rust | first release | No earlier release; carries the contract changes in this batch. |
 | Go | first release (v1.0.0, no `/vN`) | No earlier release; go.mod stays without a `/vN` suffix. |
 
-This batch is `contract-v7.0.0`. Do not retag or rewrite released contract history.
+This batch is the latest `contract-v*` tag. Do not retag or rewrite released contract history.

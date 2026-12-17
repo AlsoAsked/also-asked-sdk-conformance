@@ -843,9 +843,24 @@ def _elapsed_failures(expected: dict[str, Any], observation: dict[str, Any]) -> 
 
 
 def _real_time_failures(expected: dict[str, Any], observation: dict[str, Any]) -> list[str]:
-    ceiling = expected.get("realTime", {}).get("max")
+    bounds = expected.get("realTime")
+    if bounds is None:
+        return []
     seconds = observation.get("realTime")
-    if ceiling is not None and isinstance(seconds, (int, float)) and seconds > ceiling:
+    if not isinstance(seconds, (int, float)) or isinstance(seconds, bool):
+        return [
+            f"realTime {seconds!r} is missing or not a number, but the scenario expects {bounds}"
+        ]
+    floor = bounds.get("min")
+    if floor is not None and seconds < floor:
+        return [
+            (
+                f"the call took {seconds:.2f} real seconds, under the {floor} s floor "
+                "(it must run in real, unscaled time)"
+            )
+        ]
+    ceiling = bounds.get("max")
+    if ceiling is not None and seconds > ceiling:
         return [f"the call took {seconds:.2f} real seconds, over the {ceiling} s ceiling"]
     return []
 
