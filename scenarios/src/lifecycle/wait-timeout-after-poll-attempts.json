@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/wait-timeout-after-poll-attempts",
   "title": "A wait timeout during a poll carries the metadata of that poll's attempts, never an earlier poll's",
-  "description": "waitTimeout 16 s. Triage B36: an error raised during a request takes requestId, rayId, credits, rateLimit and retryAfter from the last response among that request's attempts, never from an earlier successful poll. s1: polls at 0 and 5 s say running; the poll at 15 s times out at the bound (its limit is the 1 s left), so the SearchWaitTimeoutError has none of the five, although the poll at 5 s had them all. s2: the same, but the poll at 15 s gets a typed 500 first and its retry at 15.5 s times out at the bound (0.5 s left): the error carries the 500's. In process, the runner's transport seam advances the virtual clock by the attempt's limit.",
+  "description": "waitTimeout 16 s. an error raised during a request takes requestId, rayId, credits, rateLimit and retryAfter from the last response among that request's attempts, never from an earlier successful poll. s1: polls at 0 and 5 s say running; the poll at 15 s times out at the bound (its limit is the 1 s left), so the SearchWaitTimeoutError has none of the five, although the poll at 5 s had them all. s2: the same, but the poll at 15 s gets a typed 500 first and its retry at 15.5 s times out at the bound (0.5 s left): the error carries the 500's. In process, the runner's transport seam advances the virtual clock by the attempt's limit.",
   "contract": ["2.4", "2.8"],
   "tags": ["synthetic", "in-process"],
   "provenance": {

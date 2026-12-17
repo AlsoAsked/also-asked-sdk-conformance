@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "idempotency/start-search-ends-without-2xx",
   "title": "startSearch applies the outcome rule: lost responses, 5xx and the last response that proves nothing",
-  "description": "performSearch's outcome-rule scenarios, run through startSearch: every POST sends async: true with the 30 s limit from the first attempt and the same key, and a call that ends without a 2xx raises SearchOutcomeUnknownError unless the last response proves no search was created (a typed 422 or 400, a 402). A separate startSearch path that gave up with ApiConnectionError, retried under a new key or skipped the rule would invite a resend that charges twice.",
+  "description": "performSearch's outcome-rule scenarios, run through startSearch: every POST sends async: true with the 130 s limit from the first attempt and the same key, and a call that ends without a 2xx raises SearchOutcomeUnknownError unless the last response proves no search was created (a typed 422 or 400, a 402). A separate startSearch path that gave up with ApiConnectionError, retried under a new key or skipped the rule would invite a resend that charges twice.",
   "contract": ["2.6", "2.7", "2.8"],
   "tags": ["synthetic"],
   "provenance": {

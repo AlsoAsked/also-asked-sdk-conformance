@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "edge/html-504",
   "title": "A persistent HTML 504 on GET is an ApiError after three attempts",
-  "description": "Like edge/html-502 with nginx's 504 page, which nginx sends when php-fpm doesn't answer within fastcgi_read_timeout (180 s). The scenario leaves the wait out: time to headers doesn't change the class or the retries (a real 504 this late comes after the 30 s requestTimeout of a GET, which would make it ApiTimeoutError instead). X-Request-Id is nginx's; no X-RateLimit or credits headers (unverified).",
+  "description": "Like edge/html-502 with nginx's 504 page, which nginx sends when php-fpm doesn't answer within fastcgi_read_timeout (180 s). The scenario leaves the wait out: time to headers doesn't change the class or the retries (a real 504 this late comes after the 130 s requestTimeout of a GET, which would make it ApiTimeoutError instead). X-Request-Id is nginx's; no X-RateLimit or credits headers (unverified).",
   "contract": ["2.5", "2.6"],
   "tags": ["synthetic"],
   "provenance": {

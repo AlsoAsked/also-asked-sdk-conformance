@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/poll-gap-from-slow-response",
   "title": "Poll gaps count from when the previous response arrived, not from when it was sent",
-  "description": "CONTRACT.md, \"Searching and waiting\" (spike F-03): each poll gap starts when the previous response arrived, the POST's or the previous poll's (after its retries). The one-term synchronous POST is answered after 60 s (delayHeaders, standing for the server's synchronous wait) with a search that is still running, so the first poll is at 65 s, not 5 s. That poll's response takes 2 s, so the second poll is 10 s after it arrived, at 77 s. The delayed replies keep it out of the socket pass.",
+  "description": "CONTRACT.md, \"Searching and waiting\": each poll gap starts when the previous response arrived, the POST's or the previous poll's (after its retries). The one-term synchronous POST is answered after 60 s (delayHeaders, standing for the server's synchronous wait) with a search that is still running, so the first poll is at 65 s, not 5 s. That poll's response takes 2 s, so the second poll is 10 s after it arrived, at 77 s. The delayed replies keep it out of the socket pass.",
   "contract": ["2.8"],
   "tags": ["synthetic", "in-process"],
   "provenance": {

@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "idempotency/cloudflare-524-sync-then-replay-async",
   "title": "A Cloudflare 524 on the synchronous POST is resent with the same key and async: true, and gets the search replayed",
-  "description": "Cloudflare answers 524 at its 125 s Proxy Read Timeout while the origin keeps working, so the search may exist: the 524 is ambiguous and the resend sends async: true, which returns the search at once and never holds a second 90 s server wait. The first attempt has the synchronous 130 s limit and the resend the default 30 s. The script answers the 524 at once: the timing model doesn't advance the clock for a delayed reply, and the decision doesn't depend on when the 524 came. Backoff with random 0: 0.5 s.",
+  "description": "Cloudflare answers 524 at its 125 s Proxy Read Timeout while the origin keeps working, so the search may exist: the 524 is ambiguous and the resend sends async: true, which returns the search at once and never holds a second 90 s server wait. The first attempt has the synchronous 130 s limit and the resend the default 130 s. The script answers the 524 at once: the timing model doesn't advance the clock for a delayed reply, and the decision doesn't depend on when the 524 came. Backoff with random 0: 0.5 s.",
   "contract": ["2.6", "2.8"],
   "tags": ["synthetic"],
   "provenance": {

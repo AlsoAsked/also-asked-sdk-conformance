@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "requests/bare-string-terms",
   "title": "A bare string as terms is one term, never split into characters",
-  "description": "CONTRACT.md, \"Requests\": a bare string is one term (interface-footguns#10). The args give terms as a string, not a list. In Python a str is a Sequence and iterating it gives characters, so list(terms) would send 30 one-character terms; PHP and TypeScript accept string|list the same way. Only those three run it: .NET (IReadOnlyList<string>), Go ([]string) and Rust reject a bare string at compile time.",
+  "description": "CONTRACT.md, \"Requests\": a bare string is one term. The args give terms as a string, not a list. In Python a str is a Sequence and iterating it gives characters, so list(terms) would send 30 one-character terms; PHP and TypeScript accept string|list the same way. Only those three run it: .NET (IReadOnlyList<string>), Go ([]string) and Rust reject a bare string at compile time.",
   "contract": ["2.3"],
   "tags": ["synthetic"],
   "onlyFor": ["php", "python", "typescript"],

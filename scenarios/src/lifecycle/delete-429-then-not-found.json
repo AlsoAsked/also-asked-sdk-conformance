@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "lifecycle/delete-429-then-not-found",
   "title": "A DELETE 429 then a typed not_found raises NotFoundError",
-  "description": "Plan section 2.6: only a retry after no response or a 5xx makes not_found a possible success; a 429 proves the first DELETE never reached the app, so the not_found is final. The retry waits the 429's 2 s (random 0).",
+  "description": "CONTRACT.md, \"Retries, timeouts and deadlines\": only a retry after no response or a 5xx makes not_found a possible success; a 429 proves the first DELETE never reached the app, so the not_found is final. The retry waits the 429's 2 s (random 0).",
   "contract": ["2.6", "2.5"],
   "tags": ["synthetic"],
   "provenance": {

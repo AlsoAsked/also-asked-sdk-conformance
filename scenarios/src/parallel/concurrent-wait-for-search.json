@@ -2,7 +2,7 @@
   "schemaVersion": "0.1",
   "id": "parallel/concurrent-wait-for-search",
   "title": "Two concurrent waitForSearch calls on one client keep their own poll schedules",
-  "description": "Triage B37 (spike F-17): parallel lanes match a keyed request by its Idempotency-Key and a poll, which has no key, by the search ID in its path. p1 waits for 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba, which is still running at its first GET and complete at the poll 5 s later; p2 waits for 7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6, complete at once. Both first GETs go out at the start in either order; each GET takes the lane whose next exchange has its path.",
+  "description": "parallel lanes match a keyed request by its Idempotency-Key and a poll, which has no key, by the search ID in its path. p1 waits for 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba, which is still running at its first GET and complete at the poll 5 s later; p2 waits for 7T1aKjx9Vb8YX2tksUeQwTPn6N0ku2E6, complete at once. Both first GETs go out at the start in either order; each GET takes the lane whose next exchange has its path.",
   "contract": ["2.8", "2.15"],
   "tags": ["synthetic"],
   "provenance": {

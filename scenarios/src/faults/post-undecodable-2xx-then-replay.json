@@ -119,7 +119,7 @@
   "keys": ["2b5d3c1e-8f4a-4c6b-9d2e-1a3f5b7c9d0e"],
   "cases": {
     "bad-encoding": {
-      "description": "The gzip stream is corrupt: the headers arrived, the body can't be read, the outcome is unknown.",
+      "description": "The body isn't a gzip stream: the headers arrived, the body can't be read, the outcome is unknown.",
       "exchanges": [
         {
           "id": "x1",

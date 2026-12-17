@@ -4,7 +4,7 @@
   "schemaVersion": "0.1",
   "id": "cancel/cancel-during-in-flight-request",
   "title": "Cancelling while a request waits for its headers ends the call with no retry",
-  "description": "Every call accepts the language's native cancellation (CONTRACT.md, \"Retries, timeouts and deadlines\"); PHP and sync Python use the runner's cancel seam. getAccount's GET waits for headers that arrive only after 10 s, within the 30 s requestTimeout; the cancel at 2 s ends the call as cancelled. An SDK that reports the cancel as ApiTimeoutError (.NET's TaskCanceledException taken for a timeout, Go's context error taken for a deadline) or retries the GET fails. The delayed reply keeps it out of the socket pass.",
+  "description": "Every call accepts the language's native cancellation (CONTRACT.md, \"Retries, timeouts and deadlines\"); PHP and sync Python use the runner's cancel seam. getAccount's GET waits for headers that arrive only after 10 s, within the 130 s requestTimeout; the cancel at 2 s ends the call as cancelled. An SDK that reports the cancel as ApiTimeoutError (.NET's TaskCanceledException taken for a timeout, Go's context error taken for a deadline) or retries the GET fails. The delayed reply keeps it out of the socket pass.",
   "contract": ["2.6"],
   "tags": ["synthetic", "in-process"],
   "provenance": {

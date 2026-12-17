@@ -1638,7 +1638,8 @@ class Handler(socketserver.BaseRequestHandler):
                     )
             body = repo.body(encoding["file"])
             if fault == "bad-encoding":
-                body = body[: len(body) // 2] + b"\x00not-gzip-data" * 8
+                # No valid compressed-stream prefix, so every stack's decoder rejects it.
+                body = b"\x00not-gzip-data" * 8
             headers.append(("Content-Encoding", wanted))
             chunks = None
         delay = float(reply.get("delayHeaders", 0)) * session.time_scale

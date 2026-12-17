@@ -299,7 +299,7 @@
   },
   "cases": {
     "bad-encoding": {
-      "description": "The gzip stream is corrupt: the headers arrived, the body can't be read, the outcome is unknown.",
+      "description": "The body isn't a gzip stream: the headers arrived, the body can't be read, the outcome is unknown.",
       "exchanges": [
         {
           "id": "x1",
