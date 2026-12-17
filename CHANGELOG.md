@@ -5,7 +5,7 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"); breaki
 Changes collect under `## [Unreleased]` and a release commit turns that section into the tag's entry. Planned SDK
 releases are in [RELEASES.md](RELEASES.md).
 
-## [Unreleased]
+## [contract-v7.0.0] - 2026-12-17
 
 ### Added
 
