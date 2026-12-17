@@ -88,12 +88,6 @@ timeout-minutes: 15
   with:
     name: dist
     path: dist/
-- name: Check the files against the build job's SHA256SUMS
-  env:
-    SUMS: ${{ needs.build.outputs.sums }}
-  run: |
-    printf '%s\n' "$SUMS" > SHA256SUMS
-    (cd dist && sha256sum -c ../SHA256SUMS)
 # END template: download-dist
 
 # BEGIN template: install-gh

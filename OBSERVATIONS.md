@@ -96,13 +96,21 @@ python3 conformance/tools/check_observations.py observations.json \
   --language python --output results.json
 ```
 
+The checker validates the document's envelope and every observation against
+`scenarios/schema/observations.schema.json` (standard-library validation, so an SDK can run it from
+the submodule). An in-process scenario observation must carry its `requests` trace, even when the
+scenario expects no requests; a trace naming an exchange the scenario doesn't declare fails. Error
+expectation `present`/`absent` names and `fields` keys are checked against `contract/errors.json`,
+and meta expectation names against `spec/models.json`'s `ResponseMeta`, so a mistyped name fails
+instead of passing silently.
+
 The checker copies `sdk`, `sdkVersion`, `contract`, `contractCommit` and `runtime` into the
 results document and writes `results` entries for every observation: `passed` with an in-process
 `trace` when it passed in process, or `failed` with the concatenated failure reasons. It uses
 `tools/matching.py`'s `mismatches`, `tools/checker_vectors.py`'s reference matcher, and
 `names.json` concept names for message placeholders. A request trace is checked against the scenario's
-exchanges with the same rules as the mock server. The process exits non-zero when any observation
-failed; the results document is written either way.
+exchanges with the same rules as the mock server, and a media type compares case-insensitively.
+The process exits non-zero when any observation failed; the results document is written either way.
 
 The checker compares PHP, Python, .NET, Rust and Go numbers exactly and TypeScript numbers as IEEE
 doubles, matching the language's JSON number semantics. Required headers that hold a `$ref` are
@@ -111,3 +119,26 @@ so a `depth` sent as `3.0` fails the integer rule.
 
 The `--manifest` option reads another manifest, and `--output` omitted writes the results document
 to standard output. The merged results are then validated with `tools/check_results.py` as usual.
+
+## Serving a runner
+
+A runner that needs many single observations can start the checker once in `--serve` mode and
+exchange one JSON object per line over standard input and output, instead of importing private
+checker functions:
+
+```sh
+python3 conformance/tools/check_observations.py --serve --language python
+```
+
+Each request line names an `op` and the checker answers every line with one JSON object, flushed:
+
+- `{"op": "document", "document": {...}}` — an observations document; answers with the results
+  document. The request may carry top-level `language` and `manifest` (a path) overrides; every
+  request may carry `language`.
+- `{"op": "scenario", "scenario": {...}, "observation": {...}}` — one result entry.
+- `{"op": "vector", "name": "...", "observation": {...}}` — one result entry.
+- `{"op": "vectors"}` — the checker-vector problems list.
+- `{"op": "quit"}` — answers `{"ok": true}` and stops.
+
+A malformed request or an operation that raises answers `{"error": "..."}` and the process keeps
+serving. The checker's `--language` and `--manifest` options are the defaults for every request.

@@ -176,6 +176,38 @@ class ReleaseScriptsTest(unittest.TestCase):
         self.assertEqual(len(problems), 1, problems)
         self.assertIn("actions/setup-go@v7", problems[0])
 
+    def test_a_legacy_install_mise_block_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ci.yml"
+            text = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+            legacy = (
+                "      # BEGIN template: install-mise\n"
+                "      - name: Install mise\n"
+                "        run: echo legacy\n"
+                "      # END template: install-mise\n"
+            )
+            text = text.replace(
+                "      # BEGIN template: install-tools\n",
+                legacy + "      # BEGIN template: install-tools\n",
+                1,
+            )
+            path.write_text(text, encoding="utf-8")
+            self.assertEqual(
+                check_template.check_file(
+                    path, check_template.CI_TEMPLATE, check_template.REQUIRED["ci.yml"]
+                ),
+                [],
+            )
+
+    def test_sync_shared_no_longer_copies_biome_json(self) -> None:
+        from tools import sync_shared  # noqa: PLC0415
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            files = sync_shared.expected_files(repo, "conformance")
+            self.assertNotIn(repo / "biome.json", files)
+            self.assertIn(repo / ".vale.ini", files)
+
 
 class ContractVersionTest(unittest.TestCase):
     def test_a_tag_that_isnt_a_contract_version_is_refused_not_crashed_on(self) -> None:

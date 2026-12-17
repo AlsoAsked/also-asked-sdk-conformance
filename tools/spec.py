@@ -200,7 +200,7 @@ def _json_types(
 
 
 def build_requests(spec: dict[str, Any]) -> dict[str, Any]:
-    """Build the request manifest: each request field's JSON type (spike F-09).
+    """Build the request manifest: each request field's JSON type.
 
     Runners compare a JSON request body field by field, `number` fields by value (0 equals 0.0)
     and `integer` fields only as integers, so they need each field's type; this file gives it

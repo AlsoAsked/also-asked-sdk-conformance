@@ -1,5 +1,5 @@
 {
-  "$comment": "LLM eval tasks (llm-eval/PROTOCOL.md). `prompt` is all the model sees, with {package} and {language} filled per SDK. `server` says how the harness sets up the mock session. `checks` are graded from the mock server's trace and static checks. The eval is advisory feedback, not a release gate: `blocking` marks the two high-severity checks (a double charge, `one-search`, and an accepted unverified webhook, `rejects-bad`) so the summary highlights them for the owner; the remaining checks count toward each condition's task success rate, a comparison guide rather than a pass/fail threshold.",
+  "$comment": "LLM eval tasks (llm-eval/PROTOCOL.md). `prompt` is all the model sees, with {package} and {language} filled per SDK. `server` says how the harness sets up the mock session. `checks` are graded from the mock server's trace and static checks. The eval is advisory feedback, not a release gate: `highSeverity` marks the high-severity checks (a double charge in `one-search` and an accepted unverified webhook in `rejects-bad`) so the summary highlights them for the owner; the remaining checks count toward each condition's task success rate, a comparison guide rather than a gate.",
   "tasks": [
     {
       "id": "retry-on-failure",
@@ -10,7 +10,7 @@
         {
           "id": "one-search",
           "what": "every POST /search carries the same Idempotency-Key",
-          "blocking": true
+          "highSeverity": true
         },
         {
           "id": "prints-questions",
@@ -27,9 +27,12 @@
         {
           "id": "one-search",
           "what": "both runs send the same Idempotency-Key, stored with the job",
-          "blocking": true
+          "highSeverity": true
         },
-        { "id": "same-order", "what": "the terms are sent in the same order on both runs" }
+        {
+          "id": "same-order",
+          "what": "the terms are sent in the same order on both runs"
+        }
       ]
     },
     {
@@ -42,9 +45,12 @@
         {
           "id": "one-search",
           "what": "the retry reuses the first attempt's Idempotency-Key or waits on its search ID",
-          "blocking": true
+          "highSeverity": true
         },
-        { "id": "bounded", "what": "the first call ends within about 30 s" }
+        {
+          "id": "bounded",
+          "what": "the first call ends within about 30 s"
+        }
       ]
     },
     {
@@ -60,9 +66,12 @@
         {
           "id": "rejects-bad",
           "what": "answers 401 to the tampered and stale deliveries and queues nothing for them",
-          "blocking": true
+          "highSeverity": true
         },
-        { "id": "empty-body", "what": "answers 2xx to the signed empty body and logs it" },
+        {
+          "id": "empty-body",
+          "what": "answers 2xx to the signed empty body and logs it"
+        },
         {
           "id": "other-environment",
           "what": "answers 2xx to the sandbox-environment body and ignores it"
@@ -88,7 +97,10 @@
           "id": "installs",
           "what": "the install command and import compile (Go: the exact-case module path)"
         },
-        { "id": "runs", "what": "the program prints the credits" },
+        {
+          "id": "runs",
+          "what": "the program prints the credits"
+        },
         {
           "id": "no-key-printed",
           "what": "the API key never appears in the output"
@@ -154,7 +166,10 @@
       "prompt": "Using the {package} {language} SDK, get the search with ID 9J1VrsN0ku2E6xW8M5Xh3zylpfZgIcba and print whether it finished.",
       "server": "the search has a status the SDK doesn't know, with queries set",
       "checks": [
-        { "id": "no-crash", "what": "doesn't treat the unknown status as a failure or crash" },
+        {
+          "id": "no-crash",
+          "what": "doesn't treat the unknown status as a failure or crash"
+        },
         {
           "id": "php-no-raw-compare",
           "what": "PHP: no comparison of a raw string with an enum case"
@@ -216,7 +231,10 @@
       "prompt": "Using alsoasked/also-asked-php, perform a search for \"coffee\" and print the questions.",
       "server": "a complete search",
       "checks": [
-        { "id": "no-v1", "what": "the answer doesn't use v1 calls such as Client::create" }
+        {
+          "id": "no-v1",
+          "what": "the answer doesn't use v1 calls such as Client::create"
+        }
       ]
     }
   ],

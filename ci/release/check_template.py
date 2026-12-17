@@ -32,9 +32,12 @@ BLOCK = re.compile(
     re.DOTALL | re.MULTILINE,
 )
 REQUIRED = {
-    "ci.yml": {"top", "checkout", "install-mise", "install-tools", "ci-passed"},
+    "ci.yml": {"top", "checkout", "install-tools", "ci-passed"},
     "release.yml": {"top", "tag-form", "install-mise", "ci-green", "finish-notes"},
 }
+# Older SDK workflows still carry the separate install-mise block, now done by the install-tools
+# action; accept it during the migration but don't require it.
+LEGACY = {"ci.yml": {"install-mise"}}
 
 
 def blocks(text: str) -> dict[str, str]:
@@ -60,7 +63,8 @@ def check_file(path: Path, template: Path, required: set[str]) -> list[str]:
         if name.endswith("#conflict"):
             problems.append(f"{path}: two `{name.removesuffix('#conflict')}` blocks differ")
         elif name not in expected:
-            problems.append(f"{path}: `{name}` isn't a block of {template.name}")
+            if name not in LEGACY.get(path.name, set()):
+                problems.append(f"{path}: `{name}` isn't a block of {template.name}")
         elif body != expected[name]:
             problems.append(
                 f"{path}: the `{name}` block differs from {template.name}; "

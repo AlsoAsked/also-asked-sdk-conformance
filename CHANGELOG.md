@@ -13,6 +13,7 @@ releases are in [RELEASES.md](RELEASES.md).
 - The `tracing` Rust feature and the `resend_start` Rust helper, with `client` and `native-tls` Rust features and the re-exported `reqwest` type.
 - TypeScript `dangerouslyAllowBrowser`, the .NET `RequestOptions` object for per-call overrides, and the native logger types: PHP PSR-3 `LoggerInterface` or callable, Python `logging.Logger`/`LoggerAdapter` or callable, .NET `ILogger`, Go `*slog.Logger`.
 - `RELEASES.md` with the planned SDK releases and the contract's latest-pin rule.
+- `tools/observations_schema.py`, standard-library validation of raw observations, and a `--serve` JSON-lines mode on `tools/check_observations.py` (`document`, `scenario`, `vector`, `vectors`, `quit`) so SDK runners need no private checker imports.
 
 ### Changed
 
@@ -25,6 +26,10 @@ releases are in [RELEASES.md](RELEASES.md).
 - **Breaking:** the synthetic rules and cases for a late-returning sleep, `errors/method-not-allowed-with-allow`, `timestamp-plus-sign`, the signing-key U+001C/BOM wording and the comma-joined webhook header are removed. The realism bar is stated in CONTRACT.md and CONTRIBUTING.md.
 - Webhook out-of-window messages and enum docs no longer call the request authentic, since tolerance is checked before the HMAC.
 - CONTRACT.md documents the latest-pin rule for `ci/release/release.py` and no longer carries the empty generated "Message templates" and "Call forms" sections or the "no public reqwest type" and "no options in v1" notes.
+- The observations checker validates observations against the schema, requires the in-process `requests` trace, rejects an unknown exchange ID, validates error and meta expectation field names against `contract/errors.json` and `spec/models.json`, and compares media types case-insensitively in step with `mock/server.py`.
+- Conformance CI runs on pull requests: the required `ci-passed` check runs on a GitHub-hosted runner and fails fork pull requests with "a maintainer must push this branch" without checking out fork code. The shared `install-tools` action installs the pinned mise when missing, the separate `install-mise` CI step is gone from the template, `sync_shared.py` stops copying `biome.json` into SDK repos, the unused `COVERAGE_CRITICAL_FLOOR` template env is removed, and release jobs no longer re-verify SHA256SUMS on every artifact download.
+- The LLM eval is advisory feedback only: `llm-eval/tasks.json` marks high-severity findings `highSeverity` (never `blocking`), and `llm-eval/PROTOCOL.md` drops pass-threshold, blocker and waiver wording while keeping the scores as comparison feedback.
+- Stale plan, triage/spike and owner-handle references are removed from scenarios, DECISIONS.md, ci/release/notes.py and the workflows; README and CONTRACT.md describe the new checker, scripts, workflows, `RELEASES.md` and the realism bar.
 
 ### Removed
 

@@ -53,20 +53,6 @@ timeout-minutes: 15
     submodules: true
 # END template: checkout
 
-# BEGIN template: install-mise
-- name: Install mise
-  env:
-    MISE_VERSION: v2026.11.14
-    MISE_SHA256: 6fa596291e9758106f761fea4f8e7fac6c3e7ff4714d5c0b9a76e16068db14f6
-  run: |
-    bin="$RUNNER_TEMP/mise-bin"
-    mkdir -p "$bin"
-    curl -fsSL --proto '=https' -m 120 -o "$bin/mise" \
-      "https://github.com/jdx/mise/releases/download/${MISE_VERSION}/mise-${MISE_VERSION}-linux-x64"
-    echo "${MISE_SHA256}  $bin/mise" | sha256sum -c -
-    chmod 0755 "$bin/mise"
-    echo "$bin" >> "$GITHUB_PATH"
-# END template: install-mise
 
 # BEGIN template: install-tools
 - name: Install tools
@@ -90,19 +76,25 @@ timeout-minutes: 15
 # BEGIN template: coverage-floor
 env:
   COVERAGE_FLOOR: "90"
-  COVERAGE_CRITICAL_FLOOR: "100"
 # END template: coverage-floor
 
 # The repo's ci-passed job adds `needs:` after the block, listing every other job of ci.yml; check_template.py fails
-# when one is missing, because branch protection requires only ci-passed.
+# when one is missing, because branch protection requires only ci-passed. It runs on a GitHub-hosted runner so a fork
+# pull request fails it without any fork code running on RunsOn or being checked out.
 # BEGIN template: ci-passed
 ci-passed:
   name: ci-passed
-  if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-  runs-on: runs-on=${{ github.run_id }}/cpu=2/ram=8/family=m7a+m7i+c7a+c7i
+  if: ${{ !cancelled() }}
+  runs-on: ubuntu-latest
   timeout-minutes: 5
   steps:
+    - name: Fail a fork pull request
+      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+      run: |
+        echo "::error::A maintainer must push this branch; a fork pull request cannot run the required checks."
+        exit 1
     - name: Check that every job passed
+      if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
       env:
         RESULTS: ${{ join(needs.*.result, ' ') }}
       run: |

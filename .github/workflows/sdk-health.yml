@@ -14,8 +14,7 @@ name: SDK health
 
 on:
   schedule:
-    # GitHub sends scheduled-workflow notifications to whoever last edited this line. Only the owner (jackwakefield)
-    # pushes to this repo, so the owner is always that person.
+    # GitHub sends scheduled-workflow notifications to whoever last edited this line. Only the owner pushes to this repo.
     - cron: '17 6 * * 1'
   workflow_dispatch:
 

@@ -6,9 +6,9 @@ Usage, from an SDK repo with this repo mounted at `conformance/`:
 
 The marked blocks sit between `# BEGIN shared` and `# END shared` in mise.toml, .editorconfig and
 .gitattributes. Whole files: .github/actions/install-tools/action.yml is copied from
-shared/gh-actions/install-tools/action.yml into every repo (this one included), .vale.ini must equal
-shared/vale/sdk.vale.ini, and outside the TypeScript repo biome.json must extend the shared
-JSON-only config. Standard library only.
+shared/gh-actions/install-tools/action.yml into every repo (this one included), and .vale.ini must
+equal shared/vale/sdk.vale.ini. biome.json is not copied: repos that lint JSON extend
+shared/biome.json themselves, and Go needs none. Standard library only.
 """
 
 from __future__ import annotations
@@ -27,12 +27,6 @@ BLOCKS = {
     ".editorconfig": "blocks/editorconfig.block",
     ".gitattributes": "blocks/gitattributes.block",
 }
-BIOME_TEMPLATE = (
-    "{{\n"
-    '  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",\n'
-    '  "extends": ["./{path}/shared/biome.json"]\n'
-    "}}\n"
-)
 
 
 def replace_block(text: str, block: str, where: str) -> str:
@@ -64,8 +58,6 @@ def expected_files(repo: Path, submodule: str) -> dict[Path, str]:
     )
     if submodule != ".":
         out[repo / ".vale.ini"] = vale
-        if not (repo / "package.json").exists():
-            out[repo / "biome.json"] = BIOME_TEMPLATE.format(path=submodule)
     out[repo / ".github" / "actions" / "install-tools" / "action.yml"] = (
         SHARED / "gh-actions" / "install-tools" / "action.yml"
     ).read_text(encoding="utf-8")
