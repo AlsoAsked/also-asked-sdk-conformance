@@ -35,6 +35,16 @@ REQUIRED = {
     "ci.yml": {"top", "checkout", "install-tools", "ci-passed"},
     "release.yml": {"top", "tag-form", "install-mise", "ci-green", "finish-notes"},
 }
+# Upload-registry releases also carry the attestation path, the draft's artefacts and its checksums.
+# Tag-is-publish releases (Go, PHP) don't build or attest an artefact.
+UPLOAD_RELEASE = {
+    "attest-job",
+    "download-dist",
+    "finish-sums",
+    "upload-dist",
+    "verify-attestation",
+    "write-sums",
+}
 # Older SDK workflows still carry the separate install-mise block, now done by the install-tools
 # action; accept it during the migration but don't require it.
 LEGACY = {"ci.yml": {"install-mise"}}
@@ -200,7 +210,9 @@ def check_repo(repo: Path) -> list[str]:
     problems += check_ci_passed_needs(workflows / "ci.yml")
     release = workflows / "release.yml"
     if release.exists():
-        required = REQUIRED["release.yml"] | ({"install-gh"} if tag_is_publish(repo) else set())
+        required = REQUIRED["release.yml"] | (
+            {"install-gh"} if tag_is_publish(repo) else UPLOAD_RELEASE
+        )
         problems += check_file(release, RELEASE_TEMPLATE, required)
     problems += check_gh_pin(repo / "mise.lock")
     problems += check_pins(workflows)

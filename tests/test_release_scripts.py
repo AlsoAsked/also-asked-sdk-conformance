@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -162,6 +163,36 @@ class ReleaseScriptsTest(unittest.TestCase):
             self.assertTrue(problems)
             self.assertTrue(any("`runner` block differs" in p for p in problems), problems)
 
+    def test_an_upload_release_needs_the_attestation_and_finish_sums(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "also-asked-rust"
+            workflows = repo / ".github" / "workflows"
+            workflows.mkdir(parents=True)
+            ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+            (workflows / "ci.yml").write_text(ci, encoding="utf-8")
+            template = (ROOT / "ci" / "release" / "template.yml").read_text(encoding="utf-8")
+            blocks = check_template.blocks(template)
+            names = [
+                "top",
+                "tag-form",
+                "install-mise",
+                "ci-green",
+                "write-sums",
+                "upload-dist",
+                "download-dist",
+                "verify-attestation",
+                "finish-notes",
+            ]
+            release = "".join(
+                f"# BEGIN template: {name}\n{blocks[name]}# END template: {name}\n"
+                for name in names
+            )
+            (workflows / "release.yml").write_text(release, encoding="utf-8")
+            (repo / "mise.lock").write_text((ROOT / "mise.lock").read_text(encoding="utf-8"))
+            problems = check_template.check_repo(repo)
+            self.assertTrue(any("missing the `attest-job` block" in p for p in problems), problems)
+            self.assertTrue(any("missing the `finish-sums` block" in p for p in problems), problems)
+
     def test_an_unpinned_action_is_reported(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             workflows = Path(tmp)
@@ -223,6 +254,44 @@ class PublishDraftTest(unittest.TestCase):
             self.assertEqual((fields["prerelease"], fields["make_latest"]), (True, "false"))
         fields = publish_draft.release_fields("v1.0.0", "notes")
         self.assertEqual((fields["prerelease"], fields["make_latest"]), (False, "true"))
+
+    def test_a_freshly_created_draft_is_waited_for(self) -> None:
+        release = {"id": 7, "draft": True, "body": ""}
+        patches: list[tuple[str, str, object]] = []
+
+        def fake_request(
+            url: str, *, method: str = "GET", body: object = None, **_: object
+        ) -> dict[str, object]:
+            patches.append((url, method, body))
+            return {}
+
+        with (
+            mock.patch.object(publish_draft, "find_release", side_effect=[None, release]),
+            mock.patch.object(time, "sleep") as sleep,
+            mock.patch.object(publish_draft, "request", fake_request),
+        ):
+            result = publish_draft.publish("AlsoAsked/also-asked-php", "v3.0.0", "notes")
+        self.assertEqual(result, "published v3.0.0")
+        sleep.assert_called_once_with(publish_draft.FIND_WAIT_SECONDS)
+        self.assertEqual(
+            patches,
+            [
+                (
+                    "https://api.github.com/repos/AlsoAsked/also-asked-php/releases/7",
+                    "PATCH",
+                    {"body": "notes", "draft": False, "prerelease": False, "make_latest": "true"},
+                )
+            ],
+        )
+
+    def test_a_missing_draft_is_refused_after_waiting(self) -> None:
+        with (
+            mock.patch.object(publish_draft, "find_release", return_value=None),
+            mock.patch.object(time, "sleep"),
+            self.assertRaises(common.ReleaseError) as raised,
+        ):
+            publish_draft.publish("AlsoAsked/also-asked-php", "v3.0.0", "notes")
+        self.assertIn("after waiting for the draft", str(raised.exception))
 
 
 class CiPassedNeedsTest(unittest.TestCase):

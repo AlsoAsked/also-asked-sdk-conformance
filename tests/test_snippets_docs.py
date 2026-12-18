@@ -297,7 +297,7 @@ class DocsTablesTest(unittest.TestCase):
         rendered = docs_tables.render_shared(data)
         self.assertEqual(
             [line.split(" | ")[0] for line in rendered["packages"].splitlines()[2:]],
-            ["| Python", "| TypeScript", "| PHP"],
+            ["| Python", "| TypeScript", "| PHP", "| .NET", "| Rust", "| Go"],
         )
         self.assertIn(
             "| `POST /v1.1/search` | `perform_search()`, `start_search()` |", rendered["methods"]
@@ -305,8 +305,12 @@ class DocsTablesTest(unittest.TestCase):
         self.assertIn("`Webhooks::verify()`", rendered["methods"])
         self.assertEqual(
             [s["language"] for s in docs_tables.sdks_json(data)["sdks"]],
-            ["Python", "TypeScript", "PHP"],
+            ["Python", "TypeScript", "PHP", ".NET", "Rust", "Go"],
         )
+        self.assertIn("`Webhooks.Verify()`", rendered["methods"])
+        self.assertIn("[`github.com/AlsoAsked/also-asked-go` on pkg.go.dev]", rendered["packages"])
+        self.assertIn("| `validation` |", rendered["errors"])
+        self.assertIn("`ErrorKind::Validation` | `ErrValidation` |", rendered["errors"])
 
     def test_import_lines_match_the_readmes(self) -> None:
         from tools import docs_tables  # noqa: PLC0415
@@ -479,14 +483,46 @@ class LanguageTablesTest(SyncFixture):
         problems = snippets.verify_record(self.record, self.pages)
         self.assertEqual([p for p in problems if "typescript/quickstart" not in p], [])
 
-    def test_refuses_a_contract_the_sdk_does_not_pin(self) -> None:
+    def test_refuses_an_unreleased_renderer(self) -> None:
         self.start_pinned()
         git(self.conformance, "config", "user.email", "test@example.com")
         git(self.conformance, "config", "user.name", "Test")
         git(self.conformance, "commit", "-q", "--allow-empty", "-m", "Later")
         problems = self.sync_pinned()
         self.assertEqual(len(problems), 1)
-        self.assertIn("run the docs sync from the pinned commit", problems[0])
+        self.assertIn("isn't at a contract-v* tag", problems[0])
+
+    def test_a_later_release_renders_the_pinned_data(self) -> None:
+        self.start_pinned()
+        pinned = snippets.git(self.conformance, "rev-parse", "HEAD")
+        git(self.conformance, "config", "user.email", "test@example.com")
+        git(self.conformance, "config", "user.name", "Test")
+        defaults = self.conformance / "contract" / "defaults.json"
+        data = json.loads(defaults.read_text(encoding="utf-8"))
+        for option in data["options"]:
+            if option["name"] == "maxRetries":
+                option["default"] = 7
+        defaults.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        git(self.conformance, "commit", "-q", "-am", "Later data")
+        git(self.conformance, "tag", "-f", "contract-v9.9.10")
+        self.assertEqual(self.sync_pinned(), [])
+        text = (self.pages / "sdk-python.md").read_text(encoding="utf-8")
+        self.assertIn("| `max_retries` | The client | 2 |", text)
+        tables = [e for e in self.entries() if e.get("kind") == "table"]
+        self.assertTrue(all(e["commit"] == pinned for e in tables))
+        self.assertTrue(all(e["contract"] == "contract-v9.9.9" for e in tables))
+        self.assertTrue(all(e["renderer"] == "contract-v9.9.10" for e in tables))
+
+    def test_refuses_a_pin_that_is_not_a_release(self) -> None:
+        self.start_pinned()
+        git(self.conformance, "tag", "-d", "contract-v9.9.9")
+        git(self.conformance, "config", "user.email", "test@example.com")
+        git(self.conformance, "config", "user.name", "Test")
+        git(self.conformance, "commit", "-q", "--allow-empty", "-m", "Later")
+        git(self.conformance, "tag", "-f", "contract-v9.9.10")
+        problems = self.sync_pinned()
+        self.assertEqual(len(problems), 1)
+        self.assertIn("isn't a contract-v* tag", problems[0])
 
     def test_refuses_an_untagged_contract(self) -> None:
         self.start_pinned()

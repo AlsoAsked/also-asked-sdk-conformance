@@ -480,10 +480,14 @@ def docs(
 def language_tables(
     language: str, sdk: Path, commit: str, pages: Path, conformance: Path = HERE
 ) -> tuple[dict[str, str], dict[str, str], list[str]]:
-    """Render one SDK's page tables, from the contract commit that the SDK pins at `commit`.
+    """Render one SDK's page tables from the contract data that the SDK pins at `commit`.
 
-    Returns the tables by name, the record fields (`contract`, `commit`) and the problems. Without a
-    `<language>/` table marker in the pages there is nothing to render and nothing to check.
+    The data is the pinned contract release's, so the tables match the contract the SDK is tested
+    against. The renderer is this checkout's, which must be a clean contract release at or after
+    the pinned one, so a fix to the wording of a table reaches every SDK page without a new SDK
+    release. Returns the tables by name, the record fields (`contract`, `commit`, `renderer`) and
+    the problems. Without a `<language>/` table marker in the pages there is nothing to render and
+    nothing to check.
     """
     marked = any(
         name.startswith(f"{language}/")
@@ -493,19 +497,6 @@ def language_tables(
     if not marked:
         return {}, {}, []
     pinned = git(sdk, "rev-parse", f"{commit}:conformance")
-    here = git(conformance, "rev-parse", "HEAD")
-    if pinned != here:
-        return (
-            {},
-            {},
-            [
-                (
-                    f"{sdk} pins conformance {pinned[:12]} at {commit[:12]}, but {conformance} is "
-                    f"at {here[:12]}; run the docs sync from the pinned commit, so the tables "
-                    "match the contract the SDK is tested against"
-                )
-            ],
-        )
     if git(conformance, "status", "--porcelain"):
         return (
             {},
@@ -513,20 +504,37 @@ def language_tables(
             [f"{conformance} has uncommitted changes; render the tables from a clean checkout"],
         )
     try:
-        contract = git(
+        renderer = git(
             conformance, "describe", "--tags", "--exact-match", "--match", "contract-v*", "HEAD"
         )
     except ValueError:
         return (
             {},
             {},
-            [f"{conformance} isn't at a contract-v* tag; pin the SDK to a contract release first"],
+            [f"{conformance} isn't at a contract-v* tag; render the tables from a release"],
+        )
+    try:
+        contract = git(
+            conformance, "describe", "--tags", "--exact-match", "--match", "contract-v*", pinned
+        )
+        git(conformance, "merge-base", "--is-ancestor", pinned, "HEAD")
+    except ValueError:
+        return (
+            {},
+            {},
+            [
+                (
+                    f"{sdk} pins conformance {pinned[:12]} at {commit[:12]}, which isn't a "
+                    f"contract-v* tag at or before {renderer} in {conformance}; fetch the "
+                    "conformance tags, or pin the SDK to a contract release"
+                )
+            ],
         )
     sys.path.insert(0, str(HERE))
     from tools import docs_tables  # noqa: PLC0415 - also when this file runs as a script
 
-    rendered = docs_tables.render_language(docs_tables.load(conformance), language)
-    return rendered, {"contract": contract, "commit": here}, []
+    rendered = docs_tables.render_language(docs_tables.load_at(conformance, pinned), language)
+    return rendered, {"contract": contract, "commit": pinned, "renderer": renderer}, []
 
 
 def docs_shared(pages: Path, record: Path, sdks_json: Path, conformance: Path = HERE) -> list[str]:
