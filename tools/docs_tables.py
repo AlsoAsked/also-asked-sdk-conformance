@@ -94,7 +94,18 @@ OPTION_MEANINGS = {
     "option.httpClient": (
         "Your own HTTP client, for a proxy, your own certificate authorities, or a mock in tests."
     ),
+    "option.fetch": "Another name for the HTTP client option. Pass one or the other, not both.",
     "option.userAgentSuffix": "Text that the SDK adds to the `User-Agent` header.",
+    "option.logger": (
+        "Your logger, which gets a debug message for each request attempt, retry, and "
+        "response. The messages never include the API key, the webhook signing key, or a "
+        "request or response body."
+    ),
+    "option.dangerouslyAllowBrowser": (
+        "Lets you create the client where the SDK detects a browser, for example in a test that "
+        "runs in jsdom or happy-dom. Never pass it in code that runs in a browser, because the "
+        "browser would get your API key."
+    ),
     "call.waitTimeout": "How long {perform} and {wait} wait for the search to complete.",
     "call.deadline": "The longest time that one call can take, retries included.",
     "call.cancellation": "{cancellation}",
@@ -103,7 +114,7 @@ OPTION_MEANINGS = {
 CANCELLATION_MEANINGS = {
     "typescript": "An `AbortSignal` that stops the call.",
     "dotnet": "A `CancellationToken` that stops the call.",
-    "go": "The `context.Context` that stops the call, with its deadline or its cancellation.",
+    "go": "The `context.Context` whose deadline or cancellation stops the call.",
 }
 DURATION_OPTIONS = (
     "option.requestTimeout",
@@ -112,6 +123,19 @@ DURATION_OPTIONS = (
     "call.deadline",
 )
 DURATION_UNITS = {"typescript": ("milliseconds", 1000)}
+# Client options that one call can also set (CONTRACT.md, per-call overrides): the option's
+# row, and the call row whose symbol sets it for one call.
+PER_CALL_OPTIONS = {
+    "option.requestTimeout": "call.requestTimeout",
+    "option.maxRetries": "call.maxRetries",
+    "option.maxRetryWait": "call.maxRetryWait",
+}
+# How each language sets a per-call option, where it isn't a same-named argument of each call.
+PER_CALL_FORMS = {
+    "dotnet": "The client, or one call in `RequestOptions`",
+    "rust": "The client, or a copy of the client from `{symbol}()`",
+    "go": "The client, or one call with `{symbol}`",
+}
 RETRYABLE = {
     True: "Yes",
     False: "No",
@@ -341,6 +365,9 @@ def render_options(data: dict[str, Any], lang: str) -> str:
         "option.baseUrl": from_key,
         "option.httpClient": HTTP_CLIENT_DEFAULTS.get(lang, "Created by the SDK"),
         "option.userAgentSuffix": "None",
+        "option.fetch": HTTP_CLIENT_DEFAULTS.get(lang, "Created by the SDK"),
+        "option.logger": "None",
+        "option.dangerouslyAllowBrowser": "`false`",
         "call.deadline": "None",
         "call.cancellation": "None",
     }
@@ -369,6 +396,9 @@ def render_options(data: dict[str, Any], lang: str) -> str:
             where = f"{perform} and {wait}"
         elif row_id.startswith("call."):
             where = "Each call"
+        elif row_id in PER_CALL_OPTIONS and symbol_of(rows_by_id, PER_CALL_OPTIONS[row_id], lang):
+            call_symbol = short(symbol_of(rows_by_id, PER_CALL_OPTIONS[row_id], lang))
+            where = PER_CALL_FORMS.get(lang, "The client, or one call").format(symbol=call_symbol)
         else:
             where = "The client"
         rows.append(

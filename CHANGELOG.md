@@ -5,6 +5,21 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"); breaki
 Changes collect under `## [Unreleased]` and a release commit turns that section into the tag's entry. Planned SDK
 releases are in [RELEASES.md](RELEASES.md).
 
+## [Unreleased]
+
+### Fixed
+
+- RELEASES.md lists the released SDK versions and the contract tags they pin: contract-v7.0.7 changes only the docs tables renderer, so it needs no SDK release.
+- The docs-table tests delete the tags their conformance clone copies, so they pass when a real release tag is near HEAD.
+
+## [contract-v7.0.7] - 2026-12-18
+
+### Fixed
+
+- The docs options tables list the client options they left out: `logger` (not Rust, which has no logger option), and TypeScript's `fetch` and `dangerouslyAllowBrowser`.
+- The docs options tables say that `requestTimeout`, `maxRetries` and `maxRetryWait` can also be set for one call, in each language's form: an argument of each call, `RequestOptions` in .NET, the `WithCall...` options in Go, and a copy of the client from the `with_...()` methods in Rust.
+- The Go `ctx` row of the docs options tables reads "whose deadline or cancellation stops the call".
+
 ## [contract-v7.0.6] - 2026-12-18
 
 ### Changed
