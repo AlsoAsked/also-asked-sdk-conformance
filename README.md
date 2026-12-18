@@ -27,7 +27,7 @@ CHANGELOG.md entry.
 - [tools/](tools/): the repository checks, the README check, the snippet script and the fixture check.
 - [OBSERVATIONS.md](OBSERVATIONS.md): the raw observation format an SDK runner dumps, and the
   standard-library checker that turns it into a results document.
-- [RELEASES.md](RELEASES.md): the planned SDK releases and the contract's latest-pin rule.
+- [RELEASES.md](RELEASES.md): the released SDK versions, their tags and the contract's latest-pin rule.
 - [llm-eval/](llm-eval/): the advisory eval protocol and tasks. [checklists/](checklists/): the review checklists.
 
 ## Using it from an SDK repo
@@ -60,17 +60,17 @@ run `uv run --locked python tools/vectors.py build` (needs php and openssl).
 
 Written by `python3 ci/health/health.py sdk-table --write README.md`; the weekly SDK health run shows the current
 table in its summary, so a lagging SDK is visible. Private repos are skipped. The copy below was last written on
-2026-12-06, before any SDK pinned a contract tag or released, so it is out of date: read the latest weekly run.
+2026-12-18.
 
 <!-- BEGIN generated: sdk-table -->
 | SDK | Repo | Pinned contract | Latest release |
 |---|---|---|---|
-| php | `AlsoAsked/also-asked-php` | contract-v1.3.3 | v2.0.1 |
-| typescript | `AlsoAsked/also-asked-typescript` | contract-v1.3.3 | v1.0.1 |
-| dotnet | `AlsoAsked/also-asked-dotnet` | contract-v1.3.3 | none |
-| python | `AlsoAsked/also-asked-python` | contract-v1.3.3 | v1.0.1 |
-| rust | `AlsoAsked/also-asked-rust` | private, skipped | not published |
-| go | `AlsoAsked/also-asked-go` | private, skipped | not published |
+| php | `AlsoAsked/also-asked-php` | contract-v7.0.6 | v3.0.0 |
+| typescript | `AlsoAsked/also-asked-typescript` | contract-v7.0.6 | v2.0.2 |
+| dotnet | `AlsoAsked/also-asked-dotnet` | contract-v7.0.6 | v2.0.0 |
+| python | `AlsoAsked/also-asked-python` | contract-v7.0.6 | v2.0.0 |
+| rust | `AlsoAsked/also-asked-rust` | contract-v7.0.6 | v1.0.0 |
+| go | `AlsoAsked/also-asked-go` | contract-v7.0.6 | v1.0.0 |
 <!-- END generated: sdk-table -->
 
 ## Daily sandbox credit budgets
@@ -102,11 +102,11 @@ Hand-kept: update it in the commit that adds or removes a repo, workflow, enviro
 |---|---|---|
 | `AlsoAsked/also-asked-sdk-conformance` | public | This repo |
 | `AlsoAsked/also-asked-php` | public | PHP SDK (2.x replaces 1.x on `main`; `1.x` branch unmaintained) |
-| `AlsoAsked/also-asked-typescript` | private | TypeScript SDK |
-| `AlsoAsked/also-asked-dotnet` | private | .NET SDK |
-| `AlsoAsked/also-asked-python` | private | Python SDK |
-| `AlsoAsked/also-asked-rust` | private | Rust SDK |
-| `AlsoAsked/also-asked-go` | private | Go SDK |
+| `AlsoAsked/also-asked-typescript` | public | TypeScript SDK |
+| `AlsoAsked/also-asked-dotnet` | public | .NET SDK |
+| `AlsoAsked/also-asked-python` | public | Python SDK |
+| `AlsoAsked/also-asked-rust` | public | Rust SDK |
+| `AlsoAsked/also-asked-go` | public | Go SDK |
 | `AlsoAsked/also-asked-sdk-eval` | private | LLM eval harness and rubric |
 | `AlsoAsked/.github` | public | Org SECURITY.md and issue-template config |
 
