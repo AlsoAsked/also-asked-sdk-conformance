@@ -438,6 +438,9 @@ class LanguageTablesTest(SyncFixture):
             str(self.conformance),
         ]
         subprocess.run(run, check=True, capture_output=True)  # noqa: S603
+        # Drop the tags the clone copied, so a real release tag near HEAD can't change the result.
+        for tag in snippets.git(self.conformance, "tag").split():
+            git(self.conformance, "tag", "-d", tag)
         git(self.conformance, "tag", "-f", "contract-v9.9.9")
         pinned = snippets.git(self.conformance, "rev-parse", "HEAD")
         (self.sdk / "conformance").mkdir()

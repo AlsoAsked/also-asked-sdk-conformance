@@ -5,6 +5,13 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"); breaki
 Changes collect under `## [Unreleased]` and a release commit turns that section into the tag's entry. Planned SDK
 releases are in [RELEASES.md](RELEASES.md).
 
+## [Unreleased]
+
+### Fixed
+
+- RELEASES.md lists the released SDK versions and the contract tags they pin: contract-v7.0.7 changes only the docs tables renderer, so it needs no SDK release.
+- The docs-table tests delete the tags their conformance clone copies, so they pass when a real release tag is near HEAD.
+
 ## [contract-v7.0.7] - 2026-12-18
 
 ### Fixed
