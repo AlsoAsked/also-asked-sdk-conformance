@@ -72,6 +72,13 @@ timeout-minutes: 15
     } >> "$GITHUB_OUTPUT"
 # END template: write-sums
 
+# BEGIN template: finish-sums
+- name: Write the build job's SHA256SUMS
+  env:
+    SUMS: ${{ needs.build.outputs.sums }}
+  run: printf '%s\n' "$SUMS" > SHA256SUMS
+# END template: finish-sums
+
 # BEGIN template: upload-dist
 - name: Upload the built files
   uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

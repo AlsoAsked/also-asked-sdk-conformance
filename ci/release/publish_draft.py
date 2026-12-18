@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,10 @@ if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import API, ReleaseError, parse_tag, request
+
+# A draft created moments ago can be missing from the releases list while GitHub settles it.
+FIND_ATTEMPTS = 10
+FIND_WAIT_SECONDS = 1.0
 
 
 def find_release(repo: str, tag: str) -> dict[str, Any] | None:
@@ -31,6 +36,17 @@ def find_release(repo: str, tag: str) -> dict[str, Any] | None:
                 return release  # type: ignore[no-any-return]
         if len(releases) < 100:  # noqa: PLR2004 - the page size
             return None
+    return None
+
+
+def wait_for_release(repo: str, tag: str) -> dict[str, Any] | None:
+    """Return the release for `tag`, waiting for a just-created draft to appear."""
+    for attempt in range(FIND_ATTEMPTS):
+        release = find_release(repo, tag)
+        if release is not None:
+            return release
+        if attempt + 1 < FIND_ATTEMPTS:
+            time.sleep(FIND_WAIT_SECONDS)
     return None
 
 
@@ -48,9 +64,9 @@ def release_fields(tag: str, notes: str) -> dict[str, object]:
 def publish(repo: str, tag: str, notes: str) -> str:
     """Publish the draft, or confirm it was already published with these notes."""
     body = release_fields(tag, notes)
-    release = find_release(repo, tag)
+    release = wait_for_release(repo, tag)
     if release is None:
-        msg = f"{repo} has no release for {tag}; the attest job creates the draft"
+        msg = f"{repo} has no release for {tag} after waiting for the draft"
         raise ReleaseError(msg)
     if not release["draft"]:
         if (release.get("body") or "").strip() == notes.strip():

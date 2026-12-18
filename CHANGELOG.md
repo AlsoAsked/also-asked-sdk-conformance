@@ -5,6 +5,16 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"); breaki
 Changes collect under `## [Unreleased]` and a release commit turns that section into the tag's entry. Planned SDK
 releases are in [RELEASES.md](RELEASES.md).
 
+## [contract-v7.0.6] - 2026-12-18
+
+### Changed
+
+- Release template adds a shared `finish-sums` block that writes the build job's `SHA256SUMS` into the finish job, and `check_template.py` requires the attestation, artefact and checksum blocks of an upload-registry release workflow, so a release cannot ship without its attest job or release-note file hashes.
+
+### Fixed
+
+- `publish_draft.py` waits for a just-created draft release to appear in the releases list before publishing it, so the tag-is-publish PHP and Go workflows finish instead of failing on the list API's eventual consistency.
+
 ## [contract-v7.0.5] - 2026-12-18
 
 ### Changed
