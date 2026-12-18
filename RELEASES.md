@@ -1,6 +1,6 @@
 # SDK releases
 
-The SDK versions released for the current contract batch. All six SDKs have now shipped.
+The SDK versions for the current contract batch.
 Contract changes collect under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) and are tagged
 once per batch (CONTRACT.md, "Versions"). SDK versions are independent, and each SDK release
 pins the latest `contract-v*` tag: `ci/release/release.py` refuses to tag unless the
@@ -9,11 +9,11 @@ CHANGELOG entry names the pinned tag and why.
 
 | SDK | Released | Tag | Notes |
 |---|---|---|---|
-| PHP | 3.0.0 | `v3.0.0` | Packagist; breaking release with native logger types and rewritten timeouts. |
-| TypeScript | 2.0.2 | `v2.0.2` | npm; published after the failed `v2.0.0` and `v2.0.1` verification tags. |
-| Python | 2.0.0 | `v2.0.0` | PyPI; breaking release with native logger types and rewritten timeouts. |
-| .NET | 2.0.0 | `v2.0.0` | NuGet; breaking release with `RequestOptions` and `AssemblyVersion` 2.0.0.0. |
-| Rust | 1.0.0 | `v1.0.0` | crates.io; first release. |
-| Go | 1.0.0 (no `/vN`) | `v1.0.0` | Go module proxy; first release, and go.mod stays without a `/vN` suffix. |
+| PHP | 3.0.2 | `v3.0.2` | Packagist; repins contract-v7.0.7 for the docs options tables. |
+| TypeScript | 2.0.3 | `v2.0.3` | npm; repins contract-v7.0.7 for the docs options tables. |
+| Python | 2.0.2 | `v2.0.2` | PyPI; repins contract-v7.0.7 for the docs options tables. |
+| .NET | 2.0.2 | `v2.0.2` | NuGet; repins contract-v7.0.7 for the docs options tables; `AssemblyVersion` stays 2.0.0.0. |
+| Rust | 1.0.2 | `v1.0.2` | crates.io; repins contract-v7.0.7 for the docs options tables. |
+| Go | 1.0.2 (no `/vN`) | `v1.0.2` | Go module proxy; repins contract-v7.0.7, and go.mod stays without a `/vN` suffix. |
 
 This batch is the latest `contract-v*` tag. Do not retag or rewrite released contract history.

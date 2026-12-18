@@ -469,7 +469,7 @@ class LanguageTablesTest(SyncFixture):
         self.assertEqual(self.sync_pinned(), [])
         text = (self.pages / "sdk-python.md").read_text(encoding="utf-8")
         self.assertIn("pip install alsoasked", text)
-        self.assertIn("| `max_retries` | The client | 2 |", text)
+        self.assertIn("| `max_retries` | The client, or one call | 2 |", text)
         self.assertIn("print('new')", text)
         tables = sorted(e["region"] for e in self.entries() if e.get("kind") == "table")
         self.assertEqual(tables, ["install", "options"])
@@ -507,7 +507,7 @@ class LanguageTablesTest(SyncFixture):
         git(self.conformance, "tag", "-f", "contract-v9.9.10")
         self.assertEqual(self.sync_pinned(), [])
         text = (self.pages / "sdk-python.md").read_text(encoding="utf-8")
-        self.assertIn("| `max_retries` | The client | 2 |", text)
+        self.assertIn("| `max_retries` | The client, or one call | 2 |", text)
         tables = [e for e in self.entries() if e.get("kind") == "table"]
         self.assertTrue(all(e["commit"] == pinned for e in tables))
         self.assertTrue(all(e["contract"] == "contract-v9.9.9" for e in tables))
@@ -541,7 +541,8 @@ class LanguageTablesTest(SyncFixture):
         page = self.pages / "sdk-python.md"
         page.write_text(
             page.read_text(encoding="utf-8").replace(
-                "| `max_retries` | The client | 2 |", "| `max_retries` | The client | 3 |"
+                "| `max_retries` | The client, or one call | 2 |",
+                "| `max_retries` | The client, or one call | 3 |",
             ),
             encoding="utf-8",
         )
@@ -564,6 +565,23 @@ class LanguageTablesTest(SyncFixture):
             "| `waitTimeout` | `performSearch()` and `waitForSearch()` | 1,200,000 |", options
         )
         self.assertIn("| `httpClient` | The client | The runtime's `fetch` |", options)
+        self.assertIn("| `fetch` | The client | The runtime's `fetch` |", options)
+        self.assertIn("| `logger` | The client | None |", options)
+        self.assertIn("| `dangerouslyAllowBrowser` | The client | `false` |", options)
+        self.assertIn("| `maxRetries` | The client, or one call | 2 |", options)
+        self.assertIn(
+            "| `WithMaxRetries` | The client, or one call with `WithCallMaxRetries` | 2 |",
+            docs_tables.render_language(data, "go")["options"],
+        )
+        self.assertIn(
+            "| `max_retries` | The client, or a copy of the client from `with_max_retries()` | 2 |",
+            docs_tables.render_language(data, "rust")["options"],
+        )
+        self.assertIn(
+            "| `MaxRetries` | The client, or one call in `RequestOptions` | 2 |",
+            docs_tables.render_language(data, "dotnet")["options"],
+        )
+        self.assertNotIn("logger", docs_tables.render_language(data, "rust")["options"])
         self.assertIn("`Webhooks::verify()`", docs_tables.render_language(data, "php")["methods"])
         errors = docs_tables.render_language(data, "python")["errors"]
         self.assertIn("`rate_limit_exceeded` or any `429` response, whatever its type", errors)
