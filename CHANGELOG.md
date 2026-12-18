@@ -5,6 +5,17 @@ release entry names its tag, `contract-vX.Y.Z` (CONTRACT.md, "Versions"); breaki
 Changes collect under `## [Unreleased]` and a release commit turns that section into the tag's entry. Planned SDK
 releases are in [RELEASES.md](RELEASES.md).
 
+## [contract-v7.0.5] - 2026-12-18
+
+### Changed
+
+- `contract/packages.json` marks .NET, Rust and Go as released (NuGet `AlsoAsked` 2.0.0, crates.io `alsoasked` 1.0.0 and Go `v1.0.0`), so the docs' shared tables and `tools/sdks.json` list all six SDKs.
+- `snippets.py docs` renders an SDK page's tables from the data of the contract tag the SDK pins, with the renderer of a clean checkout at that tag or a later `contract-v*` tag, and records both tags (`contract`, `renderer`), so a table wording fix needs no SDK release.
+
+### Fixed
+
+- `tools/docs_tables.py` renders the new languages' tables correctly: the Go module links to pkg.go.dev, the Go import line names the `alsoasked` package, .NET writes `Webhooks.Verify()`, Rust writes `ErrorKind::<Kind>` without a parent column and `verify_webhook()` without its crate path, and the cancellation row describes .NET's `CancellationToken` and Go's `context.Context` instead of an `AbortSignal`.
+
 ## [contract-v7.0.4] - 2026-12-17
 
 ### Added

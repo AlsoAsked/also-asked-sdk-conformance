@@ -34,7 +34,7 @@
       "install": "dotnet add package AlsoAsked",
       "floor": ".NET 10, or .NET Framework 4.7.2 through netstandard2.0",
       "runtimes": ".NET 10, or .NET Framework 4.7.2 or later through netstandard2.0",
-      "released": false,
+      "released": true,
       "packagePaths": ["src/", "Directory.Build.props", "Directory.Packages.props", "AlsoAsked.snk"]
     },
     "python": {
@@ -58,7 +58,7 @@
       "install": "cargo add alsoasked tokio --features tokio/macros,tokio/rt-multi-thread",
       "floor": "Rust 1.88",
       "runtimes": "Rust 1.88 or later, with a Tokio runtime",
-      "released": false,
+      "released": true,
       "packagePaths": ["src/", "Cargo.toml"]
     },
     "go": {
@@ -70,7 +70,7 @@
       "install": "go get github.com/AlsoAsked/also-asked-go",
       "floor": "Go 1.26",
       "runtimes": "Go 1.26 or later",
-      "released": false,
+      "released": true,
       "packagePaths": ["*.go", "go.mod", "internal/", "alsoaskedtest/"]
     }
   },

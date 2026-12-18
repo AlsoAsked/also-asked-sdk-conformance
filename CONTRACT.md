@@ -1,6 +1,6 @@
 # AlsoAsked SDK contract
 
-Contract version: `contract-v7.0.4`. Spec pin: `spec/SOURCE.json`.
+Contract version: `contract-v7.0.5`. Spec pin: `spec/SOURCE.json`.
 
 This file is the shared contract of the six AlsoAsked SDKs (PHP, TypeScript, .NET, Python, Rust and Go). Each SDK is written by hand against it and pins this repository as a git submodule at a tag. The tables marked "generated" come from `contract/names.json`, `contract/errors.json`, `contract/defaults.json` and `spec/models.json`; edit the JSON, then run `python tools/contract.py write`. `python tools/contract.py check` fails when this file differs from them.
 
@@ -1108,7 +1108,7 @@ The rest stays out of the README. Transport/timeout detail, blocking times, body
 
 - Docs copy example regions via `<!-- snippet: <language>/<name> -->` markers. `snippets.py docs` (run from the spec repo) copies one language's regions from a clean SDK checkout at a release tag, or a later commit with green CI whose changes since the tag touch no `packagePaths` (`contract/packages.json`); docs never show an unreleased API, and an example fix needs no package release.
 - It records the release, commit and each block SHA-256 in the spec repo's `tools/sdk-snippets.json`; `verify-record` fails on hand-edited, removed or unrecorded blocks. Each SDK runs `docs-check` in CI against the spec repo's `main`: it lists blocks the next sync changes and fails only when a marker names a missing region. `release.py` prints the sync command after release.
-- Docs tables render from contract data between `<!-- contract: <scope>/<name> -->` and `<!-- contract:end -->` by `tools/docs_tables.py`. They hold facts only; contract wording, "(p)" or check dates fail. `docs-shared` fills `all/` tables from a clean checkout at a `contract-v*` tag, records the tag and writes released SDKs to `tools/sdks.json` for the spec's `llms.txt`; each SDK page's `<language>/` tables fill from that language's examples at the contract tag it pins. `docs-check` lists table changes too.
+- Docs tables render from contract data between `<!-- contract: <scope>/<name> -->` and `<!-- contract:end -->` by `tools/docs_tables.py`. They hold facts only; contract wording, "(p)" or check dates fail. `docs-shared` fills `all/` tables from a clean checkout at a `contract-v*` tag, records the tag and writes released SDKs to `tools/sdks.json` for the spec's `llms.txt`; each SDK page's `<language>/` tables fill from the data of the contract tag that SDK pins, rendered by a clean checkout at that tag or a later `contract-v*` tag, so a table wording fix needs no SDK release; the record keeps both tags. `docs-check` lists table changes too.
 
 ## Scenarios
 

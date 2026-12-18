@@ -38,8 +38,10 @@ REGISTRY_URLS = {
     "Packagist": "https://packagist.org/packages/{package}",
     "NuGet": "https://www.nuget.org/packages/{package}",
     "crates.io": "https://crates.io/crates/{package}",
-    "Go": "https://pkg.go.dev/{package}",
+    "Go module proxy": "https://pkg.go.dev/{package}",
 }
+# The name a reader knows the registry's site by, where it differs from packages.json's registry.
+REGISTRY_LABELS = {"Go module proxy": "pkg.go.dev"}
 # The methods that send each API operation's request: the operation's own method
 # (`op.<operationId>` in names.json), then the helpers built on it.
 METHODS_BY_OPERATION = {
@@ -95,7 +97,13 @@ OPTION_MEANINGS = {
     "option.userAgentSuffix": "Text that the SDK adds to the `User-Agent` header.",
     "call.waitTimeout": "How long {perform} and {wait} wait for the search to complete.",
     "call.deadline": "The longest time that one call can take, retries included.",
-    "call.cancellation": "An `AbortSignal` that stops the call.",
+    "call.cancellation": "{cancellation}",
+}
+# What stops a call, in each language that has a cancellation parameter or option.
+CANCELLATION_MEANINGS = {
+    "typescript": "An `AbortSignal` that stops the call.",
+    "dotnet": "A `CancellationToken` that stops the call.",
+    "go": "The `context.Context` that stops the call, with its deadline or its cancellation.",
 }
 DURATION_OPTIONS = (
     "option.requestTimeout",
@@ -129,6 +137,32 @@ def load(conformance: Path = HERE) -> dict[str, Any]:
     }
 
 
+def load_at(conformance: Path, commit: str) -> dict[str, Any]:
+    """Read the same files as `load()`, as they are at a commit of the conformance repo."""
+    import subprocess  # noqa: PLC0415 - only the docs sync reads an older commit
+
+    def read(path: str) -> Any:  # noqa: ANN401 - JSON
+        done = subprocess.run(  # noqa: S603 - fixed git arguments
+            ["git", "-C", str(conformance), "show", f"{commit}:{path}"],  # noqa: S607
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+        )
+        if done.returncode != 0:
+            msg = f"git show {commit[:12]}:{path} failed: {done.stderr.strip()}"
+            raise ValueError(msg)
+        return json.loads(done.stdout)
+
+    return {
+        "packages": read("contract/packages.json"),
+        "names": read("contract/names.json"),
+        "defaults": read("contract/defaults.json"),
+        "errors": read("contract/errors.json"),
+        "spec": read("spec/openapi.json"),
+    }
+
+
 def released(data: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     """Return each released SDK's package entry, in the docs order."""
     packages = data["packages"]["packages"]
@@ -149,7 +183,7 @@ IMPORT_LINES = {
     "php": "use {symbol};",
     "dotnet": "using {module};",
     "rust": "use {symbol};",
-    "go": 'import "{package_import}"',
+    "go": 'import alsoasked "{package_import}"',
 }
 
 
@@ -169,13 +203,14 @@ def render_packages(data: dict[str, Any]) -> str:
     rows = []
     for lang, package in released(data):
         registry = REGISTRY_URLS[package["registry"]].format(package=package["package"])
+        label = REGISTRY_LABELS.get(package["registry"], package["registry"])
         rows.append(
             [
                 TITLES[lang],
                 f"`{package['install']}`",
                 f"`{import_line(data, lang)}`",
                 package["runtimes"],
-                f"[`{package['package']}` on {package['registry']}]({registry})",
+                f"[`{package['package']}` on {label}]({registry})",
                 f"[{package['repo']}](https://github.com/{package['repo']})",
             ]
         )
@@ -184,7 +219,11 @@ def render_packages(data: dict[str, Any]) -> str:
 
 def short(symbol: str) -> str:
     """Drop the module or namespace: `alsoasked.verify_webhook` -> `verify_webhook`."""
-    return symbol.replace("\\", ".").rsplit(".", 1)[-1]
+    return symbol.replace("\\", ".").replace("::", ".").rsplit(".", 1)[-1]
+
+
+# How a language writes a static method after its class, where it isn't `::` (PHP).
+STATIC_SEPARATORS = {"dotnet": "."}
 
 
 def method_name(rows_by_id: dict[str, Any], row_id: str, lang: str) -> str:
@@ -194,7 +233,9 @@ def method_name(rows_by_id: dict[str, Any], row_id: str, lang: str) -> str:
         return ""
     owner = cell.get("owner")
     if cell.get("kind") == "static method" and owner:
-        return f"`{short(rows_by_id[owner]['cells'][lang]['symbol'])}::{short(cell['symbol'])}()`"
+        separator = STATIC_SEPARATORS.get(lang, "::")
+        owner_name = short(rows_by_id[owner]["cells"][lang]["symbol"])
+        return f"`{owner_name}{separator}{short(cell['symbol'])}()`"
     return f"`{short(cell['symbol'])}()`"
 
 
@@ -331,7 +372,14 @@ def render_options(data: dict[str, Any], lang: str) -> str:
         else:
             where = "The client"
         rows.append(
-            [f"`{short(name)}`", where, default, meaning.format(perform=perform, wait=wait)]
+            [
+                f"`{short(name)}`",
+                where,
+                default,
+                meaning.format(
+                    perform=perform, wait=wait, cancellation=CANCELLATION_MEANINGS.get(lang, "")
+                ),
+            ]
         )
     return table(["Option", "Set on", f"Default (times in {unit})", "What it does"], rows)
 
@@ -351,8 +399,22 @@ def type_list(types: list[str]) -> str:
     return " ".join([", ".join(codes), *words]).strip()
 
 
+def error_name(rows_by_id: dict[str, Any], row_id: str, lang: str) -> str:
+    """Return how a page writes an error: `RateLimitError`, or `ErrorKind::RateLimit` in Rust."""
+    cell = rows_by_id.get(row_id, {}).get("cells", {}).get(lang) or {}
+    name = short(cell.get("symbol") or "")
+    owner = cell.get("owner")
+    if name and cell.get("kind") == "enum variant" and owner:
+        return f"{short(rows_by_id[owner]['cells'][lang]['symbol'])}::{name}"
+    return name
+
+
 def render_errors(data: dict[str, Any], lang: str) -> str:
-    """One row per error class: its parent, its API error types, and whether to retry."""
+    """One row per error class: its parent, its API error types, and whether to retry.
+
+    A language whose errors are the variants of one enum (Rust's `ErrorKind`) has no parents, so its
+    table has no parent column.
+    """
     rows_by_id = {row["id"]: row for row in data["names"]["rows"]}
     types = error_types(data)
     fallback = data["errors"]["classification"]["untypedFallback"].split()[0]
@@ -363,21 +425,31 @@ def render_errors(data: dict[str, Any], lang: str) -> str:
     for status, name in (by_status or classification.get("statusFallbacks", {})).items():
         if not status.startswith("$"):
             types.setdefault(name, []).append(f"or any `{status}` response, {words}")
+    flat = any(
+        (rows_by_id.get(f"error.{entry['name']}", {}).get("cells", {}).get(lang) or {}).get("kind")
+        == "enum variant"
+        for entry in data["errors"]["classes"]
+    )
     rows = []
     for entry in data["errors"]["classes"]:
-        name = symbol_of(rows_by_id, f"error.{entry['name']}", lang)
+        name = error_name(rows_by_id, f"error.{entry['name']}", lang)
         if not name:
             continue
-        parent = symbol_of(rows_by_id, f"error.{entry['parent']}", lang) if entry["parent"] else ""
+        retryable = RETRYABLE[entry["retryable"]]
+        if flat and entry["retryable"] == "see the subclass":
+            retryable = "Depends on the kind"
+        parent = error_name(rows_by_id, f"error.{entry['parent']}", lang) if entry["parent"] else ""
         rows.append(
             [
-                f"`{short(name)}`",
-                f"`{short(parent)}`" if parent else "None",
+                f"`{name}`",
+                *([] if flat else [f"`{parent}`" if parent else "None"]),
                 type_list(types.get(entry["name"], []))
                 or ("Any other error response" if entry["name"] == fallback else "None"),
-                RETRYABLE[entry["retryable"]],
+                retryable,
             ]
         )
+    if flat:
+        return table(["Error kind", "API error types", "Retryable"], rows)
     return table(["Error class", "Parent", "API error types", "Retryable"], rows)
 
 
@@ -389,14 +461,14 @@ def render_error_map(data: dict[str, Any]) -> str:
     for error_type, name in data["errors"]["types"].items():
         rows.append(
             [f"`{error_type}`"]
-            + [f"`{short(symbol_of(rows_by_id, f'error.{name}', lang))}`" for lang in langs]
+            + [f"`{error_name(rows_by_id, f'error.{name}', lang)}`" for lang in langs]
         )
     outcome = "SearchOutcomeUnknownError"
     for error_type in data["errors"]["unmapped"]:
         rows.append(
             [f"`{error_type}`"]
             + [
-                f"Retried; then `{short(symbol_of(rows_by_id, f'error.{outcome}', lang))}`"
+                f"Retried; then `{error_name(rows_by_id, f'error.{outcome}', lang)}`"
                 for lang in langs
             ]
         )
